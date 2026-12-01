@@ -56,12 +56,15 @@ After `Grill done.` and the settled list, place the doc text the grill kept: the
   - Tickets that depend on each other, or more than one ticket from a seed issue: invoke file-epic.
 
   With more than one ticket, the message that asks the user to confirm shared understanding (`../../shared/grilling.md` § Done) names the shape, as `3 issues` or `an epic with 4 children`. The seed issue, when there is one, is the origin: it becomes the ticket or the parent, per `../../shared/issue-rules.md` § Origin seed, and is never closed. Every doc entry goes under `## Docs to write`, word for word, per the same file § Docs to write; one that is true already rides on the first code ticket. No docs PR.
-- No work follows (the answer was "we will not build X", or a term for code that exists): the docs are true now, so they ship now. Write them, then:
+- No work follows (the answer was "we will not build X", or a term for code that exists): the docs are true now, so they ship now, in a docs-only PR of their own. The branch and PR the user is on stay as they are. First make the place to write:
+
+  A doc about code that is only on a branch not yet merged into the default branch is not true yet: write nothing for it, print it in chat with its file and its full text in a fenced block, name that branch, and say it goes in that branch's PR. Ship the rest as below; none left, stop. Already on a branch other than the default branch that the user made for this work: write there, with no worktree. Else read the default branch, `gh repo view --json defaultBranchRef -q .defaultBranchRef.name`, and run `bash ../../shared/checkout.sh <owner/repo> <branch> --base <default>`, with `<branch>` from the Branch setting below, made free first: `MAIN` is the path after `MAIN=` in the line `bash ../../shared/checkout.sh main <owner/repo>` prints, the clone the worktree comes from; while `git -C "$MAIN" branch --list <branch>` or `git -C "$MAIN" ls-remote --heads origin <branch>` prints a line, add `-2`, then `-3`, and so on. `stop:` on stderr, or an exit that is not 0: write nothing; print each doc entry, its file and its full text in a fenced block, then the stop line or the last line on stderr, and end. Else hold `WT` from the `WORKTREE=` line and write the docs there; an ADR's `<next>` is the next free number in `$WT/docs/adr/`. Then run steps 1 to 3 where you wrote the docs:
+
   1. Check the tree. `git status --short` on the files you wrote. Nothing changed: say so and stop. No PR.
   2. Start the `make-pr` skill, with its four caller settings:
-     - Branch: `docs/grill-<seed>-<slug>`, or `docs/grill-<slug>` when the grill started from an idea in chat. Already on a non-main branch that the user made for this work: that branch.
+     - Branch: `docs/grill-<seed>-<slug>`, or `docs/grill-<slug>` when the grill started from an idea in chat. A caller that ships docs by this rule may name its own branch and issue line. Already on a non-main branch that the user made for this work: that branch.
      - Files: only the grill files, in one `docs:` commit.
-     - Issue line: `Closes #<seed>` for a seed issue. A grill that started from an idea in chat has no issue, so no line.
+     - Issue line: `Closes #<seed>` for a seed issue, or `Refs #<seed>` when a doc entry waits for an unmerged branch, since the PR does not finish the issue. A grill that started from an idea in chat has no issue, so no line.
      - Summary: the settled decisions list.
   3. Print the PR link. Never merge: the merge waits for the user's explicit go-ahead.
 
