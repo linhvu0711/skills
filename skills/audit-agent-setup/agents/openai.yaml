@@ -1,6 +1,6 @@
 interface:
-  display_name: "Retrospect"
+  display_name: "Audit Agent Setup"
   short_description: "Read sessions from every harness and untouched PRs, and turn the patterns into shared fixes"
-  default_prompt: "$retrospect"
+  default_prompt: "$audit-agent-setup"
 policy:
   allow_implicit_invocation: false

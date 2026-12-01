@@ -86,7 +86,7 @@ SOFTWARE.
 - Upstream: https://github.com/mattpocock/skills
 - License: MIT
 - Commit: `321658273cb1d20b76026717d027d505790106d4` (best match of the first copies)
-- `skills/retrospect` came later, from commit `24fe0ef7737efae15c87225755e9f6f5965e4888`.
+- `skills/audit-agent-setup` came later, from commit `24fe0ef7737efae15c87225755e9f6f5965e4888`.
 
 | Skill or file | Upstream path | Level |
 |---|---|---|
@@ -100,7 +100,7 @@ SOFTWARE.
 | `skills/triage` | `skills/engineering/diagnosing-bugs` | heavy adaptation |
 | `skills/file-epic` | `skills/engineering/to-tickets` | heavy adaptation |
 | `shared/review/general-rules.md` | `skills/engineering/code-review` | heavy adaptation |
-| `skills/retrospect` | `skills/engineering/retro` | heavy adaptation |
+| `skills/audit-agent-setup` | `skills/engineering/retro` | heavy adaptation |
 
 ### License text
 
