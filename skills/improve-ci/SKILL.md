@@ -1,6 +1,6 @@
 ---
 name: improve-ci
-description: "Audit a repo's GitHub Actions CI from its past runs, merged PRs, and workflow files: what makes it slow, what lets it lie, what leaves it unsafe. Show the finds in a visual report with real times, then grill every one and file the fixes as issues. Use when the user asks why CI is slow, flaky, or unsafe, or to audit it."
+description: "Audit a repo's GitHub Actions CI from its past runs, merged PRs, and workflow files: what makes it slow, what lets it lie, what leaves it unsafe. Show the finds in a visual report with real times, then grill the choices at once and file the fixes as one issue or an epic. Use when the user asks why CI is slow, flaky, or unsafe, or to audit it."
 disable-model-invocation: true
 ---
 
@@ -10,7 +10,7 @@ Read `references/playbook.md` first. It holds the three rules every fix keeps, h
 
 A find is **big** (a design choice, or many jobs) or **small** (one clear edit, such as adding a cancel-old-runs rule). You judge the size from the find itself.
 
-You change no code and no workflow file. The output is a report, a grill, and the issues the grill files.
+You change no code and no workflow file. The output is a report, a grill, and the issues the health flow files, or a docs PR for an ADR when it files none.
 
 ## Facts
 
@@ -60,18 +60,23 @@ Read `../../shared/facts.md` first: you are the brain, explorers retrieve, short
 
    Every find gets its numbers from step 2, its proof with an evidence label, a goal, and a size. A big find also gets its proposed target and time limit, per the playbook. Done when every find kind in the playbook was looked for, and each one found or ruled out.
 
-4. **Report.** Build the report per `references/html-report.md`, serve it, and open it. No find: the report says so, and the run ends with no grill. Else say how many finds, big and small, and ask the user to say `go` when they have read it. Stop and wait.
+4. **Report.** Build the report per `references/html-report.md`, serve it, and open it. No find: the report says so, and the run ends with no grill. Else say how many finds, big and small, and go straight on to step 5.
 
-5. **Grill.** On `go`, read `../grill/SKILL.md` and follow it. Seed: the report. Open decisions, in this order: each big find, the one with the most time to win first, each with its proposed target and time limit as the pick; then each small table as one decision; then the time limit for every job no big find covers. The user's `drop` skips a find; a big one dropped for a reason that will still hold next run goes in the grill's ADR list, so the next run leaves it out. The grill's close-out files the work in the shape it picks. Each issue's Done when follows the playbook's § Issues.
+5. **Health flow.** Read `../../shared/health-flow.md` and follow it. This skill gives it:
 
-   The first-CI path seeds one decision: the first CI, its jobs, its targets, and its time limits. It files one issue.
+   - **Finds**: each big find, its id its card's title; each small find, its id its table and row, as `Pin the actions: actions/checkout`; and, when some job has no big find, one more find, `Time limits`: the limit for each such job, per the playbook. Each big find and `Time limits` is a choice: its target and its limits are the user's to set. A small find is no choice: its fix is its answer. Each ticket's Done when follows the playbook's § Issues.
+   - **Repos**: `REPO`.
+   - **Talk**: the decisions in this order: each big find, the one with the most time to win first, then `Time limits`. A big find asks for its proposed target and time limit, as the pick; `Time limits` asks for each job's proposed limit. A big find the user drops for a reason that will still hold next run goes in the grill's ADR list, so the next run leaves it out.
+   - **Writes**: none.
+
+   The first-CI path gives one find, the first CI: its jobs, its targets, and its time limits, a choice. It files one issue.
 
 ## Examples
 
 **User:** `/improve-ci`
 
-A TS/JS web app. Step 2: 150 runs; the PR result is 6m10s at p50. Job `test` spends 1m50s in setup; its `pnpm install` step is setup, so the script runs again with `--setup "pnpm install"`. Research: 41 of 100 merged PRs changed only `docs/`, and no check reads `docs/`; `e2e` has `continue-on-error: true`; 3 re-runs failed first on `test`; `actions/checkout@v4` is not pinned to a commit. `ts-js.md` fits; the web check finds its tips current. Report: three big cards (cache the installed packages, skip docs-only PRs inside the job, make `e2e` count) and one small table (pin the actions, cancel old runs). The grill opens with the install cache, target setup 20s, limit 4m.
+A TS/JS web app. Step 2: 150 runs; the PR result is 6m10s at p50. Job `test` spends 1m50s in setup; its `pnpm install` step is setup, so the script runs again with `--setup "pnpm install"`. Research: 41 of 100 merged PRs changed only `docs/`, and no check reads `docs/`; `e2e` has `continue-on-error: true`; 3 re-runs failed first on `test`; `actions/checkout@v4` is not pinned to a commit. `ts-js.md` fits; the web check finds its tips current. Report: three big cards (cache the installed packages, skip docs-only PRs inside the job, make `e2e` count) and one small table (pin the actions, cancel old runs). The grill opens with the install cache, target setup 20s, limit 4m. After the grill, the change list joins the two small finds into one ticket, and file-epic files the tickets as an epic.
 
 **User:** `/improve-ci` on a Go repo with no `.github/workflows`
 
-No CI file: the first-CI path. Research finds `go.mod`, `golangci.yml`, and tests under `./...`. No stack file fits; the web check gives the current Go cache and lint actions. The report holds one card, the first CI: lint, test, and build side by side, with caches. The grill settles its jobs and targets and files one issue.
+No CI file: the first-CI path. Research finds `go.mod`, `golangci.yml`, and tests under `./...`. No stack file fits; the web check gives the current Go cache and lint actions. The report holds one card, the first CI: lint, test, and build side by side, with caches. The grill settles its jobs and targets, and file-issue files one issue.

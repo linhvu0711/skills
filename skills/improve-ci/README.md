@@ -1,6 +1,6 @@
 # improve-ci
 
-Times a repo's GitHub Actions runs and reads its merged PRs and workflow files, then shows what makes CI slow, what hides a failure, and what leaves it unsafe. It grills you on every find and files the fixes as issues.
+Times a repo's GitHub Actions runs and reads its merged PRs and workflow files, then shows what makes CI slow, what hides a failure, and what leaves it unsafe. It grills you on the choices in its finds and files the fixes: one issue, or an epic for two or more.
 
 ## Use it when
 
@@ -21,7 +21,7 @@ What it looks for:
 
 On a TypeScript or JavaScript repo it also reads a file of TS/JS tool tips (bun, oxlint, the native TypeScript compiler), and each run checks those tips on the web before it proposes them. Other stacks get the web check alone.
 
-When you say `go`, a [grill](../grill/) asks about every find. Each target and time limit is proposed from the repo's own run times, with the reason, and you accept or change it. Then the grill files the work as issues, each with a measured line under Done when, such as `setup p50 under 20s on 10 PR runs`. Say `drop` to skip a find.
+Right after the report, a [grill](../grill/) asks about each big find. Each target and time limit is proposed from the repo's own run times, with the reason, and you accept or change it. A small find needs no question, since its fix is clear. Say `drop` to skip a find. Then a second model checks the answers once, and you see one change list, where small finds that one PR can fix share a ticket. On your `go`, it files one issue through [file-issue](../file-issue/), or an epic through [file-epic](../file-epic/) for two or more, each issue with a measured line under Done when, such as `setup p50 under 20s on 10 PR runs`. A decision record (an ADR) from the grill goes in the first issue; when nothing is filed, it opens a docs PR for it through [make-pr](../make-pr/).
 
 It changes no code and no workflow file. It never proposes a retry, a wider timeout, or a skipped test as a fix, and it keeps the full test suite running before anything reaches main.
 
@@ -29,13 +29,13 @@ It changes no code and no workflow file. It never proposes a retry, a wider time
 
 - `gh`, logged in, with read access to the repo's Actions runs, PRs, and branch rules. Without admin access it reads only the required checks of classic branch protection, and the report says so.
 - `python3`, for the timing script.
-- Sub-agents: explorers for the workflow files, the PR history, and the stack, per the reader job in `../../shared/facts.md`, and one with the web for the tip check.
+- Sub-agents: explorers for the workflow files, the PR history, and the stack, per the reader job in `../../shared/facts.md`, and one with the web for the tip check, and the gap-checker, a second model that checks the grill's answers when there are two or more finds.
 - A browser (`open` on macOS, `xdg-open` on Linux), with `python3`, `curl`, and `lsof` for the local server, and the network for Tailwind. Without a browser, the `to-artifact` skill (not in this repo) publishes the page instead.
-- [grill](../grill/), for the finds.
-- From the shared core: [facts.md](../../shared/facts.md), [serve.sh](../../shared/serve.sh), and [gh.py](../../shared/gh.py), which runs `gh` and reads its error.
+- [grill](../grill/), [file-issue](../file-issue/), [file-epic](../file-epic/), and [make-pr](../make-pr/), for the finds.
+- From the shared core: [health-flow.md](../../shared/health-flow.md), the steps after the report, [facts.md](../../shared/facts.md), [serve.sh](../../shared/serve.sh), and [gh.py](../../shared/gh.py), which runs `gh` and reads its error.
 
 ## Fits with
 
-- Calls [grill](../grill/) on every find. The issues it files go through [plan-up](../plan-up/) and [ship](../ship/) like any other.
+- Calls [grill](../grill/) on the choices in its finds, then [file-issue](../file-issue/) or [file-epic](../file-epic/) to file them. The issues it files go through [plan-up](../plan-up/) and [ship](../ship/) like any other.
 - [triage](../triage/) is for one slow thing whose cause you do not know yet. This skill audits the whole CI at once.
 - No other skill calls it; you start it yourself.
