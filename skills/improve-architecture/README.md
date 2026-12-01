@@ -23,7 +23,7 @@ Then it asks only about the cards that need you, one question at a time, through
 
 After the go it files the redesigns as tickets typed `refactor`. Two or more go under one parent epic through [file-epic](../file-epic/), which shows its breakdown for one more go; one goes alone through [file-issue](../file-issue/). [plan-up](../plan-up/) plans each with a lock test where no test covers the code, unless the repo rules give it none. A design you keep on purpose gets an ADR, and the next run leaves it out. It adds each rule to `CODING_STANDARDS.md` and one line to the Run table in `docs/standards/runs.md`. It changes no code and adds no comment that links a ticket. Nothing is committed. The last line is `Ready for a pull request` when a file changed.
 
-When it finds nothing, the page says so, and the skill asks nothing and writes nothing. Stop the grill before the go and it files and writes nothing. Without GitHub, you still get the report, the talk, and the change list in chat, but it files no ticket and writes no file. A ticket it cannot file, as with a login that may not file issues, stops the run before it writes any file. Say `continue` and it files the rest, then writes.
+When it finds nothing, the page says so, and the skill asks nothing and writes nothing. Stop the grill before the go and it files and writes nothing. Without GitHub, you still get the report, the talk, and the change list in chat. A list with a ticket ends there, with nothing filed or written; a list with no ticket needs no GitHub, so its writes run. A ticket it cannot file, as with a login that may not file issues, stops the run before it writes any file. Say `continue` and it files the rest, then writes.
 
 ## Needs
 
