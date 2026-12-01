@@ -109,7 +109,7 @@ After the go, file each repo in list order, before any local write, so each `pat
 
 A ticket dropped at a gate takes with it each write that links its finds: step 5 skips those writes. An `already true` ADR it carried moves to the first code ticket left in its repo; with no code ticket left, step 5 writes it, as it writes an ADR whose repo got no ticket.
 
-One line per ticket or comment in chat: `R2, R5, R7 → #123 (epic #120)`, `R3 → #124`, or `R6 → comment on #88`. Each find's ticket is the issue its ticket filed. When the `file-epic` review splits a ticket into several issues, each find's ticket is the issue whose body names it. A write that links a find's ticket, as a `see #<n>` comment or an `Old way: moment (#<n>)` mark, links that number.
+One line per ticket or comment in chat: `R2, R5, R7 → #123 (epic #120)`, `R3 → #124`, or `R6 → comment on #88`. Each find's ticket is the issue its ticket filed. When the `file-epic` review splits a ticket into several issues, each find's ticket is the issue that finishes it: the one that every other issue naming it blocks. A write that links a find's ticket, as a `see #<n>` comment or an `Old way: moment (#<n>)` mark, links that number.
 
 A filing that fails, an epic cut short included: stop before any local write. Say `Not filed: <ticket or repo>, <the error line>. Nothing written.`, list the issues filed so far, and wait. On `continue`: `file-epic` creates only the rest, per its step 7, `file-issue` files each ticket not yet filed, and each comment not yet posted is posted. Then step 5 runs with every number.
 
