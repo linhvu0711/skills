@@ -10,7 +10,7 @@ Agents copy what the code and the rules show them. A rule that names a tool the 
 
 Read `../../shared/facts.md` first: you are the brain, helpers retrieve, short lookups are yours.
 
-Then read `../../shared/clean-codebase/run.md` and follow it whole. It runs the five steps, and it asks this skill for four things: § Kinds, § Search, § Helper, and § Apply, below. § Search names when to read `references/checks.md` and `references/research.md`.
+Then read `../../shared/clean-codebase/run.md` and follow it whole. It scans and reports, then hands the rows to the health flow of `../../shared/health-flow.md`: grill, gap check, change list, file, and writes. It asks this skill for four things: § Kinds, § Search, § Helper, and § Apply, below. § Search names when to read `references/checks.md` and `references/research.md`.
 
 ## Search
 
@@ -44,7 +44,7 @@ One report kind: id `standards`, title `Standard`. Before you group the judges' 
 - **Old API use**: each API of `checks.md` § Old API use. One row per API. Its places are the lines that use it; its reason names the source that marks it old, the version, and what replaces it, as `componentWillMount: old since React 16.3 (react-docs), use componentDidMount`. Advice `fix`: a ticket moves the uses to the replacement, a `chore` when it is a sweep. `choice` is false.
 - **Folders that break most**: each folder of `checks.md` § Folders that break most. One row per folder. Each place is one commit: `at` is `<folder> <short SHA>`, `text` its subject, `new` when the commit is after the span start. The reason gives the count and the span, as `9 fix or revert commits in the last 6 months, about 30 commits a week`. Advice `fix`: one rule for the folder from what its commits fixed, as "`billing/`: each change is checked against the invoice tests.", its source the repo's own history. `choice` is true: the user keeps, changes, or drops the rule.
 
-A stack part the user names as planned during the talk is researched per `research.md` before its area's rows get an answer.
+A stack part the user names as planned during the grill is researched per `research.md` before its area's rows get an answer.
 
 `changes` adds `Sources table: <n> rows` when the research read any source, so a run with no row still writes the dates it checked.
 
@@ -52,7 +52,7 @@ A stack part the user names as planned during the talk is researched per `resear
 
 ## Apply
 
-- **Tickets.** A Code that breaks a rule row answered fix the code, and any row whose answer changes code, as following the source on secrets, or a Two ways row with a use of another way, in the repo, not only the scope, whose ticket moves those uses to the way picked and, on a folder scan, gives their count in the whole repo, or an Old API use row: a ticket row. Its body names the lint setting it turns on. A Code that breaks a rule row whose rule lost a clash in the talk files no ticket, since that rule leaves the repo. No row is a seed.
+- **Tickets.** A Code that breaks a rule row answered fix the code, and any row whose answer changes code, as following the source on secrets, or a Two ways row with a use of another way, in the repo, not only the scope, whose ticket moves those uses to the way picked and, on a folder scan, gives their count in the whole repo, or an Old API use row: a ticket row. Its body names the lint setting it turns on. A Code that breaks a rule row whose rule lost a clash in the grill files no ticket, since that rule leaves the repo.
 - **Edits.** After the run filed the tickets:
   - a scattered rule moved in leaves its old file, and so does one whose clash the user settled for the other rule; the rest of that file stays;
   - an Old or wrong rule answered drop loses its line;
@@ -70,7 +70,7 @@ Small bucket. The research gives proposals from nextjs.org, react.dev, and the T
 
 **User:** `/audit-coding-standards` in a Django monolith, 900 files, with a Standard from last year and rules in `CLAUDE.md`.
 
-Big bucket; Django is due. Rows: `run flake8` is an Old or wrong rule (fix). The `CLAUDE.md` rules are a Job with no rule (move in). Logging is a Job with no rule (research: `structlog`). 61 function views break "views are class-based" (choice: most views do it the other way). Secrets read at import are an Old or wrong rule against the deployment checklist (choice). The talk asks two questions. After the go: tickets for the views and the secrets, the rules written, and `CLAUDE.md` keeps its pointer line.
+Big bucket; Django is due. Rows: `run flake8` is an Old or wrong rule (fix). The `CLAUDE.md` rules are a Job with no rule (move in). Logging is a Job with no rule (research: `structlog`). 61 function views break "views are class-based" (choice: most views do it the other way). Secrets read at import are an Old or wrong rule against the deployment checklist (choice). The grill asks two questions, and the gap check finds nothing. After the go, and the go on file-epic's breakdown: an epic with a ticket for the views and one for the secrets, the rules written, and `CLAUDE.md` keeps its pointer line.
 
 **User:** `/audit-coding-standards` in a repo whose Sources table is 7 months old; every rule still agrees with its source and the code keeps every rule.
 

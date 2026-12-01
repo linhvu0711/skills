@@ -12,7 +12,7 @@ Read `../../shared/codebase-design.md` first. It holds the vocabulary (**module*
 
 Read `../../shared/facts.md`: you are the brain, helpers retrieve, short lookups are yours.
 
-Then read `../../shared/clean-codebase/run.md` and follow it whole. It runs the five steps, and it asks this skill for five things: § Kinds, § Search, § Helper, § Talk, and § Apply, below.
+Then read `../../shared/clean-codebase/run.md` and follow it whole. It scans and reports, then hands the rows to the health flow of `../../shared/health-flow.md`: grill, gap check, change list, file, and writes. It asks this skill for five things: § Kinds, § Search, § Helper, § Talk, and § Apply, below.
 
 ## Kinds
 
@@ -85,16 +85,16 @@ A candidate the user turns down for a reason that stays true is answered `keep-a
 
 ## Apply
 
-- **Ticket or seed.** A `fix` row is a ticket row, typed `refactor`, with the design the talk settled in it. A `fix` row whose design the talk left open is a seed row.
-- **ADRs.** A `keep-and-mark` row is its ADR, which the run writes at § Do it step 2.
+- **Tickets.** A `fix` row is a ticket row, typed `refactor`, with the design the grill settled in it.
+- **ADRs.** A `keep-and-mark` row is its ADR, which the run's § Writes step 1 writes.
 - **Rules.** A rule a candidate makes, as "a seam needs two adapters", goes in the change list, and the run adds it by the Standard's shared step.
-- **Edits.** The skill writes no edits of its own: every redesign is a ticket.
+- **Writes.** The ADRs, the rules, and the Run table line, by the run's § Writes. The skill makes no edits: every redesign is a ticket, and no code comment links a ticket's `#<n>`.
 
 ## Examples
 
 **User:** `/improve-architecture`
 
-The scan holds 420 files: 42 design-judge helpers, hottest folders first. `src/orders/` comes back with five modules that each pass the order on to `OrderRepo`; the deletion test concentrates. `src/checkout/total.ts` reads the Pricing cache. The page: `I found 2 things. I would fix 1. 1 needs your choice.` The Order intake card is Still spreading, badge `Strong`, tag `local-substitutable`, with a before diagram of five boxes and an after diagram of one. The talk asks the seam question for Order intake. The change list holds 2 tickets. The user says go: `R1 → #140 (ticket)`, `R2 → #141 (ticket)`, a line in the Run table, then `Ready for a pull request`.
+The scan holds 420 files: 42 design-judge helpers, hottest folders first. `src/orders/` comes back with five modules that each pass the order on to `OrderRepo`; the deletion test concentrates. `src/checkout/total.ts` reads the Pricing cache. The page: `I found 2 things. I would fix 1. 1 needs your choice.` The Order intake card is Still spreading, badge `Strong`, tag `local-substitutable`, with a before diagram of five boxes and an after diagram of one. The grill asks the seam question for Order intake, and the gap check finds nothing. The change list holds 2 tickets, an epic. The user says go, then go again on file-epic's breakdown: `R1 → #141 (epic #140)`, `R2 → #142 (epic #140)`, a line in the Run table, then `Ready for a pull request`.
 
 **User:** `/improve-architecture src/notify`
 

@@ -2,17 +2,17 @@
 
 Paths in this file are relative to its own folder, after links are followed. Before you run or read one, put that folder's absolute path in front of it.
 
-The five steps every clean-codebase skill runs on a repo: scan, report, talk, change list, do it. The skill that reads this file gives four things the steps ask for, each in its own section, and may give a fifth:
+The steps every clean-codebase skill runs on a repo: scan and report, here, then the five steps of `../health-flow.md`: grill, gap check, change list, file, and writes. The skill that reads this file gives four things the steps ask for, each in its own section, and may give a fifth:
 
 - **Kinds**: the report kinds it finds, each an `id` and a `title`, and for each kind of row its advice and when a row needs the user's choice. It may also give the order of the rows, as `hottest first`.
 - **Search**: for each kind, how search tools find its places, before any helper reads. One search may serve every kind.
 - **Helper**: for each kind, the skill agent that judges a batch of its places, how big a batch is, and what its brief pastes in. One helper may judge every kind in one pass.
-- **Apply**: which rows become a ticket and which a seed, and how the skill writes its own edits after the go.
-- **Talk**, when the skill has one: what a decision asks for its kinds, and each step that runs during the talk when the user asks for it.
+- **Apply**: which rows become a ticket, with the type of each when the skill names one, and the writes the skill makes after filing: which steps of § Writes it has, and its own edits.
+- **Talk**, when the skill has one: what a decision asks for its kinds, and each step that runs during the grill when the user asks for it.
 
 Words such as **Row**, **Known**, **Came back**, **Keep and mark**, **Change list**, and **Run table** mean what `../../CONTEXT.md` § Clean codebase says.
 
-The run reads the whole repo and has no time limit. A big repo takes long, so print one line as each step starts, with what it holds, as `Scan: 1,240 files, 38 helpers.` or `Talk: 4 decisions.`
+The run reads the whole repo and has no time limit. A big repo takes long, so print one line as each step starts, with what it holds, as `Scan: 1,240 files, 38 helpers.` or `Grill: 4 decisions.`
 
 The run makes no commit, no branch, and no pull request. Until the user's go, it files and writes nothing.
 
@@ -80,76 +80,30 @@ A failed search: the rows stay as they are, and `not_checked` gets the line `Kno
    **Headless host** (`command -v open xdg-open` finds neither, or the open command exits with an error, as `xdg-open` does on a Linux host with no display): there is no browser to leave the page in. Give no local URL. Publish the page with the `to-artifact` skill and give the artifact link in place of the URL. When the open command failed, chat also gives its error line, so the user can fix the browser setup. Publish fails: say why, give the `.html` path, stop.
 4. Chat gets the URL, or the artifact link, and the page's summary line.
 
-No rows and nothing in `changes`: the page says `I found nothing to change.`, and the run ends there. It asks nothing, files nothing, and writes nothing. No rows with a change, such as Sources table dates the research checked again: the page says `I found nothing to fix.`, the talk has no decision, and the run goes on to § Change list.
+No rows and nothing in `changes`: the page says `I found nothing to change.`, and the run ends there. It asks nothing, files nothing, and writes nothing. No rows with a change, such as Sources table dates the research checked again: the page says `I found nothing to fix.`, and the run goes on to § Health flow, whose grill has no decision.
 
-## Talk
+## Health flow
 
-1. **Decisions.** Sort the rows into decisions first. A row with `choice` false gets no question: its advice is its answer. Rows that one answer settles, such as three `TODO` comments that wait on the same fix, are one decision. A big row, or a row alone, is one decision. No decision is open: skip the grill and go to § Change list.
-2. **Grill.** Hand the decisions over as a seed, in the caller's block that `../../skills/grill/SKILL.md` § Seed names:
+Read `../health-flow.md` and follow it whole, from its step 1. It asks for four things; this run gives them:
 
-   ```
-   Read ../../skills/grill/SKILL.md and follow it. Seed: the report <URL> and its rows file <path>. Open decisions: <one per decision, with its rows>. Close out: text. Then continue at § Talk step 3 of the clean-codebase run.
-   ```
+- **Finds**: the rows. Each row's id, as `R2`, its advice, and its `choice` are the ones the rows file holds. Its type is the one the skill's § Apply names, else the leading word of an issue title per `../issue-rules.md` § Types, and its size is by `../size.md`. A Known row is a known find with no change. A Came back row is a find like any other. A row answered `fine` files nothing and writes nothing. Only the rows the skill's § Apply names as ticket rows go into tickets.
+- **Repos**: this repo.
+- **Talk**: the skill's § Talk, when it has one.
+- **Writes**: § Writes, with the rows whose `#<n>` each write links, as the skill's § Apply says.
 
-   A skill with a § Talk: each open decision also carries what that section asks for it, as `<decision>, with its rows; ask: <what the skill's § Talk asks>`, and the block adds `Also run: <each step the skill's § Talk names>, when the user asks for it.` before `Close out: text.`
+In no-GitHub mode, the line held at Scan is the error line of the flow's step 3: a change list with a ticket ends the run there.
 
-   `Close out: text.` keeps the grill from writing files: it hands back each doc entry it settled, with `already true` or `with code`.
-3. **Count.** Every row has an answer: its advice, or the user's pick. A row with no answer is asked about first, one question per message, in the format of `../grilling.md`.
+## Writes
 
-The user stops the talk before the go: say `Stopped: nothing filed or written.` and end the run.
+The health flow runs these at its step 5, after every ticket of the change list exists, also after a `continue` that files the rest of a failed epic. Each `#<n>` is the issue the flow's step 4 filed for that row. In this order:
 
-Done when every row has an answer.
+1. **ADRs.** Each ADR that is true already, as `docs/adr/<next>-<slug>.md` in the repo's ADR folder (`docs/adr/` when it has none), `<next>` the next free number. They come before the skill's edits, so an edit can link one. An ADR for work in a ticket went into that ticket.
+2. **Edits.** The skill's own edits, per its § Apply.
+3. **Rules.** Each rule and lint setting, by `../coding-standards/standard.md` § Add one rule and § Lint settings.
+4. **Docs.** Each other doc entry that is true already, in its file.
+5. **Run table.** One line, per § Run table.
 
-## Change list
-
-First group the ticket rows into tickets. A ticket is one issue and one PR, so small work that belongs together is filed, planned, and reviewed once. Size each ticket row by `../size.md`. Rows share a ticket when all three hold:
-
-- each row is XS or S, and the ticket stays M or smaller;
-- the rows have one type, the leading word of the issue title per `../issue-rules.md` § Types, as `refactor` or `fix`;
-- one PR would do them together, and a reviewer reads it as one change: they touch the same files or folder, they are the same kind of fix, or one answer in the talk settled them.
-
-A row of size L gets a ticket of its own. A seed row stays alone, since its fix is not known yet. Number the tickets in list order: `Ticket 1`, `Ticket 2`.
-
-Then print one list in chat, each part with its count and its lines:
-
-```
-Change list
-Tickets: 3 for 5 rows
-  Ticket 1: R2, R5, R7 · refactor · S · delete the unused date helpers
-    R2 Unused: formatV1 · src/dates.ts:12
-    R5 Unused: formatV2 · src/dates.ts:40
-    R7 Copies: parseDate in 2 files · src/orders.ts:8
-  Ticket 2: R3 · fix · S · Hack: Safari drops the first event · src/event.ts:12
-  Seed: R4 · don't touch, breaks prod · src/pay.ts:40
-Rules: 1
-  Comments: a TODO links its ticket. (you)
-Lint settings: none
-Comment edits: 251 in 40 files
-  delete 240 that repeat the code, 8 banner lines, 3 that are no longer true
-ADRs: 1
-  docs/adr/<next>-why-orders-retry-twice.md, from src/orders/retry.ts:3
-Docs: none
-```
-
-Then `Say go, or name a line and what to change.` and wait. A change, as `split R7 out of Ticket 1` or `join Ticket 1 and Ticket 2`: make it, print the list again, and wait again. `Docs` holds each doc entry the grill handed back that is not an ADR, as a `CONTEXT.md` term. A part with nothing in it says `none`.
-
-In no-GitHub mode, print the list, then `GitHub cannot be reached: nothing filed or written.` with the line held at Scan, and end the run.
-
-## Do it
-
-After the go, in this order:
-
-1. **Tickets.** First, so each `path:line` still matches the commit GitHub has. The skill's § Apply says which rows are tickets and which are seeds; the change list says which rows share a ticket.
-   - A ticket: start the `file-issue` skill, with the ticket as the chat's last words: its title and type, the checkout path, and for each row its name, its places, and the fix. The issue body names every row and its places, so a later run's § Known and Came back search finds it by any row. Each ADR or doc entry for that work goes in it, under `## Docs to write`, per `../issue-rules.md` § Docs to write. It files a ticket, or, when it prints a `Captured:` line, it filed the ticket through capture itself.
-   - A seed row, or a file-issue gate stop with no `Captured:` line: start the `capture` skill, with the row or the ticket as the seed.
-   - One line per ticket in chat: `R2, R5, R7 → #123 (ticket)` or `R4 → #124 (seed)`.
-   - Each row's ticket is the issue its ticket filed. An edit or a rule that links a row's ticket, as a `see #<n>` comment or an `Old way: moment (#<n>)` mark, links that number.
-   - A ticket that cannot be filed: stop before any file is written. Say `Not filed: <ticket>, <the error line>. Nothing written.` and list the tickets filed so far.
-2. **ADRs.** Each ADR that is true already, as `docs/adr/<next>-<slug>.md` in the repo's ADR folder (`docs/adr/` when it has none), `<next>` the next free number. They come before the skill's edits, so an edit can link one. An ADR for work in a ticket went into that ticket in step 1.
-3. **Edits.** The skill's own edits, per its § Apply.
-4. **Rules.** Each rule and lint setting, by `../coding-standards/standard.md` § Add one rule and § Lint settings.
-5. **Docs.** Each other doc entry that is true already, in its file.
-6. **Run table.** One line, per § Run table.
+Every skill runs steps 1, 3, 4, and 5 when it has an entry for them; step 2 runs only when the skill's § Apply gives edits.
 
 Last line: `Ready for a pull request` when `git status --short` shows a file the run changed. Otherwise the ticket lines are last.
 
@@ -166,10 +120,10 @@ One line per clean-codebase run. The next run of a skill reads its last line to 
 |---|---|---|
 ```
 
-Add `| <skill> | <date> | <the run's commit> |`. Only § Do it adds a line, so a run that found nothing, stopped before the go, or had no GitHub adds none.
+Add `| <skill> | <date> | <the run's commit> |`. Only § Writes adds a line, so a run that found nothing, stopped before the go, or could not file adds none.
 
 ## No GitHub
 
-GitHub cannot be reached, issues are off, or the repo is archived. The scan, the report, and the talk run; § Known and Came back is skipped. § Change list prints the list and ends the run: nothing is filed and no file is written.
+GitHub cannot be reached, issues are off, or the repo is archived. The scan, the report, and the health flow's grill, gap check, and change list run; § Known and Came back is skipped. A change list with a ticket ends the run at the flow's step 3: nothing is filed and no file is written. A change list with no ticket needs no GitHub, so its writes run.
 
-The check cannot see whether the login may file issues. A login that may not is caught when its first ticket fails, at § Do it step 1, before any file is written. A change list with no ticket needs no GitHub, so its files are written.
+The check cannot see whether the login may file issues. A login that may not is caught when its first filing fails, at the flow's step 4, before any file is written.
