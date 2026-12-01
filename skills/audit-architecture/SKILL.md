@@ -49,7 +49,7 @@ The row's `name` is the card's title, and its `reason` the problem in one senten
 
 Some finds look like design and belong to another skill. Leave them out of the report:
 
-- Unused code, copies, hacks, and comments belong to `prune-codebase`.
+- Unused code, copies, hacks, and comments belong to `audit-tech-debt`.
 - Two different ways to do one job, as `fetch` in one module and `axios` in another, belong to `audit-coding-standards`.
 - A wait or a retry in a test or in CI belongs to `audit-ci`.
 

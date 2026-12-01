@@ -1,6 +1,6 @@
 ---
 name: copy-judge
-description: "Judges groups of repeated code for /prune-codebase: which are the same code in two or more places, and whether each is new since the span start. Spawned only by prune-codebase. Read-only."
+description: "Judges groups of repeated code for /audit-tech-debt: which are the same code in two or more places, and whether each is new since the span start. Spawned only by audit-tech-debt. Read-only."
 tools: Read, Grep, Glob, Bash
 tier: 1
 checker: no

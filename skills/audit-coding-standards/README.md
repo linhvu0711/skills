@@ -45,6 +45,6 @@ When it finds nothing, the page says so and nothing is written. When it found no
 ## Fits with
 
 - Calls [grill](../grill/), [file-epic](../file-epic/), and [file-issue](../file-issue/).
-- [prune-codebase](../prune-codebase/) runs the same five steps on bad comments.
+- [audit-tech-debt](../audit-tech-debt/) runs the same five steps on bad comments.
 - Hands off to [make-pr](../make-pr/) for the files it leaves uncommitted.
 - [ship](../ship/) can fix a ticket it filed later: `/ship #42`.

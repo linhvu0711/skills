@@ -1,14 +1,14 @@
-# prune-codebase
+# audit-tech-debt
 
 Finds what teaches agents bad habits in a repo: bad comments, unused code, copies, and hacks. It shows them on a report page, and after your go it edits comments, files tickets, and adds rules. It changes no code and commits nothing.
 
 ## Use it when
 
-Agents in your repo keep copying hacks, calling dead code, and trusting stale comments. A `// temp fix, clean up later` tells the next agent that hacks are fine there, and an unused `formatV1` looks like the way to format a date. Type `/prune-codebase` (`$prune-codebase` in Codex) to read the whole repo, or add a folder to read less: `/prune-codebase src/billing`. It leaves out vendored, generated, and gitignored files.
+Agents in your repo keep copying hacks, calling dead code, and trusting stale comments. A `// temp fix, clean up later` tells the next agent that hacks are fine there, and an unused `formatV1` looks like the way to format a date. Type `/audit-tech-debt` (`$audit-tech-debt` in Codex) to read the whole repo, or add a folder to read less: `/audit-tech-debt src/billing`. It leaves out vendored, generated, and gitignored files.
 
 ## What you get
 
-A report page in your browser. Its first line says what "new" means for this run, such as "since the last prune-codebase run, 2026-11-01". Then one sentence sums it up: "I found 7 things. I would fix 4. 2 need your choice. 1 is Known: an open ticket covers it."
+A report page in your browser. Its first line says what "new" means for this run, such as "since the last audit-tech-debt run, 2026-11-01". Then one sentence sums it up: "I found 7 things. I would fix 4. 2 need your choice. 1 is Known: an open ticket covers it."
 
 The page has a section per kind. In Comments, each row is one kind of bad comment with every place it shows: comments that repeat the code, comments that are no longer true, code inside a comment, banner lines, and long notes of why. Unused code is a function, file, folder, flag, or option that nothing uses. Its row says where the agent searched: the code, text strings, scripts, and config. When a caller outside the repo might use it, as a published package's export, the row is marked Inferred and asks you. Copies are the same code in more than one place. A script finds lines repeated across the whole repo, and a helper keeps the real copies. Hacks are code that goes around a problem instead of solving it, with or without a comment: a check turned off, an `as any` cast, a `sleep` that hides a timing problem, a `catch` that drops the error, a guard that hides a bug, or a `TODO`. Before it advises on a hack, it reads the line's history: the commits, the PR, and the issue behind it. A row shows the advice (fix, keep and mark, or not a bad example), a reason, and a count. Click a row to see each place and how the agent knows, marked Seen or Inferred. Rows with new places come first, under Still spreading. A row that needs your choice stands out, and buttons filter the rows by advice. A row an open ticket already covers shows as Known and gets no question. A row whose ticket was closed but whose problem is back shows as Came back.
 

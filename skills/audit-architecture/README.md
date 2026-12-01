@@ -36,10 +36,10 @@ When it finds nothing, the page says so, and the skill asks nothing and writes n
 
 ## Fits with
 
-- Calls [grill](../grill/), [file-epic](../file-epic/), and [file-issue](../file-issue/). A rule goes in through the Standard's shared step, as in [prune-codebase](../prune-codebase/).
+- Calls [grill](../grill/), [file-epic](../file-epic/), and [file-issue](../file-issue/). A rule goes in through the Standard's shared step, as in [audit-tech-debt](../audit-tech-debt/).
 - Hands off to [make-pr](../make-pr/) for the ADRs and rules it leaves uncommitted.
 - [plan-up](../plan-up/) and [ship](../ship/) build a ticket it filed: `/ship #42`.
-- Unused code, copies, hacks, and comments go to [prune-codebase](../prune-codebase/).
+- Unused code, copies, hacks, and comments go to [audit-tech-debt](../audit-tech-debt/).
 - Two ways to do one job go to [audit-coding-standards](../audit-coding-standards/).
 
 ## Credits

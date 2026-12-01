@@ -1,6 +1,6 @@
 ---
 name: comment-judge
-description: "Judges the comments of about ten files for /prune-codebase: which are bad examples, of which kind, and whether each is new since the span start. Spawned only by prune-codebase. Read-only."
+description: "Judges the comments of about ten files for /audit-tech-debt: which are bad examples, of which kind, and whether each is new since the span start. Spawned only by audit-tech-debt. Read-only."
 tools: Read, Grep, Glob, Bash
 tier: 1
 checker: no

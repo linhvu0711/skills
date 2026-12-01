@@ -267,7 +267,7 @@ Rules about code that live outside the Standard, in files such as `CONTRIBUTING.
 _Avoid_: legacy rules, old conventions
 
 **Two ways**:
-A row where the code does one job in two or more different ways. The same code in two places is a copy, which is a row of prune-codebase.
+A row where the code does one job in two or more different ways. The same code in two places is a copy, which is a row of audit-tech-debt.
 _Avoid_: inconsistency, duplication
 
 ## Clean codebase

@@ -1,5 +1,5 @@
 ---
-name: prune-codebase
+name: audit-tech-debt
 description: "Find what teaches agents bad habits in a repo: bad comments, unused code, copies, and hacks. Show them on a report page, talk through your choices, and after your go edit comments, file tickets, and add rules, with no code changed and nothing committed. Use when the user asks what in a repo teaches agents bad habits."
 disable-model-invocation: true
 ---
@@ -107,10 +107,10 @@ One helper per kind, one per batch. Each brief holds the batch's files and the s
 
 ## Examples
 
-**User:** `/prune-codebase`
+**User:** `/audit-tech-debt`
 
 The scan holds 300 files and 4 copy groups: 12 comment, 30 unused, 1 copy, and 30 hack helpers. The report: `I found 7 things. I would fix 4. 2 need your choice. 1 is Known: an open ticket covers it.` `Comments that repeat the code` is Still spreading, with 3 new places since the last run. The grill asks two questions: a long note of why in `src/orders/retry.ts` becomes an ADR, the Safari hack gets a ticket, and an `as any` in `src/api/user.ts:40`, whose trail shows PR #88 added it until the API types land, is kept and marked with a ticket. The gap check finds nothing. The change list holds 2 tickets, an epic, 1 ADR, and 252 comment edits. The user says go, then go again on file-epic's breakdown. `R3 → #124 (epic #123)`, `R4 → #125 (epic #123)`, the ADR, the edits with ` see #125` on the `as any`, a line in the Run table, then `Ready for a pull request`.
 
-**User:** `/prune-codebase src/billing`
+**User:** `/audit-tech-debt src/billing`
 
 The search finds comments in 6 files: 1 helper. Every comment there always stays. The page says `I found nothing to change.`, and the run ends with nothing written.
