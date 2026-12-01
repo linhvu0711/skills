@@ -14,8 +14,8 @@ flowchart LR
   capture e2@-->|bug| triage
   triage -.->|open choice| grill
   triage -->|cause found| toissue[file-issue]
-  grill -->|one ticket| toissue
-  grill -->|linked tickets| toepic[file-epic]
+  grill -->|one or more separate tickets| toissue
+  grill -->|linked tickets, or many from a seed| toepic[file-epic]
   grill e3@-->|UI change| proto[create-prototype]
   toissue e4@-->|XXL| toepic
   toissue --> next(["issue or epic · go to 2"])
@@ -28,7 +28,7 @@ Solid line: starts the next skill by itself. Long dashes: you run the next skill
 
 Not drawn: when work is not ready, file-issue and file-epic stop and name grill or triage for you to run. file-issue first parks a loose idea or bug with capture.
 
-- Start with [grill](skills/grill/) when you have a plan or a design to settle. It files the work by itself: one ticket with [file-issue](skills/file-issue/), or a phased epic with [file-epic](skills/file-epic/) when the tickets depend on each other.
+- Start with [grill](skills/grill/) when you have a plan or a design to settle. It files the work by itself: each ticket with [file-issue](skills/file-issue/), or a phased epic with [file-epic](skills/file-epic/) when the tickets depend on each other.
 - [capture](skills/capture/) parks an idea or a bug as an issue and stops. Later you grow a seed with grill (`/grill #88`), or give a bug to [triage](skills/triage/), which finds the cause and writes the fix ticket. Triage calls grill when the fix has an open choice.
 - Before grill files a change to a screen, it asks you to run [create-prototype](skills/create-prototype/). [create-diagram](skills/create-diagram/) draws how the code is built, when a question needs a picture.
 - [explain-why](skills/explain-why/) answers why code is the way it is, from its history.
