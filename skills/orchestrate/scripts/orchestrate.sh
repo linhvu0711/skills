@@ -45,7 +45,8 @@
 # the run as check does, claims no start, and records the check time, the
 # conflicts it claimed, and the task turn's holders, so
 # the agent's own check still claims the starts, joins the new issues, and
-# marks what changed.
+# marks what changed. It also fast-forwards the default branch of each main
+# checkout the run works in, as sync does.
 #
 # close-epics closes, at the end of a done run, each epic of the run that is
 # still open, since the done rule waits for its sub-issues to close.
@@ -1116,6 +1117,11 @@ cmd_resume() {
 cmd_sync() {
   [ $# -eq 0 ] || die_usage "usage: orchestrate.sh sync <owner/repo>"
   newest_run
+  sync_repos
+}
+
+# sync_repos: sync's lines for each repo of the run in $S.
+sync_repos() {
   local rr p
   while IFS=$'\t' read -r rr p; do
     printf '%s: %s\n' "${rr#*/}" "$(sync_one "$rr" "$p")"
@@ -1278,8 +1284,10 @@ watch_start() {
 # so the agent's check still claims, joins, and
 # marks what changed. It wakes the orchestrator thread when the agent must
 # act: a thread to start, a proposal to make, or the run done. It sends
-# `/ready-pr` to each thread whose PR has conflicts. Prints what it woke and
-# sent as one JSON line.
+# `/ready-pr` to each thread whose PR has conflicts, and fast-forwards the
+# default branch of each main checkout the run works in, as sync does, with
+# each line that is not `up to date` on stderr. Prints what it woke and sent
+# as one JSON line.
 cmd_watch() {
   local wusage="usage: orchestrate.sh watch <owner/repo> [--once [--token <t>] | --loop <run-dir> <token>]"
   case "${1:-}" in
@@ -1307,6 +1315,8 @@ cmd_watch() {
     "$t3" thread send "$(jq -r .thread <<<"$c")" "$(jq -r .message <<<"$c")" >/dev/null 2>"$errf" \
       || printf 'ready-pr send failed: %s PR #%s: %s\n' "$(jq -r .label <<<"$c")" "$(jq -r .pr <<<"$c")" "$(tail -1 "$errf")" >&2
   done < <(jq -c '.sends[]' <<<"$obs")
+  # The user's local copy follows the run's merges; a repo already up to date stays out of watch.log.
+  sync_repos | { grep -v ' up to date at [0-9a-f]*$' || true; } >&2
   reasons="$(jq -c --arg h "$slug" "$label_jq"'
     [.starts[] | "start \(.label)"] + [.propose[] | "propose \(ref_label($h))"] + [.settles[] | "settle \(.label)"] + (if .done then ["done"] else [] end)' <<<"$obs")"
   [ "$reasons" = "[]" ] || woke="$(wake "$(jq -c .statuses <<<"$obs")")"
