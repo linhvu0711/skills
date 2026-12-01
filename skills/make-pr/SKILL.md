@@ -37,7 +37,7 @@ A **proof folder** is what `/build-and-prove` leaves: `demo.md`, the finished `#
 
 4. **Branch.** On the base: `git switch -c <branch>`, named by the PR shape § Branch, or the caller's name. On another branch: stay on it. Done when HEAD is on the PR's branch.
 
-5. **Commit.** One commit per logical change, each message by `../commit/SKILL.md`. Stage the change's files, then commit by path: `git add -- <files> && git commit -F <message-file> -- <files>`. The add lets a new file in; the path on the commit keeps any other staged file staged and out of the PR. Done when `git status --short` lists none of the PR's files and `git diff --name-only origin/<base>...HEAD` lists only this work's files.
+5. **Commit.** One commit per logical change, each message a Conventional Commits subject, `type(scope): summary`, in the imperative and in the style `git log` shows, with a body only for a why the diff does not show. Stage the change's files, then commit by path: `git add -- <files> && git commit -F <message-file> -- <files>`. The add lets a new file in; the path on the commit keeps any other staged file staged and out of the PR. Done when `git status --short` lists none of the PR's files and `git diff --name-only origin/<base>...HEAD` lists only this work's files.
 
 6. **Checks.** The repo's checks are every command `AGENTS.md` or `CLAUDE.md` names as a check, and every `test`, `lint`, and `typecheck` script in `package.json`, each command once. Neither source has one: the checks `CONTRIBUTING.md` names. Run each one. A check that passed in this session after the last file change already counts: use that result and say so. So does a check a proof folder's `checks.txt` lists with HEAD's short SHA and a result: it ran in the Sandbox or on the local machine, as the line's end says, and it does not run again here. A `not run: <why>` line is not a result: do not run that check either, and `Proof` says `CI must prove it`. Ask `bash ../../shared/ci-covers.sh <repo root> -- '<check>'` whether the PR's CI runs it. A `here` line means nothing will prove it: stop before the push, name the check, and ask the user how to prove it. A red check: show its failing lines and stop, with the PR not opened. Done when every check is green and you hold each command, the short SHA of HEAD, and the result, for `Proof`.
 
@@ -80,7 +80,7 @@ A **proof folder** is what `/build-and-prove` leaves: `demo.md`, the finished `#
 
 **User:** "make a PR" on `main`, after a chat that renamed one skill; no issue anywhere.
 
-Scope: the six files the chat touched. No issue, so no issue line. Branch `refactor/rename-load-skills`. Two commits by `/commit`. `AGENTS.md` names `scripts/check.sh`; it passed after the last edit, so that result counts. Push, body with `Summary`, `Where to look`, and `Proof` as a list, no template in the repo. `gh pr create`. Size XS. Report.
+Scope: the six files the chat touched. No issue, so no issue line. Branch `refactor/rename-load-skills`. Two commits. `AGENTS.md` names `scripts/check.sh`; it passed after the last edit, so that result counts. Push, body with `Summary`, `Where to look`, and `Proof` as a list, no template in the repo. `gh pr create`. Size XS. Report.
 
 **User:** `/make-pr` on `fix/57-export-date-iso` with two commits and `src/export.ts` still changed.
 

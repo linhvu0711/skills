@@ -14,19 +14,14 @@ flowchart LR
   capture -->|bug| triage
   improve[improve-architecture] --> grill
   grill -->|a bug| triage
-  grill -->|too big| discover[discover-path]
-  discover -->|each question| grill
   grill --> toissue[file-issue]
   grill --> toepic[file-epic]
-  discover --> toissue
-  discover --> toepic
   triage --> toissue
   toissue -->|XXL| toepic
 ```
 
 - Start with [grill](skills/grill/) when you have a plan or a design to settle.
 - [capture](skills/capture/) parks an idea or a bug as an issue for later. A seed grows through grill. A bug goes to [triage](skills/triage/), which finds the cause and writes the fix ticket.
-- [discover-path](skills/discover-path/) takes work too big for one grill and splits it into questions, each one settled by grill.
 - [improve-architecture](skills/improve-architecture/) finds code that needs a new design, then talks you through the choices.
 - [create-prototype](skills/create-prototype/) and [create-diagram](skills/create-diagram/) help on the way, when the question is about a screen or about how the code is built.
 - The work ends as one ticket from [file-issue](skills/file-issue/), or as a phased epic from [file-epic](skills/file-epic/).
@@ -60,7 +55,7 @@ Solid line: next step. Dotted line: a skill it calls during its run.
 - [orchestrate](skills/orchestrate/) runs a whole set of issues from one pinned T3 Code thread. Every few minutes it starts a thread for each free issue at its next stage (grill, triage, ship, ready-pr, or complete-task) until all are closed.
 - To go step by step, run [plan-up](skills/plan-up/) yourself. Then give the plan to [build-and-prove](skills/build-and-prove/), which builds it on your machine, with one proofbox Sandbox that films the walks when the plan has any; or to [dispatch](skills/dispatch/), which sends it to Devin or Cursor.
 - After build-and-prove, [make-pr](skills/make-pr/) opens the PR with its proof folder, and [ready-pr](skills/ready-pr/) takes it through review. ready-pr checks each review comment with [validate-pr-reviews](skills/validate-pr-reviews/) and resolves a stuck rebase by the shared conflict rules.
-- Built it yourself? Run [commit](skills/commit/), then [make-pr](skills/make-pr/) and [ready-pr](skills/ready-pr/).
+- Built it yourself? Run [make-pr](skills/make-pr/), then [ready-pr](skills/ready-pr/).
 - [review-pr](skills/review-pr/) is a separate review you run by hand on any PR.
 
 ## Skills
@@ -71,7 +66,6 @@ Solid line: next step. Dotted line: a skill it calls during its run.
 |---|---|
 | [capture](skills/capture/) | Files a raw idea or a bug you just saw as a small GitHub issue, so it is not lost. |
 | [grill](skills/grill/) | Interviews you on a plan or a design, one question at a time, and writes the glossary and ADRs as answers settle. |
-| [discover-path](skills/discover-path/) | Turns an idea too big for one grill into a map on GitHub: a parent issue whose child tickets are the questions to settle. |
 | [triage](skills/triage/) | Finds the root cause of a bug, or the hot spot behind something slow, then turns the bug into a fix ticket. |
 | [explain-why](skills/explain-why/) | Answers why code is the way it is from git history, the PR and its reviews, the issue, the ADRs, and past sessions, each reason with an evidence label and its source. |
 | [create-prototype](skills/create-prototype/) | Builds a clickable HTML prototype of a UI change inside your app's real shell, before anyone writes the real code. |
@@ -90,7 +84,6 @@ Solid line: next step. Dotted line: a skill it calls during its run.
 | [build-and-prove](skills/build-and-prove/) | Builds a plan on your machine. For a plan with UI walks, it runs the app and the Gates CI does not run in one proofbox Sandbox and has a walker film the walks as proof; a plan with no UI runs its Gates on your machine and in CI. |
 | [dispatch](skills/dispatch/) | Sends the plan to a Devin session or a Cursor cloud agent and watches it until the PR is ready. |
 | [complete-task](skills/complete-task/) | Does a task issue's steps in your browser, and stops only for the steps that are yours. |
-| [commit](skills/commit/) | Writes a short Conventional Commits message for your staged change, focused on why. |
 | [make-pr](skills/make-pr/) | Opens a pull request in the same shape as every PR these skills make, with build-and-prove's screenshots and videos when given its proof folder. |
 | [review-pr](skills/review-pr/) | Reviews a pull request on three separate checks (logic, scope, standards), with your repo's own rules folded in. |
 | [validate-pr-reviews](skills/validate-pr-reviews/) | Checks every finding in a review before you act on it: is it true, did this PR cause it, is it worth fixing. |
@@ -115,7 +108,6 @@ Solid line: next step. Dotted line: a skill it calls during its run.
 | [clarify](skills/clarify/) | Explains what the agent said when you did not follow it, from the session first. |
 | [unslop](skills/unslop/) | Edits prose so it stops sounding like an AI wrote it. |
 | [write-for-agents](skills/write-for-agents/) | A reference for writing documents agents read: skills, `AGENTS.md`, `CLAUDE.md`. |
-| [search-by-meaning](skills/search-by-meaning/) | Finds code by what it does, with `semble`, before the agent falls back to grep. |
 | [embed-source](skills/embed-source/) | Puts a library's full source next to your repo, at the version you install, so agents read real code. |
 | [use-mac](skills/use-mac/) | Works in the desktop apps on your Mac in the background: opens, reads, clicks, and types across apps, and proves each step. |
 | [sync-harnesses](skills/sync-harnesses/) | Checks that every harness on this machine has the skills, subagents, rules, and gates, remakes missing links, and reports the rest. |
@@ -151,7 +143,6 @@ Optional, only for the skills that name them:
 - Xcode's iOS simulator and AXe: [use-mac](skills/use-mac/), to check a web page on an iPhone.
 - The `impeccable` skill: [create-prototype](skills/create-prototype/) and [create-diagram](skills/create-diagram/), to match your design system.
 - A tool with screens and flows from real apps, such as the Mobbin MCP: [create-prototype](skills/create-prototype/), for references.
-- `semble`: [search-by-meaning](skills/search-by-meaning/) and [embed-source](skills/embed-source/).
 
 ## Credits
 

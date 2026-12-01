@@ -33,7 +33,7 @@ A skill with a Talk: each open decision also carries what the Talk asks for it, 
 
 `Close out: text.` keeps the grill from writing files: it hands back each doc entry it settled, with `already true` or `with code`.
 
-A find whose fix is still unclear is settled in the grill, or the user drops it. A dropped find gets one line in chat that names where it can go next: `R4 dropped: run /triage to find its cause` for a bug whose cause is not known, or `R4 dropped: run /discover-path to map it` for work too big or too foggy for one chat.
+A find whose fix is still unclear is settled in the grill, or the user drops it. A dropped find gets one line in chat: `R4 dropped: run /triage to find its cause` for a bug whose cause is not known, else `R4 dropped.`
 
 The user stops the grill: say `Stopped: nothing filed or written.` and end the run.
 

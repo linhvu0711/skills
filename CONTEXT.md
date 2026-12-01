@@ -63,7 +63,7 @@ The section of an issue that holds doc text agreed on but not true yet: a glossa
 _Avoid_: pending docs, doc drafts
 
 **Origin seed**:
-The `seed` issue, or the cleared map, that the work grew from. It is rewritten in place into the ticket, the map, or the epic parent, so one number runs from the idea to the work. It is never closed for growing.
+The `seed` issue that the work grew from. It is rewritten in place into the ticket or the epic parent, so one number runs from the idea to the work. It is never closed for growing.
 _Avoid_: parent seed, source issue
 
 **Evidence label**:

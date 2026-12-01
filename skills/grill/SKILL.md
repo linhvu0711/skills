@@ -68,7 +68,7 @@ After `Grill done.` and the settled list, place the doc text the grill kept: the
      - Summary: the settled decisions list.
   3. Print the PR link. Never merge: the merge waits for the user's explicit go-ahead.
 
-**`Close out: text.`** Write nothing. Under the settled decisions, list each doc entry: the file, the full text in a fenced block, and `already true` or `with code`. Hand back. The caller puts the entries in the issue it files, or on its map.
+**`Close out: text.`** Write nothing. Under the settled decisions, list each doc entry: the file, the full text in a fenced block, and `already true` or `with code`. Hand back. The caller puts the entries in the issue it files.
 
 Edge cases:
 

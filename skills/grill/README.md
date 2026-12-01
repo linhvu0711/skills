@@ -21,7 +21,7 @@ https://github.com/acme/shop/issues/12 · M: about 60 lines, 3 files · feat
 
 When no code follows ("we will not build X", or a word for code that exists), the docs are true now, so you get one docs PR, opened by [make-pr](../make-pr/). It never merges the PR.
 
-When the caller files the work itself ([triage](../triage/), [audit-coding-standards](../audit-coding-standards/)) or keeps a map ([discover-path](../discover-path/)), the grill writes nothing and hands back the doc text.
+When the caller files the work itself ([triage](../triage/), [audit-coding-standards](../audit-coding-standards/)), the grill writes nothing and hands back the doc text.
 
 Each fact it states now carries an evidence label (Seen, Inferred, Guess, or Unknown), and it tries to see a fact itself, by safe reads, searches, and runs, before it calls it a guess, per the shared `facts.md`.
 
@@ -42,8 +42,8 @@ A `perf` ticket's body now carries a `Baseline:` line (the number, its median, s
 
 - Calls [unslop](../unslop/), then [file-issue](../file-issue/) or [file-epic](../file-epic/), or [make-pr](../make-pr/) when no work follows.
 - Suggests [create-prototype](../create-prototype/) before it files work that changes a screen.
-- Sends a bug to [triage](../triage/) first, and work too big for one session to [discover-path](../discover-path/).
-- Called with a seed by [discover-path](../discover-path/), [triage](../triage/), [improve-architecture](../improve-architecture/), and [audit-coding-standards](../audit-coding-standards/).
+- Sends a bug to [triage](../triage/) first.
+- Called with a seed by [triage](../triage/), [improve-architecture](../improve-architecture/), and [audit-coding-standards](../audit-coding-standards/).
 - Named as the next step when a gate fails in [file-issue](../file-issue/), [file-epic](../file-epic/), [plan-up](../plan-up/), and [create-prototype](../create-prototype/).
 
 ## Credits

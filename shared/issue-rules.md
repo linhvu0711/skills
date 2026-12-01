@@ -54,8 +54,6 @@ A `task` needs a person's login or hands. The complete-task skill drives it, and
 
 A ticket is **pure**: all code, or all human work. Walk the Done when list and ask of each line: can an agent tick it from the repo, with no login of the user's? A line that needs a person's login, a platform page, or a real account (set a variable, paste a secret, cut over DNS, log in as the user and prove it live) leaves the code ticket and becomes its own `task`. Human work the code needs first is a task that blocks the code ticket. Human work that comes after the code lands is a task blocked by the code ticket. The code ticket's Done when then ends on what an agent can prove alone: tests green, a local build, an image that starts, a doc that names the variables.
 
-`discover-path` has its own `task:` tickets under `discovery/task`; those live in a map, not an epic, and keep their own rules.
-
 ## Title
 
 `<prefix><noun phrase>`, under 70 characters, no trailing period.
@@ -84,7 +82,7 @@ XS and S get Steps when the steps can be written: every step names a file and li
 - **Priority**: only when the user named one in this request. Words map as in the table below. Never ask for one, never infer one.
 - **Ready to build**: `ready-to-build`, on every ticket that carries Steps (see Size). It says the Steps are final. `plan-up` reads it as "trust the Steps" and takes its short path (`plan.md` § Ready-to-build); the ticket still gets a plan before it goes to an executor. Created on first use. Never on a `task`, even though a task always carries Steps: the label means code steps a plan can be built from.
 - **Manual**: `manual`, on every `task` and on nothing else. It is the one label a task carries: no size, no `ready-to-build`. `plan-up` skips tickets that carry it, and lists them before planning an epic or a run. Created on first use.
-- **Type**: no label. The prefix carries the type. Exceptions, both only when the repo already has them: pass `--type <Name>` when the repo (an org repo) has issue types matching ours; add the repo's existing type label when it keeps such labels. Never create a type label. The one group outside this rule is `discovery/*`, owned by `discover-path` and made only by it.
+- **Type**: no label. The prefix carries the type. Exceptions, both only when the repo already has them: pass `--type <Name>` when the repo (an org repo) has issue types matching ours; add the repo's existing type label when it keeps such labels. Never create a type label.
 - **Plain names**: labels are plain text, no icon. A name in a command or a convention (`ready-to-build`, `size/M`) means the repo's existing label of that name, matched case folded. Only a label the repo lacks is created, from the block below. A repo's labels are used as they are and are never renamed. One color per family (the block below) tells families apart at a glance; the text tells labels apart inside a family.
 - **In a gh command**: gh reads `--label`, `--add-label`, and `--remove-label` as a comma list, so each label name goes in double quotes, with a `"` inside it written twice. The single quotes around that are the shell's, so a `'` inside the name is written `'\''`. Example: `--add-label '"Size, Small"'`, and `--add-label '"Size: '\''S'\''"'` for `Size: 'S'`. `gh label create` takes the name as it is.
 
@@ -104,7 +102,6 @@ Every new issue these skills create is assigned to the user who runs them: `--as
 - **Rewritten in place.** An issue rewritten in place (§ Origin bug, § Origin seed) keeps the assignees it has.
 - **Check first.** On github.com, `gh` creates the issue, then assigns it in a second call. A refused assign leaves the issue made, with no URL printed. So before the first create of a run, check the login: `gh api repos/<owner>/<repo>/assignees/<login> --silent`, where `<login>` for `@me` is `gh api user -q .login`. Exit 0: use the flag. Any other exit: create with no flag, and add `Not assigned: <login> cannot be assigned in <owner>/<repo>.` to the report.
 - **Never twice.** A create that fails after the check: do not create again. Look for the issue in the repo's newest issues, which are read live, not from the search index that lags behind a new issue: `gh api "repos/<owner>/<repo>/issues?creator=<login>&sort=created&direction=desc&per_page=10" --jq '.[] | select(.pull_request == null) | "\(.html_url)\t\(.title)"'`. Report the one whose title matches exactly, with `Not assigned: <gh's error line>.` None matches: report the error and stop.
-- **discover-path's tickets.** Its child tickets are created with no assignee, since an assignee there means a run claimed the ticket. Its map follows this rule.
 
 ## Body
 
@@ -338,7 +335,7 @@ gh label create --repo owner/repo "waiting" --color D4C5F9 --description "A task
 
 Priority labels: `p0` `B60205`, `p1` `D93F0B`, `p2` `FBCA04`, `p3` `FEF2C0`, a heat ramp. Seed: `seed` `C5DEF5` and bug: `bug` `8250DF`, both owned by `capture`.
 
-One hue per family, never reused: size teal, priority red to yellow, ready-to-build green, manual grey, seed light blue, bug purple, `discovery/*` pink (`../skills/discover-path/references/map.md`).
+One hue per family, never reused: size teal, priority red to yellow, ready-to-build green, manual grey, seed light blue, bug purple.
 
 A label the convention names that no longer exists: `forget` the repo, learn again, retry once.
 
@@ -351,7 +348,7 @@ gh issue list --repo owner/repo --state open --search "<2 or 3 keywords>" --limi
 ```
 
 - A result that is clearly the same work and is **not** a seed: show it and stop. Nothing is created.
-- A result that is clearly the same work and carries the `seed`, `bug`, or `discovery/map` label, or a seed, bug, or map number the conversation named: it is the **origin**. Continue.
+- A result that is clearly the same work and carries the `seed` or `bug` label, or a seed or bug number the conversation named: it is the **origin**. Continue.
 
 Then the closed issues, so work that comes back keeps its history:
 
@@ -376,14 +373,14 @@ Each label name goes in double quotes, per § Labels. The new body keeps the rep
 
 ### Origin seed
 
-A `seed` label, or a `discovery/map` issue the conversation named, like the one `/discover-path` printed `Map clear.` for. It is rewritten in place, like an origin bug: the number, the comments, and the links stay, and nothing is closed. A ticket: the seed becomes the ticket. An epic: the seed or the map becomes the parent, and the sub-issues go under it.
+An issue with the `seed` label. It is rewritten in place, like an origin bug: the number, the comments, and the links stay, and nothing is closed. A ticket: the seed becomes the ticket. An epic: the seed becomes the parent, and the sub-issues go under it.
 
 ```bash
 gh issue edit --repo owner/repo <seed> --title "<title>" --body-file "$f" \
-  [--remove-label '"seed"'] [--remove-label '"discovery/map"'] [--add-label '"<label>"' …] [--type <Name>]
+  [--remove-label '"seed"'] [--add-label '"<label>"' …] [--type <Name>]
 ```
 
-The labels are the ones a new issue of that kind gets, each in double quotes per § Labels. The old body goes at the end of Context, in `<details><summary>Original seed</summary>…</details>`; skip it when the new body restates it. From a map, leave its `## Docs to write` out of the kept body: each entry now lives on the ticket that writes it, and a second copy in an open issue would read as a decision still waiting. A map keeps its closed question tickets as sub-issues: they are the record of how the work was decided. A bug that grows into an epic becomes the parent the same way.
+The labels are the ones a new issue of that kind gets, each in double quotes per § Labels. The old body goes at the end of Context, in `<details><summary>Original seed</summary>…</details>`; skip it when the new body restates it. A bug that grows into an epic becomes the parent the same way.
 
 ## Report
 

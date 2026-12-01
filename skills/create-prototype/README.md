@@ -26,4 +26,3 @@ Everything lives under `~/.codex/artifacts/prototype/<slug>/` (or `$CODEX_HOME` 
 ## Fits with
 
 - [grill](../grill/) settles the scope when the conversation holds only an intent.
-- [discover-path](../discover-path/) suggests this skill when the open question is about UI.
