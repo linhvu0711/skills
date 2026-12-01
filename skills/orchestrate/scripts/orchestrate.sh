@@ -1135,7 +1135,9 @@ sync_one() {
     || { printf '%s not updated: gh could not name the default branch: %s\n' "$repo" "$err"; return 0; }
   def="$out"
   # The refspec is named, since the clone's own fetch refspec may leave the default branch out.
-  git -C "$path" fetch --quiet origin "+refs/heads/$def:refs/remotes/origin/$def" 2>"$errf" \
+  # The watcher runs this unattended: a prompt would hold the run lock, and
+  # FETCH_HEAD is the user's, as the target of their own `git merge FETCH_HEAD`.
+  GIT_TERMINAL_PROMPT=0 git -C "$path" fetch --quiet --no-write-fetch-head origin "+refs/heads/$def:refs/remotes/origin/$def" 2>"$errf" \
     || { printf '%s not updated: fetch failed: %s\n' "$def" "$(tail -1 "$errf")"; return 0; }
   new="$(git -C "$path" rev-parse --verify --quiet "refs/remotes/origin/$def")"
   old="$(git -C "$path" rev-parse --verify --quiet "refs/heads/$def")" \
@@ -1315,11 +1317,12 @@ cmd_watch() {
     "$t3" thread send "$(jq -r .thread <<<"$c")" "$(jq -r .message <<<"$c")" >/dev/null 2>"$errf" \
       || printf 'ready-pr send failed: %s PR #%s: %s\n' "$(jq -r .label <<<"$c")" "$(jq -r .pr <<<"$c")" "$(tail -1 "$errf")" >&2
   done < <(jq -c '.sends[]' <<<"$obs")
-  # The user's local copy follows the run's merges; a repo already up to date stays out of watch.log.
-  sync_repos | { grep -v ' up to date at [0-9a-f]*$' || true; } >&2
   reasons="$(jq -c --arg h "$slug" "$label_jq"'
     [.starts[] | "start \(.label)"] + [.propose[] | "propose \(ref_label($h))"] + [.settles[] | "settle \(.label)"] + (if .done then ["done"] else [] end)' <<<"$obs")"
   [ "$reasons" = "[]" ] || woke="$(wake "$(jq -c .statuses <<<"$obs")")"
+  # After the wake, so a slow fetch never delays it. The user's local copy
+  # follows the run's merges; a repo already up to date stays out of watch.log.
+  sync_repos | { grep -v ' up to date at [0-9a-f]*$' || true; } >&2
   jq -cn --argjson w "$reasons" --argjson woke "$woke" --argjson o "$obs" \
     '{wake: $w, woke: $woke, sent: [$o.sends[] | {ref, pr, thread}]}'
 }
