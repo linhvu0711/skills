@@ -44,7 +44,7 @@ When a quicker fix is a real option, it goes on a lower line, labelled `(quick f
 
 Each answer reshapes the tree. Settled decisions push the frontier outward and unblock the questions that depended on them. Recompute the frontier and ask the next question. A question waits only when its answer truly depends on one still open. When it could go either way, ask it now as a conditional ("if the last answer is A, then ..."). Every branch gets asked; one more question is cheaper than a branch left silent.
 
-Keep a running list of settled decisions to yourself, so the summary at the end is one paste. A message after an answer opens with the next question and ends with one line, `Got it: <the pick, in a few words>`.
+Keep a running list of settled decisions to yourself, so the summary at the end is one paste. A message after an answer opens with one line, `Got it: <the pick, in a few words>`, then the next question with its picture, so the user sees their answer land before the next ask.
 
 Finding facts is your job; the decisions are the user's. `facts.md` in this folder says how to fetch facts and how a running fetch fits into the frontier.
 
