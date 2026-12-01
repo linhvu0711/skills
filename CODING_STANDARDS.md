@@ -148,4 +148,4 @@ This file is the Standard: the rules for how code is written in this repo. Read 
 ## Not covered
 
 - How a page puts text on screen (`innerHTML` with `esc()`, or `textContent`) and how it is styled (own CSS, or the Tailwind CDN): each page picks.
-- Rules for one folder of `skills/build-and-prove/` or `skills/plan-up/`, the two folders with the most fixes in the 4 weeks to 2026-11-25: left out on purpose.
+- Rules for one folder of `skills/build-and-prove/` or `skills/make-plan/`, the two folders with the most fixes in the 4 weeks to 2026-11-25: left out on purpose.

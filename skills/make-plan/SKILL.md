@@ -1,6 +1,6 @@
 ---
-name: plan-up
-description: "Turn one ready GitHub issue, a run of epic tickets, a set of plain tickets, a whole epic, stacked as PRs, or work this chat agreed on with no issue, into a plan an executor can follow cold: seams, tests, slices, docs, UI walks, video scripts. Settles doubts by reading and by small probes, and leaves the repo as it was. Ends with the plan as a local HTML page open in the browser, a short summary in chat, and waits for go, then /dispatch. Use when the user types /plan-up with an issue, tickets, an epic, or none for a chat plan."
+name: make-plan
+description: "Turn one ready GitHub issue, a run of epic tickets, a set of plain tickets, a whole epic, stacked as PRs, or work this chat agreed on with no issue, into a plan an executor can follow cold: seams, tests, slices, docs, UI walks, video scripts. Settles doubts by reading and by small probes, and leaves the repo as it was. Ends with the plan as a local HTML page open in the browser, a short summary in chat, and waits for go, then /dispatch. Use when the user types /make-plan with an issue, tickets, an epic, or none for a chat plan."
 disable-model-invocation: true
 ---
 
@@ -18,12 +18,12 @@ Read `../../shared/facts.md` first: you are the brain, readers retrieve, and a b
 
 Name each issue or PR any way: a URL, `42`, `#42`, `issue 42`, `PR 80`, or words that point at one in this chat, such as "the CSV issue" or "the one we just made". Work out which ones the user means. A bare number is in this repo, or in the repo of a URL next to it. Unclear, or two match: ask. Then go on with their URLs.
 
-- `/plan-up <issue>`: one ticket, one PR. Base is the default branch.
-- `/plan-up <epic> #12 #14 #15`: a **run**. The epic is a graph; a run is one path through it, landed as a stack of PRs, one ticket per **layer**, in the order given. The user names the tickets and owns what is taken; you check only the edges. Base is the default branch.
-- `/plan-up <issue> #14 #15`: a **set**. Plain tickets with no shared parent, the first one named being the first ticket. A set is a run without a parent: every rule below for a run applies, and the parent steps are skipped. The first issue having no sub-issues is what makes it a set.
-- `/plan-up <epic>`: the **whole epic** as one run. The tickets are every open sub-issue, in the order the parent body lists them: phase by phase, and inside a phase top to bottom. Closed tickets are skipped. From there it is a run.
-- `/plan-up <issue> on <pr>`: one ticket as a new layer on top of an open stack. Base is that PR's head branch.
-- `/plan-up`, no issue named, words after it or none: a **chat plan**. The work this chat agreed on, with no issue: one ticket, one PR. Base is the default branch. The words, when given, say which part of the chat to plan. Step 2 § Chat plan takes the place of the issue.
+- `/make-plan <issue>`: one ticket, one PR. Base is the default branch.
+- `/make-plan <epic> #12 #14 #15`: a **run**. The epic is a graph; a run is one path through it, landed as a stack of PRs, one ticket per **layer**, in the order given. The user names the tickets and owns what is taken; you check only the edges. Base is the default branch.
+- `/make-plan <issue> #14 #15`: a **set**. Plain tickets with no shared parent, the first one named being the first ticket. A set is a run without a parent: every rule below for a run applies, and the parent steps are skipped. The first issue having no sub-issues is what makes it a set.
+- `/make-plan <epic>`: the **whole epic** as one run. The tickets are every open sub-issue, in the order the parent body lists them: phase by phase, and inside a phase top to bottom. Closed tickets are skipped. From there it is a run.
+- `/make-plan <issue> on <pr>`: one ticket as a new layer on top of an open stack. Base is that PR's head branch.
+- `/make-plan`, no issue named, words after it or none: a **chat plan**. The work this chat agreed on, with no issue: one ticket, one PR. Base is the default branch. The words, when given, say which part of the chat to plan. Step 2 § Chat plan takes the place of the issue.
 
 ## Steps
 

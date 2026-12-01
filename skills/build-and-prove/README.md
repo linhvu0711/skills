@@ -4,7 +4,7 @@ Builds a plan on your machine and proves it, the way a cloud agent would, withou
 
 ## Use it when
 
-You have a plan from [plan-up](../plan-up/) and want it built and proved with videos, with the full suite and the app kept off your machine. [ship](../ship/) runs it for you by default. Run it alone with:
+You have a plan from [make-plan](../make-plan/) and want it built and proved with videos, with the full suite and the app kept off your machine. [ship](../ship/) runs it for you by default. Run it alone with:
 
 - `/build-and-prove <plan.md>`: the plan of one ticket.
 - `/build-and-prove <plan.md> --layer <n> --base <branch>`: one layer of a run.
@@ -78,7 +78,7 @@ The walker now does each step in one proofbox call that also sets the step's cap
 
 ## Fits with
 
-- Builds the plan [plan-up](../plan-up/) writes, with the rules [dispatch](../dispatch/) renders for a local builder.
+- Builds the plan [make-plan](../make-plan/) writes, with the rules [dispatch](../dispatch/) renders for a local builder.
 - Called by [ship](../ship/), which then runs [make-pr](../make-pr/) with the proof folder and [ready-pr](../ready-pr/).
 - Why Coding runs on the local machine and the Gates CI does not run in the Sandbox, and why the walker never reads code: ADRs 0011, 0038, and 0010 in this repo. Why a plan with no UI starts no Sandbox: ADR 0019.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# base-copy.sh: a fresh copy of the base for /plan-up to read, so the checkout
+# base-copy.sh: a fresh copy of the base for /make-plan to read, so the checkout
 # you work in can be on any branch, with edits or not, and is never touched.
 #
 #   base-copy.sh <base>          fetch origin/<base> and add a detached worktree of it, by

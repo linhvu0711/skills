@@ -2,7 +2,7 @@
 
 **User:** `/ship https://github.com/acme/shop/issues/57` on Opus; #57 is a `[fix]`, size S, `ready-to-build`, no screen. The plan's Review block has no risk.
 
-Plan-up runs its short path and writes the plan. Step 2 picks `ready`: `small fix, no schema or API, no risk in the plan`. Summary printed, no page, no wait. `Route: local (no UI)`. build-and-prove: worktree `~/development/worktrees/acme/shop/fix-57-export-date-iso` from `main`, no Sandbox, this session builds, every slice test on the local machine. CI runs `pnpm test`, so it is left to CI; `box.sh gates --local` runs `pnpm lint`. `BUILT fix/57-export-date-iso`, `Walks: none (no UI)`. make-pr opens PR 61 with the proof folder's `Proof` part. ready-pr: `READY https://github.com/acme/shop/pull/61`. Report, with `Ship mode: ready · small fix, no schema or API, no risk in the plan` above the `READY` line.
+make-plan runs its short path and writes the plan. Step 2 picks `ready`: `small fix, no schema or API, no risk in the plan`. Summary printed, no page, no wait. `Route: local (no UI)`. build-and-prove: worktree `~/development/worktrees/acme/shop/fix-57-export-date-iso` from `main`, no Sandbox, this session builds, every slice test on the local machine. CI runs `pnpm test`, so it is left to CI; `box.sh gates --local` runs `pnpm lint`. `BUILT fix/57-export-date-iso`, `Walks: none (no UI)`. make-pr opens PR 61 with the proof folder's `Proof` part. ready-pr: `READY https://github.com/acme/shop/pull/61`. Report, with `Ship mode: ready · small fix, no schema or API, no risk in the plan` above the `READY` line.
 
 **User:** `/ship --ready https://github.com/acme/shop/issues/42` on Sonnet; the plan has three UI walks and two videos.
 
@@ -46,13 +46,13 @@ No merge: a person's approval is the user's. The report ends `NOT MERGED https:/
 
 `proofbox has no Windows. Build it on Devin?` A yes, B stop. The user says A: `Route: cloud (devin, asked)`, as above.
 
-**User:** `/plan-up https://github.com/acme/shop/issues/42`, then, once the page is open, `/ship`.
+**User:** `/make-plan https://github.com/acme/shop/issues/42`, then, once the page is open, `/ship`.
 
 No issue named, no build yet, and the plan of #42 is in this chat: § No issue case 2. `Plan: ~/.agents/artifacts/plan/plan-acme-shop-42.md`, step 1 is skipped. Step 2 picks `ready`: the base copy is removed, and `Route: local (3 walks)`, then on as for any ticket.
 
 **User:** after a long chat that settled a CSV export for orders, with no issue: `/ship the CSV export`.
 
-No build, no plan: § No issue case 3. Plan-up's chat form prints `Brief: [feat] Export orders as CSV · size/M` with its Done-when lines, the gate passes, the plan is `plan-acme-shop-chat-export-orders-csv.md`, and step 2 picks `ready` with no wait. `Route: local (2 walks)`. Branch `feat/export-orders-csv`; the PR has no `Closes` line. Report.
+No build, no plan: § No issue case 3. make-plan's chat form prints `Brief: [feat] Export orders as CSV · size/M` with its Done-when lines, the gate passes, the plan is `plan-acme-shop-chat-export-orders-csv.md`, and step 2 picks `ready` with no wait. `Route: local (2 walks)`. Branch `feat/export-orders-csv`; the PR has no `Closes` line. Report.
 
 **User:** `/ship devin` after the same chat.
 
@@ -60,7 +60,7 @@ Case 3 again, then Route: `A chat plan has no issue, so it cannot build in the c
 
 **User:** `/ship https://github.com/acme/shop/issues/61` where the issue has no Done-when list.
 
-Plan-up's gate fails: the question that closes it, `/grill` named. Stop. Nothing is built.
+make-plan's gate fails: the question that closes it, `/grill` named. Stop. Nothing is built.
 
 **User:** `/ship --ready https://github.com/acme/shop/issues/90`; after the first wait on PR 91, `reviewers.sh` prints nothing.
 

@@ -1,17 +1,17 @@
-# plan-up
+# make-plan
 
 Turns a ready GitHub issue, or a run of tickets from an epic, into a plan that a coding agent can follow cold: seams, tests, slices, doc updates, UI walks, and video scripts. It plans and never builds, and it leaves your repo as it found it.
 
 ## Use it when
 
-You have a ticket that passes the readiness gate and you want it built by an agent that has no taste and can't cheaply ask you questions. Type `/plan-up` with the target. Name an issue or PR any way: a URL, `42`, `#42`, or words that point at one in the chat, such as "the CSV issue". A bare number is in the repo you are in. If it is not clear which one you mean, it asks.
+You have a ticket that passes the readiness gate and you want it built by an agent that has no taste and can't cheaply ask you questions. Type `/make-plan` with the target. Name an issue or PR any way: a URL, `42`, `#42`, or words that point at one in the chat, such as "the CSV issue". A bare number is in the repo you are in. If it is not clear which one you mean, it asks.
 
-- `/plan-up <issue>`: one ticket, one PR.
-- `/plan-up <epic> #12 #14`: those tickets from the epic, as a stack of PRs.
-- `/plan-up <issue> #14 #15`: a set of plain tickets, stacked the same way.
-- `/plan-up <epic>`: every open ticket in the epic.
-- `/plan-up <issue> on <pr>`: one more layer on an open stack.
-- `/plan-up` with no issue named: plan the work this chat agreed on, with no issue. Words after it say which part of the chat to plan.
+- `/make-plan <issue>`: one ticket, one PR.
+- `/make-plan <epic> #12 #14`: those tickets from the epic, as a stack of PRs.
+- `/make-plan <issue> #14 #15`: a set of plain tickets, stacked the same way.
+- `/make-plan <epic>`: every open ticket in the epic.
+- `/make-plan <issue> on <pr>`: one more layer on an open stack.
+- `/make-plan` with no issue named: plan the work this chat agreed on, with no issue. Words after it say which part of the chat to plan.
 
 A task issue, one with the `manual` label, is never planned. Named alone, it says `This is a task: run /complete-task #<n>.` and stops.
 

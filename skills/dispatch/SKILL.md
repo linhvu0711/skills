@@ -1,6 +1,6 @@
 ---
 name: dispatch
-description: "Build the prompt from the plan file /plan-up wrote in this chat (one ticket, or a run stacked as PRs), start a Devin session or a Cursor cloud agent by API, and watch it. Devin unless named, or the executor that started the issue. Also sends a follow-up note to the running session, including a new layer on its stack. Use when a /plan-up plan from this chat should be built in the cloud, or a running cloud session needs a follow-up."
+description: "Build the prompt from the plan file /make-plan wrote in this chat (one ticket, or a run stacked as PRs), start a Devin session or a Cursor cloud agent by API, and watch it. Devin unless named, or the executor that started the issue. Also sends a follow-up note to the running session, including a new layer on its stack. Use when a /make-plan plan from this chat should be built in the cloud, or a running cloud session needs a follow-up."
 disable-model-invocation: true
 ---
 
@@ -12,7 +12,7 @@ The prompt skeleton and the rules block live in `../../shared/handoff/` as templ
 
 ## Arguments
 
-- `/dispatch [devin|cursor] [<issue-url> | <epic-url>] [--model <id>]`: the first prompt for an issue, or for a run (the plan with a Stack block that `/plan-up` wrote in this chat). No URL: the plan this chat holds.
+- `/dispatch [devin|cursor] [<issue-url> | <epic-url>] [--model <id>]`: the first prompt for an issue, or for a run (the plan with a Stack block that `/make-plan` wrote in this chat). No URL: the plan this chat holds.
 - `/dispatch [devin|cursor] <note>`: a follow-up for the session already running on this chat's issue or run. A plan prepped `on` the open stack is a follow-up too: a new layer.
 
 The first word is the executor when it is `devin` or `cursor`, when it is the only word, or when a URL follows it. Any other word there: say `executor must be devin or cursor` and stop; `handoff.sh` stops with the same words. Anything else is a note; a one-word note names its executor first, as `/dispatch devin yes`.
@@ -21,7 +21,7 @@ No executor named: `bash scripts/handoff.sh route <issue-url>` picks it: `follow
 
 ## First prompt
 
-1. **Source.** A plan the user said `go` to in this chat: read its `.md` file, the path `/plan-up` gave in its summary (`$HOME/.agents/artifacts/plan/plan-<slug>.md`, per `../../shared/plan-page.md`). No plan: say `Run /plan-up first.` and stop. A `ready-to-build` issue or a run is no exception. No URL: the issue is the plan's, from its `# Plan: #<n>` title and its `Repo:` line. A chat plan, with no `#<n>` there, has no issue, and a cloud session is keyed to one: say `A chat plan has no issue. Run /file-issue, then /plan-up on it.` and stop. Then the executor, per § Arguments. Then `route <issue-url>` with no executor, even when one is named: `follow …` means the issue already has a session, of any executor, and a second one would build it twice. Show its link and ask one question, per `../../shared/grilling.md`: `A` send this plan to it as a follow-up (§ Follow-up, from step 2), the pick; `B` start a new session on the executor picked above. Wait.
+1. **Source.** A plan the user said `go` to in this chat: read its `.md` file, the path `/make-plan` gave in its summary (`$HOME/.agents/artifacts/plan/plan-<slug>.md`, per `../../shared/plan-page.md`). No plan: say `Run /make-plan first.` and stop. A `ready-to-build` issue or a run is no exception. No URL: the issue is the plan's, from its `# Plan: #<n>` title and its `Repo:` line. A chat plan, with no `#<n>` there, has no issue, and a cloud session is keyed to one: say `A chat plan has no issue. Run /file-issue, then /make-plan on it.` and stop. Then the executor, per § Arguments. Then `route <issue-url>` with no executor, even when one is named: `follow …` means the issue already has a session, of any executor, and a second one would build it twice. Show its link and ask one question, per `../../shared/grilling.md`: `A` send this plan to it as a follow-up (§ Follow-up, from step 2), the pick; `B` start a new session on the executor picked above. Wait.
 
 2. **Facts.** `gh repo view --json nameWithOwner,defaultBranchRef`. From the issue, and in a run from each layer's issue: number, title, and the `What to build`, `Done when`, and `Scope` sections verbatim. The issue's size letter, XS to XL: its size label, read through the repo convention's `size` map, `python3 ../../shared/issue_conventions.py get owner/repo`. On `MISS`, match the label by eye the way `../../shared/issue-rules.md` § Repo convention does. No size label: `none`. A run: the plan's Stack table already carries the letter per layer. Then the executor's facts: `bash scripts/handoff.sh facts <executor>`. Its `repo <url>` lines are the repos the executor can clone, and the repo must be one of them. Missing: say `Connect owner/name to Cursor first: cursor.com/dashboard, Integrations, GitHub.`, or for Devin `Connect owner/name to Devin first: Devin's settings, Integrations, GitHub.`, and stop. Its other lines are the executor's models, `model <id> <name>` (Cursor), or modes, `mode <name>` (Devin). Then § Cursor for Cursor.
 
@@ -37,7 +37,7 @@ No executor named: `bash scripts/handoff.sh route <issue-url>` picks it: `follow
 
 7. **Watch.** Watch `bash scripts/handoff.sh watch <executor> <session>`, plus the executor's poll options from § Cursor, line by line, per `../../shared/harness.md`, row Watch a command line by line, as a watch with no end of its own, named `<Executor> #<n>`. It prints one line per event and nothing between: `pr <url>`, or `<state> <link> :: <message>` for `blocked`, `finished`, `error`, `cancelled`, `expired`, or `suspended:<why>`. After three failed polls in a row it tries the give-back below once, then prints `stop: poll failed <link> :: <error>` on stderr and exits 1: show it and stop. It also gives back what the session holds when a run ends (a Cursor Mac), and prints each warning a poll or that give-back writes, such as `stop: could not destroy <id> ...`: tell the user that line as it is. On each line, tell the user the state and the message in one or two lines. What each state means for the executor is in its section. When that row says the lines come together at the end, add `--once`: the watch exits on the first event, and you start it again after you answer. When that row says nothing wakes you after your turn ends: print `bash scripts/handoff.sh status <executor> <session>` as the way to check, and start no watch, since the watch never ends on `blocked`. Stop.
 
-8. **Answer.** The executor asked something, or asked what to do next; its section says which events mean that. You are the brain that wrote the plan; you answer, not the user. First get the whole question: the watch line cuts it, so run `bash scripts/handoff.sh status <executor> <session>` and read the message whole. Then sort it as `../plan-up/SKILL.md` step 5 sorts a fork, the same sort § Follow-up step 1 uses:
+8. **Answer.** The executor asked something, or asked what to do next; its section says which events mean that. You are the brain that wrote the plan; you answer, not the user. First get the whole question: the watch line cuts it, so run `bash scripts/handoff.sh status <executor> <session>` and read the message whole. Then sort it as `../make-plan/SKILL.md` step 5 sorts a fork, the same sort § Follow-up step 1 uses:
    - **Small fork**: the plan, the issue, or the repo holds the answer, a hard-to-undo pick with a clear winner included, a new dependency never. Fetch the code with an explorer when you need a `file:line`. Decide, shape the answer per `prompt.md` § Answer, `say` it. Under 20 lines: print it in one fenced block; longer: its file path and one line of summary. Then one line: `Answered <link>`. Tell the user in one line what the executor asked and what you answered, and say `(hard to undo)` when it was. The watch goes on as the executor's section says. Stop.
    - **Big fork**: step 5 says ask, as for every new dependency; or the answer is a force push, a delete, or anything that touches other branches or PRs than the plan names, which is asked every time. Quote the executor's question as it is, in a fenced block, then the session link, then one question to the user, two options at most, with the option you would pick first and the `file:line` behind each on the question's `Seen:` line, per `../../shared/grilling.md`. The user answers with `/dispatch <note>`. Stop.
 
@@ -49,7 +49,7 @@ No executor named: `bash scripts/handoff.sh route <issue-url>` picks it: `follow
 
 ## Follow-up
 
-1. **Sort the note.** Fetch the code it touches with an explorer. A choice it leaves open is a fork; sort it as `../plan-up/SKILL.md` step 5 sorts a fork. A big fork goes to the user first. Anything else: shape it as is. A note that answers a big fork from First prompt step 8 is an answer: `prompt.md` § Answer, not § Follow-up.
+1. **Sort the note.** Fetch the code it touches with an explorer. A choice it leaves open is a fork; sort it as `../make-plan/SKILL.md` step 5 sorts a fork. A big fork goes to the user first. Anything else: shape it as is. A note that answers a big fork from First prompt step 8 is an answer: `prompt.md` § Answer, not § Follow-up.
 
 2. **Shape** per `prompt.md` § Follow-up: what changed, what to do with `file:line`, which Proof rows it touches, which video a changed walk sits in, how to check. A new layer: `prompt.md` § New layer, the layer's plan whole under `# Stack`, its Stack row with the size letter, and its `Proved` block, if any. The rules block stays out; the session already has it, and the size labels with it.
 
@@ -97,11 +97,11 @@ No executor named: `bash scripts/handoff.sh route <issue-url>` picks it: `follow
 
 ## Examples
 
-**User:** `/dispatch https://github.com/acme/shop/issues/42` after a `/plan-up` ended with `Ready for /dispatch.`
+**User:** `/dispatch https://github.com/acme/shop/issues/42` after a `/make-plan` ended with `Ready for /dispatch.`
 
 Plan read from `$HOME/.agents/artifacts/plan/plan-acme-shop-42.md`. `route` prints `start devin`: `Executor: devin (new issue)`. Prompt assembled and checked. A web app, so Linux. `start devin` with `--issue`, `Session started: <link> · devin · linux`, a watch on `watch`. Stop. Later the watch prints `pr <url>`, then `finished … :: <finish message>`; each becomes two lines to the user.
 
-**User:** `/dispatch cursor https://github.com/acme/shop/issues/42 --model claude-opus-5` after the same `/plan-up`
+**User:** `/dispatch cursor https://github.com/acme/shop/issues/42 --model claude-opus-5` after the same `/make-plan`
 
 `Executor: cursor (named)`. `handoff.sh facts cursor` lists `acme/shop` and `claude-opus-5`, the `Author` line comes from `git config`. A web app, so no `--platform`. `start cursor` with `--repo acme/shop --base main --model claude-opus-5`, a watch on `watch cursor <agent> --repo acme/shop --issue 42`. Stop.
 
@@ -109,9 +109,9 @@ Plan read from `$HOME/.agents/artifacts/plan/plan-acme-shop-42.md`. `route` prin
 
 `Platform: macos (Package.swift with a macOS target)`. `start cursor` with `--repo acme/clock --base main --platform macos`; about 3 minutes later it prints the agent. Watch as above. On `finished` the watch gives the Mac back; the next `say` rents a new one.
 
-**User:** `/dispatch` after a short-path `/plan-up` of #57 ended with `Ready for /dispatch.`
+**User:** `/dispatch` after a short-path `/make-plan` of #57 ended with `Ready for /dispatch.`
 
-No URL: the issue is the plan's, #57. No walks, no videos: the prompt drops those blocks. With no plan in this chat: `Run /plan-up first.`
+No URL: the issue is the plan's, #57. No walks, no videos: the prompt drops those blocks. With no plan in this chat: `Run /make-plan first.`
 
 **User:** `/dispatch foo`
 
@@ -129,6 +129,6 @@ No executor named. `route https://github.com/acme/shop/issues/42` prints `follow
 
 A question whose answer sets the scope, a migration in this PR or its own ticket: big fork. Quoted, the link, then one question: `A` add the migration in this PR (would pick, `migrations/0042.sql` shows the shape), `B` file it as its own ticket. Stop. The user's `/dispatch A, add the migration` goes as § Answer.
 
-**User:** `/dispatch https://github.com/acme/shop/issues/75` after a `/plan-up … on pull/80`, a session running on the stack
+**User:** `/dispatch https://github.com/acme/shop/issues/75` after a `/make-plan … on pull/80`, a session running on the stack
 
 A one-layer plan on `PR #80`: § New layer, `say` to the stack's session.

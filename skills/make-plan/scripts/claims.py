@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""List who is already on each issue, before plan-up plans it.
+"""List who is already on each issue, before make-plan plans it.
 
     claims.py <owner/repo> <n> [<n>...]
 

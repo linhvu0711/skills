@@ -1,4 +1,4 @@
-# base-copy.sh: the cases for plan-up's base-copy.sh. tests/run.sh sources
+# base-copy.sh: the cases for make-plan's base-copy.sh. tests/run.sh sources
 # this file after lib.sh and runs its cases.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -35,7 +35,7 @@ EOF
   PATH="$T/bin:$PATH"
 }
 
-copy() { run bash "$here/../../skills/plan-up/scripts/base-copy.sh" "$@"; }
+copy() { run bash "$here/../../skills/make-plan/scripts/base-copy.sh" "$@"; }
 
 # dir_of: the BASE_WT folder of the last copy's stdout.
 dir_of() { printf '%s\n' "$out" | sed -n 's/^BASE_WT=\(.*\) BASE_SHA=.*$/\1/p'; }

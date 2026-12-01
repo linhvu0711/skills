@@ -4,7 +4,7 @@ Takes an issue, a plan you already made, or work you agreed on in the chat, to a
 
 ## Use it when
 
-You have a ready issue and want the whole path done without starting each step by hand. It takes the same arguments as [plan-up](../plan-up/). Name an issue or PR any way: a URL, `42`, `#42`, or words that point at one in the chat.
+You have a ready issue and want the whole path done without starting each step by hand. It takes the same arguments as [make-plan](../make-plan/). Name an issue or PR any way: a URL, `42`, `#42`, or words that point at one in the chat.
 
 - `/ship <issue>`: one ticket, one PR.
 - `/ship <epic> #12 #14`: those tickets from the epic, as a stack of PRs.
@@ -14,7 +14,7 @@ You have a ready issue and want the whole path done without starting each step b
 - Any of the above with `devin` or `cursor` at the end: built in the cloud instead.
 - `/ship` with no issue named, and words after it or none. What the chat holds picks the start:
   - a build this chat started: the words are an answer or a follow-up for it. [build-and-prove](../build-and-prove/) builds the follow-up and does again only what it touches, then [make-pr](../make-pr/) opens or updates the PR;
-  - a plan that `/plan-up` made in this chat: it skips the planning and starts at the build, and words with it are an edit to the plan;
+  - a plan that `/make-plan` made in this chat: it skips the planning and starts at the build, and words with it are an edit to the plan;
   - neither: it plans the work this chat agreed on, with no issue. It prints a short brief (title, size, Done-when lines) and goes on. If the chat left a gap, it stops and names [grill](../grill/). The PR has no `Closes #<n>` line. A plan with no issue builds only on your machine: the cloud needs an issue, so make one with [file-issue](../file-issue/) first.
 
 Put `--review`, `--ready`, or `--merge` first to set the ship mode, as in `/ship --merge <issue>`. It only runs when you call it.
@@ -31,7 +31,7 @@ With one of the three options, that mode is used. With none, the agent reads the
 
 Two guards stay in every mode. The plan's big forks still stop for you. A hard-to-undo choice the plan decided on its own, marked in its choices, weighs toward `review`, so you see it before anything is built. And before each merge the agent picked, it reads the PR's real diff again; if the change is riskier than the plan said, it does not merge that PR or the PRs above it, and the report says so. It can only move to a safer mode, never a riskier one. A mode you typed is not stopped by that check: the worry goes in the report.
 
-**The plan,** from [plan-up](../plan-up/), as a `.md` file, unless the chat already has one. Your checkout can be on any branch, with edits or not; plan-up reads a copy of the base branch and leaves your tree alone. Unless the ship mode is `review`, no page opens: the chat gets a short summary with the file's path, and the run goes on. When either of plan-up's plan checkers fails, the run takes `review` and waits for your `go`, since a check the plan was due did not run.
+**The plan,** from [make-plan](../make-plan/), as a `.md` file, unless the chat already has one. Your checkout can be on any branch, with edits or not; make-plan reads a copy of the base branch and leaves your tree alone. Unless the ship mode is `review`, no page opens: the chat gets a short summary with the file's path, and the run goes on. When either of make-plan's plan checkers fails, the run takes `review` and waits for your `go`, since a check the plan was due did not run.
 
 **The run.** It keeps a todo list of its steps and of each skill it runs, so it keeps its place when the chat is compacted; with no todo tool in the host, it keeps the list in the chat. A step it skips stays in the list with the reason. It never merges outside its merge step, never force-pushes a branch it did not make (it hands ready-pr's restack the PRs it opened, and the restack leaves the rest), never closes a PR; the rules sit together at the top of the skill. A worktree left from an earlier ticket goes only through [clean-worktrees](../clean-worktrees/), which checks the merge first, and only when no other ticket is building in the repo, since a fresh worktree with no PR also counts as merged; never by hand. Then the route:
 
@@ -71,16 +71,16 @@ Each fact it states carries an evidence label (Seen, Inferred, Guess, or Unknown
 ## Needs
 
 - `gh` (signed in, and allowed to merge in the repo for ship mode `merge`), `git`, `jq`, and `python3`.
-- The skills it chains: [plan-up](../plan-up/), [build-and-prove](../build-and-prove/), [make-pr](../make-pr/), [review-pr](../review-pr/), [ready-pr](../ready-pr/), and [dispatch](../dispatch/) for the cloud, and what they need. build-and-prove needs proofbox.
+- The skills it chains: [make-plan](../make-plan/), [build-and-prove](../build-and-prove/), [make-pr](../make-pr/), [review-pr](../review-pr/), [ready-pr](../ready-pr/), and [dispatch](../dispatch/) for the cloud, and what they need. build-and-prove needs proofbox.
 - [clean-worktrees](../clean-worktrees/) for ship mode `merge`, and the shared conflict rules `../../shared/fix-conflicts.md` for a rebase there that stops on conflicts.
 - The shared core files `../../shared/facts.md`, `../../shared/plan-page.md`, `../../shared/gh.sh`, how `merge.sh` and `reviewers.sh` run `gh`, and `../../shared/review/reviewers.sh`, with its list `reviewers.tsv`.
 - The harness table, `../../shared/harness.md`, for the todo list and the watches it runs.
-- For `review`: a browser on this machine for the plan page. With none, plan-up publishes the page as an artifact.
+- For `review`: a browser on this machine for the plan page. With none, make-plan publishes the page as an artifact.
 - For the cloud route: a Devin or Cursor account, as [dispatch](../dispatch/) describes.
 
 ## Fits with
 
-- Calls [plan-up](../plan-up/), then [build-and-prove](../build-and-prove/) and [make-pr](../make-pr/), or [dispatch](../dispatch/) when you name the cloud, then [review-pr](../review-pr/) when the repo has no review tool, then [ready-pr](../ready-pr/).
+- Calls [make-plan](../make-plan/), then [build-and-prove](../build-and-prove/) and [make-pr](../make-pr/), or [dispatch](../dispatch/) when you name the cloud, then [review-pr](../review-pr/) when the repo has no review tool, then [ready-pr](../ready-pr/).
 - A failed readiness gate sends you to [grill](../grill/) first.
 - In a stack, runs [ready-pr](../ready-pr/) again on each PR after the one below it merges, and [clean-worktrees](../clean-worktrees/) at the end.
 - [run-in-t3](../run-in-t3/) starts it in a new thread, and [orchestrate](../orchestrate/) starts it for each ticket it runs; else you run it.

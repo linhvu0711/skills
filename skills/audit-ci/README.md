@@ -36,6 +36,6 @@ It changes no code and no workflow file. It never proposes a retry, a wider time
 
 ## Fits with
 
-- Calls [grill](../grill/) on the choices in its finds, then [file-issue](../file-issue/) or [file-epic](../file-epic/) to file them. The issues it files go through [plan-up](../plan-up/) and [ship](../ship/) like any other.
+- Calls [grill](../grill/) on the choices in its finds, then [file-issue](../file-issue/) or [file-epic](../file-epic/) to file them. The issues it files go through [make-plan](../make-plan/) and [ship](../ship/) like any other.
 - [triage](../triage/) is for one slow thing whose cause you do not know yet. This skill audits the whole CI at once.
 - No other skill calls it; you start it yourself.

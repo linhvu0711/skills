@@ -1,6 +1,6 @@
 ---
 name: build-and-prove
-description: "Build a /plan-up plan on this machine and prove it: Coding runs on the local machine, then, for a plan with UI walks, one proofbox Sandbox runs the app and the Gates the PR's CI does not run, and a walker subagent films the walks like a test user. A plan with no UI starts no Sandbox: its Gates run on this machine and in the PR's CI. Ends at a branch with one commit per slice and a proof folder for /make-pr. Also runs a follow-up on a branch it built, a change or review fixes, and redoes only what the change touches. /ship runs it by default. Use when a /plan-up plan from this chat is ready to build on this machine, or a branch it built needs a follow-up."
+description: "Build a /make-plan plan on this machine and prove it: Coding runs on the local machine, then, for a plan with UI walks, one proofbox Sandbox runs the app and the Gates the PR's CI does not run, and a walker subagent films the walks like a test user. A plan with no UI starts no Sandbox: its Gates run on this machine and in the PR's CI. Ends at a branch with one commit per slice and a proof folder for /make-pr. Also runs a follow-up on a branch it built, a change or review fixes, and redoes only what the change touches. /ship runs it by default. Use when a /make-plan plan from this chat is ready to build on this machine, or a branch it built needs a follow-up."
 disable-model-invocation: true
 ---
 
@@ -40,7 +40,7 @@ One run of a plan with walks has one proofbox Sandbox. It starts after Coding an
 - `/build-and-prove <plan.md> [--layer <n> --base <branch>] follow-up
   <change>`: more work on the branch a build of this plan made
   (§ Follow-up). `/ship` uses it for a change and for review fixes.
-- No plan named and none in this chat: say `Run /plan-up first.` and stop.
+- No plan named and none in this chat: say `Run /make-plan first.` and stop.
 
 ## Todo list
 
@@ -52,7 +52,7 @@ Mark each item in progress as it starts and done as it ends. A step the run does
 
 1. **Plan.** Read the plan `.md` whole: step 5 pastes its blocks into the builder's prompt. A run: read the blocks above the first `## Layer` heading, then this layer's, from `## Layer <n>` to the next `## Layer`; no other layer is held. Stop with one line on each of these:
    - no file at the path: `No plan at <path>.`
-   - no `# Plan:` heading, or no `Repo:` line under `## Facts`: `<path> is not a /plan-up plan.`
+   - no `# Plan:` heading, or no `Repo:` line under `## Facts`: `<path> is not a /make-plan plan.`
    - a `## Stack` block and no `--layer`: `A run: /ship builds it layer by layer, or name --layer <n>.`
    - `Platform: windows`: `proofbox has no Windows. Use Devin: /ship
      <issue-url> devin?` and wait for the answer. A chat plan (no
@@ -159,7 +159,7 @@ More work on the branch a build of this plan made. The change is named any way: 
 
 It runs steps 1 to 12 with the rules below. What is done is read from disk: the commits ahead of `origin/<BASE>`, the before shots in `PROOF`, `videos.txt` with each video's commit, `checks.txt`, and `box.env`. It writes the branch's commits and `PROOF`, nothing else: `/make-pr` updates the PR from `PROOF`.
 
-- **The change.** Sort it first as `../plan-up/SKILL.md` step 5 sorts a fork; a big fork goes to the user, and the follow-up waits. A change that adds or changes a Proof row, a slice, a walk, or a video goes into the plan `.md` first, with a `Decided` line that says so, as a Wrong walk fix does (`references/walks.md` § 9c. Sort).
+- **The change.** Sort it first as `../make-plan/SKILL.md` step 5 sorts a fork; a big fork goes to the user, and the follow-up waits. A change that adds or changes a Proof row, a slice, a walk, or a video goes into the plan `.md` first, with a `Decided` line that says so, as a Wrong walk fix does (`references/walks.md` § 9c. Sort).
 - **Step 2.** With slices or a change to build, as written, so a missing login stops before Coding. With nothing to build, the login check runs just before the first `up`, and not at all when no `up` runs.
 - **Step 3.** `checkout.sh` hands back the same worktree, only when it is clean: a slice or a fix cut off before its commit leaves changes, and step 3 stops on them with the files named. The user commits or drops them, then runs again.
 - **Step 5.** The commits ahead of `origin/<BASE>` are the first slices, one commit each, in order: `git -C "$WT" rev-list --count origin/<BASE>..HEAD` is the number done, and the prompt starts at the next one. A count at or past the number of slices means every slice is in. The change comes after the last slice, as one more part shaped by `render.sh local prompt` § Follow-up, with its own commits, so the count holds on the next follow-up. No slice left and nothing to build, as with `review fixes are committed` or `rebased on <BASE>`: no builder.

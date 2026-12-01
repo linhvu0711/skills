@@ -1,12 +1,12 @@
 # dispatch
 
-Turns the plan that `/plan-up` wrote in this chat into a prompt, starts a Devin cloud session or a Cursor cloud agent with it, and watches it until the PR is ready.
+Turns the plan that `/make-plan` wrote in this chat into a prompt, starts a Devin cloud session or a Cursor cloud agent with it, and watches it until the PR is ready.
 
 ## Use it when
 
 You have a plan you said `go` to and want a cloud agent to build it, with its own machine, browser, and screen recorder.
 
-- `/dispatch [devin|cursor] <issue-url>`: the first prompt for one ticket. No URL: the plan this chat holds. A plan with no issue (plan-up's chat plan) stops here: a cloud session needs an issue, so make one with [file-issue](../file-issue/) first.
+- `/dispatch [devin|cursor] <issue-url>`: the first prompt for one ticket. No URL: the plan this chat holds. A plan with no issue (make-plan's chat plan) stops here: a cloud session needs an issue, so make one with [file-issue](../file-issue/) first.
 - `/dispatch [devin|cursor] <epic-url>`: the first prompt for a run, one PR per ticket, stacked.
 - `/dispatch [devin|cursor] <note>`: a follow-up or an answer for the session on this chat's issue. A plan for a new layer on the open stack goes this way too, with the facts its probes proved.
 - `--model <id>` picks the Cursor model. Without it Cursor's default runs, `Auto`.
@@ -42,12 +42,12 @@ On a `perf` plan the cloud executor runs the plan's command in turns on the base
 - For Cursor on macOS: the Namespace CLI `nsc`, signed in, and a personal Cursor API key that starts with `crsr_`, since a Cursor worker refuses the `grok_` keys grok.com makes. The Mac gets your GitHub login from `gh` for the run, because Cursor's saved secrets do not reach your own machines.
 - `curl`, `jq`, `gh` (signed in), `git`, and `python3`.
 - The harness table, `../../shared/harness.md`, for how your harness watches the session line by line.
-- A plan from [plan-up](../plan-up/), and the shared core's [issue_conventions.py](../../shared/issue_conventions.py) for the repo's size labels.
+- A plan from [make-plan](../make-plan/), and the shared core's [issue_conventions.py](../../shared/issue_conventions.py) for the repo's size labels.
 - The shared core files in `../../shared/handoff/` (prompt and rules templates, `render.sh`), `../../shared/plan-page.md`, `../../shared/issue-rules.md`, and `../../shared/benchmark.md`, which the rules paste into a cloud prompt for a perf plan.
 
 ## Fits with
 
-- Reads the plan from [plan-up](../plan-up/).
+- Reads the plan from [make-plan](../make-plan/).
 - Sorts review questions the way [validate-pr-reviews](../validate-pr-reviews/) does, and files `fix later` findings with [capture](../capture/).
 - Called by [ship](../ship/) when the command names `devin` or `cursor`, or a Windows plan goes to Devin.
 - Shares its prompt and rules templates with [build-and-prove](../build-and-prove/), which renders them for the local builder.

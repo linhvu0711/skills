@@ -130,7 +130,7 @@ def main():
     path = ap.parse_args().plan
     plan = plan_reader.read(path)
     if not plan["reviews"]:
-        sys.exit(f"stop: not a plan-up .md: {os.path.basename(path)}")
+        sys.exit(f"stop: not a make-plan .md: {os.path.basename(path)}")
     data = page_data(plan)
     problems = [*plan_reader.problems(plan), *tick_problems(data)]
     if problems:

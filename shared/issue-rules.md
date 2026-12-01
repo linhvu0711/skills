@@ -74,14 +74,14 @@ A `task` has no size. Size measures code in a window; a task costs wall clock, a
 
 When the facts are unknown and the chat does not settle them, one read-only lookup round is allowed (see Lookup). Still unknown after that: pick the larger size and write the unknown under `Open` in Context.
 
-XS and S get Steps when the steps can be written: every step names a file and line that the chat or the lookup actually showed, and no step needs a choice the chat did not make. Then write a `Steps` section (see Body) and add `ready-to-build`. The Steps are final: `plan-up` trusts them and takes its short path (no repo read for seams, no forks), and the executor gets a plan built from them. One step that would be a guess: no Steps, no label, and the size stays. M and up never carry Steps.
+XS and S get Steps when the steps can be written: every step names a file and line that the chat or the lookup actually showed, and no step needs a choice the chat did not make. Then write a `Steps` section (see Body) and add `ready-to-build`. The Steps are final: `make-plan` trusts them and takes its short path (no repo read for seams, no forks), and the executor gets a plan built from them. One step that would be a guess: no Steps, no label, and the size stays. M and up never carry Steps.
 
 ## Labels
 
 - **Size**: always one, from the convention's `size` map.
 - **Priority**: only when the user named one in this request. Words map as in the table below. Never ask for one, never infer one.
-- **Ready to build**: `ready-to-build`, on every ticket that carries Steps (see Size). It says the Steps are final. `plan-up` reads it as "trust the Steps" and takes its short path (`plan.md` § Ready-to-build); the ticket still gets a plan before it goes to an executor. Created on first use. Never on a `task`, even though a task always carries Steps: the label means code steps a plan can be built from.
-- **Manual**: `manual`, on every `task` and on nothing else. It is the one label a task carries: no size, no `ready-to-build`. `plan-up` skips tickets that carry it, and lists them before planning an epic or a run. Created on first use.
+- **Ready to build**: `ready-to-build`, on every ticket that carries Steps (see Size). It says the Steps are final. `make-plan` reads it as "trust the Steps" and takes its short path (`plan.md` § Ready-to-build); the ticket still gets a plan before it goes to an executor. Created on first use. Never on a `task`, even though a task always carries Steps: the label means code steps a plan can be built from.
+- **Manual**: `manual`, on every `task` and on nothing else. It is the one label a task carries: no size, no `ready-to-build`. `make-plan` skips tickets that carry it, and lists them before planning an epic or a run. Created on first use.
 - **Type**: no label. The prefix carries the type. Exceptions, both only when the repo already has them: pass `--type <Name>` when the repo (an org repo) has issue types matching ours; add the repo's existing type label when it keeps such labels. Never create a type label.
 - **Plain names**: labels are plain text, no icon. A name in a command or a convention (`ready-to-build`, `size/M`) means the repo's existing label of that name, matched case folded. Only a label the repo lacks is created, from the block below. A repo's labels are used as they are and are never renamed. One color per family (the block below) tells families apart at a glance; the text tells labels apart inside a family.
 - **In a gh command**: gh reads `--label`, `--add-label`, and `--remove-label` as a comma list, so each label name goes in double quotes, with a `"` inside it written twice. The single quotes around that are the shell's, so a `'` inside the name is written `'\''`. Example: `--add-label '"Size, Small"'`, and `--add-label '"Size: '\''S'\''"'` for `Size: 'S'`. `gh label create` takes the name as it is.
@@ -326,7 +326,7 @@ gh label create --repo owner/repo "size/M"   --color 3FA9B0 --description "30-99
 gh label create --repo owner/repo "size/L"   --color 1B7A82 --description "100-499 changed lines"
 gh label create --repo owner/repo "size/XL"  --color 0F5C62 --description "500-999 changed lines"
 gh label create --repo owner/repo "size/XXL" --color 0A3F44 --description "1,000+ changed lines; PR only, cut the work with file-epic"
-gh label create --repo owner/repo "ready-to-build" --color 0E8A16 --description "Steps in the body are final; plan-up trusts them and takes its short path"
+gh label create --repo owner/repo "ready-to-build" --color 0E8A16 --description "Steps in the body are final; make-plan trusts them and takes its short path"
 gh label create --repo owner/repo "manual" --color 6E7781 --description "Work in a platform outside the repo; /complete-task drives it"
 gh label create --repo owner/repo "waiting" --color D4C5F9 --description "A task that waits on someone outside; the task turn moves on"
 ```
