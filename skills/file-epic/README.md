@@ -4,7 +4,7 @@ Cuts a large piece of work into a phased GitHub epic: one parent issue, native s
 
 ## Use it when
 
-The work is settled but too big for one PR. [file-issue](../file-issue/) sized it XXL, or [discover-path](../discover-path/) printed `Map clear.` Type `/file-epic` in the same chat (`$file-epic` in Codex). If the work actually fits one ticket, it says so and points you back to file-issue.
+The work is settled but too big for one PR. [file-issue](../file-issue/) sized it XXL, or [discover-path](../discover-path/) printed `Map clear.` Type `/file-epic` in the same chat (`$file-epic` in Codex). If the work actually fits one ticket, it says so and points you back to file-issue. A health skill, such as prune-codebase or retrospect, that hands it two or more small tickets skips that check, so they still get a parent issue.
 
 ## What you get
 
