@@ -120,6 +120,6 @@ Done when every ticket and comment of the list has its line.
 After every ticket of the list exists:
 
 - A skill with writes: run them in the order it gives, each `#<n>` from step 4.
-- A skill whose writes are `none`, with an `already true` ADR whose repo got no ticket: in this repo, write it as `docs/adr/<next>-<slug>.md`, `<next>` the next free number, and start the `make-pr` skill with that one file. In another repo: print `File this ADR in <owner/repo>:`, its path, and its full text in a fenced block.
+- A skill whose writes are `none`, with an `already true` ADR whose repo got no ticket: in this repo, ship it as `docs/adr/<next>-<slug>.md` per `../skills/grill/SKILL.md` § Close out, No work follows, with the branch `docs/adr-<slug>` and no issue line. In another repo: print `File this ADR in <owner/repo>:`, its path, and its full text in a fenced block.
 
 Done when each write ran, and each ADR is in a PR or in chat.
