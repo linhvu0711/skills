@@ -34,7 +34,7 @@ A `perf` PR proves its speed line with one Proof row: the metric and unit, `befo
 
 - `gh` (signed in), `git`, and `jq`.
 - Optional: a review bot on the repo that posts a check, such as [Devin Review](https://devin.ai), [CodeRabbit](https://coderabbit.ai), or [Cursor Bugbot](https://cursor.com/bugbot). See above.
-- The skills it runs: [validate-pr-reviews](../validate-pr-reviews/), [commit](../commit/), and [capture](../capture/).
+- The skills it runs: [validate-pr-reviews](../validate-pr-reviews/) and [capture](../capture/).
 - The CI helper `ci-helper`, started per `../../shared/facts.md` § Skill agents on the try list its tier gives for your harness, in `agents/`, which [link.sh](../../scripts/link.sh) installs into Claude Code and Codex.
 - The harness table, `../../shared/harness.md`, for how your harness watches the checks line by line and starts helpers in the background.
 - The shared core files `../../shared/facts.md`, `../../shared/checkout.sh` (the checkout resolver), `../../shared/gh.sh` (how it runs `gh` and reads its error), `../../shared/fix-conflicts.md` (how it resolves a rebase that stops on conflicts), `../../shared/grilling.md` (question format and how to pick), and `../../shared/pr-shape.md`.
@@ -42,7 +42,7 @@ A `perf` PR proves its speed line with one Proof row: the metric and unit, `befo
 
 ## Fits with
 
-- Calls [validate-pr-reviews](../validate-pr-reviews/), [commit](../commit/), and [capture](../capture/).
+- Calls [validate-pr-reviews](../validate-pr-reviews/) and [capture](../capture/).
 - Finds the main checkout and the worktree through the shared checkout resolver, which copies the git-ignored files the repo's `.worktreeinclude` lists into a worktree it makes, and `restack.sh` asks its `holder` form which worktree holds a branch.
 - Called by [ship](../ship/), both as its last step and through the build rules it hands the executor.
 - Named by [make-pr](../make-pr/) as the next step once the PR is open.

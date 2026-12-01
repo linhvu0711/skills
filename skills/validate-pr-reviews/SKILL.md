@@ -191,7 +191,7 @@ A caller that watches the PR can judge one `inline` finding as soon as its threa
 
 Only after the user says go, in this order. Rows under `## Unclear` are not part of go: each waits for the user's answer to that row.
 
-1. `fix here` rows: make each change, run the test the judge named, commit with `/commit`, one commit per group, and each reply of the group names the same commit. Push only if the user's go said so.
+1. `fix here` rows: make each change, run the test the judge named, commit with a Conventional Commits message, one commit per group, and each reply of the group names the same commit. Push only if the user's go said so.
 2. `fix later` rows: `/capture` each one, with the finding's claim and `path:line` in the seed. Put the issue URL into that row's reply.
 3. Replies: route each by its source, per `Reply routing`.
 4. Resolve: every `inline` thread whose verdict is `fix here` and whose commit is pushed. Other threads stay open; the reviewer closes them.
