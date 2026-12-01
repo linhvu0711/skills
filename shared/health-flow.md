@@ -107,9 +107,9 @@ After the go, file each repo in list order, before any local write, so each `pat
 - **One ticket in a repo**: start the `file-issue` skill with it and the line `No capture.`. Its gate lists gaps in chat: ask each, one question per message, in the format of `grilling.md`, then start `file-issue` again with the answers, or drop the ticket when the user says so.
 - **A comment**: read the issue with `gh issue view <n> --repo <repo> --comments`, and post only what it does not hold yet, with `gh issue comment <n> --repo <repo> --body-file <file>`.
 
-One line per ticket or comment in chat: `R2, R5, R7 → #123 (epic #120)`, `R3 → #124`, or `R6 → comment on #88`. Each find's ticket is the issue its ticket filed. A write that links a find's ticket, as a `see #<n>` comment or an `Old way: moment (#<n>)` mark, links that number.
+One line per ticket or comment in chat: `R2, R5, R7 → #123 (epic #120)`, `R3 → #124`, or `R6 → comment on #88`. Each find's ticket is the issue its ticket filed. When the `file-epic` review splits a ticket into several issues, each find's ticket is the issue whose body names it. A write that links a find's ticket, as a `see #<n>` comment or an `Old way: moment (#<n>)` mark, links that number.
 
-A filing that fails, an epic cut short included: stop before any local write. Say `Not filed: <ticket or repo>, <the error line>. Nothing written.`, list the issues filed so far, and wait. On `continue`: `file-epic` creates only the rest, per its step 7, and `file-issue` files each ticket not yet filed. Then step 5 runs with every number.
+A filing that fails, an epic cut short included: stop before any local write. Say `Not filed: <ticket or repo>, <the error line>. Nothing written.`, list the issues filed so far, and wait. On `continue`: `file-epic` creates only the rest, per its step 7, `file-issue` files each ticket not yet filed, and each comment not yet posted is posted. Then step 5 runs with every number.
 
 Done when every ticket and comment of the list has its line.
 
