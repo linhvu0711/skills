@@ -170,7 +170,7 @@ lock_run() { take_lock "$run/.lock" "the run of $slug is busy: another orchestra
 
 # unlock: free every lock this process holds, before work that writes no state.
 unlock() {
-  [ ${#locked[@]} -eq 0 ] || rm -rf "${locked[@]}"
+  [ "${#locked[@]}" -eq 0 ] || rm -rf "${locked[@]}"
   locked=()
 }
 
@@ -1308,7 +1308,7 @@ watch_sync() {
     if def="$(sync_fetch "$rr" "$p")"; then fetched+=("$rr"$'\t'"$p"$'\t'"$def")
     else printf '%s: %s\n' "${rr#*/}" "$def" >&2; fi
   done < <(jq -r "$run_repos_jq"'run_repos[] | [.repo, .path] | @tsv' <<<"$S")
-  [ ${#fetched[@]} -gt 0 ] || return 0
+  [ "${#fetched[@]}" -gt 0 ] || return 0
   lock_run
   jq -e --arg t "$token" '.status == "running" and ($t == "" or .timer.watcher.token == $t)' "$run/state.json" >/dev/null || return 0
   for f in "${fetched[@]}"; do
