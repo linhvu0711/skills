@@ -1,10 +1,10 @@
-# improve-ci
+# audit-ci
 
 Times a repo's GitHub Actions runs and reads its merged PRs and workflow files, then shows what makes CI slow, what hides a failure, and what leaves it unsafe. It grills you on the choices in its finds and files the fixes: one issue, or an epic for two or more.
 
 ## Use it when
 
-CI takes long enough that you wait on it, a check turns green after a re-run with no change, or you have never looked at what your workflows do. Type `/improve-ci` in the repo. It works on GitHub Actions only; on any other CI it says so and stops. On a repo with no CI yet, it proposes a first one.
+CI takes long enough that you wait on it, a check turns green after a re-run with no change, or you have never looked at what your workflows do. Type `/audit-ci` in the repo. It works on GitHub Actions only; on any other CI it says so and stops. On a repo with no CI yet, it proposes a first one.
 
 ## What you get
 

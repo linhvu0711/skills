@@ -34,6 +34,6 @@ When it finds nothing, the page says so, and the skill asks nothing and writes n
 - Hands off to [make-pr](../make-pr/) for the files it leaves uncommitted.
 - [ship](../ship/) can fix a ticket it filed later: `/ship #42`.
 - Two ways to do one job go to [audit-coding-standards](../audit-coding-standards/); the same code twice stays here.
-- A wait or a retry in a test or CI goes to [improve-ci](../improve-ci/).
+- A wait or a retry in a test or CI goes to [audit-ci](../audit-ci/).
 - Shares its history script with [explain-why](../explain-why/).
 - A module that only passes calls on goes to [improve-architecture](../improve-architecture/).

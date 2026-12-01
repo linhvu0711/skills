@@ -206,11 +206,11 @@ _Avoid_: CI lint
 ## CI audit
 
 **Run part**:
-One of the three parts of a CI job's time that improve-ci measures: waiting for a machine, setup (clone, install, caches), and work (the checks themselves).
+One of the three parts of a CI job's time that audit-ci measures: waiting for a machine, setup (clone, install, caches), and work (the checks themselves).
 _Avoid_: bucket, phase
 
 **Target**:
-The time a run part, or a whole PR result, should reach after a fix. improve-ci proposes it from measured runs and the repo's stack, and the user settles it in the grill. An issue's Done when names it.
+The time a run part, or a whole PR result, should reach after a fix. audit-ci proposes it from measured runs and the repo's stack, and the user settles it in the grill. An issue's Done when names it.
 _Avoid_: budget, goal
 
 **Time limit**:
@@ -222,7 +222,7 @@ The files a repo's PRs may change without running a given check, built per repo 
 _Avoid_: paths filter, ignore list
 
 **Change detector**:
-A test that fails on any change to the code it covers, even a correct one, so its fixes change only the test. improve-ci finds them in the fixes of merged PRs.
+A test that fails on any change to the code it covers, even a correct one, so its fixes change only the test. audit-ci finds them in the fixes of merged PRs.
 _Avoid_: brittle test
 
 **Flaky run**:

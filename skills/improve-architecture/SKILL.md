@@ -51,7 +51,7 @@ Some finds look like design and belong to another skill. Leave them out of the r
 
 - Unused code, copies, hacks, and comments belong to `prune-codebase`.
 - Two different ways to do one job, as `fetch` in one module and `axios` in another, belong to `audit-coding-standards`.
-- A wait or a retry in a test or in CI belongs to `improve-ci`.
+- A wait or a retry in a test or in CI belongs to `audit-ci`.
 
 A module that only passes calls on is this skill's: a Too thin candidate.
 

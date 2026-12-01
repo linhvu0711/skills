@@ -1,5 +1,5 @@
 ---
-name: improve-ci
+name: audit-ci
 description: "Audit a repo's GitHub Actions CI from its past runs, merged PRs, and workflow files: what makes it slow, what lets it lie, what leaves it unsafe. Show the finds in a visual report with real times, then grill the choices at once and file the fixes as one issue or an epic. Use when the user asks why CI is slow, flaky, or unsafe, or to audit it."
 disable-model-invocation: true
 ---
@@ -21,7 +21,7 @@ Read `../../shared/facts.md` first: you are the brain, explorers retrieve, short
 1. **Preflight.** Hold `REPO`, `isInOrganization`, `visibility`, and the default branch `BRANCH` from `gh repo view --json nameWithOwner,isInOrganization,visibility,defaultBranchRef`: the playbook's full-suite rule reads the first three.
    - `gh auth status` fails: say `gh is not logged in. Run: gh auth login` and stop.
    - The repo has a `.github/workflows/*.yml` or `.github/workflows/*.yaml` file: GitHub Actions, go on.
-   - None, but another CI file (`.gitlab-ci.yml`, `.circleci/config.yml`, `Jenkinsfile`, `azure-pipelines.yml`, `bitbucket-pipelines.yml`, `.travis.yml`): say `improve-ci reads GitHub Actions only; this repo uses <that CI>.` and stop.
+   - None, but another CI file (`.gitlab-ci.yml`, `.circleci/config.yml`, `Jenkinsfile`, `azure-pipelines.yml`, `bitbucket-pipelines.yml`, `.travis.yml`): say `audit-ci reads GitHub Actions only; this repo uses <that CI>.` and stop.
    - No CI file at all: the **first-CI** path. Skip step 2, do step 3 for the stack alone, and the report and the grill hold one find: the first CI, built from the playbook and the stack tips.
 
    Done when you hold `REPO`, `isInOrganization`, `visibility`, `BRANCH`, and the path.
@@ -73,10 +73,10 @@ Read `../../shared/facts.md` first: you are the brain, explorers retrieve, short
 
 ## Examples
 
-**User:** `/improve-ci`
+**User:** `/audit-ci`
 
 A TS/JS web app. Step 2: 150 runs; the PR result is 6m10s at p50. Job `test` spends 1m50s in setup; its `pnpm install` step is setup, so the script runs again with `--setup "pnpm install"`. Research: 41 of 100 merged PRs changed only `docs/`, and no check reads `docs/`; `e2e` has `continue-on-error: true`; 3 re-runs failed first on `test`; `actions/checkout@v4` is not pinned to a commit. `ts-js.md` fits; the web check finds its tips current. Report: three big cards (cache the installed packages, skip docs-only PRs inside the job, make `e2e` count) and one small table (pin the actions, cancel old runs). The grill opens with the install cache, target setup 20s, limit 4m. After the grill, the change list joins the two small finds into one ticket, and file-epic files the tickets as an epic.
 
-**User:** `/improve-ci` on a Go repo with no `.github/workflows`
+**User:** `/audit-ci` on a Go repo with no `.github/workflows`
 
 No CI file: the first-CI path. Research finds `go.mod`, `golangci.yml`, and tests under `./...`. No stack file fits; the web check gives the current Go cache and lint actions. The report holds one card, the first CI: lint, test, and build side by side, with caches. The grill settles its jobs and targets, and file-issue files one issue.
