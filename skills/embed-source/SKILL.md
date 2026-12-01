@@ -45,8 +45,7 @@ Run `scripts/status.sh <repo-root>`. It prints one line per embedded lib: synced
 8. **CLAUDE.md block.** Render `templates/agents-block.md`, one table row per embedded lib. Replace the text between the `embed-source:start` and `embed-source:end` markers when they exist; append the block when they do not. Prefer `CLAUDE.md`; use `AGENTS.md` when only that exists; create `CLAUDE.md` when neither does.
 9. **README section.** Render `templates/readme-section.md` into the project `README.md` between the same markers, replacing or appending as in step 8. No `README.md`: create one with just that section. It is for a person with no skills installed, so it says what the folders are, the three rules, and the plain commands.
 10. **Idiom files.** Write the files the preset names, from `templates/idiom-file.md`. Every snippet comes from a test or source file under `repos/<lib>`, with its path in a comment above it. Set the header to the embedded version. In add mode an existing idiom file stays as it is; a human may have tuned it.
-11. **Warm search.** Run one `semble search "<any query>" repos/<lib> -k 1`, so the index covers the new files before the next agent needs it.
-12. **Verify and commit.** Type-check, lint, and tests pass exactly as they did before the add; a new failure means an exclude is missing. `git status` lists nothing under `repos/` but the manifest. Commit the manifest, ignore, script, package.json, config, CLAUDE.md, README, and idiom files as one commit. Report the commit subject and the size on disk.
+11. **Verify and commit.** Type-check, lint, and tests pass exactly as they did before the add; a new failure means an exclude is missing. `git status` lists nothing under `repos/` but the manifest. Commit the manifest, ignore, script, package.json, config, CLAUDE.md, README, and idiom files as one commit. Report the commit subject and the size on disk.
 
 ## update <lib>
 

@@ -30,8 +30,7 @@ The sync script defines the manifest columns and the `.embed-source-ref` marker.
 
 - `git`, `bash`, and `jq`.
 - A JavaScript package manager: pnpm, npm, or yarn. The skill reads versions from `node_modules`.
-- The `semble` CLI, to index the new source for search.
 
 ## Fits with
 
-- [search-by-meaning](../search-by-meaning/) searches the embedded source with `semble`; this skill warms that index after each add.
+- No other skill calls it; you run it.
