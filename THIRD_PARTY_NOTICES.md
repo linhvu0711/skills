@@ -128,7 +128,6 @@ SOFTWARE.
 
 | Skill or file | Upstream path | Level |
 |---|---|---|
-| `skills/fix-conflicts` | `skills/engineering/resolving-merge-conflicts` | copy |
 | `skills/write-for-agents` | `skills/productivity/writing-for-agents` | copy |
 | `skills/grill` | `skills/productivity/grilling`, `skills/productivity/grill-me`, `skills/engineering/grill-with-docs`, `skills/engineering/domain-modeling`, `skills/engineering/research` | heavy adaptation (`references/ADR-FORMAT.md` and `references/CONTEXT-FORMAT.md` are copies from `skills/engineering/domain-modeling`) |
 | `shared/grilling.md` | the same five as `skills/grill` | heavy adaptation |
