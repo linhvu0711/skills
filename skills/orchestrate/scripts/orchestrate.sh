@@ -45,7 +45,8 @@
 # the run as check does, claims no start, and records the check time, the
 # conflicts it claimed, and the task turn's holders, so
 # the agent's own check still claims the starts, joins the new issues, and
-# marks what changed.
+# marks what changed. It also fast-forwards the default branch of each main
+# checkout the run works in, as sync does.
 #
 # close-epics closes, at the end of a done run, each epic of the run that is
 # still open, since the done rule waits for its sub-issues to close.
@@ -166,6 +167,12 @@ take_lock() {
 # lock_run: the run's lock, so the watcher and the agent's commands never
 # write state.json at once.
 lock_run() { take_lock "$run/.lock" "the run of $slug is busy: another orchestrate.sh holds its lock"; }
+
+# unlock: free every lock this process holds, before work that writes no state.
+unlock() {
+  [ "${#locked[@]}" -eq 0 ] || rm -rf "${locked[@]}"
+  locked=()
+}
 
 # lock_claims: one lock for the checks of every run, of any repo, taken
 # after the run's own. A check decides which issues this run owns from the
@@ -1124,13 +1131,30 @@ cmd_sync() {
 
 # sync_one <owner/repo> <path>: sync's line for one repo.
 sync_one() {
-  local repo="$1" path="$2" def new old where out err
+  local def
+  def="$(sync_fetch "$1" "$2")" || { printf '%s\n' "$def"; return 0; }
+  sync_move "$2" "$def"
+}
+
+# sync_fetch <owner/repo> <path>: the repo's default branch fetched into its
+# origin tracking ref. Prints the branch's name, or sync's `not updated`
+# line and returns 1.
+sync_fetch() {
+  local repo="$1" path="$2" out err
   gh_out repo view "$repo" --json defaultBranchRef -q .defaultBranchRef.name \
-    || { printf '%s not updated: gh could not name the default branch: %s\n' "$repo" "$err"; return 0; }
-  def="$out"
+    || { printf '%s not updated: gh could not name the default branch: %s\n' "$repo" "$err"; return 1; }
   # The refspec is named, since the clone's own fetch refspec may leave the default branch out.
-  git -C "$path" fetch --quiet origin "+refs/heads/$def:refs/remotes/origin/$def" 2>"$errf" \
-    || { printf '%s not updated: fetch failed: %s\n' "$def" "$(tail -1 "$errf")"; return 0; }
+  # The watcher runs this unattended: a prompt would never be answered, and
+  # FETCH_HEAD is the user's, as the target of their own `git merge FETCH_HEAD`.
+  GIT_TERMINAL_PROMPT=0 git -C "$path" fetch --quiet --no-write-fetch-head origin "+refs/heads/$out:refs/remotes/origin/$out" 2>"$errf" \
+    || { printf '%s not updated: fetch failed: %s\n' "$out" "$(tail -1 "$errf")"; return 1; }
+  printf '%s\n' "$out"
+}
+
+# sync_move <path> <branch>: the branch fast-forwarded to its fetched origin
+# tracking ref; sync's line for it.
+sync_move() {
+  local path="$1" def="$2" new old where
   new="$(git -C "$path" rev-parse --verify --quiet "refs/remotes/origin/$def")"
   old="$(git -C "$path" rev-parse --verify --quiet "refs/heads/$def")" \
     || { printf '%s not updated: no local %s branch\n' "$def" "$def"; return 0; }
@@ -1271,6 +1295,29 @@ watch_start() {
   jq -cn --argjson p "$pid" '{pid: $p}'
 }
 
+# watch_sync <token>: sync for a watcher check, so the user's local copy
+# follows the run's merges. It fetches with no lock, so a slow fetch never
+# delays the check the wake started. It moves each branch under the lock,
+# and only while the run is running and <token>, when given, is the live
+# watcher's, so a pause or stop that returned moves nothing. Each line that
+# is not `up to date` goes to stderr, the watcher's log.
+watch_sync() {
+  local token="$1" rr p def f line fetched=()
+  unlock
+  while IFS=$'\t' read -r rr p; do
+    if def="$(sync_fetch "$rr" "$p")"; then fetched+=("$rr"$'\t'"$p"$'\t'"$def")
+    else printf '%s: %s\n' "${rr#*/}" "$def" >&2; fi
+  done < <(jq -r "$run_repos_jq"'run_repos[] | [.repo, .path] | @tsv' <<<"$S")
+  [ "${#fetched[@]}" -gt 0 ] || return 0
+  lock_run
+  jq -e --arg t "$token" '.status == "running" and ($t == "" or .timer.watcher.token == $t)' "$run/state.json" >/dev/null || return 0
+  for f in "${fetched[@]}"; do
+    IFS=$'\t' read -r rr p def <<<"$f"
+    line="$(sync_move "$p" "$def")"
+    [[ "$line" == *" up to date at "* ]] || printf '%s: %s\n' "${rr#*/}" "$line" >&2
+  done
+}
+
 # watch starts the watcher. watch --once is one watcher check; a run that is
 # not running, or a --token that is not the live watcher's, exits 3 with no
 # output. The board gets what this check read, the issues it joined too; the
@@ -1278,8 +1325,10 @@ watch_start() {
 # so the agent's check still claims, joins, and
 # marks what changed. It wakes the orchestrator thread when the agent must
 # act: a thread to start, a proposal to make, or the run done. It sends
-# `/ready-pr` to each thread whose PR has conflicts. Prints what it woke and
-# sent as one JSON line.
+# `/ready-pr` to each thread whose PR has conflicts, and fast-forwards the
+# default branch of each main checkout the run works in, as sync does, with
+# each line that is not `up to date` on stderr. Prints what it woke and sent
+# as one JSON line.
 cmd_watch() {
   local wusage="usage: orchestrate.sh watch <owner/repo> [--once [--token <t>] | --loop <run-dir> <token>]"
   case "${1:-}" in
@@ -1310,6 +1359,7 @@ cmd_watch() {
   reasons="$(jq -c --arg h "$slug" "$label_jq"'
     [.starts[] | "start \(.label)"] + [.propose[] | "propose \(ref_label($h))"] + [.settles[] | "settle \(.label)"] + (if .done then ["done"] else [] end)' <<<"$obs")"
   [ "$reasons" = "[]" ] || woke="$(wake "$(jq -c .statuses <<<"$obs")")"
+  watch_sync "${3:-}"
   jq -cn --argjson w "$reasons" --argjson woke "$woke" --argjson o "$obs" \
     '{wake: $w, woke: $woke, sent: [$o.sends[] | {ref, pr, thread}]}'
 }

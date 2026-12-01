@@ -70,7 +70,7 @@ fs_issue() {
 fs_go() {
   cd "$T"
   run env T3CODE_CLI_PATH="$T/bin/t3" KICKOFF_DEV_ROOT="$T/dev" KICKOFF_REPO_MAP="$T/map.tsv" GH_ISSUE_STORE="$T/conv.json" \
-    ORCHESTRATE_HOME="$T/orchestrate" bash "$F" "$@"
+    ORCHESTRATE_HOME="$T/orchestrate" GIT_ALLOW_PROTOCOL=file bash "$F" "$@"
 }
 
 # fs_start <n>...: a run of these issues, named after the first.
@@ -1042,6 +1042,15 @@ t_fs_watch_quiet() {
   eq sends none "$(fs_sends)"
 }
 
+t_fs_watch_syncs() {
+  # Given: a run of #42; origin's main is one commit ahead of the checkout's main
+  fs_origin_ahead
+  # When
+  fs_go watch acme/app --once
+  # Then
+  eq main "$(git -C "$T/other" rev-parse main)" "$(git -C "$T/dev/app" rev-parse main)"
+}
+
 t_fs_watch_claims_nothing() {
   # Given: a run of #42, size/S; the orchestrator thread f1 is running
   fs_setup; fs_issue 42 OPEN '["size/S"]'; fs_start 42
@@ -1648,6 +1657,7 @@ cases=(
   "close-epics closes an inner epic before its parent|t_fs_close_epics_inner_first"
   "a paused run starts nothing|t_fs_paused_starts_nothing"
   "a quiet watcher check sends nothing|t_fs_watch_quiet"
+  "a watcher check fast-forwards the default branch|t_fs_watch_syncs"
   "a watcher check claims nothing and records the time|t_fs_watch_claims_nothing"
   "a thread to start wakes the orchestrator|t_fs_watch_wakes_start"
   "a running orchestrator is not woken|t_fs_watch_running_not_woken"
