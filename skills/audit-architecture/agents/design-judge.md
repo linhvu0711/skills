@@ -1,6 +1,6 @@
 ---
 name: design-judge
-description: "Judges about ten files for /improve-architecture: modules too thin, parts that leak their inside, code hard to test, and parts heavier than their job, and whether each is new since the span start. Spawned only by improve-architecture. Read-only."
+description: "Judges about ten files for /audit-architecture: modules too thin, parts that leak their inside, code hard to test, and parts heavier than their job, and whether each is new since the span start. Spawned only by audit-architecture. Read-only."
 tools: Read, Grep, Glob, Bash
 tier: 3
 checker: no

@@ -26,7 +26,7 @@ LABELS = {"Seen", "Inferred"}
 VIEWS = {"rows", "cards"}
 BADGES = {"Strong", "Worth exploring", "Speculative"}
 
-# The card form of skills/improve-architecture/references/cards.md: each line
+# The card form of skills/audit-architecture/references/cards.md: each line
 # form here was parsed by Mermaid 11, and a line outside it may not be.
 ID = r"[A-Za-z][A-Za-z0-9_]*"
 LABEL = r'(\[([A-Za-z0-9 _.,:/-]+|"[^"]+")\])'

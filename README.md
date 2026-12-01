@@ -12,7 +12,7 @@ Work moves in two parts. First you settle what to do and write it as a GitHub is
 flowchart LR
   capture -->|seed| grill
   capture -->|bug| triage
-  improve[improve-architecture] --> grill
+  auditarch[audit-architecture] --> grill
   grill -->|a bug| triage
   grill --> toissue[file-issue]
   grill --> toepic[file-epic]
@@ -22,7 +22,7 @@ flowchart LR
 
 - Start with [grill](skills/grill/) when you have a plan or a design to settle.
 - [capture](skills/capture/) parks an idea or a bug as an issue for later. A seed grows through grill. A bug goes to [triage](skills/triage/), which finds the cause and writes the fix ticket.
-- [improve-architecture](skills/improve-architecture/) finds code that needs a new design, then talks you through the choices.
+- [audit-architecture](skills/audit-architecture/) finds code that needs a new design, then talks you through the choices.
 - [create-prototype](skills/create-prototype/) and [create-diagram](skills/create-diagram/) help on the way, when the question is about a screen or about how the code is built.
 - The work ends as one ticket from [file-issue](skills/file-issue/), or as a phased epic from [file-epic](skills/file-epic/).
 
@@ -94,7 +94,7 @@ Solid line: next step. Dotted line: a skill it calls during its run.
 
 | Skill | What it does |
 |---|---|
-| [improve-architecture](skills/improve-architecture/) | Finds design problems across the repo, shows each as a card with a before and after diagram, then files the redesigns. |
+| [audit-architecture](skills/audit-architecture/) | Finds design problems across the repo, shows each as a card with a before and after diagram, then files the redesigns. |
 | [audit-ci](skills/audit-ci/) | Times a repo's GitHub Actions runs, finds what makes CI slow, dishonest, or unsafe, shows a report, then grills you and files the fixes. |
 | [audit-coding-standards](skills/audit-coding-standards/) | Makes your repo's `CODING_STANDARDS.md` when it has none, and checks it when it has one: researches your stack, reads your code, shows a report page, asks only your choices, then files tickets and writes the rules. |
 | [prune-codebase](skills/prune-codebase/) | Finds what teaches agents bad habits: bad comments, unused code, copies, and hacks. Shows them on a report page, and after your go edits comments, files tickets, and adds rules, with no code changed and nothing committed. |

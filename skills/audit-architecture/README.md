@@ -1,14 +1,14 @@
-# improve-architecture
+# audit-architecture
 
 Finds code that needs a new design: modules too thin, parts that leak their inside, code that is hard to test, and parts built for more than their job. It shows each one as a card with a before and after diagram, and after your go it files the redesigns as tickets. It changes no code and commits nothing.
 
 ## Use it when
 
-Agents in your repo copy the shape they see. Five modules that each pass an order on to the next one tell the next agent to add a sixth. Type `/improve-architecture` (`$improve-architecture` in Codex) to read the whole repo, or add a folder to read less: `/improve-architecture src/notify`. It leaves out vendored, generated, and gitignored files.
+Agents in your repo copy the shape they see. Five modules that each pass an order on to the next one tell the next agent to add a sixth. Type `/audit-architecture` (`$audit-architecture` in Codex) to read the whole repo, or add a folder to read less: `/audit-architecture src/notify`. It leaves out vendored, generated, and gitignored files.
 
 ## What you get
 
-A report page in your browser. Its first line says what "new" means for this run, such as "since the last improve-architecture run, 2026-11-01". Then one sentence sums it up: "I found 3 things. I would fix 1. 1 needs your choice. 1 is Known: an open ticket covers it."
+A report page in your browser. Its first line says what "new" means for this run, such as "since the last audit-architecture run, 2026-11-01". Then one sentence sums it up: "I found 3 things. I would fix 1. 1 needs your choice. 1 is Known: an open ticket covers it."
 
 Each candidate is a card. A card shows the advice (fix, or keep and mark), the change as a title, one reason, a strength badge (`Strong`, `Worth exploring`, or `Speculative`), the kind, and two diagrams side by side: the code as it is, and as it would be. The page builder refuses a diagram that would not draw, and names the card, the side, and the line. It ends with the files involved and how the agent knows, marked Seen or Inferred. There are four kinds:
 

@@ -71,7 +71,7 @@ How sure a stated fact is: Seen (read in a source, or run and observed), Inferre
 _Avoid_: confidence level, certainty
 
 **Candidate**:
-One find in the improve-architecture report: a design change to one part of the code, shown as a card with a before and after diagram.
+One find in the audit-architecture report: a design change to one part of the code, shown as a card with a before and after diagram.
 _Avoid_: finding, suggestion, row (a row is a find in the other two reports)
 
 **Deepening**:

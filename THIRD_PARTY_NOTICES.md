@@ -95,8 +95,8 @@ SOFTWARE.
 | `shared/grilling.md` | the same five as `skills/grill` | heavy adaptation |
 | `shared/facts.md` | the same five as `skills/grill` | heavy adaptation |
 | `shared/fix-conflicts.md` | `skills/engineering/resolving-merge-conflicts` | heavy adaptation |
-| `skills/improve-architecture` | `skills/engineering/improve-codebase-architecture`, `skills/engineering/codebase-design` | heavy adaptation (`references/deepening.md` is a copy from `skills/engineering/codebase-design`, with its links to `codebase-design.md` pointed at the shared core) |
-| `shared/codebase-design.md` | `skills/engineering/codebase-design` | copy (its link points at improve-architecture's `references/deepening.md`) |
+| `skills/audit-architecture` | `skills/engineering/improve-codebase-architecture`, `skills/engineering/codebase-design` | heavy adaptation (`references/deepening.md` is a copy from `skills/engineering/codebase-design`, with its links to `codebase-design.md` pointed at the shared core) |
+| `shared/codebase-design.md` | `skills/engineering/codebase-design` | copy (its link points at audit-architecture's `references/deepening.md`) |
 | `skills/triage` | `skills/engineering/diagnosing-bugs` | heavy adaptation |
 | `skills/file-epic` | `skills/engineering/to-tickets` | heavy adaptation |
 | `shared/review/general-rules.md` | `skills/engineering/code-review` | heavy adaptation |

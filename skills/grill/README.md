@@ -43,7 +43,7 @@ A `perf` ticket's body now carries a `Baseline:` line (the number, its median, s
 - Calls [unslop](../unslop/), then [file-issue](../file-issue/) or [file-epic](../file-epic/), or [make-pr](../make-pr/) when no work follows.
 - Suggests [create-prototype](../create-prototype/) before it files work that changes a screen.
 - Sends a bug to [triage](../triage/) first.
-- Called with a seed by [triage](../triage/), [improve-architecture](../improve-architecture/), and [audit-coding-standards](../audit-coding-standards/).
+- Called with a seed by [triage](../triage/), [audit-architecture](../audit-architecture/), and [audit-coding-standards](../audit-coding-standards/).
 - Named as the next step when a gate fails in [file-issue](../file-issue/), [file-epic](../file-epic/), [plan-up](../plan-up/), and [create-prototype](../create-prototype/).
 
 ## Credits
