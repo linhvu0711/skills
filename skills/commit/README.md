@@ -23,7 +23,7 @@ Nothing but the agent and the shared [repo-rules.md](../../shared/repo-rules.md)
 
 ## Fits with
 
-Called by [ready-pr](../ready-pr/) for its fix commits, [validate-pr-reviews](../validate-pr-reviews/) after you say go, [audit-coding-standards](../audit-coding-standards/) as its last step, and [discover-path](../discover-path/).
+Called by [ready-pr](../ready-pr/) for its fix commits, [validate-pr-reviews](../validate-pr-reviews/) after you say go, and [audit-coding-standards](../audit-coding-standards/) as its last step.
 
 ## Credits
 

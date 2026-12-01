@@ -136,7 +136,6 @@ SOFTWARE.
 | `skills/improve-architecture` | `skills/engineering/improve-codebase-architecture`, `skills/engineering/codebase-design` | heavy adaptation (`references/deepening.md` is a copy from `skills/engineering/codebase-design`, with its links to `codebase-design.md` pointed at the shared core) |
 | `shared/codebase-design.md` | `skills/engineering/codebase-design` | copy (its link points at improve-architecture's `references/deepening.md`) |
 | `skills/triage` | `skills/engineering/diagnosing-bugs` | heavy adaptation |
-| `skills/discover-path` | `skills/engineering/wayfinder` | heavy adaptation |
 | `skills/file-epic` | `skills/engineering/to-tickets` | heavy adaptation |
 | `shared/review/general-rules.md` | `skills/engineering/code-review` | heavy adaptation |
 | `skills/retrospect` | `skills/engineering/retro` | heavy adaptation |

@@ -67,5 +67,3 @@ Bugs and slow things are not grilled from scratch. `/triage` finds the cause fir
 ## Done
 
 The session is done when the frontier is empty, every branch of the design tree visited, nothing left silently assumed, and every row above holds for each ticket-sized piece of the work. That last test is the `file-issue` readiness gate and the `file-epic` facts step; when it holds, those skills do not fail. Ask the user to confirm you have reached a shared understanding, then stop. Act on the plan only after that confirmation.
-
-When the frontier keeps growing and the work will not settle in this session, say `This needs a map. Run /discover-path.` and stop. The user decides; grill only points.

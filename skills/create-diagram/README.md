@@ -27,7 +27,7 @@ Ask about a planned change and the page gets a switch between the current code, 
 
 ## Fits with
 
-- [discover-path](../discover-path/) suggests this skill when a question is about how code is built.
+- Nothing calls this skill; you run it.
 
 ## Credits
 

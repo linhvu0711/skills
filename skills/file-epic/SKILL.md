@@ -15,7 +15,7 @@ Read `../../shared/issue-rules.md` first. Every sub-issue obeys it. This file ad
 
 2. **Repo convention.** Load or learn. Done when `style`, `size`, and (if named) the priority label are known.
 
-3. **Facts.** Cutting needs the seams, the layers each slice crosses, and for a wide refactor the call-site count per package or directory. Take them from the chat, and from the map's body when a cleared map is the origin: its Decisions so far and its `## Docs to write`. What the chat lacks, fetch in the one lookup round. For every ticket that looks XS or S, the same round also fetches its lines, the pattern to copy (the Standard's way first, per the rules file § Lookup), and the test, so its Steps can be written. Also list every thing outside the repo a ticket needs before it can land (an account, an app, a key, a bucket, DNS, billing) and every thing a person must do after it lands (set the variables, cut over, log in as the user and prove it live). Each one is a `task` ticket, and the same round fetches its platform docs and lead time, its brief asking for the web. Done when every ticket you are about to propose has its estimate line, every task has its Steps and lead time, and every code ticket is pure (rules file, Types).
+3. **Facts.** Cutting needs the seams, the layers each slice crosses, and for a wide refactor the call-site count per package or directory. Take them from the chat. What the chat lacks, fetch in the one lookup round. For every ticket that looks XS or S, the same round also fetches its lines, the pattern to copy (the Standard's way first, per the rules file § Lookup), and the test, so its Steps can be written. Also list every thing outside the repo a ticket needs before it can land (an account, an app, a key, a bucket, DNS, billing) and every thing a person must do after it lands (set the variables, cut over, log in as the user and prove it live). Each one is a `task` ticket, and the same round fetches its platform docs and lead time, its brief asking for the web. Done when every ticket you are about to propose has its estimate line, every task has its Steps and lead time, and every code ticket is pure (rules file, Types).
 
 4. **Cut.** Apply the cutting rules below. Output: phases, and per ticket a title, type, size, blocked-by list, one line of what it delivers, and the stand-ins it leaves with the ticket that removes each.
 
@@ -28,7 +28,7 @@ Read `../../shared/issue-rules.md` first. Every sub-issue obeys it. This file ad
 
    Any reply that is not `go` is a change request: apply it, show the full breakdown again, ask the three questions again. Nothing exists on GitHub before `go`.
 
-6. **Duplicate check.** Two searches on the epic's keywords, open then closed, per the rules file § Duplicates and seeds. Same open work, not a seed: show it, stop. Origin seed, or the map `/discover-path` cleared: remember it. It becomes the parent, per the rules file § Origin seed. The XXL issue named as input is the origin, never a duplicate: a search that finds it goes on. A closed match goes on the parent's Related line.
+6. **Duplicate check.** Two searches on the epic's keywords, open then closed, per the rules file § Duplicates and seeds. Same open work, not a seed: show it, stop. Origin seed: remember it. It becomes the parent, per the rules file § Origin seed. The XXL issue named as input is the origin, never a duplicate: a search that finds it goes on. A closed match goes on the parent's Related line.
 
 7. **Create, in phase order.** Every `gh` call in this step names `--repo owner/repo`, the repo the rules file's gate found, so a run in one checkout files into the repo the chat named. Each call is one `gh issue create --repo owner/repo --assignee @me`, the parent and every sub-issue alike, per the rules file § Assignee. Each label name goes in double quotes, per the rules file § Labels, as `--label '"ready-to-build"'`. Numbers from earlier calls feed later ones.
 
@@ -68,7 +68,7 @@ Read `../../shared/issue-rules.md` first. Every sub-issue obeys it. This file ad
 
 One task per platform and account.
 
-**Docs.** Doc text the chat agreed on (a glossary entry, an ADR), and each entry of a map's `## Docs to write`, goes on the first sub-issue whose code makes it true, under its `## Docs to write`, word for word. Text that is true already, like "we will not build X", goes on the first code ticket in phase order. The parent holds no doc text: its Context lists each entry as one pointer, `#13 writes docs/adr/<next>-no-job-queue.md`. The breakdown in chat shows the pointers too.
+**Docs.** Doc text the chat agreed on (a glossary entry, an ADR) goes on the first sub-issue whose code makes it true, under its `## Docs to write`, word for word. Text that is true already, like "we will not build X", goes on the first code ticket in phase order. The parent holds no doc text: its Context lists each entry as one pointer, `#13 writes docs/adr/<next>-no-job-queue.md`. The breakdown in chat shows the pointers too.
 
 **Wide refactor.** One mechanical change whose blast radius fans across the codebase, so no vertical slice can land green. Cut as:
 

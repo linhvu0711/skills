@@ -14,19 +14,14 @@ flowchart LR
   capture -->|bug| triage
   improve[improve-architecture] --> grill
   grill -->|a bug| triage
-  grill -->|too big| discover[discover-path]
-  discover -->|each question| grill
   grill --> toissue[file-issue]
   grill --> toepic[file-epic]
-  discover --> toissue
-  discover --> toepic
   triage --> toissue
   toissue -->|XXL| toepic
 ```
 
 - Start with [grill](skills/grill/) when you have a plan or a design to settle.
 - [capture](skills/capture/) parks an idea or a bug as an issue for later. A seed grows through grill. A bug goes to [triage](skills/triage/), which finds the cause and writes the fix ticket.
-- [discover-path](skills/discover-path/) takes work too big for one grill and splits it into questions, each one settled by grill.
 - [improve-architecture](skills/improve-architecture/) finds code that needs a new design, then talks you through the choices.
 - [create-prototype](skills/create-prototype/) and [create-diagram](skills/create-diagram/) help on the way, when the question is about a screen or about how the code is built.
 - The work ends as one ticket from [file-issue](skills/file-issue/), or as a phased epic from [file-epic](skills/file-epic/).
@@ -71,7 +66,6 @@ Solid line: next step. Dotted line: a skill it calls during its run.
 |---|---|
 | [capture](skills/capture/) | Files a raw idea or a bug you just saw as a small GitHub issue, so it is not lost. |
 | [grill](skills/grill/) | Interviews you on a plan or a design, one question at a time, and writes the glossary and ADRs as answers settle. |
-| [discover-path](skills/discover-path/) | Turns an idea too big for one grill into a map on GitHub: a parent issue whose child tickets are the questions to settle. |
 | [triage](skills/triage/) | Finds the root cause of a bug, or the hot spot behind something slow, then turns the bug into a fix ticket. |
 | [explain-why](skills/explain-why/) | Answers why code is the way it is from git history, the PR and its reviews, the issue, the ADRs, and past sessions, each reason with an evidence label and its source. |
 | [create-prototype](skills/create-prototype/) | Builds a clickable HTML prototype of a UI change inside your app's real shell, before anyone writes the real code. |
