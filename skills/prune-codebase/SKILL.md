@@ -10,7 +10,7 @@ Agents copy what the code shows them. A `// temp fix, clean up later` comment re
 
 Read `../../shared/facts.md` first: you are the brain, helpers retrieve, short lookups are yours.
 
-Then read `../../shared/clean-codebase/run.md` and follow it whole. It runs the five steps, and it asks this skill for four things: § Kinds, § Search, § Helper, and § Apply, below.
+Then read `../../shared/clean-codebase/run.md` and follow it whole. It scans and reports, then hands the rows to the health flow of `../../shared/health-flow.md`: grill, gap check, change list, file, and writes. It asks this skill for four things: § Kinds, § Search, § Helper, and § Apply, below.
 
 ## Always stays
 
@@ -62,7 +62,7 @@ Id `hacks`, title `Hacks`. Code that goes around a problem and does not solve it
 
 A tool line with a reason (§ Always stays) is not a hack. A hack whose comment links an ADR that still covers it was kept and marked already: it is not a place. A broken link, or an ADR about other code, keeps it a place; a ticket link is left to § Known and Came back of the run. Before it gives advice on a hack, the helper reads the history of its line with `../../shared/trail.py`: when it came, the PR and issue behind it, and what its fix would be. One row per hack, unless one fix covers several. The advice:
 
-- `fix`: a ticket when the fix is known, as a cast that a type the repo now has makes needless; a seed when it is unclear;
+- `fix`: a ticket with its fix, as a cast that a type the repo now has makes needless;
 - `keep-and-mark` with a ticket, when the hack stays until a fix can come;
 - `keep-and-mark` with an ADR, when it stays for good.
 
@@ -96,7 +96,7 @@ One helper per kind, one per batch. Each brief holds the batch's files and the s
 
 ## Apply
 
-- **Ticket or seed.** A row on Unused code, Copies, or Hacks whose answer is `fix`, and a row whose answer is `keep-and-mark` with a ticket, is a ticket row when its fix is known: `delete formatV1: no caller in the code, strings, scripts, or config`, `keep parseDate in src/dates.ts, call it from src/orders.ts and src/billing.ts`, or a workaround for a browser version the repo no longer supports. A hack row whose fix is unclear is a seed row, as `// don't touch, breaks prod`. The run files them.
+- **Tickets.** A row on Unused code, Copies, or Hacks whose answer is `fix`, and a row whose answer is `keep-and-mark` with a ticket, is a ticket row, with its fix: `delete formatV1: no caller in the code, strings, scripts, or config`, `keep parseDate in src/dates.ts, call it from src/orders.ts and src/billing.ts`, or a workaround for a browser version the repo no longer supports.
 - **Edits.** After the run filed the tickets and wrote the ADRs:
   - delete: the whole line when the comment is the whole line, else only the comment and the space before it;
   - correct: replace the comment's text with the new text from the change list;
@@ -109,7 +109,7 @@ One helper per kind, one per batch. Each brief holds the batch's files and the s
 
 **User:** `/prune-codebase`
 
-The scan holds 300 files and 4 copy groups: 12 comment, 30 unused, 1 copy, and 30 hack helpers. The report: `I found 7 things. I would fix 4. 2 need your choice. 1 is Known: an open ticket covers it.` `Comments that repeat the code` is Still spreading, with 3 new places since the last run. The talk asks two questions: a long note of why in `src/orders/retry.ts` becomes an ADR, the Safari hack gets a ticket, and an `as any` in `src/api/user.ts:40`, whose trail shows PR #88 added it until the API types land, is kept and marked with a ticket. The change list holds 2 tickets, 1 ADR, and 252 comment edits. The user says go. `R3 → #123 (ticket)`, `R4 → #124 (ticket)`, the ADR, the edits, a line in the Run table, then `Ready for a pull request`.
+The scan holds 300 files and 4 copy groups: 12 comment, 30 unused, 1 copy, and 30 hack helpers. The report: `I found 7 things. I would fix 4. 2 need your choice. 1 is Known: an open ticket covers it.` `Comments that repeat the code` is Still spreading, with 3 new places since the last run. The grill asks two questions: a long note of why in `src/orders/retry.ts` becomes an ADR, the Safari hack gets a ticket, and an `as any` in `src/api/user.ts:40`, whose trail shows PR #88 added it until the API types land, is kept and marked with a ticket. The gap check finds nothing. The change list holds 2 tickets, an epic, 1 ADR, and 252 comment edits. The user says go, then go again on file-epic's breakdown. `R3 → #124 (epic #123)`, `R4 → #125 (epic #123)`, the ADR, the edits with ` see #125` on the `as any`, a line in the Run table, then `Ready for a pull request`.
 
 **User:** `/prune-codebase src/billing`
 
