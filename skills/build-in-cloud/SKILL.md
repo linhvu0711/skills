@@ -1,5 +1,5 @@
 ---
-name: dispatch
+name: build-in-cloud
 description: "Build the prompt from the plan file /make-plan wrote in this chat (one ticket, or a run stacked as PRs), start a Devin session or a Cursor cloud agent by API, and watch it. Devin unless named, or the executor that started the issue. Also sends a follow-up note to the running session, including a new layer on its stack. Use when a /make-plan plan from this chat should be built in the cloud, or a running cloud session needs a follow-up."
 disable-model-invocation: true
 ---
@@ -8,14 +8,14 @@ Paths in this skill are relative to its real folder: the one that holds this `SK
 
 The prompt skeleton and the rules block live in `../../shared/handoff/` as templates, shared with `/build-and-prove`. Read the prompt rules first, rendered for the executor: `bash ../../shared/handoff/render.sh <executor> prompt` (the prompt skeleton, where each block comes from, and the follow-up shape). The rules block is `bash ../../shared/handoff/render.sh <executor> rules`, pasted verbatim into every first prompt. Never paste the raw templates: their marker lines and `{{words}}` are for the renderer. An edit to a rule goes into the template, so every executor gets it. This file is the order of operations: the flow once, then a section per executor for its own steps.
 
-`scripts/handoff.sh` is the only thing the flow runs to reach an executor: `route`, `start`, `status`, `say`, `watch`, `facts`, `release`. Run it with no arguments for the usage. It keeps the handoff ledger, `~/.config/dispatch/handoff.tsv`, a row per session with its executor and issue, and its adapters read their own keys. Nothing is posted on GitHub, apart from size labels the repo lacks (step 3). Sessions are never archived: an archived session stops answering PR comments, and that kills the review loop.
+`scripts/handoff.sh` is the only thing the flow runs to reach an executor: `route`, `start`, `status`, `say`, `watch`, `facts`, `release`. Run it with no arguments for the usage. It keeps the handoff ledger, `~/.config/build-in-cloud/handoff.tsv`, a row per session with its executor and issue, and its adapters read their own keys. Nothing is posted on GitHub, apart from size labels the repo lacks (step 3). Sessions are never archived: an archived session stops answering PR comments, and that kills the review loop.
 
 ## Arguments
 
-- `/dispatch [devin|cursor] [<issue-url> | <epic-url>] [--model <id>]`: the first prompt for an issue, or for a run (the plan with a Stack block that `/make-plan` wrote in this chat). No URL: the plan this chat holds.
-- `/dispatch [devin|cursor] <note>`: a follow-up for the session already running on this chat's issue or run. A plan prepped `on` the open stack is a follow-up too: a new layer.
+- `/build-in-cloud [devin|cursor] [<issue-url> | <epic-url>] [--model <id>]`: the first prompt for an issue, or for a run (the plan with a Stack block that `/make-plan` wrote in this chat). No URL: the plan this chat holds.
+- `/build-in-cloud [devin|cursor] <note>`: a follow-up for the session already running on this chat's issue or run. A plan prepped `on` the open stack is a follow-up too: a new layer.
 
-The first word is the executor when it is `devin` or `cursor`, when it is the only word, or when a URL follows it. Any other word there: say `executor must be devin or cursor` and stop; `handoff.sh` stops with the same words. Anything else is a note; a one-word note names its executor first, as `/dispatch devin yes`.
+The first word is the executor when it is `devin` or `cursor`, when it is the only word, or when a URL follows it. Any other word there: say `executor must be devin or cursor` and stop; `handoff.sh` stops with the same words. Anything else is a note; a one-word note names its executor first, as `/build-in-cloud devin yes`.
 
 No executor named: `bash scripts/handoff.sh route <issue-url>` picks it: `follow <executor> <session> <link>` names the executor that started the issue, and `start devin` a new issue. A named executor: `route <issue-url> <executor>`. A run's issue URL is the epic URL; a set's, the first ticket URL. Say the pick in one line, as `Executor: cursor (started #42)`. `--model` names a Cursor model (§ Cursor); with Devin, say `--model is for cursor` and stop.
 
@@ -39,7 +39,7 @@ No executor named: `bash scripts/handoff.sh route <issue-url>` picks it: `follow
 
 8. **Answer.** The executor asked something, or asked what to do next; its section says which events mean that. You are the brain that wrote the plan; you answer, not the user. First get the whole question: the watch line cuts it, so run `bash scripts/handoff.sh status <executor> <session>` and read the message whole. Then sort it as `../make-plan/SKILL.md` step 5 sorts a fork, the same sort § Follow-up step 1 uses:
    - **Small fork**: the plan, the issue, or the repo holds the answer, a hard-to-undo pick with a clear winner included, a new dependency never. Fetch the code with an explorer when you need a `file:line`. Decide, shape the answer per `prompt.md` § Answer, `say` it. Under 20 lines: print it in one fenced block; longer: its file path and one line of summary. Then one line: `Answered <link>`. Tell the user in one line what the executor asked and what you answered, and say `(hard to undo)` when it was. The watch goes on as the executor's section says. Stop.
-   - **Big fork**: step 5 says ask, as for every new dependency; or the answer is a force push, a delete, or anything that touches other branches or PRs than the plan names, which is asked every time. Quote the executor's question as it is, in a fenced block, then the session link, then one question to the user, two options at most, with the option you would pick first and the `file:line` behind each on the question's `Seen:` line, per `../../shared/grilling.md`. The user answers with `/dispatch <note>`. Stop.
+   - **Big fork**: step 5 says ask, as for every new dependency; or the answer is a force push, a delete, or anything that touches other branches or PRs than the plan names, which is asked every time. Quote the executor's question as it is, in a fenced block, then the session link, then one question to the user, two options at most, with the option you would pick first and the `file:line` behind each on the question's `Seen:` line, per `../../shared/grilling.md`. The user answers with `/build-in-cloud <note>`. Stop.
 
    Not sure which: big.
 
@@ -53,7 +53,7 @@ No executor named: `bash scripts/handoff.sh route <issue-url>` picks it: `follow
 
 2. **Shape** per `prompt.md` § Follow-up: what changed, what to do with `file:line`, which Proof rows it touches, which video a changed walk sits in, how to check. A new layer: `prompt.md` § New layer, the layer's plan whole under `# Stack`, its Stack row with the size letter, and its `Proved` block, if any. The rules block stays out; the session already has it, and the size labels with it.
 
-3. **Send.** The session is the one this chat started. A chat without one runs `bash scripts/handoff.sh route <issue-url> [<executor>]`, the issue from this chat's plan; a chat with no plan either asks for the issue URL in one line and waits. A new layer routes by the stack's URL, not its own issue's: the epic URL, or a set's first ticket URL, the one the stack was handed off with; not known here, ask for it in one line and wait. `follow <executor> <session> <link>` is the session, so a note with no executor named goes to the executor that started the issue. `start …` means the issue has no session: say `#<n> has no handoff session. Start one with /dispatch
+3. **Send.** The session is the one this chat started. A chat without one runs `bash scripts/handoff.sh route <issue-url> [<executor>]`, the issue from this chat's plan; a chat with no plan either asks for the issue URL in one line and waits. A new layer routes by the stack's URL, not its own issue's: the epic URL, or a set's first ticket URL, the one the stack was handed off with; not known here, ask for it in one line and wait. `follow <executor> <session> <link>` is the session, so a note with no executor named goes to the executor that started the issue. `start …` means the issue has no session: say `#<n> has no handoff session. Start one with /build-in-cloud
    <issue-url>.` and stop. Write the note to a file,
    `bash scripts/handoff.sh say <executor> <session> <file>`. Under 20 lines: print the note in one fenced block; longer: its file path and one line of summary. Then one line: `Sent to <link>`. The watch goes on as the executor's section says; a chat without one starts it as in First prompt step 7. Stop.
 
@@ -97,27 +97,27 @@ No executor named: `bash scripts/handoff.sh route <issue-url>` picks it: `follow
 
 ## Examples
 
-**User:** `/dispatch https://github.com/acme/shop/issues/42` after a `/make-plan` ended with `Ready for /dispatch.`
+**User:** `/build-in-cloud https://github.com/acme/shop/issues/42` after a `/make-plan` ended with `Ready for /build-in-cloud.`
 
 Plan read from `$HOME/.agents/artifacts/plan/plan-acme-shop-42.md`. `route` prints `start devin`: `Executor: devin (new issue)`. Prompt assembled and checked. A web app, so Linux. `start devin` with `--issue`, `Session started: <link> · devin · linux`, a watch on `watch`. Stop. Later the watch prints `pr <url>`, then `finished … :: <finish message>`; each becomes two lines to the user.
 
-**User:** `/dispatch cursor https://github.com/acme/shop/issues/42 --model claude-opus-5` after the same `/make-plan`
+**User:** `/build-in-cloud cursor https://github.com/acme/shop/issues/42 --model claude-opus-5` after the same `/make-plan`
 
 `Executor: cursor (named)`. `handoff.sh facts cursor` lists `acme/shop` and `claude-opus-5`, the `Author` line comes from `git config`. A web app, so no `--platform`. `start cursor` with `--repo acme/shop --base main --model claude-opus-5`, a watch on `watch cursor <agent> --repo acme/shop --issue 42`. Stop.
 
-**User:** `/dispatch cursor https://github.com/acme/clock/issues/9`; the repo's `packages/helper/Package.swift` has a macOS target
+**User:** `/build-in-cloud cursor https://github.com/acme/clock/issues/9`; the repo's `packages/helper/Package.swift` has a macOS target
 
 `Platform: macos (Package.swift with a macOS target)`. `start cursor` with `--repo acme/clock --base main --platform macos`; about 3 minutes later it prints the agent. Watch as above. On `finished` the watch gives the Mac back; the next `say` rents a new one.
 
-**User:** `/dispatch` after a short-path `/make-plan` of #57 ended with `Ready for /dispatch.`
+**User:** `/build-in-cloud` after a short-path `/make-plan` of #57 ended with `Ready for /build-in-cloud.`
 
 No URL: the issue is the plan's, #57. No walks, no videos: the prompt drops those blocks. With no plan in this chat: `Run /make-plan first.`
 
-**User:** `/dispatch foo`
+**User:** `/build-in-cloud foo`
 
 `foo` is the only word, so it is the executor slot: `executor must be devin or cursor`. Stop.
 
-**User:** `/dispatch the export button should be disabled while the file builds`; a Cursor agent started #42, the issue of this chat's plan
+**User:** `/build-in-cloud the export button should be disabled while the file builds`; a Cursor agent started #42, the issue of this chat's plan
 
 No executor named. `route https://github.com/acme/shop/issues/42` prints `follow cursor bc-1 https://cursor.com/agents/bc-1`. An explorer fetches the button at `ExportButton.tsx:18` and the loading pattern at `SaveButton.tsx:22`; the repo shows the answer, so no question. Note shaped per § Follow-up, `say cursor bc-1`, `Sent to <link>`, watch again. Stop.
 
@@ -127,8 +127,8 @@ No executor named. `route https://github.com/acme/shop/issues/42` prints `follow
 
 **Watch prints** `finished <link> :: The users table has no team_id column. Should I add a migration or …` from Cursor, no `pr` line
 
-A question whose answer sets the scope, a migration in this PR or its own ticket: big fork. Quoted, the link, then one question: `A` add the migration in this PR (would pick, `migrations/0042.sql` shows the shape), `B` file it as its own ticket. Stop. The user's `/dispatch A, add the migration` goes as § Answer.
+A question whose answer sets the scope, a migration in this PR or its own ticket: big fork. Quoted, the link, then one question: `A` add the migration in this PR (would pick, `migrations/0042.sql` shows the shape), `B` file it as its own ticket. Stop. The user's `/build-in-cloud A, add the migration` goes as § Answer.
 
-**User:** `/dispatch https://github.com/acme/shop/issues/75` after a `/make-plan … on pull/80`, a session running on the stack
+**User:** `/build-in-cloud https://github.com/acme/shop/issues/75` after a `/make-plan … on pull/80`, a session running on the stack
 
 A one-layer plan on `PR #80`: § New layer, `say` to the stack's session.

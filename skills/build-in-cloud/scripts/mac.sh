@@ -55,7 +55,7 @@
 # agent's runs fail, unless it starts with the old ID; the same worker ID
 # continues the agent, memory kept.
 # The rows, agent, worker, worker ID, repo, base, and Mac (`-` when none),
-# sit in ~/.config/dispatch/cursor-macs.tsv; only mac.sh writes them. A row
+# sit in ~/.config/build-in-cloud/cursor-macs.tsv; only mac.sh writes them. A row
 # names a new Mac only after the send works, and return reads the row before
 # it checks the run: so a return that sees an ended run never gives back a Mac
 # that a renew rented for the next run.
@@ -65,7 +65,7 @@ set -euo pipefail
 
 HOURS="${HANDOFF_MAC_HOURS:-4}"
 MAC_MGMT_ADDR=127.0.0.1:47199
-MACS="$HOME/.config/dispatch/cursor-macs.tsv"
+MACS="$HOME/.config/build-in-cloud/cursor-macs.tsv"
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 . "$here/../../../shared/die.sh"

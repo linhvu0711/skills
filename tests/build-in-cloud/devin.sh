@@ -1,4 +1,4 @@
-# devin.sh: the cases for dispatch's Devin adapter, driven through the fake
+# devin.sh: the cases for build-in-cloud's Devin adapter, driven through the fake
 # curl of lib.sh. tests/run.sh sources this file after lib.sh and runs its
 # cases.
 
@@ -6,7 +6,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
 # devin <args>: run the Devin adapter on the fake curl, with HOME in the temp
 # folder and only the keys a case gives.
-devin() { run env -u DEVIN_USER_ID HOME="$T/home" DEVIN_API_URL=https://devin.test DEVIN_ORG_ID=org1 DEVIN_API_KEY=k bash "$here/../../skills/dispatch/scripts/adapters/devin.sh" "$@"; }
+devin() { run env -u DEVIN_USER_ID HOME="$T/home" DEVIN_API_URL=https://devin.test DEVIN_ORG_ID=org1 DEVIN_API_KEY=k bash "$here/../../skills/build-in-cloud/scripts/adapters/devin.sh" "$@"; }
 
 t_devin_start() {
   fake_curl

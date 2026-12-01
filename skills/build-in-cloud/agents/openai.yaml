@@ -1,6 +1,6 @@
 interface:
-  display_name: "Dispatch"
+  display_name: "Build in Cloud"
   short_description: "Build the prompt from the plan and start a Devin or Cursor session"
-  default_prompt: "$dispatch"
+  default_prompt: "$build-in-cloud"
 policy:
   allow_implicit_invocation: false

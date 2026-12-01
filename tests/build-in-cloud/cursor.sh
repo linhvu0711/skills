@@ -1,4 +1,4 @@
-# cursor.sh: the cases for dispatch's Cursor adapter, driven through the fake
+# cursor.sh: the cases for build-in-cloud's Cursor adapter, driven through the fake
 # curl of lib.sh. tests/run.sh sources this file after lib.sh and runs its
 # cases.
 
@@ -6,7 +6,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
 # cursor <args>: run the Cursor adapter on the fake curl, with HOME in the
 # temp folder.
-cursor() { run env HOME="$T/home" CURSOR_API_URL=https://cursor.test CURSOR_API_KEY=k bash "$here/../../skills/dispatch/scripts/adapters/cursor.sh" "$@"; }
+cursor() { run env HOME="$T/home" CURSOR_API_URL=https://cursor.test CURSOR_API_KEY=k bash "$here/../../skills/build-in-cloud/scripts/adapters/cursor.sh" "$@"; }
 
 agent_bc1='{"id":"bc-1","status":"RUNNING","latestRunId":"run-2","url":"https://cursor.com/agents/bc-1"}'
 
@@ -82,9 +82,9 @@ EOF
 }
 
 # cursor_mac <args>: cursor with the fake mac.sh and a crsr_ key.
-cursor_mac() { run env HOME="$T/home" CURSOR_API_URL=https://cursor.test CURSOR_API_KEY="${KEY:-crsr_k}" bash "$here/../../skills/dispatch/scripts/adapters/cursor.sh" "$@"; }
+cursor_mac() { run env HOME="$T/home" CURSOR_API_URL=https://cursor.test CURSOR_API_KEY="${KEY:-crsr_k}" bash "$here/../../skills/build-in-cloud/scripts/adapters/cursor.sh" "$@"; }
 
-macs() { cat "$T/home/.config/dispatch/cursor-macs.tsv"; }
+macs() { cat "$T/home/.config/build-in-cloud/cursor-macs.tsv"; }
 
 t_cursor_start_macos() {
   fake_curl; fake_mac
@@ -102,8 +102,8 @@ t_cursor_start_macos() {
 t_cursor_poll_leaves_mac() {
   # Given: an agent on mac-1 whose run ended
   fake_curl; fake_mac
-  mkdir -p "$T/home/.config/dispatch"
-  printf 'bc-1\tho-1\twid-1\thttps://github.com/o/r\tmain\tmac-1\n' > "$T/home/.config/dispatch/cursor-macs.tsv"
+  mkdir -p "$T/home/.config/build-in-cloud"
+  printf 'bc-1\tho-1\twid-1\thttps://github.com/o/r\tmain\tmac-1\n' > "$T/home/.config/build-in-cloud/cursor-macs.tsv"
   printf '%s\n' "$agent_bc1" > "$FAKE_CURL/GET_v1_agents_bc-1.json"
   printf '{"id":"run-2","status":"FINISHED","result":"Done"}\n' > "$FAKE_CURL/GET_v1_agents_bc-1_runs_run-2.json"
   # When

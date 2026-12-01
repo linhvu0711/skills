@@ -173,7 +173,7 @@ cmd_start() {
   user="${DEVIN_USER_ID:-}"
   body=$(pointer "$file" brief "$url" | jq -Rs \
     --arg t "${title:0:100}" --arg u "$url" --arg p "$platform" --arg m "$mode" --arg as "$user" '
-    {prompt: ., title: $t, tags: ["dispatch"]}
+    {prompt: ., title: $t, tags: ["build-in-cloud"]}
     + (if $p  != "" then {platform: $p} else {} end)
     + (if $m  != "" then {devin_mode: $m} else {} end)
     + (if $as != "" then {create_as_user_id: $as} else {} end)')

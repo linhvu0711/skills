@@ -1,11 +1,11 @@
-# handoff.sh: the cases for dispatch's handoff module, driven through a fake
+# handoff.sh: the cases for build-in-cloud's handoff module, driven through a fake
 # adapter. tests/run.sh sources this file after lib.sh and runs its cases.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
 # fake_adapters: a fake devin and cursor adapter in $T/adapters (T made when
 # not set yet), HANDOFF_ADAPTERS pointing there, and HOME in the temp folder,
-# so the ledger is $T/home/.config/dispatch/handoff.tsv. cd into T. The fake
+# so the ledger is $T/home/.config/build-in-cloud/handoff.tsv. cd into T. The fake
 # takes its name from its file and its verb from $1, and answers from fixture
 # files in $FAKE_AD, by route <name>.<verb>: each route counts its calls in
 # <route>.calls and logs the args after the verb in <route>.args, one line per
@@ -34,10 +34,10 @@ EOF
   cd "$T"
 }
 
-handoff() { run bash "$here/../../skills/dispatch/scripts/handoff.sh" "$@"; }
+handoff() { run bash "$here/../../skills/build-in-cloud/scripts/handoff.sh" "$@"; }
 
 # ledger: the ledger's path, its folder made.
-ledger() { mkdir -p "$HOME/.config/dispatch"; printf '%s' "$HOME/.config/dispatch/handoff.tsv"; }
+ledger() { mkdir -p "$HOME/.config/build-in-cloud"; printf '%s' "$HOME/.config/build-in-cloud/handoff.tsv"; }
 
 issue12="https://github.com/o/r/issues/12"
 row_devin12="2026-10-01T10:00:00Z	devin	devin-a	https://app.devin.ai/sessions/a	$issue12	#12 Export"

@@ -1,17 +1,17 @@
-# mac.sh: the cases for dispatch's Namespace Mac script, driven through the
+# mac.sh: the cases for build-in-cloud's Namespace Mac script, driven through the
 # fake nsc and the fake gh of lib.sh. tests/run.sh sources this file after
 # lib.sh and runs its cases.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
-mac() { run env HOME="$T/home" CURSOR_API_KEY=crsr_k bash "$here/../../skills/dispatch/scripts/mac.sh" "$@"; }
+mac() { run env HOME="$T/home" CURSOR_API_KEY=crsr_k bash "$here/../../skills/build-in-cloud/scripts/mac.sh" "$@"; }
 
 # macs: the row file mac.sh keeps. row_with <mac>: writes the one row of bc-1
 # on ho-1, its Mac <mac>.
-macs() { cat "$T/home/.config/dispatch/cursor-macs.tsv"; }
+macs() { cat "$T/home/.config/build-in-cloud/cursor-macs.tsv"; }
 row_with() {
-  mkdir -p "$T/home/.config/dispatch"
-  printf 'bc-1\tho-1\t%s\thttps://github.com/o/r\tmain\t%s\n' "$wid" "$1" > "$T/home/.config/dispatch/cursor-macs.tsv"
+  mkdir -p "$T/home/.config/build-in-cloud"
+  printf 'bc-1\tho-1\t%s\thttps://github.com/o/r\tmain\t%s\n' "$wid" "$1" > "$T/home/.config/build-in-cloud/cursor-macs.tsv"
 }
 
 # The line mac.sh prints when it cannot destroy mac-1.
@@ -161,7 +161,7 @@ t_mac_return_keeps_newer_mac() {
   fake_nsc
   row_with mac-1
   printf "printf 'bc-1\\\\tho-1\\\\t%s\\\\thttps://github.com/o/r\\\\tmain\\\\tmac-2\\\\n' > \"%s\"\n" \
-    "$wid" "$T/home/.config/dispatch/cursor-macs.tsv" > "$T/renewed"
+    "$wid" "$T/home/.config/build-in-cloud/cursor-macs.tsv" > "$T/renewed"
   # When
   mac return bc-1 -- bash "$T/renewed"
   # Then

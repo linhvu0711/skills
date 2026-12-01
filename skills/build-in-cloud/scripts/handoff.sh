@@ -17,7 +17,7 @@
 # another folder (the tests use a fake one). Options
 # start does not know go to the adapter unchanged: devin --platform and
 # --mode, cursor --repo, --base, --model, and --platform.
-# The handoff ledger, ~/.config/dispatch/handoff.tsv, holds a row per session:
+# The handoff ledger, ~/.config/build-in-cloud/handoff.tsv, holds a row per session:
 # time, executor, session, link, issue, title, tab separated.
 # route reads it: the issue's newest session, of the named executor when one
 # is named, is a follow-up; no session starts on the named executor, else
@@ -41,7 +41,7 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 ADAPTERS="${HANDOFF_ADAPTERS:-$here/adapters}"
-LEDGER="${HOME}/.config/dispatch/handoff.tsv"
+LEDGER="${HOME}/.config/build-in-cloud/handoff.tsv"
 DEFAULT_EXECUTOR=devin
 
 . "$here/../../../shared/die.sh"

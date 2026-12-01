@@ -59,7 +59,7 @@ The Router, `../../shared/route/router.sh`, reads one issue and gives the step i
    #<n> <title> · no thread, <why>
    ```
 
-   `<link>` is the thread's `link` from step 6, as it is. Each command now talks to the user in its own thread. Do not watch it, read its plan, or run `/dispatch` from here.
+   `<link>` is the thread's `link` from step 6, as it is. Each command now talks to the user in its own thread. Do not watch it, read its plan, or run `/build-in-cloud` from here.
 
 ## Examples
 
