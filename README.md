@@ -52,11 +52,11 @@ flowchart LR
     direction LR
     mp[make-plan] --> bp[build-and-prove] --> pr[make-pr] --> rp[ready-pr]
   end
-  ship -.->|devin or cursor| cloud[build-in-cloud]
+  ship -.->|devin or cursor: builds and opens the PR| cloud[build-in-cloud]
   mp e3@-->|issue plan| cloud
-  cloud --> open(["PR open"])
   rp -.->|each comment| vpr[validate-pr-reviews]
   ship -->|review or ready| ready(["PR ready: you merge"])
+  cloud --> ready
   ship -->|merge| merged(["PR merged"])
   task --> closed(["task done"])
   classDef youRun stroke-dasharray: 9\,5
@@ -69,7 +69,7 @@ Not drawn: make-plan sends an issue that is not ready back to grill or triage.
 
 - [ship](skills/ship/) runs the four steps in one run: plan, build and prove, open the PR, and ready it. After the plan it picks a ship mode: `review` opens the plan as a page and builds only after you say `go`, `ready` stops at a PR that is ready to merge, and `merge` merges it. Type `--review`, `--ready`, or `--merge` to pick the mode yourself. It builds on your machine by default; add `devin` or `cursor` to build in the cloud with [build-in-cloud](skills/build-in-cloud/).
 - [run-in-t3](skills/run-in-t3/) starts the next skill for each issue in a new T3 Code thread. [orchestrate](skills/orchestrate/) does the same for a whole set of issues from one pinned thread, every few minutes, until all are closed. Both pick the skill from the issue's labels: ship, [complete-task](skills/complete-task/) for a manual task, [ready-pr](skills/ready-pr/) for an open PR, or grill and triage for a seed or a bug.
-- To go step by step, run [make-plan](skills/make-plan/) yourself. Then build the plan on your machine with [build-and-prove](skills/build-and-prove/), which films the walks in one proofbox Sandbox when the plan has any, or send it to Devin or Cursor with build-in-cloud, which stops when the PR is open.
+- To go step by step, run [make-plan](skills/make-plan/) yourself. Then build the plan on your machine with [build-and-prove](skills/build-and-prove/), which films the walks in one proofbox Sandbox when the plan has any, or send it to Devin or Cursor with build-in-cloud, which watches the session until the PR is ready.
 - After build-and-prove, [make-pr](skills/make-pr/) opens the PR with its proof folder, and ready-pr takes it through review. ready-pr checks each review comment with [validate-pr-reviews](skills/validate-pr-reviews/) and resolves a stuck rebase by the shared conflict rules.
 - Built it yourself? Run make-pr, then ready-pr.
 - [review-pr](skills/review-pr/) is a separate review you run by hand on any PR. [clean-worktrees](skills/clean-worktrees/) removes the worktrees of merged PRs; ship and orchestrate run it after a merge.
