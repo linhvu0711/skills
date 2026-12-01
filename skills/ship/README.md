@@ -72,7 +72,7 @@ Each fact it states carries an evidence label (Seen, Inferred, Guess, or Unknown
 
 - `gh` (signed in, and allowed to merge in the repo for ship mode `merge`), `git`, `jq`, and `python3`.
 - The skills it chains: [plan-up](../plan-up/), [build-and-prove](../build-and-prove/), [make-pr](../make-pr/), [review-pr](../review-pr/), [ready-pr](../ready-pr/), and [dispatch](../dispatch/) for the cloud, and what they need. build-and-prove needs proofbox.
-- [clean-worktrees](../clean-worktrees/) and [fix-conflicts](../fix-conflicts/) for ship mode `merge`.
+- [clean-worktrees](../clean-worktrees/) for ship mode `merge`, and the shared conflict rules `../../shared/fix-conflicts.md` for a rebase there that stops on conflicts.
 - The shared core files `../../shared/facts.md`, `../../shared/plan-page.md`, `../../shared/gh.sh`, how `merge.sh` and `reviewers.sh` run `gh`, and `../../shared/review/reviewers.sh`, with its list `reviewers.tsv`.
 - The harness table, `../../shared/harness.md`, for the todo list and the watches it runs.
 - For `review`: a browser on this machine for the plan page. With none, plan-up publishes the page as an artifact.
