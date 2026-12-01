@@ -26,7 +26,7 @@ flowchart LR
 
 Solid line: starts the next skill by itself. Long dashes: you run the next skill. Dots: calls a skill, then goes on. A round box says where the work goes next.
 
-Not drawn: file-issue and file-epic send work that is not ready back to grill or triage.
+Not drawn: when work is not ready, file-issue and file-epic stop and name grill or triage for you to run. file-issue first parks a loose idea or bug with capture.
 
 - Start with [grill](skills/grill/) when you have a plan or a design to settle. It files the work by itself: one ticket with [file-issue](skills/file-issue/), or a phased epic with [file-epic](skills/file-epic/) when the tickets depend on each other.
 - [capture](skills/capture/) parks an idea or a bug as an issue and stops. Later you grow a seed with grill (`/grill #88`), or give a bug to [triage](skills/triage/), which finds the cause and writes the fix ticket. Triage calls grill when the fix has an open choice.
@@ -65,7 +65,7 @@ flowchart LR
 
 Solid line: starts the next skill by itself. Long dashes: you run the next skill. Dots: calls a skill, then goes on. A round box says where the work goes next.
 
-Not drawn: make-plan sends an issue that is not ready back to grill or triage.
+Not drawn: when an issue is not ready, make-plan stops and names grill or triage for you to run.
 
 - [ship](skills/ship/) runs the four steps in one run: plan, build and prove, open the PR, and ready it. After the plan it picks a ship mode: `review` opens the plan as a page and builds only after you say `go`, `ready` stops at a PR that is ready to merge, and `merge` merges it. Type `--review`, `--ready`, or `--merge` to pick the mode yourself. It builds on your machine by default; add `devin` or `cursor` to build in the cloud with [build-in-cloud](skills/build-in-cloud/).
 - [run-in-t3](skills/run-in-t3/) starts the next skill for each issue in a new T3 Code thread. [orchestrate](skills/orchestrate/) does the same for a whole set of issues from one pinned thread, every few minutes, until all are closed. Both pick the skill from the issue's labels: ship, [complete-task](skills/complete-task/) for a manual task, [ready-pr](skills/ready-pr/) for an open PR, or grill and triage for a seed or a bug.
