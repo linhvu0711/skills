@@ -4,59 +4,102 @@ Agent skills for Claude Code, Codex, and Antigravity, from planning an issue to 
 
 ## The flow
 
-Work moves in two parts. First you settle what to do and write it as a GitHub issue. Then you build it and take the pull request to ready-to-merge. No skill merges; you do.
+Work starts in two places: you settle what to do, or a health skill finds it. Both end as issues, and you build them.
 
 ### 1. Settle the work
 
 ```mermaid
 flowchart LR
-  capture -->|seed| grill
-  capture -->|bug| triage
-  auditarch[audit-architecture] --> grill
-  grill -->|a bug| triage
-  grill --> toissue[file-issue]
-  grill --> toepic[file-epic]
-  triage --> toissue
-  toissue -->|XXL| toepic
+  capture e1@-->|seed| grill
+  capture e2@-->|bug| triage
+  triage -.->|open choice| grill
+  triage -->|cause found| toissue[file-issue]
+  grill -->|one or more separate tickets| toissue
+  grill -->|linked tickets, or many from a seed| toepic[file-epic]
+  grill e3@-->|UI change| proto[create-prototype]
+  toissue e4@-->|XXL| toepic
+  toissue --> next(["issue or epic · go to 2"])
+  toepic --> next
+  classDef youRun stroke-dasharray: 9\,5
+  class e1,e2,e3,e4 youRun
 ```
 
-- Start with [grill](skills/grill/) when you have a plan or a design to settle.
-- [capture](skills/capture/) parks an idea or a bug as an issue for later. A seed grows through grill. A bug goes to [triage](skills/triage/), which finds the cause and writes the fix ticket.
-- [audit-architecture](skills/audit-architecture/) finds code that needs a new design, then talks you through the choices.
-- [create-prototype](skills/create-prototype/) and [create-diagram](skills/create-diagram/) help on the way, when the question is about a screen or about how the code is built.
-- The work ends as one ticket from [file-issue](skills/file-issue/), or as a phased epic from [file-epic](skills/file-epic/).
+Solid line: starts the next skill by itself. Long dashes: you run the next skill. Dots: calls a skill, then goes on. A round box says where the work goes next.
+
+Not drawn: when work is not ready, file-issue and file-epic stop and name grill or triage for you to run. file-issue first parks a loose idea or bug with capture.
+
+- Start with [grill](skills/grill/) when you have a plan or a design to settle. It files the work by itself: each ticket with [file-issue](skills/file-issue/), or a phased epic with [file-epic](skills/file-epic/) when the tickets depend on each other.
+- [capture](skills/capture/) parks an idea or a bug as an issue and stops. Later you grow a seed with grill (`/grill #88`), or give a bug to [triage](skills/triage/), which finds the cause and writes the fix ticket. Triage calls grill when the fix has an open choice.
+- Before grill files a change to a screen, it asks you to run [create-prototype](skills/create-prototype/). [create-diagram](skills/create-diagram/) draws how the code is built, when a question needs a picture.
+- [explain-why](skills/explain-why/) answers why code is the way it is, from its history.
 
 ### 2. Build and ship
 
 ```mermaid
 flowchart LR
-  ticket([issue or epic]) --> ship
-  ticket --> kickofft3[run-in-t3]
-  ticket --> orchestrate[orchestrate]
-  ticket --> makeplan[make-plan]
-  kickofft3 -->|thread per issue step| ship
-  orchestrate -->|thread per stage| ship
-  subgraph ship [ship: one run]
-    direction LR
-    sp[make-plan] --> sm2{ship mode} --> sb[build-and-prove] --> sm[make-pr] --> sr[ready-pr]
+  issue(["issue"]) e1@--> starters
+  issue e2@--> ship
+  subgraph starters ["a thread per issue, by its labels"]
+    direction TB
+    t3[run-in-t3]
+    orchestrate
   end
-  makeplan --> bp[build-and-prove] --> makepr[make-pr] --> readypr[ready-pr]
-  makeplan --> ho[build-in-cloud]
-  ship -->|ship mode ready| done([PR ready: you merge])
-  ship -->|ship mode merge| merged([PR merged])
-  ho --> done
-  readypr --> done
-  readypr -.->|judges each comment| vpr[validate-pr-reviews]
+  starters -->|ready to build| ship
+  starters -->|manual| task[complete-task]
+  starters -->|open PR| rp
+  starters -->|seed or bug| back(["seed or bug · go to 1"])
+  subgraph ship ["ship: runs all four by itself. Alone, you run each step."]
+    direction LR
+    mp[make-plan] --> bp[build-and-prove] --> pr[make-pr] --> rp[ready-pr]
+  end
+  ship -.->|devin or cursor: builds and opens the PR| cloud[build-in-cloud]
+  mp e3@-->|issue plan| cloud
+  rp -.->|each comment| vpr[validate-pr-reviews]
+  ship -->|review or ready| ready(["PR ready: you merge"])
+  cloud --> ready
+  ship -->|merge| merged(["PR merged"])
+  task --> closed(["task done"])
+  classDef youRun stroke-dasharray: 9\,5
+  class e1,e2,e3 youRun
 ```
 
-Solid line: next step. Dotted line: a skill it calls during its run.
+Solid line: starts the next skill by itself. Long dashes: you run the next skill. Dots: calls a skill, then goes on. A round box says where the work goes next.
 
-- [ship](skills/ship/) does the whole path in one run: plan, build and prove, open the PR, ready it, and merge it when that is the right call. After the plan, it picks a ship mode: `review` opens the plan as a page and builds only after you say `go`, `ready` stops at a PR that is ready to merge, and `merge` merges it. Type `--review`, `--ready`, or `--merge` to pick the mode yourself. It builds on your machine by default; add `devin` or `cursor` to build in the cloud.
-- [orchestrate](skills/orchestrate/) runs a whole set of issues from one pinned T3 Code thread. Every few minutes it starts a thread for each free issue at its next stage (grill, triage, ship, ready-pr, or complete-task) until all are closed.
-- To go step by step, run [make-plan](skills/make-plan/) yourself. Then give the plan to [build-and-prove](skills/build-and-prove/), which builds it on your machine, with one proofbox Sandbox that films the walks when the plan has any; or to [build-in-cloud](skills/build-in-cloud/), which sends it to Devin or Cursor.
-- After build-and-prove, [make-pr](skills/make-pr/) opens the PR with its proof folder, and [ready-pr](skills/ready-pr/) takes it through review. ready-pr checks each review comment with [validate-pr-reviews](skills/validate-pr-reviews/) and resolves a stuck rebase by the shared conflict rules.
-- Built it yourself? Run [make-pr](skills/make-pr/), then [ready-pr](skills/ready-pr/).
-- [review-pr](skills/review-pr/) is a separate review you run by hand on any PR.
+Not drawn: when an issue is not ready, make-plan stops and names grill or triage for you to run.
+
+- [ship](skills/ship/) runs the four steps in one run: plan, build and prove, open the PR, and ready it. After the plan it picks a ship mode: `review` opens the plan as a page and builds only after you say `go`, `ready` stops at a PR that is ready to merge, and `merge` merges it. Type `--review`, `--ready`, or `--merge` to pick the mode yourself. It builds on your machine by default; add `devin` or `cursor` to build in the cloud with [build-in-cloud](skills/build-in-cloud/).
+- [run-in-t3](skills/run-in-t3/) starts the next skill for each issue in a new T3 Code thread. [orchestrate](skills/orchestrate/) does the same for a whole set of issues from one pinned thread, every few minutes, until all are closed. Both pick the skill from the issue's labels: ship, [complete-task](skills/complete-task/) for a manual task, [ready-pr](skills/ready-pr/) for an open PR, or grill and triage for a seed or a bug.
+- To go step by step, run [make-plan](skills/make-plan/) yourself. Then build the plan on your machine with [build-and-prove](skills/build-and-prove/), which films the walks in one proofbox Sandbox when the plan has any, or send it to Devin or Cursor with build-in-cloud, which watches the session until the PR is ready.
+- After build-and-prove, [make-pr](skills/make-pr/) opens the PR with its proof folder, and ready-pr takes it through review. ready-pr checks each review comment with [validate-pr-reviews](skills/validate-pr-reviews/) and resolves a stuck rebase by the shared conflict rules.
+- Built it yourself? Run make-pr, then ready-pr.
+- [review-pr](skills/review-pr/) is a separate review you run by hand on any PR. [clean-worktrees](skills/clean-worktrees/) removes the worktrees of merged PRs; ship and orchestrate run it after a merge.
+
+### 3. Keep the codebase healthy
+
+```mermaid
+flowchart LR
+  subgraph audits ["same flow after the report"]
+    direction TB
+    a1[audit-architecture]
+    a2[audit-ci]
+    a3[audit-coding-standards]
+    a4[audit-tech-debt]
+    a5[audit-agent-setup]
+  end
+  audits -.->|open choice| grill
+  audits -.->|2 or more tickets| toepic[file-epic]
+  audits -.->|1 ticket| toissue[file-issue]
+  audits e1@-->|dropped bug, cause unknown| back(["triage · go to 1"])
+  toepic --> next(["issues · go to 2"])
+  toissue --> next
+  classDef youRun stroke-dasharray: 9\,5
+  class e1 youRun
+```
+
+Solid line: starts the next skill by itself. Long dashes: you run the next skill. Dots: calls a skill, then goes on. A round box says where the work goes next.
+
+- Each audit skill scans the repo and shows its findings on a report page: [audit-architecture](skills/audit-architecture/) the design, [audit-ci](skills/audit-ci/) the CI runs, [audit-coding-standards](skills/audit-coding-standards/) the coding rules, [audit-tech-debt](skills/audit-tech-debt/) the code that teaches agents bad habits, and [audit-agent-setup](skills/audit-agent-setup/) the past agent sessions.
+- After the report all five run the same steps: grill on each open choice, a gap check by a second model when two or more finds are left, a change list, your `go`, then the tickets. Two or more tickets in one repo go into an epic with file-epic; one goes to file-issue. A find you drop that is a bug with no known cause points you to triage.
 
 ## Skills
 
