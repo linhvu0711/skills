@@ -12,7 +12,7 @@ Work moves in two parts. First you settle what to do and write it as a GitHub is
 flowchart LR
   capture -->|seed| grill
   capture -->|bug| triage
-  improve[improve-architecture] --> grill
+  auditarch[audit-architecture] --> grill
   grill -->|a bug| triage
   grill --> toissue[file-issue]
   grill --> toepic[file-epic]
@@ -22,7 +22,7 @@ flowchart LR
 
 - Start with [grill](skills/grill/) when you have a plan or a design to settle.
 - [capture](skills/capture/) parks an idea or a bug as an issue for later. A seed grows through grill. A bug goes to [triage](skills/triage/), which finds the cause and writes the fix ticket.
-- [improve-architecture](skills/improve-architecture/) finds code that needs a new design, then talks you through the choices.
+- [audit-architecture](skills/audit-architecture/) finds code that needs a new design, then talks you through the choices.
 - [create-prototype](skills/create-prototype/) and [create-diagram](skills/create-diagram/) help on the way, when the question is about a screen or about how the code is built.
 - The work ends as one ticket from [file-issue](skills/file-issue/), or as a phased epic from [file-epic](skills/file-epic/).
 
@@ -33,15 +33,15 @@ flowchart LR
   ticket([issue or epic]) --> ship
   ticket --> kickofft3[run-in-t3]
   ticket --> orchestrate[orchestrate]
-  ticket --> planup[plan-up]
+  ticket --> makeplan[make-plan]
   kickofft3 -->|thread per issue step| ship
   orchestrate -->|thread per stage| ship
   subgraph ship [ship: one run]
     direction LR
-    sp[plan-up] --> sm2{ship mode} --> sb[build-and-prove] --> sm[make-pr] --> sr[ready-pr]
+    sp[make-plan] --> sm2{ship mode} --> sb[build-and-prove] --> sm[make-pr] --> sr[ready-pr]
   end
-  planup --> bp[build-and-prove] --> makepr[make-pr] --> readypr[ready-pr]
-  planup --> ho[dispatch]
+  makeplan --> bp[build-and-prove] --> makepr[make-pr] --> readypr[ready-pr]
+  makeplan --> ho[build-in-cloud]
   ship -->|ship mode ready| done([PR ready: you merge])
   ship -->|ship mode merge| merged([PR merged])
   ho --> done
@@ -53,7 +53,7 @@ Solid line: next step. Dotted line: a skill it calls during its run.
 
 - [ship](skills/ship/) does the whole path in one run: plan, build and prove, open the PR, ready it, and merge it when that is the right call. After the plan, it picks a ship mode: `review` opens the plan as a page and builds only after you say `go`, `ready` stops at a PR that is ready to merge, and `merge` merges it. Type `--review`, `--ready`, or `--merge` to pick the mode yourself. It builds on your machine by default; add `devin` or `cursor` to build in the cloud.
 - [orchestrate](skills/orchestrate/) runs a whole set of issues from one pinned T3 Code thread. Every few minutes it starts a thread for each free issue at its next stage (grill, triage, ship, ready-pr, or complete-task) until all are closed.
-- To go step by step, run [plan-up](skills/plan-up/) yourself. Then give the plan to [build-and-prove](skills/build-and-prove/), which builds it on your machine, with one proofbox Sandbox that films the walks when the plan has any; or to [dispatch](skills/dispatch/), which sends it to Devin or Cursor.
+- To go step by step, run [make-plan](skills/make-plan/) yourself. Then give the plan to [build-and-prove](skills/build-and-prove/), which builds it on your machine, with one proofbox Sandbox that films the walks when the plan has any; or to [build-in-cloud](skills/build-in-cloud/), which sends it to Devin or Cursor.
 - After build-and-prove, [make-pr](skills/make-pr/) opens the PR with its proof folder, and [ready-pr](skills/ready-pr/) takes it through review. ready-pr checks each review comment with [validate-pr-reviews](skills/validate-pr-reviews/) and resolves a stuck rebase by the shared conflict rules.
 - Built it yourself? Run [make-pr](skills/make-pr/), then [ready-pr](skills/ready-pr/).
 - [review-pr](skills/review-pr/) is a separate review you run by hand on any PR.
@@ -80,9 +80,9 @@ Solid line: next step. Dotted line: a skill it calls during its run.
 | [run-in-t3](skills/run-in-t3/) | Starts the skill each issue needs in a new T3 Code thread: /ship, /triage, /grill, /ready-pr, or /complete-task. |
 | [orchestrate](skills/orchestrate/) | Runs a set of issues to closed from one pinned T3 Code thread, starting one thread per issue at each new stage. |
 | [ship](skills/ship/) | Takes an issue from plan to a pull request in one run. After the plan it picks how far to go: wait for your review of the plan, stop at a ready PR, or merge it. You can pick it yourself. |
-| [plan-up](skills/plan-up/) | Turns a ready issue, or a run of tickets, into a plan a coding agent can follow cold: seams, tests, slices, doc updates, UI walks. |
+| [make-plan](skills/make-plan/) | Turns a ready issue, or a run of tickets, into a plan a coding agent can follow cold: seams, tests, slices, doc updates, UI walks. |
 | [build-and-prove](skills/build-and-prove/) | Builds a plan on your machine. For a plan with UI walks, it runs the app and the Gates CI does not run in one proofbox Sandbox and has a walker film the walks as proof; a plan with no UI runs its Gates on your machine and in CI. |
-| [dispatch](skills/dispatch/) | Sends the plan to a Devin session or a Cursor cloud agent and watches it until the PR is ready. |
+| [build-in-cloud](skills/build-in-cloud/) | Sends the plan to a Devin session or a Cursor cloud agent and watches it until the PR is ready. |
 | [complete-task](skills/complete-task/) | Does a task issue's steps in your browser, and stops only for the steps that are yours. |
 | [make-pr](skills/make-pr/) | Opens a pull request in the same shape as every PR these skills make, with build-and-prove's screenshots and videos when given its proof folder. |
 | [review-pr](skills/review-pr/) | Reviews a pull request on three separate checks (logic, scope, standards), with your repo's own rules folded in. |
@@ -94,11 +94,11 @@ Solid line: next step. Dotted line: a skill it calls during its run.
 
 | Skill | What it does |
 |---|---|
-| [improve-architecture](skills/improve-architecture/) | Finds design problems across the repo, shows each as a card with a before and after diagram, then files the redesigns. |
-| [improve-ci](skills/improve-ci/) | Times a repo's GitHub Actions runs, finds what makes CI slow, dishonest, or unsafe, shows a report, then grills you and files the fixes. |
+| [audit-architecture](skills/audit-architecture/) | Finds design problems across the repo, shows each as a card with a before and after diagram, then files the redesigns. |
+| [audit-ci](skills/audit-ci/) | Times a repo's GitHub Actions runs, finds what makes CI slow, dishonest, or unsafe, shows a report, then grills you and files the fixes. |
 | [audit-coding-standards](skills/audit-coding-standards/) | Makes your repo's `CODING_STANDARDS.md` when it has none, and checks it when it has one: researches your stack, reads your code, shows a report page, asks only your choices, then files tickets and writes the rules. |
-| [prune-codebase](skills/prune-codebase/) | Finds what teaches agents bad habits: bad comments, unused code, copies, and hacks. Shows them on a report page, and after your go edits comments, files tickets, and adds rules, with no code changed and nothing committed. |
-| [retrospect](skills/retrospect/) | Reads sessions from every harness it has an adapter for, and PRs no session touched; finds where the agent struggled and what worked, and turns what repeats into shared fixes: checks, pointers, standards, skills. |
+| [audit-tech-debt](skills/audit-tech-debt/) | Finds what teaches agents bad habits: bad comments, unused code, copies, and hacks. Shows them on a report page, and after your go edits comments, files tickets, and adds rules, with no code changed and nothing committed. |
+| [audit-agent-setup](skills/audit-agent-setup/) | Reads sessions from every harness it has an adapter for, and PRs no session touched; finds where the agent struggled and what worked, and turns what repeats into shared fixes: checks, pointers, standards, skills. |
 
 ### Any time
 
@@ -130,15 +130,15 @@ Each helper a skill starts, a skill agent or the explorer or the runner, names a
 ## Needs
 
 - `gh`, signed in, for every skill that reads or writes GitHub issues and pull requests.
-- `jq`, for the skills that call an API: [ship](skills/ship/), [run-in-t3](skills/run-in-t3/), [orchestrate](skills/orchestrate/), [dispatch](skills/dispatch/), [ready-pr](skills/ready-pr/), [sync-harnesses](skills/sync-harnesses/), and `scripts/link.sh` and the [subagent gate](shared/gate/).
+- `jq`, for the skills that call an API: [ship](skills/ship/), [run-in-t3](skills/run-in-t3/), [orchestrate](skills/orchestrate/), [build-in-cloud](skills/build-in-cloud/), [ready-pr](skills/ready-pr/), [sync-harnesses](skills/sync-harnesses/), and `scripts/link.sh` and the [subagent gate](shared/gate/).
 - `python3`, for the skills that ship a script or build an HTML page.
 
 Optional, only for the skills that name them:
 
 - T3 Code and its `t3` command: [run-in-t3](skills/run-in-t3/), [orchestrate](skills/orchestrate/).
 - proofbox: [build-and-prove](skills/build-and-prove/), and [ship](skills/ship/) on its local route, for a plan with UI walks.
-- Devin: [dispatch](skills/dispatch/), and [ship](skills/ship/) when you name it, and Devin Review, or another review tool, for [ready-pr](skills/ready-pr/), and [sync-harnesses](skills/sync-harnesses/), which asks Devin's CLI for one SWE-2.1 answer.
-- Cursor: [dispatch](skills/dispatch/).
+- Devin: [build-in-cloud](skills/build-in-cloud/), and [ship](skills/ship/) when you name it, and Devin Review, or another review tool, for [ready-pr](skills/ready-pr/), and [sync-harnesses](skills/sync-harnesses/), which asks Devin's CLI for one SWE-2.1 answer.
+- Cursor: [build-in-cloud](skills/build-in-cloud/).
 - macOS and `agent-desktop`: [use-mac](skills/use-mac/) and [complete-task](skills/complete-task/).
 - Xcode's iOS simulator and AXe: [use-mac](skills/use-mac/), to check a web page on an iPhone.
 - The `impeccable` skill: [create-prototype](skills/create-prototype/) and [create-diagram](skills/create-diagram/), to match your design system.

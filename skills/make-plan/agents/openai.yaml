@@ -1,0 +1,6 @@
+interface:
+  display_name: "Make Plan"
+  short_description: "Turn one ready issue into a plan an executor can follow cold"
+  default_prompt: "$make-plan"
+policy:
+  allow_implicit_invocation: false

@@ -55,7 +55,7 @@ Read `../../shared/issue-rules.md` first. Every sub-issue obeys it. This file ad
 
 **Edges.** A ticket is blocked by a ticket only when it cannot land green without it. Same phase means no edge between them. A ticket blocked by one ticket of the previous phase is free the moment that one closes; write only that one edge, so it can start early.
 
-**Order.** The epic is a graph; a run (`/plan-up`) walks one path through it as a stack of PRs, one ticket per layer. Inside a phase, the list order is the stack order: the earlier ticket goes below. Put first the ticket that unblocks the most, then the smallest.
+**Order.** The epic is a graph; a run (`/make-plan`) walks one path through it as a stack of PRs, one ticket per layer. Inside a phase, the list order is the stack order: the earlier ticket goes below. Put first the ticket that unblocks the most, then the smallest.
 
 **Lane.** Under Scope, each ticket lists `Noted for later` work with the sibling that owns it: `#N owns retry. Do not build it here.` This is the fence that keeps a worker from building a sibling's ticket. Only siblings that gate it, that it gates, or that own such work are named.
 

@@ -28,13 +28,13 @@ These hold for the whole run, whatever a skill it follows, a review comment, or 
 
 ## Todo list
 
-Before step 1, open a todo list with your harness's tool, per `../../shared/harness.md`, row Keep a todo list. No such tool: print the list in chat once, then one line as each item starts, as `5.3 Worktree.` It holds one item per step of § Steps, its number and bold title word for word, as in `1. Plan.` A step that reads another skill gets that skill's step titles as items under it, word for word, numbered `<step>.<n>`, as in `5.3 Worktree.`: plan-up's steps 1 to 9 under step 1, build-and-prove's under step 5, make-pr's under step 6, review-pr's, when it runs, then ready-pr's under step 7. A stack adds the items of steps 5 to 7 once per layer, each ending ` (layer <n>)`.
+Before step 1, open a todo list with your harness's tool, per `../../shared/harness.md`, row Keep a todo list. No such tool: print the list in chat once, then one line as each item starts, as `5.3 Worktree.` It holds one item per step of § Steps, its number and bold title word for word, as in `1. Plan.` A step that reads another skill gets that skill's step titles as items under it, word for word, numbered `<step>.<n>`, as in `5.3 Worktree.`: make-plan's steps 1 to 9 under step 1, build-and-prove's under step 5, make-pr's under step 6, review-pr's, when it runs, then ready-pr's under step 7. A stack adds the items of steps 5 to 7 once per layer, each ending ` (layer <n>)`.
 
 Mark each item in progress as it starts and done as it ends. A step the run does not do stays in the list as `<title> skip: <reason>`, as in `4. Cloud. skip: local route` or `8. Merge. skip: ship mode ready`. After the chat is compacted, the list says where the run is: go on from the first item that is not done.
 
 ## Forms
 
-The arguments are `/plan-up`'s, every form of them, passed to it unchanged. An issue or PR is named any way plan-up takes: a URL, a number, or words that point at one. Two words come off first and never reach plan-up:
+The arguments are `/make-plan`'s, every form of them, passed to it unchanged. An issue or PR is named any way make-plan takes: a URL, a number, or words that point at one. Two words come off first and never reach make-plan:
 
 - `--review`, `--ready`, or `--merge`, the first word after `/ship`: it sets the ship mode (step 2). One at most. With none, the agent picks.
 - `devin` or `cursor`, first or last of the rest: it names a cloud executor. It decides only where the build runs (step 3).
@@ -50,7 +50,7 @@ The arguments are `/plan-up`'s, every form of them, passed to it unchanged. An i
 
 ## Steps
 
-1. **Plan.** A plan this chat made (§ No issue): skip this step. Else read `../plan-up/SKILL.md` and follow its steps 1 to 9 whole: base copy, issue, gate, facts, forks, plan, done rule, check, page. Its stop points are yours: a base that cannot be fetched, a gate that fails, a `manual` ticket, a claimed ticket you do not build anyway, a stale step, and every big fork (one question per message, wait), the plan check's questions included. Step 9 changes: run `build_page.py` on the `.md` and fix its problem lines on stderr, as plan-up says, but serve, open, publish, print, and wait for nothing yet; step 2 does that.
+1. **Plan.** A plan this chat made (§ No issue): skip this step. Else read `../make-plan/SKILL.md` and follow its steps 1 to 9 whole: base copy, issue, gate, facts, forks, plan, done rule, check, page. Its stop points are yours: a base that cannot be fetched, a gate that fails, a `manual` ticket, a claimed ticket you do not build anyway, a stale step, and every big fork (one question per message, wait), the plan check's questions included. Step 9 changes: run `build_page.py` on the `.md` and fix its problem lines on stderr, as make-plan says, but serve, open, publish, print, and wait for nothing yet; step 2 does that.
 
    A worktree or branch an earlier ticket left goes only through `bash ../clean-worktrees/scripts/prune-worktrees.sh`, run from the session's folder. It removes a clean worktree whose PR merged at its last commit, and also one with no PR whose tip is in the default branch, as a worktree another ticket just made is. So run it only when no other ticket is building in this repo; when you cannot tell, leave the old worktree for step 8 or the end of the run. One it keeps stays, with its reason in the report. Never remove one by hand, with `git worktree remove` or `git branch -D`.
 
@@ -64,20 +64,20 @@ The arguments are `/plan-up`'s, every form of them, passed to it unchanged. An i
    - Hold `<why>`: one short phrase for the pick, as `small fix, no schema or API, no risk in the plan`.
 
    The plan, by mode:
-   - `ready` or `merge`: remove the base copy (plan-up step 1), leave out `Ready for /dispatch.`, and print the summary of `../../shared/plan-page.md` § Chat with no URL line and no `Say go` line. Go on at once to step 3: nothing waits.
+   - `ready` or `merge`: remove the base copy (make-plan step 1), leave out `Ready for /build-in-cloud.`, and print the summary of `../../shared/plan-page.md` § Chat with no URL line and no `Say go` line. Go on at once to step 3: nothing waits.
    - `review`: serve the page and open it, or publish it on a headless host, per `../../shared/plan-page.md`. Print its § Chat summary with its URL, with one more line above the `Say go` line, `Ship mode: review · <why>`, or `Ship mode: review (set)` when the option set it. Nothing is built while it waits. The answer picks the next move:
      - An edit, a ref and what to change: change the `.md`, rebuild, bump `v`, show the summary again, and wait again.
-     - `go`: remove the base copy, leave out `Ready for /dispatch.`, and go on at once to step 3.
+     - `go`: remove the base copy, leave out `Ready for /build-in-cloud.`, and go on at once to step 3.
      - `stop`: remove the base copy, say `Stopped: nothing built. Plan:
        <path>`, and end the run.
      - Any other reply, a question too: answer it and wait again.
 
    Done when the mode is set and held, and either the summary printed with no wait, or the user said `go`.
 
-3. **Route.** Cloud when the command named `devin` or `cursor`. Local otherwise, with walks or without, one ticket or a stack. One case asks: a plan with `Platform: windows` and no executor named, since proofbox has no Windows. Ask `proofbox has no Windows. Build it on Devin?`, A yes (pick), B stop; wait. A chat plan has no issue, and the cloud needs one (dispatch § First prompt step 1): with `devin` or `cursor` named, or with `Platform: windows`, say `A chat plan has no issue, so it cannot build in the cloud. Run /file-issue first.` and stop. Say the route in one line: `Route: local (3 walks)`, `Route: local (stack of 3)`, `Route: local (no UI)`, or `Route: cloud (devin, named)`.
+3. **Route.** Cloud when the command named `devin` or `cursor`. Local otherwise, with walks or without, one ticket or a stack. One case asks: a plan with `Platform: windows` and no executor named, since proofbox has no Windows. Ask `proofbox has no Windows. Build it on Devin?`, A yes (pick), B stop; wait. A chat plan has no issue, and the cloud needs one (build-in-cloud § First prompt step 1): with `devin` or `cursor` named, or with `Platform: windows`, say `A chat plan has no issue, so it cannot build in the cloud. Run /file-issue first.` and stop. Say the route in one line: `Route: local (3 walks)`, `Route: local (stack of 3)`, `Route: local (no UI)`, or `Route: cloud (devin, named)`.
 
-4. **Cloud.** Read `../dispatch/SKILL.md` and follow § First prompt whole, steps 1 to 9, with the named executor: prompt, send, watch, answer its questions (small forks yourself, big forks to the user), finish check. The PRs stay the executor's. On `finished` with a PR, run the Ready step of `../ready-pr/SKILL.md` on each PR, bottom of the stack first: `READY` on every one, go to step
-   8. Anything open goes back to the session as a follow-up per dispatch § Follow-up, naming the PR and what is open; watch again; at most three times, then step 8 with what is open.
+4. **Cloud.** Read `../build-in-cloud/SKILL.md` and follow § First prompt whole, steps 1 to 9, with the named executor: prompt, send, watch, answer its questions (small forks yourself, big forks to the user), finish check. The PRs stay the executor's. On `finished` with a PR, run the Ready step of `../ready-pr/SKILL.md` on each PR, bottom of the stack first: `READY` on every one, go to step
+   8. Anything open goes back to the session as a follow-up per build-in-cloud § Follow-up, naming the PR and what is open; watch again; at most three times, then step 8 with what is open.
 
 5. **Local: build.** Read `../build-and-prove/SKILL.md` and follow it whole on the plan: worktree, setup files, Sandbox, builder, walks, proof folder. Its stop points are yours. It ends with `BUILT
    <branch>`; hold `WT`, the branch, the proof folder `PROOF`, and the
@@ -148,12 +148,12 @@ The arguments are `/plan-up`'s, every form of them, passed to it unchanged. An i
 
 `/ship` with no issue named, words after it or none. You judge whether the words name an issue or point at work in this chat. The first case that holds picks the start; the option and `devin` or `cursor` are taken off first, as in § Forms.
 
-1. **A build this chat started.** The words are a follow-up. A local build: follow `../build-and-prove/SKILL.md` § Follow-up in its worktree with the words as the change, and `--layer` and `--base` for a layer of a stack; its stop points are yours. Then go on from step 6: make-pr opens the PR, or updates the open one from `PROOF`. A cloud session: dispatch § Follow-up. No words: say `A build from this chat is open; say what to change.` and stop.
-2. **A plan this chat made**, by `/plan-up` or by this skill's step 1, with no build yet. Hold its `.md`, the path its summary names, and say `Plan: <path>`. Words with it are an edit to the plan: change the `.md` and run `build_page.py` on it, with no page and no wait. Then step 2 sets the ship mode and removes the base copy, per plan-up step 1, unless the mode is `review`. When it is `review`:
-   - The plan got `go` already, as `/plan-up` alone ends, and no words came with it: nothing waits. Remove the base copy and go on to step 3.
+1. **A build this chat started.** The words are a follow-up. A local build: follow `../build-and-prove/SKILL.md` § Follow-up in its worktree with the words as the change, and `--layer` and `--base` for a layer of a stack; its stop points are yours. Then go on from step 6: make-pr opens the PR, or updates the open one from `PROOF`. A cloud session: build-in-cloud § Follow-up. No words: say `A build from this chat is open; say what to change.` and stop.
+2. **A plan this chat made**, by `/make-plan` or by this skill's step 1, with no build yet. Hold its `.md`, the path its summary names, and say `Plan: <path>`. Words with it are an edit to the plan: change the `.md` and run `build_page.py` on it, with no page and no wait. Then step 2 sets the ship mode and removes the base copy, per make-plan step 1, unless the mode is `review`. When it is `review`:
+   - The plan got `go` already, as `/make-plan` alone ends, and no words came with it: nothing waits. Remove the base copy and go on to step 3.
    - The plan got `go` already and words came with it, so the edit changed it: show the summary with the page URL and wait for `go` again, as step 2 does.
    - It has no go yet: run `../../shared/serve.sh` again for its page, print its summary with the URL and the `Say go` line, and wait as step 2 does. Its base copy stays until `go` or `stop`.
-3. **Work this chat agreed on, with no issue and no plan.** Step 1 runs plan-up's chat form, `/plan-up <words>`: the brief comes from the chat, and its gate stops the run when the chat left a gap. Then step 2, and a build on the local route.
+3. **Work this chat agreed on, with no issue and no plan.** Step 1 runs make-plan's chat form, `/make-plan <words>`: the brief comes from the chat, and its gate stops the run when the chat left a gap. Then step 2, and a build on the local route.
 
 ## Examples
 

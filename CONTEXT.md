@@ -71,7 +71,7 @@ How sure a stated fact is: Seen (read in a source, or run and observed), Inferre
 _Avoid_: confidence level, certainty
 
 **Candidate**:
-One find in the improve-architecture report: a design change to one part of the code, shown as a card with a before and after diagram.
+One find in the audit-architecture report: a design change to one part of the code, shown as a card with a before and after diagram.
 _Avoid_: finding, suggestion, row (a row is a find in the other two reports)
 
 **Deepening**:
@@ -93,11 +93,11 @@ The plan's list of every file it adds, edits, deletes, or moves, each with the s
 _Avoid_: file list, diff
 
 **Claim**:
-A sign that someone else is already on an issue: an open PR that closes or mentions it, an assignee, or a comment that takes the work. Plan-up asks before it plans a claimed issue.
+A sign that someone else is already on an issue: an open PR that closes or mentions it, an assignee, or a comment that takes the work. make-plan asks before it plans a claimed issue.
 _Avoid_: lock, reservation
 
 **Plan check**:
-A second model's read of a finished plan, with only the issue, the plan, and the code, before the user sees it. It has two parts that run side by side: a correctness check and a design check. Plan-up starts each part on a plan of size L or more when the plan shows that part's signs. The findings sit at the end of the plan file.
+A second model's read of a finished plan, with only the issue, the plan, and the code, before the user sees it. It has two parts that run side by side: a correctness check and a design check. make-plan starts each part on a plan of size L or more when the plan shows that part's signs. The findings sit at the end of the plan file.
 _Avoid_: plan review, critic, second opinion
 
 **Not proved**:
@@ -119,11 +119,11 @@ _Avoid_: playbook, mode
 ## Handoff
 
 **Executor**:
-The agent that does the work of a plan: Devin or Cursor in the cloud, through `/dispatch`, or local, through `/build-and-prove`.
+The agent that does the work of a plan: Devin or Cursor in the cloud, through `/build-in-cloud`, or local, through `/build-and-prove`.
 _Avoid_: vendor, provider, backend
 
 **Handoff ledger**:
-The one list of handoff sessions, a row per session with its executor and issue. `/dispatch` reads it to send a follow-up to the executor that started the issue.
+The one list of handoff sessions, a row per session with its executor and issue. `/build-in-cloud` reads it to send a follow-up to the executor that started the issue.
 _Avoid_: session list, sessions file
 
 ## Local build
@@ -161,7 +161,7 @@ What `/build-and-prove` leaves for `/make-pr`: the videos, the screenshots, `dem
 _Avoid_: artifacts dir, media folder
 
 **Follow-up**:
-More work on a ticket after its first build: a change the user asks for, or a review fix after the PR is open. It redoes only what the change touches. `/build-and-prove` runs a local one; a rerun after a stop is a follow-up with no change. `/dispatch` sends a cloud one to the executor that started the issue.
+More work on a ticket after its first build: a change the user asks for, or a review fix after the PR is open. It redoes only what the change touches. `/build-and-prove` runs a local one; a rerun after a stop is a follow-up with no change. `/build-in-cloud` sends a cloud one to the executor that started the issue.
 _Avoid_: rework, second pass, iteration
 
 ## PRs
@@ -206,11 +206,11 @@ _Avoid_: CI lint
 ## CI audit
 
 **Run part**:
-One of the three parts of a CI job's time that improve-ci measures: waiting for a machine, setup (clone, install, caches), and work (the checks themselves).
+One of the three parts of a CI job's time that audit-ci measures: waiting for a machine, setup (clone, install, caches), and work (the checks themselves).
 _Avoid_: bucket, phase
 
 **Target**:
-The time a run part, or a whole PR result, should reach after a fix. improve-ci proposes it from measured runs and the repo's stack, and the user settles it in the grill. An issue's Done when names it.
+The time a run part, or a whole PR result, should reach after a fix. audit-ci proposes it from measured runs and the repo's stack, and the user settles it in the grill. An issue's Done when names it.
 _Avoid_: budget, goal
 
 **Time limit**:
@@ -222,7 +222,7 @@ The files a repo's PRs may change without running a given check, built per repo 
 _Avoid_: paths filter, ignore list
 
 **Change detector**:
-A test that fails on any change to the code it covers, even a correct one, so its fixes change only the test. improve-ci finds them in the fixes of merged PRs.
+A test that fails on any change to the code it covers, even a correct one, so its fixes change only the test. audit-ci finds them in the fixes of merged PRs.
 _Avoid_: brittle test
 
 **Flaky run**:
@@ -267,7 +267,7 @@ Rules about code that live outside the Standard, in files such as `CONTRIBUTING.
 _Avoid_: legacy rules, old conventions
 
 **Two ways**:
-A row where the code does one job in two or more different ways. The same code in two places is a copy, which is a row of prune-codebase.
+A row where the code does one job in two or more different ways. The same code in two places is a copy, which is a row of audit-tech-debt.
 _Avoid_: inconsistency, duplication
 
 ## Clean codebase
@@ -345,15 +345,15 @@ For one repo, the file that does each job for its agents (steering, coding stand
 _Avoid_: config list
 
 **Home repo**:
-The repo that holds the file a retro card's fix changes. Retrospect finds it from that file's real place on disk and files the card there. An issue filed in any repo but the project's own leaves out the project's name.
+The repo that holds the file a retro card's fix changes. audit-agent-setup finds it from that file's real place on disk and files the card there. An issue filed in any repo but the project's own leaves out the project's name.
 _Avoid_: target repo, destination
 
 **Open question**:
-A problem retro's readers saw but no session found the cause of, so retrospect can name no fix. The report lists it in one line, not as a card.
+A problem retro's readers saw but no session found the cause of, so audit-agent-setup can name no fix. The report lists it in one line, not as a card.
 _Avoid_: unknown card
 
 **Touched PR**:
-A PR that a session in scope names by number or URL. Retrospect does not read it.
+A PR that a session in scope names by number or URL. audit-agent-setup does not read it.
 _Avoid_: covered PR
 
 **Session adapter**:
