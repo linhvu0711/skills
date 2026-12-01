@@ -9,7 +9,7 @@ Read `../../shared/issue-rules.md` first. It holds the gate, types, sizes, label
 
 ## Steps
 
-1. **Gate.** Apply the readiness gate to what the conversation already holds. Pass: continue. Fail: judge what the chat holds, then take one branch.
+1. **Gate.** Apply the readiness gate to what the conversation already holds. Pass: continue. Fail: judge what the chat holds, then take one branch. A caller whose words hold the line `No capture.` takes the Decided branch, whatever the chat holds.
    - **Raw**: nobody has decided what to build, or how a broken thing must behave after the fix: a loose idea, or a bug seen with no agreed fix. And the chat names no origin, per the rules file § Duplicates and seeds. Start the `capture` skill, with the thing in the chat's words. After its `Captured:` line, add one line, `Not a ticket yet: <the gate's first gap>.`, and stop.
    - **Decided**: anything else, such as agreed work with a missing unhappy path, or a thing whose origin issue is named. List the gaps and stop, per the rules file.
 
