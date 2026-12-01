@@ -168,6 +168,12 @@ take_lock() {
 # write state.json at once.
 lock_run() { take_lock "$run/.lock" "the run of $slug is busy: another orchestrate.sh holds its lock"; }
 
+# unlock: free every lock this process holds, before work that writes no state.
+unlock() {
+  [ ${#locked[@]} -eq 0 ] || rm -rf "${locked[@]}"
+  locked=()
+}
+
 # lock_claims: one lock for the checks of every run, of any repo, taken
 # after the run's own. A check decides which issues this run owns from the
 # other runs' saved files, so no other check may decide and save in between,
@@ -1320,9 +1326,11 @@ cmd_watch() {
   reasons="$(jq -c --arg h "$slug" "$label_jq"'
     [.starts[] | "start \(.label)"] + [.propose[] | "propose \(ref_label($h))"] + [.settles[] | "settle \(.label)"] + (if .done then ["done"] else [] end)' <<<"$obs")"
   [ "$reasons" = "[]" ] || woke="$(wake "$(jq -c .statuses <<<"$obs")")"
-  # After the wake, so a slow fetch never delays it. The user's local copy
-  # follows the run's merges; a repo already up to date stays out of watch.log.
-  sync_repos | { grep -v ' up to date at [0-9a-f]*$' || true; } >&2
+  # After the wake and with no lock, so a slow fetch never delays the wake or
+  # the check it starts. The user's local copy follows the run's merges; a
+  # repo already up to date stays out of watch.log.
+  unlock
+  sync_repos |{ grep -v ' up to date at [0-9a-f]*$' || true; } >&2
   jq -cn --argjson w "$reasons" --argjson woke "$woke" --argjson o "$obs" \
     '{wake: $w, woke: $woke, sent: [$o.sends[] | {ref, pr, thread}]}'
 }
