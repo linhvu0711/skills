@@ -1330,7 +1330,7 @@ cmd_watch() {
   # the check it starts. The user's local copy follows the run's merges; a
   # repo already up to date stays out of watch.log.
   unlock
-  sync_repos |{ grep -v ' up to date at [0-9a-f]*$' || true; } >&2
+  sync_repos | { grep -v ' up to date at [0-9a-f]*$' || true; } >&2
   jq -cn --argjson w "$reasons" --argjson woke "$woke" --argjson o "$obs" \
     '{wake: $w, woke: $woke, sent: [$o.sends[] | {ref, pr, thread}]}'
 }
