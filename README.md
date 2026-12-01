@@ -89,7 +89,7 @@ flowchart LR
   audits -.->|open choice| grill
   audits -.->|2 or more tickets| toepic[file-epic]
   audits -.->|1 ticket| toissue[file-issue]
-  audits e1@-->|dropped bug| back(["triage · go to 1"])
+  audits e1@-->|dropped bug, cause unknown| back(["triage · go to 1"])
   toepic --> next(["issues · go to 2"])
   toissue --> next
   classDef youRun stroke-dasharray: 9\,5
