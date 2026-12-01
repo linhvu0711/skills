@@ -2,7 +2,7 @@
 
 Retro shows one page: the report, after reading. `scripts/build_report.py` builds it from one cards file, so each fact the page shows in more than one place, such as which items a card came from, is written once. The page is served on this machine, so it opens the same way in every harness. The head, the tokens, and the classes of `assets/report.html` stay as they are; a new colour is a token, set in both themes.
 
-The page shows; it takes no pick. The pick comes back in chat, as card numbers (SKILL.md step 9).
+The page shows; it takes no pick. The grill and the change list in chat settle what is filed (SKILL.md step 10).
 
 ## Writing and showing it
 
