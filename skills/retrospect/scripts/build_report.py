@@ -247,7 +247,7 @@ def top_pick(cards):
       <p class="text-xs uppercase tracking-wider muted">Top pick</p>
       <h2 class="font-serif text-3xl"><a class="accent" href="#card-1">1. {first["title"]}</a></h2>
       <p>{cards["top_why"]}</p>
-      <p class="text-sm muted">Which cards should become issues? Answer in chat with their numbers, for example <code>1 4</code>, or <code>none</code>.</p>
+      <p class="text-sm muted">Next, in chat: questions on the cards that need your call, then one change list to approve before anything is filed.</p>
     </article>
   </section>
 """
