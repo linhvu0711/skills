@@ -39,7 +39,7 @@ The runner installs nothing, so before its brief goes out, the lead puts every p
 
 A subagent's file names its tier, 1 to 4, and its checker line, yes or no. `model-tiers.md`, next to this file, turns the two into a try list for each main harness: the companies it tries, in order, each with a model and an effort. A skill agent's file is `agents/<agent>.md` in the skill's folder; the explorer's and the runner's are `agents/<agent>.md` next to this file. `harness.md`, next to this file, names your harness's tool for each step below.
 
-**Try list.** `bash ../scripts/agents.sh tries <harness> < <agent file>` prints it, one try per line as `<company> <model> <effort>`; `<harness>` is yours: `claude`, `codex`, or `antigravity`.
+**Try list.** `bash agents.sh tries <harness> < <agent file>` prints it, one try per line as `<company> <model> <effort>`; `<harness>` is yours: `claude`, `codex`, or `antigravity`.
 
 **Start.** In T3, when T3's `delegate_task` is in your tools under any of its names (`harness.md` § T3), take each try in turn. A try whose company is your harness: start it by name with your harness's own tool. Any other try: start it through T3 on its company, model, and effort. Outside T3, start it by name with your own tool: its file runs it on the last try, your own harness's model. Antigravity has no agent files, so there every try starts through T3.
 

@@ -5,7 +5,7 @@
 #   subagent-gate.sh <claude|codex>            < payload
 #   subagent-gate.sh <claude|codex> matcher
 #
-# The rules, read from the agent files through scripts/agents.sh tools, so
+# The rules, read from the agent files through core/agents.sh tools, so
 # no second list of agent names exists here:
 #   - The main agent is blocked once per chat and helper in T3, when the
 #     helper's first try is not its harness.
@@ -68,7 +68,7 @@ agent_file() {
     [ -f "$f" ] && { printf '%s\n' "$f"; return 0; }
   done
 }
-tools_of() { bash "$repo/scripts/agents.sh" tools < "$1" 2>/dev/null; }
+tools_of() { bash "$repo/core/agents.sh" tools < "$1" 2>/dev/null; }
 
 deny() {
   jq -cn --arg r "$1" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $r}}'
@@ -89,7 +89,7 @@ if [ -z "$caller" ]; then
   [ "$action" = start ] && in_t3 || exit 0
   f="$(agent_file "$target")"
   [ -n "$f" ] || exit 0
-  home="$(bash "$repo/scripts/agents.sh" start "$harness" < "$f" 2>/dev/null)"
+  home="$(bash "$repo/core/agents.sh" start "$harness" < "$f" 2>/dev/null)"
   case "$home" in "t3 "*) ;; *) exit 0 ;; esac
   # One mkdir is both the check and the note, so of two starts at once only
   # one is refused. The user id keeps another account's folder in a shared

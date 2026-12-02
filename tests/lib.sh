@@ -29,8 +29,9 @@ fake_home() {
 # sourced test file sets its own `here`.
 scripts_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd -P)"
 
-# repo: a fresh repo in a temp folder with scripts/ and core/die.sh, which
-# its scripts source, committed; cd into it.
+# repo: a fresh repo in a temp folder with scripts/ and core/die.sh,
+# core/agents.sh, and core/frontmatter.awk, which its scripts run,
+# committed; cd into it.
 # Sets T (the temp folder) and R (the repo, a physical path).
 repo() {
   T="$(cd "$(mktemp -d)" && pwd -P)"; R="$T/repo"
@@ -39,7 +40,7 @@ repo() {
   git config user.email t@example.invalid; git config user.name t
   git config commit.gpgsign false; git config core.hooksPath .no-hooks
   cp -R "$scripts_dir" "$R/scripts"
-  mkdir -p "$R/core"; cp "$scripts_dir/../core/die.sh" "$R/core/"
+  mkdir -p "$R/core"; cp "$scripts_dir/../core/die.sh" "$scripts_dir/../core/agents.sh" "$scripts_dir/../core/frontmatter.awk" "$R/core/"
   git add scripts core; git commit -qm init
 }
 

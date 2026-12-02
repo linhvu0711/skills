@@ -1,6 +1,6 @@
 # Model tiers
 
-Each subagent's file names a tier, 1 to 4, and a checker line, yes or no. The tables below give the model it runs on. `scripts/agents.sh` reads the fenced tables; change a model or an order here, in one cell.
+Each subagent's file names a tier, 1 to 4, and a checker line, yes or no. The tables below give the model it runs on. `core/agents.sh` reads the fenced tables; change a model or an order here, in one cell.
 
 ## Tiers
 

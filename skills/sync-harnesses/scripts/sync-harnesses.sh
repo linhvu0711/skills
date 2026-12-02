@@ -236,7 +236,7 @@ offers() { jq -e --arg m "$2" 'any(.models[]?; .slug == $m)' "$1" >/dev/null 2>&
 # The companies core/model-tiers.md marks in use. Only a main harness in
 # use has its try orders read, and only a company in use has its models
 # checked.
-in_use=" $(bash "$root/scripts/agents.sh" in-use | tr '\n' ' ')"
+in_use=" $(bash "$root/core/agents.sh" in-use | tr '\n' ' ')"
 used() { case "$in_use" in *" $1 "*) return 0 ;; esac; return 1; }
 
 # Models: each company and model a try order of a main harness in use
@@ -261,7 +261,7 @@ for h in claude codex antigravity; do
     esac
     if [ ! -f "$list" ]; then note "skip: no model list at $(tilde "$list"), so $source models are not checked"; continue; fi
     offers "$list" "$model" || problem "core/model-tiers.md: $source does not offer $model"
-  done < <(bash "$root/scripts/agents.sh" orders "$h")
+  done < <(bash "$root/core/agents.sh" orders "$h")
 done
 
 # The agents whose first try, under a main harness in use, is Devin, one
@@ -271,7 +271,7 @@ devin_first=()
 for a in ${agents[@]+"${agents[@]}"}; do
   for h in claude codex antigravity; do
     used "$h" || continue
-    first="$(bash "$root/scripts/agents.sh" tries "$h" < "$root/$a" 2>/dev/null | sed -n 1p)" || true
+    first="$(bash "$root/core/agents.sh" tries "$h" < "$root/$a" 2>/dev/null | sed -n 1p)" || true
     read -r company model _ <<< "$first"
     [ "$company" = devin ] && devin_first+=("$(basename "$a" .md) $model")
   done

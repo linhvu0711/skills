@@ -47,7 +47,7 @@
 # the runner in `core/agents/<agent>.md`, needs a frontmatter, a `name` equal to its
 # file name without `.md`, a `description` that is not empty, and a `tier:`
 # and a `checker:` line, and core/model-tiers.md well-formed tables, as
-# `scripts/agents.sh` says. Each skill's SKILL.md and its agents/openai.yaml
+# `core/agents.sh` says. Each skill's SKILL.md and its agents/openai.yaml
 # agree on who may start it: disable-model-invocation: true in SKILL.md needs
 # policy.allow_implicit_invocation: false in agents/openai.yaml, and the other
 # way round.
@@ -155,7 +155,7 @@ frontmatter_problems() {
   local limits=0
   if [ "$1" = --limits ]; then limits=1; shift; fi
   local want="$1" what="$2"
-  LC_ALL=C awk -v want="$want" -v what="$what" -v limits="$limits" -f "$scripts/frontmatter.awk" -f <(printf '%s\n' "$chars_awk") -f <(cat <<'AWK'
+  LC_ALL=C awk -v want="$want" -v what="$what" -v limits="$limits" -f "$scripts/../core/frontmatter.awk" -f <(printf '%s\n' "$chars_awk") -f <(cat <<'AWK'
     END { if (!fm_closed) { print "missing frontmatter"; exit }
           name = fm["name"]; desc = fm["description"]; body = fm_nbody
           if (name != want) print "name does not match " what ": " (name == "" ? "(none)" : name)
@@ -436,24 +436,24 @@ if [ ${#paths[@]} -eq 0 ]; then
   export MODEL_TIERS="$tmp/model-tiers.md"
   if in_index core/model-tiers.md; then
     git show ":core/model-tiers.md" > "$MODEL_TIERS"
-    while IFS= read -r p; do problems+=("core/model-tiers.md:$p"); done < <(bash "$scripts/agents.sh" tiers)
+    while IFS= read -r p; do problems+=("core/model-tiers.md:$p"); done < <(bash "$scripts/../core/agents.sh" tiers)
   elif [ -n "$(agent_files)" ]; then
     problems+=("core/model-tiers.md: missing")
   fi
   while IFS= read -r f; do
     while IFS= read -r p; do problems+=("$f: $p"); done < <(git show ":$f" | frontmatter_problems "$(basename "$f" .md)" file)
-    while IFS= read -r p; do problems+=("$f:$p"); done < <(git show ":$f" | bash "$scripts/agents.sh" check)
+    while IFS= read -r p; do problems+=("$f:$p"); done < <(git show ":$f" | bash "$scripts/../core/agents.sh" check)
   done < <(agent_files)
 
   # Claude Code and Antigravity read disable-model-invocation in SKILL.md, and
   # Codex reads policy.allow_implicit_invocation in agents/openai.yaml, so the two must agree.
   while IFS= read -r skill; do
     yaml="$skill/agents/openai.yaml"
-    lock="$(git show ":$skill/SKILL.md" | LC_ALL=C awk -f "$scripts/frontmatter.awk" -f <(printf '%s\n' 'END { print fm["disable-model-invocation"] }'))"
+    lock="$(git show ":$skill/SKILL.md" | LC_ALL=C awk -f "$scripts/../core/frontmatter.awk" -f <(printf '%s\n' 'END { print fm["disable-model-invocation"] }'))"
     codex=""
     if in_index "$yaml"; then
       # One frontmatter reader for both files, see docs/adr/0050-one-frontmatter-reader-reads-openai-yaml.md
-      codex="$({ printf -- '---\n'; git show ":$yaml"; } | LC_ALL=C awk -f "$scripts/frontmatter.awk" -f <(printf '%s\n' 'END { print fm_map["policy", "allow_implicit_invocation"] }'))"
+      codex="$({ printf -- '---\n'; git show ":$yaml"; } | LC_ALL=C awk -f "$scripts/../core/frontmatter.awk" -f <(printf '%s\n' 'END { print fm_map["policy", "allow_implicit_invocation"] }'))"
     fi
     if [ "$lock" = true ] && ! in_index "$yaml"; then
       problems+=("$yaml: missing file: SKILL.md sets disable-model-invocation: true")

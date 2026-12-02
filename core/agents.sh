@@ -64,8 +64,8 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-tiers="${MODEL_TIERS:-$here/../core/model-tiers.md}"
-. "$here/../core/die.sh"
+tiers="${MODEL_TIERS:-$here/model-tiers.md}"
+. "$here/die.sh"
 
 mode="${1:-}"
 case "$mode" in

@@ -23,7 +23,7 @@ mkdir -p "$r/core" "$r/skills/demo/agents"
 cp -R "$src/scripts" "$r/scripts"
 cp -R "$src/core/gate" "$r/core/gate"
 cp "$src/core/model-tiers.md" "$r/core/"
-cp "$src/core/die.sh" "$r/core/"
+cp "$src/core/die.sh" "$src/core/agents.sh" "$src/core/frontmatter.awk" "$r/core/"
 cp -R "$src/skills/sync-harnesses" "$r/skills/sync-harnesses"
 printf -- '---\nname: demo\ndescription: demo\n---\n' > "$r/skills/demo/SKILL.md"
 cat > "$r/skills/demo/agents/helper.md" <<'AGENT'
