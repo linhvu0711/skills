@@ -4,7 +4,7 @@ Does a task issue for you: work in a platform outside the repo, such as making a
 
 ## Use it when
 
-An issue has the `manual` label, and you want the agent to do it. Type `/complete-task #16` (`$complete-task #16` in Codex). [orchestrate](../orchestrate/) starts it for you as `/complete-task --ready #16`: the thread posts `Ready: #16 … Send go`, with what to have near you and about how long it takes, and waits for your `go`. Orchestrate runs one task at a time on this Mac.
+An issue has the `manual` label, and you want the agent to do it. Type `/complete-task #16` (`$complete-task #16` in Codex). [orchestrate-in-t3](../orchestrate-in-t3/) starts it for you as `/complete-task --ready #16`: the thread posts `Ready: #16 … Send go`, with what to have near you and about how long it takes, and waits for your `go`. Orchestrate runs one task at a time on this Mac.
 
 ## What you get
 
@@ -27,6 +27,6 @@ When a step fails, it tries once more if that is safe, then gives you numbered s
 ## Fits with
 
 - [file-issue](../file-issue/) and [file-epic](../file-epic/) write task issues with the steps this skill follows.
-- [orchestrate](../orchestrate/) starts it, one task at a time.
+- [orchestrate-in-t3](../orchestrate-in-t3/) starts it, one task at a time.
 - [use-mac](../use-mac/) drives the browser and the apps.
 - [capture](../capture/) logs a code bug seen on the way.

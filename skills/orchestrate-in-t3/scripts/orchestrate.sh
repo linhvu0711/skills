@@ -143,7 +143,7 @@ run_repo_named() {
 newest_run() {
   local d
   d="$(find "$runs" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -1)"
-  [ -n "$d" ] || die "no run in $slug; say /orchestrate <set>"
+  [ -n "$d" ] || die "no run in $slug; say /orchestrate-in-t3 <set>"
   run="$d"; lock_run; S="$(jq -c "$to_refs_jq"'to_refs(.repo)' "$run/state.json")"
 }
 
@@ -765,7 +765,7 @@ watch_at_limit() {
 cmd_check() {
   in_t3
   newest_run
-  [ "$(jq -r .status <<<"$S")" != stopped ] || die "the run in $slug is stopped; say /orchestrate resume"
+  [ "$(jq -r .status <<<"$S")" != stopped ] || die "the run in $slug is stopped; say /orchestrate-in-t3 resume"
   local obs seen sr sp why
   lock_claims
   read_run check_at_limit
@@ -1225,7 +1225,7 @@ cmd_close_epics() {
   done
 }
 
-# wake <statuses>: send the orchestrator thread `/orchestrate check`, unless T3's statuses show it
+# wake <statuses>: send the orchestrator thread `/orchestrate-in-t3 check`, unless T3's statuses show it
 # busy: mid-turn, or waiting on the user, where a message would land as the
 # answer to its question. Prints true when it sent. A failed send is left on
 # stderr and not recorded, so the next watcher check tries again.
@@ -1236,7 +1236,7 @@ wake() {
   case "$st" in
     preparing|queued|starting|running|waiting) echo false; return ;;
   esac
-  if "$t3" thread send "$thread" "/orchestrate check" >/dev/null 2>"$errf"; then echo true
+  if "$t3" thread send "$thread" "/orchestrate-in-t3 check" >/dev/null 2>"$errf"; then echo true
   else printf 'wake failed: %s\n' "$(tail -1 "$errf")" >&2; echo false; fi
 }
 

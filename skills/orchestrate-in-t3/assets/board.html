@@ -280,11 +280,11 @@
     $('board').classList.toggle('focus', focus)
 
     var b = $('banner'), bh = '', bc = ''
-    if (stale) { bc = 'bad'; bh = '<b>Cannot read the page data.</b><span>The page server or the run folder is gone. Showing the last good data from ' + (good ? hhmm(good) : 'never') + '. Run <code>/orchestrate resume</code> in a thread.</span>' }
+    if (stale) { bc = 'bad'; bh = '<b>Cannot read the page data.</b><span>The page server or the run folder is gone. Showing the last good data from ' + (good ? hhmm(good) : 'never') + '. Run <code>/orchestrate-in-t3 resume</code> in a thread.</span>' }
     else if (t && t.must_act) { bc = 'bad'; bh = '<b>Checks keep failing.</b><span>' + esc(t.why) + ', ' + t.fails + ' checks in a row. Fix it, then say <code>check now</code> in the orchestrator thread.</span>' }
     else if (t && t.fails > 0) { bc = 'warn'; bh = '<b>Check failing.</b><span>' + esc(t.why) + '. Nothing new starts until a check passes.</span>' }
     else if (st === 'paused') { bc = 'info'; bh = '<b>Paused.</b><span>Running threads keep going; nothing new starts. Say <code>resume</code> in the orchestrator thread.</span>' }
-    else if (st === 'stopped') { bc = 'info'; bh = '<b>Stopped.</b><span>No more checks. The board shows the last state. Say <code>/orchestrate resume</code> to go on.</span>' }
+    else if (st === 'stopped') { bc = 'info'; bh = '<b>Stopped.</b><span>No more checks. The board shows the last state. Say <code>/orchestrate-in-t3 resume</code> to go on.</span>' }
     else if (st === 'done') { bc = 'done'; bh = '<b>Done.</b><span>Every issue is closed. The summary is in the orchestrator thread.</span>' }
     b.className = 'banner' + (bh ? ' on ' + bc : ''); b.innerHTML = bh
   }

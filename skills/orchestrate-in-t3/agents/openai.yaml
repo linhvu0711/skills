@@ -1,6 +1,6 @@
 interface:
-  display_name: "Orchestrate"
+  display_name: "Orchestrate in T3"
   short_description: "Run a set of issues to closed from one T3 Code thread"
-  default_prompt: "$orchestrate"
+  default_prompt: "$orchestrate-in-t3"
 policy:
   allow_implicit_invocation: false

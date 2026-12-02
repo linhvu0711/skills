@@ -1,10 +1,10 @@
-# orchestrate.sh: the cases for orchestrate's orchestrate.sh, the check script
+# orchestrate.sh: the cases for orchestrate-in-t3's orchestrate.sh, the check script
 # and the one writer of a run's state file, seen through the fake gh and a
 # fake t3. tests/run.sh sources this file after lib.sh and runs its cases.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
-F="$here/../../skills/orchestrate/scripts/orchestrate.sh"
+F="$here/../../skills/orchestrate-in-t3/scripts/orchestrate.sh"
 
 # fs_setup: a fresh temp folder T, the fake gh (its `repo view` names main),
 # one checkout of acme/app at $T/dev/app, and a fake t3 in $T/bin. t3's
@@ -1072,7 +1072,7 @@ t_fs_watch_wakes_start() {
   fs_go watch acme/app --once
   # Then
   eq line '{"wake":["start #42"],"woke":true,"sent":[]}' "$out"
-  eq sends "thread send f1 /orchestrate check" "$(fs_sends)"
+  eq sends "thread send f1 /orchestrate-in-t3 check" "$(fs_sends)"
   eq threads '[]' "$(fs_state .threads)"
 }
 
@@ -1094,7 +1094,7 @@ t_fs_watch_third_fail_wakes() {
   # When
   fs_go watch acme/app --once; fs_go watch acme/app --once
   # Then
-  eq sends "thread send f1 /orchestrate check" "$(fs_sends)"
+  eq sends "thread send f1 /orchestrate-in-t3 check" "$(fs_sends)"
   eq state '{"fails":4,"alerted":true}' "$(fs_state '{fails: .timer.fails, alerted: .timer.alerted}')"
 }
 
@@ -1598,7 +1598,7 @@ t_fs_watch_wakes_settle() {
   fs_go watch acme/app --once
   # Then
   eq line '{"wake":["settle #42"],"woke":true,"sent":[]}' "$out"
-  eq sends "thread send f1 /orchestrate check" "$(fs_sends)"
+  eq sends "thread send f1 /orchestrate-in-t3 check" "$(fs_sends)"
 }
 
 cases=(
