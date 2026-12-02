@@ -12,7 +12,7 @@ Read `../../core/design/codebase-design.md` first. It holds the vocabulary (**mo
 
 Read `../../core/subagents/facts.md`: you are the brain, helpers retrieve, short lookups are yours.
 
-Then read `../../core/clean-codebase/run.md` and follow it whole. It scans and reports, then hands the rows to the health flow of `../../core/health-flow.md`: grill, gap check, change list, file, and writes. It asks this skill for five things: § Kinds, § Search, § Helper, § Talk, and § Apply, below.
+Then read `../../core/clean-codebase/run.md` and follow it whole. It scans and reports, then hands the rows to the health flow of `../../core/clean-codebase/health-flow.md`: grill, gap check, change list, file, and writes. It asks this skill for five things: § Kinds, § Search, § Helper, § Talk, and § Apply, below.
 
 ## Kinds
 

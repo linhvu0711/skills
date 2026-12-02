@@ -10,7 +10,7 @@ Agents copy what the code shows them. A `// temp fix, clean up later` comment re
 
 Read `../../core/subagents/facts.md` first: you are the brain, helpers retrieve, short lookups are yours.
 
-Then read `../../core/clean-codebase/run.md` and follow it whole. It scans and reports, then hands the rows to the health flow of `../../core/health-flow.md`: grill, gap check, change list, file, and writes. It asks this skill for four things: § Kinds, § Search, § Helper, and § Apply, below.
+Then read `../../core/clean-codebase/run.md` and follow it whole. It scans and reports, then hands the rows to the health flow of `../../core/clean-codebase/health-flow.md`: grill, gap check, change list, file, and writes. It asks this skill for four things: § Kinds, § Search, § Helper, and § Apply, below.
 
 ## Always stays
 

@@ -2,7 +2,7 @@
 
 Paths in this file are relative to its own folder, after links are followed. Before you run or read one, put that folder's absolute path in front of it.
 
-The steps every clean-codebase skill runs on a repo: scan and report, here, then the five steps of `../health-flow.md`: grill, gap check, change list, file, and writes. The skill that reads this file gives four things the steps ask for, each in its own section, and may give a fifth:
+The steps every clean-codebase skill runs on a repo: scan and report, here, then the five steps of `health-flow.md`: grill, gap check, change list, file, and writes. The skill that reads this file gives four things the steps ask for, each in its own section, and may give a fifth:
 
 - **Kinds**: the report kinds it finds, each an `id` and a `title`, and for each kind of row its advice and when a row needs the user's choice. It may also give the order of the rows, as `hottest first`.
 - **Search**: for each kind, how search tools find its places, before any helper reads. One search may serve every kind.
@@ -84,7 +84,7 @@ No rows and nothing in `changes`: the page says `I found nothing to change.`, an
 
 ## Health flow
 
-Read `../health-flow.md` and follow it whole, from its step 1. It asks for four things; this run gives them:
+Read `health-flow.md` and follow it whole, from its step 1. It asks for four things; this run gives them:
 
 - **Finds**: the rows. Each row's id, as `R2`, its advice, and its `choice` are the ones the rows file holds. Its type is the one the skill's § Apply names, else the leading word of an issue title per `../github/issue-rules.md` § Types, and its size is by `../sizing/size.md`. A Known row is a known find with no change. A Came back row is a find like any other. A row answered `fine` files nothing and writes nothing. Only the rows the skill's § Apply names as ticket rows go into tickets.
 - **Repos**: this repo.

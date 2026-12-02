@@ -38,7 +38,7 @@ When it finds nothing, the page says so and nothing is written. When it found no
 - A browser (`open` on macOS, `xdg-open` on Linux), with `python3`, `curl`, and `lsof` for the local server. Without a browser, the `to-artifact` skill (not in this repo) publishes the page instead.
 - Web search or the context7 MCP server, for the research.
 - An agent that can start subagents, for the research and for the `rule-judge` and `way-judge` helpers in `agents/`, which each read about ten files at a time. They start per `../../core/subagents/facts.md` § Skill agents, on the try list its tier gives for your harness. [link.sh](../../scripts/link.sh) installs both.
-- The core: [clean-codebase](../../core/clean-codebase/) scans and builds the page, [health-flow.md](../../core/health-flow.md) runs the grill, the gap check, the change list, and the filing, [coding-standards](../../core/coding-standards/) holds the Standard's shape, and [facts.md](../../core/subagents/facts.md) says how facts are fetched.
+- The core: [clean-codebase](../../core/clean-codebase/) scans and builds the page, [health-flow.md](../../core/clean-codebase/health-flow.md) runs the grill, the gap check, the change list, and the filing, [coding-standards](../../core/coding-standards/) holds the Standard's shape, and [facts.md](../../core/subagents/facts.md) says how facts are fetched.
 - Its own [checks.md](references/checks.md) and [research.md](references/research.md): where rules live, the four checks, the size of the repo, and how sources are read.
 - [grill](../grill/) for the talk, and [file-epic](../file-epic/) and [file-issue](../file-issue/) for the tickets.
 
