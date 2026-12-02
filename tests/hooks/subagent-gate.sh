@@ -260,6 +260,39 @@ t_gate_t3_looks_up_once() {
   eq lookups 1 "$(wc -l < "$F3/t3.calls" | tr -d ' ')"
 }
 
+# claude_t3_start <task>: a Claude Code payload in which the chat starts a
+# helper through T3's start tool with that task.
+claude_t3_start() {
+  jq -cn --arg t "$1" '{session_id: "s1", hook_event_name: "PreToolUse", tool_name: "mcp__t3-code__delegate_task",
+    tool_input: {target: {providerInstanceId: "claudeAgent", model: "claude-haiku-5-5"}, task: $t}}'
+}
+
+t_gate_t3_blocks_explorer_start_through_t3() {
+  # Given: T3 started the explorer
+  fake_t3 subagent "$explorer_task"
+  # When: it starts the runner through T3
+  t3_gate claude "$(claude_t3_start $'Agent: runner\nRun the tests.')"
+  # Then
+  has stdout '"permissionDecisionReason":"'"$(start_rule explorer runner)"'"' "$out"
+}
+
+t_gate_t3_checker_starts_explorer_through_t3() {
+  # Given: T3 started plan-correctness-checker
+  fake_t3 subagent $'Agent: plan-correctness-checker\nCheck the plan.'
+  # When: it starts the explorer through T3
+  t3_gate claude "$(claude_t3_start $'Agent: explorer\nFind the callers.')"
+  # Then
+  eq stdout "" "$out"
+}
+
+t_gate_t3_main_starts_through_t3() {
+  # Given: a main chat
+  # When: it starts plan-correctness-checker through T3
+  t3_gate claude "$(claude_t3_start $'Agent: plan-correctness-checker\nCheck the plan.')"
+  # Then
+  eq stdout "" "$out"
+}
+
 t_gate_claude_checker_starts_explorer() {
   # Given: plan-correctness-checker starts the explorer
   # When
@@ -388,4 +421,7 @@ cases=(
   "gate lets a call through when the T3 lookup fails|t_gate_t3_failed_lookup"
   "gate lets a call through when the T3 lookup is slow|t_gate_t3_slow_lookup"
   "gate looks a T3 chat up once|t_gate_t3_looks_up_once"
+  "gate blocks a T3 explorer's start through T3|t_gate_t3_blocks_explorer_start_through_t3"
+  "gate lets a T3 plan checker start the explorer through T3|t_gate_t3_checker_starts_explorer_through_t3"
+  "gate lets the main T3 chat start any helper through T3|t_gate_t3_main_starts_through_t3"
 )

@@ -37,25 +37,22 @@ shell_command() {
 }
 
 # tool_kind: what this tool call does: edit (a file edit tool), start_name (a
-# start of a subagent by name), or other.
+# start of a subagent by name), start_t3 (a start through T3's delegate_task,
+# which each harness lists under a name of its own that ends so), or other.
 tool_kind() {
   local t
   case $HARNESS in
-    antigravity)
-      t=$(field .toolCall.name)
-      if grep -qiE 'write|edit|replace|patch' <<<"$t"; then echo edit; else echo other; fi ;;
-    codex)
-      case "$(field .tool_name)" in
-        apply_patch|Edit|Write) echo edit ;;
-        spawn_agent|Agent) echo start_name ;;
-        *) echo other ;;
-      esac ;;
-    *)
-      case "$(field .tool_name)" in
-        Edit|Write|MultiEdit|NotebookEdit) echo edit ;;
-        Agent|Task) echo start_name ;;
-        *) echo other ;;
-      esac ;;
+    antigravity) t=$(field .toolCall.name) ;;
+    *) t=$(field .tool_name) ;;
+  esac
+  case "$HARNESS:$t" in
+    *delegate_task) echo start_t3 ;;
+    antigravity:*) if grep -qiE 'write|edit|replace|patch' <<<"$t"; then echo edit; else echo other; fi ;;
+    codex:apply_patch|codex:Edit|codex:Write) echo edit ;;
+    codex:spawn_agent|codex:Agent) echo start_name ;;
+    claude:Edit|claude:Write|claude:MultiEdit|claude:NotebookEdit) echo edit ;;
+    claude:Agent|claude:Task) echo start_name ;;
+    *) echo other ;;
   esac
 }
 
@@ -65,6 +62,14 @@ start_name_target() {
   case $HARNESS in
     codex) jq -r '.tool_input.agent_type // "default"' <<<"$INPUT" 2>/dev/null ;;
     *) jq -r '.tool_input.subagent_type // "general-purpose"' <<<"$INPUT" 2>/dev/null ;;
+  esac
+}
+
+# tool_arg <key>: one input of this tool call.
+tool_arg() {
+  case $HARNESS in
+    antigravity) jq -r --arg k "$1" '.toolCall.args[$k] // empty' <<<"$INPUT" 2>/dev/null ;;
+    *) jq -r --arg k "$1" '.tool_input[$k] // empty' <<<"$INPUT" 2>/dev/null ;;
   esac
 }
 

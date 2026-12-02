@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hook: claude PreToolUse Agent|Task|Edit|Write|MultiEdit|NotebookEdit
+# hook: claude PreToolUse Agent|Task|Edit|Write|MultiEdit|NotebookEdit|mcp__t3-code__delegate_task
 # hook: codex PreToolUse spawn_agent|Agent|apply_patch|Edit|Write
 # subagent-gate.sh: the subagent gate. Claude Code and Codex run it before a
 # tool call, with the call's hook payload on stdin.
@@ -47,7 +47,11 @@ caller=""
 [ -z "$(field .agent_id)" ] || caller="$(field .agent_type)"
 action="$(tool_kind)"
 target=""
-[ "$action" != start_name ] || target="$(start_name_target)"
+case "$action" in
+  start_name) target="$(start_name_target)" ;;
+  # A start through T3 starts the agent its task's first line names.
+  start_t3) target="$(tool_arg task | head -1 | sed -nE 's/^Agent: ([A-Za-z0-9_-]+)$/\1/p')" ;;
+esac
 session="$(field .session_id)"
 log="$(transcript_path)"
 
@@ -127,7 +131,7 @@ if [ -z "$caller" ]; then
   deny "Blocked by the subagent gate: in T3, start $target on its first try, ${home#t3 }, through T3's delegate_task, per core/subagents/facts.md § Skill agents. When no try can run, start it by name again: it then runs on its last try."
 fi
 
-if [ "$action" = start_name ]; then
+if [ "$action" = start_name ] || [ "$action" = start_t3 ]; then
   f="$(agent_file "$caller")"
   [ -n "$f" ] || exit 0
   if in_list Agent "$(tools_of "$f")" \
