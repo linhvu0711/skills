@@ -29,7 +29,7 @@ The orchestrator starts threads, and does two things in a thread it started: the
 5. **Board, show, and start.** Serve the board from the run folder, `run` in step 3's JSON line:
 
    ```bash
-   ../../core/serve.sh <run> board.html
+   ../../core/page/serve.sh <run> board.html
    ```
 
    Post `Board: <the URL it prints>`, and open that URL in the user's browser: `open "<url>"` on macOS, `xdg-open "<url>"` on Linux. A stop from serve.sh: post its line; the run goes on without the board. Then run § Check at once. Its issue lines are the resolved set. Then snooze this thread, per § Snooze.

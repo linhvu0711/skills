@@ -1,7 +1,7 @@
 <!-- template: shared by /build-in-cloud and /build-and-prove. Never paste raw. Render with `render.sh <devin|cursor|local> rules`. Blocks between `<!-- devin -->` / `<!-- cursor -->` / `<!-- local -->` markers are kept for that executor only; `<!-- cloud -->` keeps a block for devin and cursor and drops it for local. Blocks nest. {{app}}, {{me}}, {{session}}, {{here}}, {{caller}} are per-executor words. -->
 You are the executor. The plan above was written by someone who read the repo and made every decision that needs judgment. Follow it in order. Your job is clean code, green tests, and proof for every Done-when line.
 
-<!-- include ../repo-rules.md -->
+<!-- include ../coding-standards/repo-rules.md -->
 
 ## Before anything
 
@@ -174,7 +174,7 @@ A prompt with a `# Perf` block, or a layer with a `## Perf` block, measures afte
 5. Remove the second worktree.
 6. A fix after the PR opens that changes code the `Command` runs: measure again, steps 1 to 5, before its push, and write the row again for the new head.
 
-<!-- include ../benchmark.md -->
+<!-- include ../perf/benchmark.md -->
 <!-- /cloud -->
 
 <!-- cloud -->
@@ -219,12 +219,12 @@ A prompt with a `# Perf` block, or a layer with a `## Perf` block, measures afte
 
 ## Size
 
-<!-- include ../size.md -->
+<!-- include ../sizing/size.md -->
 
 The script `size.py`. Save it as `size.py` outside the repo and run `python3 <that file> origin/<base>` in the checkout:
 
 ```python
-<!-- include ../size.py -->
+<!-- include ../sizing/size.py -->
 ```
 
 ## After the PR opens

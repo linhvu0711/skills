@@ -8,11 +8,11 @@ Paths in this skill are relative to its real folder: the one that holds this `SK
 
 Agents copy the design they read. A module that only passes calls on reads as "add one more layer here", and a caller that reaches into another part's cache reads as "reach in". This skill finds the code that needs a new design, files a ticket for each redesign after the user's go, and records an ADR for each design that stays on purpose. It changes no code.
 
-Read `../../core/codebase-design.md` first. It holds the vocabulary (**module**, **interface**, **depth**, **seam**, **adapter**, **leverage**, **locality**) and the principles (the deletion test, "the interface is the test surface", "one adapter = hypothetical seam, two = real"). Use these terms exactly, in every brief, every card, and every sentence to the user. Domain nouns come from `CONTEXT.md`: "the Order intake module", never "the FooBarHandler" and never "the Order service".
+Read `../../core/design/codebase-design.md` first. It holds the vocabulary (**module**, **interface**, **depth**, **seam**, **adapter**, **leverage**, **locality**) and the principles (the deletion test, "the interface is the test surface", "one adapter = hypothetical seam, two = real"). Use these terms exactly, in every brief, every card, and every sentence to the user. Domain nouns come from `CONTEXT.md`: "the Order intake module", never "the FooBarHandler" and never "the Order service".
 
 Read `../../core/subagents/facts.md`: you are the brain, helpers retrieve, short lookups are yours.
 
-Then read `../../core/clean-codebase/run.md` and follow it whole. It scans and reports, then hands the rows to the health flow of `../../core/health-flow.md`: grill, gap check, change list, file, and writes. It asks this skill for five things: § Kinds, § Search, § Helper, § Talk, and § Apply, below.
+Then read `../../core/clean-codebase/run.md` and follow it whole. It scans and reports, then hands the rows to the health flow of `../../core/clean-codebase/health-flow.md`: grill, gap check, change list, file, and writes. It asks this skill for five things: § Kinds, § Search, § Helper, § Talk, and § Apply, below.
 
 ## Kinds
 
@@ -68,7 +68,7 @@ git log -200 --name-only --format= | sort | uniq -c
 One helper judges every kind in one pass: `design-judge`. A batch is one folder's files, about ten, hottest folder first by § Search's counts; a bigger folder is split. Its brief holds:
 
 - the batch's files and the span start;
-- the full path of `../../core/codebase-design.md`, and the domain terms from `CONTEXT.md`;
+- the full path of `../../core/design/codebase-design.md`, and the domain terms from `CONTEXT.md`;
 - each ADR, and each open issue's `## Docs to write` entry, that settles a design in the scope. In GitHub mode, the open issues come from `gh issue list --state open --limit 500 --search '"Docs to write" in:body'`; their text is decided, not built, and counts like an ADR. In no-GitHub mode, or when that search fails, the brief holds the ADRs alone, and the run goes on;
 - § Kinds and § Borders, pasted whole.
 

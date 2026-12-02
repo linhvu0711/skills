@@ -58,7 +58,7 @@ Mark each item in progress as it starts and done as it ends. A step the run does
      <issue-url> devin?` and wait for the answer. A chat plan (no
      `#<n>` in its `# Plan:` line) has no issue for Devin: `proofbox has no Windows, and the cloud needs an issue. Run /file-issue first.` and stop.
 
-   Hold `REPO` (the `Repo:` line), `BASE` (`--base`, else the `Base:` line), the issue number `N`, `UI` (the `UI:` line), the OS (`linux`, or `macos` for `macos-outpost`), `PERF` (the plan's `Perf` block, or none), and the layer's blocks: for a run, only the blocks under `## Layer <n>`, and `PERF` is the layer's. The slug is `<owner>-<repo>-<N>`. A chat plan (`../../core/plan.md` § Chat plan) has no `N`: its slug is the plan file's, `plan-<slug>.md`. `PROOF` is `$HOME/.agents/artifacts/proof/<slug>`. Make it.
+   Hold `REPO` (the `Repo:` line), `BASE` (`--base`, else the `Base:` line), the issue number `N`, `UI` (the `UI:` line), the OS (`linux`, or `macos` for `macos-outpost`), `PERF` (the plan's `Perf` block, or none), and the layer's blocks: for a run, only the blocks under `## Layer <n>`, and `PERF` is the layer's. The slug is `<owner>-<repo>-<N>`. A chat plan (`../../core/plan/plan.md` § Chat plan) has no `N`: its slug is the plan file's, `plan-<slug>.md`. `PROOF` is `$HOME/.agents/artifacts/proof/<slug>`. Make it.
 
 2. **proofbox.** `UI: none`: mark it `2. proofbox. skip: no UI` and go to step 3. Else `command -v proofbox`. Missing: say `proofbox is not installed: https://github.com/linhvu0711/proofbox` and stop. Then its version and the login, before any work:
 
@@ -70,7 +70,7 @@ Mark each item in progress as it starts and done as it ends. A step the run does
    - `stop: proofbox is too old: run proofbox update`: show it, copy `proofbox update` the same way, and stop. Coding has not started.
    - Any other `stop:`: show it, stop.
 
-3. **Worktree.** The branch follows a branch name the repo rules set, per `../../core/repo-rules.md`; else the PR shape § Branch (`../../core/github/pr-shape.md`): the issue's type, its number, two to four words, as in `fix/133-uninstall-reverses-setup`. A chat plan: the type from its title, then the words of its slug after `chat-`, as in `feat/export-orders-csv` for `acme-shop-chat-export-orders-csv`. The slug was picked so that no branch had this name, so an existing branch here is this plan's follow-up (§ Follow-up).
+3. **Worktree.** The branch follows a branch name the repo rules set, per `../../core/coding-standards/repo-rules.md`; else the PR shape § Branch (`../../core/github/pr-shape.md`): the issue's type, its number, two to four words, as in `fix/133-uninstall-reverses-setup`. A chat plan: the type from its title, then the words of its slug after `chat-`, as in `feat/export-orders-csv` for `acme-shop-chat-export-orders-csv`. The slug was picked so that no branch had this name, so an existing branch here is this plan's follow-up (§ Follow-up).
 
    ```bash
    bash ../../core/git/checkout.sh <REPO> <branch> --base <BASE>
@@ -124,7 +124,7 @@ Mark each item in progress as it starts and done as it ends. A step the run does
    <short SHA> · not run: <why>`. Pass both options on every later
    `gates` call: each call writes every line of `checks.txt`.
 
-   With a `PERF` block, after the Gates, measure per `../../core/benchmark.md`. Add the base tree, `bash ../../core/git/base-tree.sh "$WT" <BASE>`, as step 7 does. Run the block's `Command` in turns, `box.sh run "$PROOF" --from
+   With a `PERF` block, after the Gates, measure per `../../core/perf/benchmark.md`. Add the base tree, `bash ../../core/git/base-tree.sh "$WT" <BASE>`, as step 7 does. Run the block's `Command` in turns, `box.sh run "$PROOF" --from
    <BASE_TREE> -- <Command>` then
    `box.sh run "$PROOF" -- <Command>`, as many times each as the `Pass rule` says. Write one line to `checks.txt`: `<Command> · <short SHA> · <metric>: <base median> → <head median> <unit>, median of <n> in turns, spread <low> to <high> (sandbox)`. A base median outside the `Before` spread adds ` (issue Baseline: <Before>)` before `(sandbox)`, per `../../core/github/pr-shape.md` § Proof. A head that misses the `Pass rule` is a red Gate: a follow-up, as above. Remove it, `bash ../../core/git/base-tree.sh --remove
    <BASE_TREE>`.

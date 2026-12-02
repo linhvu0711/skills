@@ -66,7 +66,7 @@ Priority and size never appear in the title. They are labels.
 
 ## Size
 
-The ruler is `../size.md`; read it. A ticket's size is a guess of its changed lines on that scale, from the files the chat and the lookup round name, said as one estimate line, as `L: about 300 lines, 6 files`. The PR's script measures the same scale, so the ticket's label and the PR's label mean the same thing. XL is a ticket like any other.
+The ruler is `../sizing/size.md`; read it. A ticket's size is a guess of its changed lines on that scale, from the files the chat and the lookup round name, said as one estimate line, as `L: about 300 lines, 6 files`. The PR's script measures the same scale, so the ticket's label and the PR's label mean the same thing. XL is a ticket like any other.
 
 XXL in `file-issue`: stop, give the estimate line, and say the work needs `file-epic`. XXL in `file-epic`: cut it further.
 
@@ -80,7 +80,7 @@ XS and S get Steps when the steps can be written: every step names a file and li
 
 - **Size**: always one, from the convention's `size` map.
 - **Priority**: only when the user named one in this request. Words map as in the table below. Never ask for one, never infer one.
-- **Ready to build**: `ready-to-build`, on every ticket that carries Steps (see Size). It says the Steps are final. `make-plan` reads it as "trust the Steps" and takes its short path (`../plan.md` § Ready-to-build); the ticket still gets a plan before it goes to an executor. Created on first use. Never on a `task`, even though a task always carries Steps: the label means code steps a plan can be built from.
+- **Ready to build**: `ready-to-build`, on every ticket that carries Steps (see Size). It says the Steps are final. `make-plan` reads it as "trust the Steps" and takes its short path (`../plan/plan.md` § Ready-to-build); the ticket still gets a plan before it goes to an executor. Created on first use. Never on a `task`, even though a task always carries Steps: the label means code steps a plan can be built from.
 - **Manual**: `manual`, on every `task` and on nothing else. It is the one label a task carries: no size, no `ready-to-build`. `make-plan` skips tickets that carry it, and lists them before planning an epic or a run. Created on first use.
 - **Type**: no label. The prefix carries the type. Exceptions, both only when the repo already has them: pass `--type <Name>` when the repo (an org repo) has issue types matching ours; add the repo's existing type label when it keeps such labels. Never create a type label.
 - **Plain names**: labels are plain text, no icon. A name in a command or a convention (`ready-to-build`, `size/M`) means the repo's existing label of that name, matched case folded. Only a label the repo lacks is created, from the block below. A repo's labels are used as they are and are never renamed. One color per family (the block below) tells families apart at a glance; the text tells labels apart inside a family.

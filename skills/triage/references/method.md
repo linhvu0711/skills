@@ -40,7 +40,7 @@ Only when halving cannot cut further. Each one states the cause and the one chec
 
 Measure with a profiler or timers, not log lines. Three numbers before anything else: the metric, the baseline, the target. The metric and the baseline are yours to measure. The target is the user's; ask once with a default.
 
-The baseline is measured per `../../core/benchmark.md`, and passes every check in it that holds for one side before it is a baseline. `Alternate` and `Both sides tuned` come in when Confirm compares the number with the hot spot stubbed. A check it fails goes in the report, with the number.
+The baseline is measured per `../../core/perf/benchmark.md`, and passes every check in it that holds for one side before it is a baseline. `Alternate` and `Both sides tuned` come in when Confirm compares the number with the hot spot stubbed. A check it fails goes in the report, with the number.
 
 Then halve on the numbers. A profiler when one exists. Else timers around the halves of the path. The hot spot is the part that holds most of the time, with its share stated: "900 of 1200 ms". Stop there.
 

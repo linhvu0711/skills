@@ -27,7 +27,7 @@ If nothing is worth changing, or every card is already fixed, it says `Nothing w
 - For `run <folder>`: T3 Code's provider logs under `~/.t3/userdata/logs/provider/`, read by [`sessions/t3/`](../../core/sessions/t3/).
 - Sub-agents: the explorer, from the core's agents, one per session or PR, and the gap-checker, once, when two or more cards are left.
 - A browser and `open` or `xdg-open` for the report page, served by the core's `serve.sh`. Without them, the report comes as a list in chat, and you answer the same question.
-- [grill](../grill/), [file-issue](../file-issue/), [file-epic](../file-epic/), and [make-pr](../make-pr/), for the cards that get filed, run by the core's [health-flow.md](../../core/health-flow.md).
+- [grill](../grill/), [file-issue](../file-issue/), [file-epic](../file-epic/), and [make-pr](../make-pr/), for the cards that get filed, run by the core's [health-flow.md](../../core/clean-codebase/health-flow.md).
 
 ## Fits with
 

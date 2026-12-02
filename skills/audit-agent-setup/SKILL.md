@@ -92,7 +92,7 @@ Words from `CONTEXT.md` § Retro: **evidence list**, **pattern**, **one-time pro
 
 9. **Report.** No card left, or every card dropped as already fixed: the report is the line `Nothing worth changing`, then what was read (§ Read line) with each dropped fix, and the run ends. Otherwise build the report page per `references/pages.md`, show it, print one line per card in chat, as `2. Add a check for unpushed worktrees · linhvu0711/skills · 5 times in 3 of 12 items · 9 user turns`. A fix whose text is steering, a skill, or a rule follows `../write-for-agents/SKILL.md`. Card text and the chat list use short sentences and plain words, and explain an inside name, such as a tool or a role, the first time it appears, as `file-issue (the skill that writes an issue)`. Then go straight on to step 10.
 
-10. **Health flow.** Read `../../core/health-flow.md` and follow it, with `cards.json` as the seed's cards. This skill gives it:
+10. **Health flow.** Read `../../core/clean-codebase/health-flow.md` and follow it, with `cards.json` as the seed's cards. This skill gives it:
 
     - **Finds**: each card, its id `card <n>`, its advice its fix, with its items and quotes. A card is a choice when its fix needs a fact only the user holds, such as which of two files a rule belongs in. A card marked `open #<n>` is known: it gets a comment on that issue, with the quotes the issue does not hold yet. A tip is no find: the chat gets `card <n> → not filed: a tip`. A card with `home unknown` is no find: the chat gets `card <n> → not filed: home unknown (<reason>)`.
     - **Repos**: each card's home, this project first.

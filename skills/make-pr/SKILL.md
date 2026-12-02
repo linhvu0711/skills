@@ -5,7 +5,7 @@ description: "Open or update the pull request for the work in this checkout, in 
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
-Turn the work in this checkout into one pull request. Read `../../core/github/pr-shape.md` first: it owns the branch name, the title, the body, and the label. The repo rules come before it, per `../../core/repo-rules.md`: a branch name, title, body part, or label they set wins over the shape. This skill owns the steps around it. It stops when the PR is open, and it never merges.
+Turn the work in this checkout into one pull request. Read `../../core/github/pr-shape.md` first: it owns the branch name, the title, the body, and the label. The repo rules come before it, per `../../core/coding-standards/repo-rules.md`: a branch name, title, body part, or label they set wins over the shape. This skill owns the steps around it. It stops when the PR is open, and it never merges.
 
 ## When a skill calls you
 
@@ -64,7 +64,7 @@ A **proof folder** is what `/build-and-prove` leaves: `demo.md`, the finished `#
 
    Done when `gh pr view -R <repo> <n> --json title,body` shows what you wrote.
 
-10. **Label.** Find the repo's size labels per `../../core/github/issue-rules.md` § Repo convention, PR size label. Run `python3 ../../core/size.py origin/<base>` in the checkout, and label the PR per `../../core/github/pr-shape.md` § Label. Done when the PR has the one size label the script gives, the repo has no size labels, or the report says the label was not set.
+10. **Label.** Find the repo's size labels per `../../core/github/issue-rules.md` § Repo convention, PR size label. Run `python3 ../../core/sizing/size.py origin/<base>` in the checkout, and label the PR per `../../core/github/pr-shape.md` § Label. Done when the PR has the one size label the script gives, the repo has no size labels, or the report says the label was not set.
 
 11. **Report.** Chat gets this and nothing more:
 

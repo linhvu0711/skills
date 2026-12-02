@@ -22,7 +22,7 @@ Each fact it states now carries an evidence label (Seen, Inferred, Guess, or Unk
 
 - `git` and `gh`, signed in.
 - Subagents: the axis agents `logic-reviewer`, `scope-reviewer`, and `standards-reviewer`, in `agents/`, each started per `../../core/subagents/facts.md` § Skill agents on the try list its tier gives for your harness, and explorers that read the Standard and the ADRs. The harness table, `../../core/subagents/harness.md`, says how your harness starts them. [link.sh](../../scripts/link.sh) installs the agent files into Claude Code and Codex.
-- The core files `../../core/subagents/facts.md`, `../../core/review/general-rules.md`, `../../core/repo-rules.md`, which says which files hold the repo rules, and `../../core/coding-standards/standard.md`, which says which lines of the Standard are rules.
+- The core files `../../core/subagents/facts.md`, `../../core/review/general-rules.md`, `../../core/coding-standards/repo-rules.md`, which says which files hold the repo rules, and `../../core/coding-standards/standard.md`, which says which lines of the Standard are rules.
 
 ## Fits with
 

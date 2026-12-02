@@ -15,7 +15,7 @@ import re
 import sys
 
 # page.py sits in the core, off sys.path, so it is loaded by path.
-_spec = importlib.util.spec_from_file_location("page", os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "page.py"))
+_spec = importlib.util.spec_from_file_location("page", os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "page", "page.py"))
 page = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(page)
 

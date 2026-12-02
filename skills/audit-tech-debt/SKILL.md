@@ -10,7 +10,7 @@ Agents copy what the code shows them. A `// temp fix, clean up later` comment re
 
 Read `../../core/subagents/facts.md` first: you are the brain, helpers retrieve, short lookups are yours.
 
-Then read `../../core/clean-codebase/run.md` and follow it whole. It scans and reports, then hands the rows to the health flow of `../../core/health-flow.md`: grill, gap check, change list, file, and writes. It asks this skill for four things: § Kinds, § Search, § Helper, and § Apply, below.
+Then read `../../core/clean-codebase/run.md` and follow it whole. It scans and reports, then hands the rows to the health flow of `../../core/clean-codebase/health-flow.md`: grill, gap check, change list, file, and writes. It asks this skill for four things: § Kinds, § Search, § Helper, and § Apply, below.
 
 ## Always stays
 
@@ -60,7 +60,7 @@ Id `hacks`, title `Hacks`. Code that goes around a problem and does not solve it
 - a guard that hides a bug: a null check for a state no correct caller reaches, per `../../core/review/general-rules.md` rule 7;
 - a `TODO`, `HACK`, or `FIXME` note, as `// temp fix, Safari drops the first event` or `// don't touch, breaks prod`.
 
-A tool line with a reason (§ Always stays) is not a hack. A hack whose comment links an ADR that still covers it was kept and marked already: it is not a place. A broken link, or an ADR about other code, keeps it a place; a ticket link is left to § Known and Came back of the run. Before it gives advice on a hack, the helper reads the history of its line with `../../core/trail.py`: when it came, the PR and issue behind it, and what its fix would be. One row per hack, unless one fix covers several. The advice:
+A tool line with a reason (§ Always stays) is not a hack. A hack whose comment links an ADR that still covers it was kept and marked already: it is not a place. A broken link, or an ADR about other code, keeps it a place; a ticket link is left to § Known and Came back of the run. Before it gives advice on a hack, the helper reads the history of its line with `../../core/history/trail.py`: when it came, the PR and issue behind it, and what its fix would be. One row per hack, unless one fix covers several. The advice:
 
 - `fix`: a ticket with its fix, as a cast that a type the repo now has makes needless;
 - `keep-and-mark` with a ticket, when the hack stays until a fix can come;
@@ -92,7 +92,7 @@ One helper per kind, one per batch. Each brief holds the batch's files and the s
 - `comment-judge`: a batch of about ten files with comment lines. Its brief pastes § Always stays and § Kinds, Comments.
 - `unused-judge`: a batch of about ten files. Its brief pastes § Kinds, Unused code, and § Borders.
 - `copy-judge`: a batch of groups that hold about ten files in all; a group with more files is a batch of its own. Its brief holds the groups' lines and pastes § Kinds, Copies, and § Borders.
-- `hack-judge`: a batch of about ten files. Its brief holds the full path of `../../core/trail.py` and pastes § Always stays, § Kinds, Hacks, and § Borders.
+- `hack-judge`: a batch of about ten files. Its brief holds the full path of `../../core/history/trail.py` and pastes § Always stays, § Kinds, Hacks, and § Borders.
 
 ## Apply
 

@@ -30,7 +30,7 @@ Every finding is settled on exactly these, in this order.
 
 ## Repo rules
 
-The repo rules are the ones `../../core/repo-rules.md` names, read on `origin/<base>`, with each file they link to on that same ref, and the ADRs there in force about the changed files, picked as `../review-pr/SKILL.md` step 3 picks them. Each rule is kept with its file and line number.
+The repo rules are the ones `../../core/coding-standards/repo-rules.md` names, read on `origin/<base>`, with each file they link to on that same ref, and the ADRs there in force about the changed files, picked as `../review-pr/SKILL.md` step 3 picks them. Each rule is kept with its file and line number.
 
 A rule acts on Worth only:
 

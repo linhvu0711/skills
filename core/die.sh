@@ -1,6 +1,6 @@
 # die.sh: the one way a shell script of the core, a skill, or scripts/
 # stops. Source it; it defines functions and runs nothing. It uses only sh
-# words, since core/serve.sh sources it from sh.
+# words, since core/page/serve.sh sources it from sh.
 #
 # die <why>: `stop: <why>` on stderr, exit 1.
 die() { printf 'stop: %s\n' "$*" >&2; exit 1; }

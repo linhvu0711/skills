@@ -12,7 +12,7 @@ set -eu
 
 # sh has no BASH_SOURCE; serve.sh is run, never sourced, so $0 names it.
 here=$(cd "$(dirname "$0")" && pwd -P)
-. "$here/die.sh"
+. "$here/../die.sh"
 [ $# -eq 2 ] || die_usage 'usage: serve.sh <dir> <file.html>'
 dir=$1 file=$2
 [ -f "$dir/$file" ] || die "$dir/$file: not found"

@@ -15,7 +15,7 @@ import sys
 from html import escape
 
 # page.py sits in the core, off sys.path, so it is loaded by path.
-_spec = importlib.util.spec_from_file_location("page", os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "core", "page.py"))
+_spec = importlib.util.spec_from_file_location("page", os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "core", "page", "page.py"))
 pages = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(pages)
 

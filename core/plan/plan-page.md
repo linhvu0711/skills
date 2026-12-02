@@ -4,17 +4,17 @@ The plan has two forms. The `.md` file, in the shape of `plan.md`, is the plan: 
 
 ## Files
 
-Folder: `$HOME/.agents/artifacts/plan/`. Create it when needed. Slug: `<owner>-<repo>-<n>`, the first ticket's number; a run adds `-run`. A chat plan has no number: `<owner>-<repo>-chat-<words>`, two to four words of its title, lower case, joined by `-`. The words also name its branch, `<type>/<words>`, or the name a repo rule sets for a branch from them, per `repo-rules.md`. So when the plan is first written, both must be free: no `plan-<slug>.md` in the folder, and no branch of that name in `git branch --list` or `git ls-remote --heads origin`. One is taken: add `-2`, then `-3`, and so on to the words, until both are free. An edit to the plan keeps its slug.
+Folder: `$HOME/.agents/artifacts/plan/`. Create it when needed. Slug: `<owner>-<repo>-<n>`, the first ticket's number; a run adds `-run`. A chat plan has no number: `<owner>-<repo>-chat-<words>`, two to four words of its title, lower case, joined by `-`. The words also name its branch, `<type>/<words>`, or the name a repo rule sets for a branch from them, per `../coding-standards/repo-rules.md`. So when the plan is first written, both must be free: no `plan-<slug>.md` in the folder, and no branch of that name in `git branch --list` or `git ls-remote --heads origin`. One is taken: add `-2`, then `-3`, and so on to the words, until both are free. An edit to the plan keeps its slug.
 
 - `plan-<slug>.md`: the plan, verbatim per `plan.md`.
-- `plan-<slug>.html`: what `../skills/make-plan/scripts/build_page.py` writes from the `.md`.
+- `plan-<slug>.html`: what `../../skills/make-plan/scripts/build_page.py` writes from the `.md`.
 
-The folder holds `plan-<slug>.md`, `plan-<slug>.html`, and `/ship`'s `prompt-<slug>.md`. The `.md` keeps its `Repo: owner/repo` line in Facts: `../skills/make-plan/scripts/prune.py` reads it to know when the plan's issues are closed and its files can go. A chat plan's files go 30 days after its `.md` last changed.
+The folder holds `plan-<slug>.md`, `plan-<slug>.html`, and `/ship`'s `prompt-<slug>.md`. The `.md` keeps its `Repo: owner/repo` line in Facts: `../../skills/make-plan/scripts/prune.py` reads it to know when the plan's issues are closed and its files can go. A chat plan's files go 30 days after its `.md` last changed.
 
 ## Build
 
 ```sh
-python3 ../skills/make-plan/scripts/build_page.py "$DIR/plan-<slug>.md"
+python3 ../../skills/make-plan/scripts/build_page.py "$DIR/plan-<slug>.md"
 ```
 
 It writes `plan-<slug>.html` and prints `page: <path>`. Problem lines on stderr name the block, or the `.md` line, to fix; fix it and run the builder again. Never write `DATA` or edit the `.html`: the builder makes it.
@@ -23,15 +23,15 @@ Refs the page shows, and the user names in chat: `M1` map part 1, `P1` proved 1,
 
 ## Serve, open
 
-Serve with `serve.sh`, the script next to this file, which prints the page URL; the review path is that URL, not `file://`. `<core>` is the folder you read this file from, not the working directory.
+Serve with `../page/serve.sh`, the page server, which prints the page URL; the review path is that URL, not `file://`. `<here>` is the folder this file sits in, not the working directory.
 
 ```sh
-URL=$("<core>/serve.sh" "$DIR" "plan-<slug>.html")
+URL=$("<here>/../page/serve.sh" "$DIR" "plan-<slug>.html")
 ```
 
 It reuses a server only when that server gives back this exact file. A server on 8765 that holds another folder is left running, and the page gets the next free port. Never start `http.server` by hand: a port that is only in use is not a port that serves this folder, and the person gets a 404. Run the script again after every rebuild; the port can differ between plans, so use the URL it prints.
 
-**The review**, in the person's own browser: `open "<url>"` on macOS, `xdg-open "<url>"` on Linux, with `"$URL?v=<n>"`, after the build prints `page:`. This is the step the person sees. Run it on the first build and after every rebuild. Bump `v` on every rebuild, or the browser shows the old page. Leave the page open. Do not open the page with browser tools: `shell.html`, `layout.js`, and the theme in `page-theme.css` next to this file are fixed, and a render bug in them gets fixed there, once, not worked around in the plan.
+**The review**, in the person's own browser: `open "<url>"` on macOS, `xdg-open "<url>"` on Linux, with `"$URL?v=<n>"`, after the build prints `page:`. This is the step the person sees. Run it on the first build and after every rebuild. Bump `v` on every rebuild, or the browser shows the old page. Leave the page open. Do not open the page with browser tools: `shell.html`, `layout.js`, and the theme in `../page/page-theme.css` are fixed, and a render bug in them gets fixed there, once, not worked around in the plan.
 
 ## Headless host
 
