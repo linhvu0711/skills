@@ -140,6 +140,17 @@ t_fs_start_writes_run() {
   eq state '{"set":["acme/app#42"],"status":"running","every":5,"threads":[]}' "$(fs_state '{set, status, every: .timer.every, threads}')"
 }
 
+t_fs_start_uses_default_home() {
+  # Given: #42 "Export orders", open, size/L; ORCHESTRATE_HOME unset, HOME is T
+  fs_setup; fs_issue 42 OPEN '["size/L"]'
+  # When
+  cd "$T"
+  run env -u ORCHESTRATE_HOME HOME="$T" T3CODE_CLI_PATH="$T/bin/t3" KICKOFF_DEV_ROOT="$T/dev" KICKOFF_REPO_MAP="$T/map.tsv" GH_ISSUE_STORE="$T/conv.json" \
+    GIT_ALLOW_PROTOCOL=file bash "$F" start acme/app --name "#42" --thread f1 --env e1 42
+  # Then
+  eq runs 1 "$(ls -1 "$T/.agents/orchestrate-in-t3/acme-app" 2>/dev/null | wc -l | tr -d ' ')"
+}
+
 t_fs_ticket_starts_ship() {
   # Given: a run of #42, open, size/L, no blocker, no PR
   fs_setup; fs_issue 42 OPEN '["size/L"]'; fs_start 42
@@ -1603,6 +1614,7 @@ t_fs_watch_wakes_settle() {
 
 cases=(
   "start writes the run and its set|t_fs_start_writes_run"
+  "start writes the run under the default home|t_fs_start_uses_default_home"
   "a free ticket starts ship|t_fs_ticket_starts_ship"
   "a second check starts nothing|t_fs_second_check_starts_nothing"
   "a recorded thread is not started again|t_fs_recorded_thread_not_again"
