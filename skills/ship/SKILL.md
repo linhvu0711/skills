@@ -152,7 +152,7 @@ The arguments are `/make-plan`'s, every form of them, passed to it unchanged. An
 2. **A plan this chat made**, by `/make-plan` or by this skill's step 1, with no build yet. Hold its `.md`, the path its summary names, and say `Plan: <path>`. Words with it are an edit to the plan: change the `.md` and run `build_page.py` on it, with no page and no wait. Then step 2 sets the ship mode and removes the base copy, per make-plan step 1, unless the mode is `review`. When it is `review`:
    - The plan got `go` already, as `/make-plan` alone ends, and no words came with it: nothing waits. Remove the base copy and go on to step 3.
    - The plan got `go` already and words came with it, so the edit changed it: show the summary with the page URL and wait for `go` again, as step 2 does.
-   - It has no go yet: run `../../core/serve.sh` again for its page, print its summary with the URL and the `Say go` line, and wait as step 2 does. Its base copy stays until `go` or `stop`.
+   - It has no go yet: run `../../core/page/serve.sh` again for its page, print its summary with the URL and the `Say go` line, and wait as step 2 does. Its base copy stays until `go` or `stop`.
 3. **Work this chat agreed on, with no issue and no plan.** Step 1 runs make-plan's chat form, `/make-plan <words>`: the brief comes from the chat, and its gate stops the run when the chat left a gap. Then step 2, and a build on the local route.
 
 ## Examples

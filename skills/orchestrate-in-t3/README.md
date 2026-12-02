@@ -70,7 +70,7 @@ The run lives in `~/.agents/orchestrate-in-t3/<owner>-<repo>/<start time>/state.
 
 - A T3 Code chat. The script runs the `t3` command that T3 names in `T3CODE_CLI_PATH`, found by the shared T3 lookup, [t3-cli.sh](../../core/subagents/t3-cli.sh), and the agent uses T3's tools for threads, the snooze, and the settle. The watcher is a background process on this machine.
 - `gh` (signed in), `git`, and `jq`.
-- `python3`, for [serve.sh](../../core/serve.sh), which serves the board on 127.0.0.1.
+- `python3`, for [serve.sh](../../core/page/serve.sh), which serves the board on 127.0.0.1.
 - A main checkout the shared checkout resolver can find, as for [run-in-t3](../run-in-t3/).
 - The [grill](../grill/), [triage](../triage/), [ship](../ship/), [ready-pr](../ready-pr/), and [clean-worktrees](../clean-worktrees/) skills, installed for Claude Code.
 

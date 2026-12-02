@@ -23,15 +23,15 @@ Refs the page shows, and the user names in chat: `M1` map part 1, `P1` proved 1,
 
 ## Serve, open
 
-Serve with `serve.sh`, the script next to this file, which prints the page URL; the review path is that URL, not `file://`. `<core>` is the folder you read this file from, not the working directory.
+Serve with `page/serve.sh`, the page server in the core, which prints the page URL; the review path is that URL, not `file://`. `<core>` is the folder this file sits in, not the working directory.
 
 ```sh
-URL=$("<core>/serve.sh" "$DIR" "plan-<slug>.html")
+URL=$("<core>/page/serve.sh" "$DIR" "plan-<slug>.html")
 ```
 
 It reuses a server only when that server gives back this exact file. A server on 8765 that holds another folder is left running, and the page gets the next free port. Never start `http.server` by hand: a port that is only in use is not a port that serves this folder, and the person gets a 404. Run the script again after every rebuild; the port can differ between plans, so use the URL it prints.
 
-**The review**, in the person's own browser: `open "<url>"` on macOS, `xdg-open "<url>"` on Linux, with `"$URL?v=<n>"`, after the build prints `page:`. This is the step the person sees. Run it on the first build and after every rebuild. Bump `v` on every rebuild, or the browser shows the old page. Leave the page open. Do not open the page with browser tools: `shell.html`, `layout.js`, and the theme in `page-theme.css` next to this file are fixed, and a render bug in them gets fixed there, once, not worked around in the plan.
+**The review**, in the person's own browser: `open "<url>"` on macOS, `xdg-open "<url>"` on Linux, with `"$URL?v=<n>"`, after the build prints `page:`. This is the step the person sees. Run it on the first build and after every rebuild. Bump `v` on every rebuild, or the browser shows the old page. Leave the page open. Do not open the page with browser tools: `shell.html`, `layout.js`, and the theme in `page/page-theme.css` are fixed, and a render bug in them gets fixed there, once, not worked around in the plan.
 
 ## Headless host
 

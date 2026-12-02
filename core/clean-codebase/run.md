@@ -70,7 +70,7 @@ A failed search: the rows stay as they are, and `not_checked` gets the line `Kno
 3. Serve it with the shared serve script, which prints its URL:
 
    ```bash
-   URL=$(../serve.sh "$HOME/.agents/artifacts/codebase" "clean-<skill>-<owner>-<repo>.html")
+   URL=$(../page/serve.sh "$HOME/.agents/artifacts/codebase" "clean-<skill>-<owner>-<repo>.html")
    ```
 
    The script exits with an error (no free port, or the server does not give back the file): chat gets its error line and the `.html` path, and the run stops.
