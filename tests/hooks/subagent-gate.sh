@@ -1,4 +1,4 @@
-# subagent-gate.sh: the cases for the core's gate/subagent-gate.sh, fed
+# subagent-gate.sh: the cases for hooks/subagent-gate.sh, fed
 # one hook payload at a time. tests/run.sh sources this file after lib.sh and
 # runs its cases. The gate reads this checkout's real agent files, so a case
 # proves the rules as they ship.

@@ -44,7 +44,7 @@ required_json() {
 ready() {
   [ -f "$FAKE_GH/graphql.json" ] || threads_json '[]'
   [ -f "$FAKE_GH/branch.json" ] || required_json '[]' '[]'
-  run bash "$here/../../skills/ready-pr/scripts/ready.sh" acme/app 7 --me author "$@"
+  run bash "$here/../../../skills/ready-pr/scripts/ready.sh" acme/app 7 --me author "$@"
 }
 
 # line <n>: line n of the last run's stdout.

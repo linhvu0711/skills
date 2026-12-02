@@ -66,7 +66,7 @@ t_walk_browser_logs() {
   cd "$T/app"
   export WALK_BROWSER_LOG="$T/walk.log"
   # When
-  run node "$here/../../skills/build-and-prove/scripts/walk-browser.cjs" http://localhost:3000/
+  run node "$here/../../../skills/build-and-prove/scripts/walk-browser.cjs" http://localhost:3000/
   # Then
   eq exit 0 "$code"
   eq log "error: boom · http://localhost:3000/app.js
@@ -81,7 +81,7 @@ t_walk_browser_clean_page() {
   cd "$T/app"
   export WALK_BROWSER_LOG="$T/walk.log"
   # When
-  run node "$here/../../skills/build-and-prove/scripts/walk-browser.cjs" http://localhost:3000/
+  run node "$here/../../../skills/build-and-prove/scripts/walk-browser.cjs" http://localhost:3000/
   # Then
   eq exit 0 "$code"
   [ -f "$T/walk.log" ] || eq log "an empty file" "no file"

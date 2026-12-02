@@ -4,7 +4,7 @@
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
-F="$here/../../skills/orchestrate-in-t3/scripts/orchestrate.sh"
+F="$here/../../../skills/orchestrate-in-t3/scripts/orchestrate.sh"
 
 # fs_setup: a fresh temp folder T, the fake gh (its `repo view` names main),
 # one checkout of acme/app at $T/dev/app, and a fake t3 in $T/bin. t3's

@@ -54,7 +54,7 @@ EOF
   P="$T/proof"
 }
 
-box() { run bash "$here/../../skills/build-and-prove/scripts/box.sh" "$@"; }
+box() { run bash "$here/../../../skills/build-and-prove/scripts/box.sh" "$@"; }
 
 # new_proofbox: the fake proofbox's `click --help` lists --mark, as a proofbox
 # new enough for the walker's one-call steps does.
@@ -595,7 +595,7 @@ t_box_open_starter() {
   box open "$P" -- walk-browser http://localhost:3000/
   # Then
   eq exit 0 "$code"
-  cmp -s "$here/../../skills/build-and-prove/scripts/walk-browser.cjs" "$FAKE_PB/tmp/pb-walk/walk-browser" || eq starter "the lines of walk-browser.cjs" "$(head -n 3 "$FAKE_PB/tmp/pb-walk/walk-browser" 2>&1)"
+  cmp -s "$here/../../../skills/build-and-prove/scripts/walk-browser.cjs" "$FAKE_PB/tmp/pb-walk/walk-browser" || eq starter "the lines of walk-browser.cjs" "$(head -n 3 "$FAKE_PB/tmp/pb-walk/walk-browser" 2>&1)"
   [ -x "$FAKE_PB/tmp/pb-walk/walk-browser" ] || eq "run bit" set none
   eq log 'exec ns:us:abc -- setsid -w sh -c sh -c "$1" >/dev/null 2>&1 & echo $$ >/tmp/walk-open.pid sh export PATH=/tmp/pb-walk:$PATH WALK_BROWSER_LOG=/tmp/walk-browser.log; walk-browser http://localhost:3000/' "$(tail -n 1 "$FAKE_PB/log")"
 }

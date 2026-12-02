@@ -3,7 +3,7 @@
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
-merge="$here/../../skills/ship/scripts/merge.sh"
+merge="$here/../../../skills/ship/scripts/merge.sh"
 head_sha="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 merged_sha="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
 

@@ -3,7 +3,7 @@
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
-restack="$here/../../skills/ready-pr/scripts/restack.sh"
+restack="$here/../../../skills/ready-pr/scripts/restack.sh"
 
 # pr <number> <base> <head> [fork]: one PR as `gh pr list --json` prints it.
 pr() {

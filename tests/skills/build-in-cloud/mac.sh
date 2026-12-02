@@ -4,7 +4,7 @@
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
-mac() { run env HOME="$T/home" CURSOR_API_KEY=crsr_k bash "$here/../../skills/build-in-cloud/scripts/mac.sh" "$@"; }
+mac() { run env HOME="$T/home" CURSOR_API_KEY=crsr_k bash "$here/../../../skills/build-in-cloud/scripts/mac.sh" "$@"; }
 
 # macs: the row file mac.sh keeps. row_with <mac>: writes the one row of bc-1
 # on ho-1, its Mac <mac>.

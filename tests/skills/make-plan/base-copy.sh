@@ -35,7 +35,7 @@ EOF
   PATH="$T/bin:$PATH"
 }
 
-copy() { run bash "$here/../../skills/make-plan/scripts/base-copy.sh" "$@"; }
+copy() { run bash "$here/../../../skills/make-plan/scripts/base-copy.sh" "$@"; }
 
 # dir_of: the BASE_WT folder of the last copy's stdout.
 dir_of() { printf '%s\n' "$out" | sed -n 's/^BASE_WT=\(.*\) BASE_SHA=.*$/\1/p'; }

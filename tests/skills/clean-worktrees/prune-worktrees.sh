@@ -3,7 +3,7 @@
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
-P="$here/../../skills/clean-worktrees/scripts/prune-worktrees.sh"
+P="$here/../../../skills/clean-worktrees/scripts/prune-worktrees.sh"
 
 wt_repo() { repo; git branch -M main; }
 

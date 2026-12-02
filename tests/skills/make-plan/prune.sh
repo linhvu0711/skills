@@ -31,7 +31,7 @@ closed() {
   printf '[%s]\n' "$list" > "$FAKE_GH/issue-list.json"
 }
 
-prune() { run python3 "$here/../../skills/make-plan/scripts/prune.py" "$@"; }
+prune() { run python3 "$here/../../../skills/make-plan/scripts/prune.py" "$@"; }
 
 t_prune_old_chat_plan() {
   fake_gh; export PLAN_DIR="$T/plan"; mkdir -p "$PLAN_DIR"

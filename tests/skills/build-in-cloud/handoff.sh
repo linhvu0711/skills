@@ -34,7 +34,7 @@ EOF
   cd "$T"
 }
 
-handoff() { run bash "$here/../../skills/build-in-cloud/scripts/handoff.sh" "$@"; }
+handoff() { run bash "$here/../../../skills/build-in-cloud/scripts/handoff.sh" "$@"; }
 
 # ledger: the ledger's path, its folder made.
 ledger() { mkdir -p "$HOME/.config/build-in-cloud"; printf '%s' "$HOME/.config/build-in-cloud/handoff.tsv"; }

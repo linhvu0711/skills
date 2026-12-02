@@ -4,8 +4,8 @@
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
 # The sync script a project copies, and the manifest template it starts from.
-ES_SYNC="$here/../../skills/embed-source/templates/sync-repos.sh"
-ES_SYNC_MANIFEST="$here/../../skills/embed-source/templates/repos-readme.md"
+ES_SYNC="$here/../../../skills/embed-source/templates/sync-repos.sh"
+ES_SYNC_MANIFEST="$here/../../../skills/embed-source/templates/repos-readme.md"
 
 # es_remote: a git repo at $T/zod, the library's remote, with package.json
 # at 3.1.0 tagged v3.1.0, then at 3.2.0 tagged v3.2.0. A local path, so no

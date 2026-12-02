@@ -6,7 +6,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
 # cursor <args>: run the Cursor adapter on the fake curl, with HOME in the
 # temp folder.
-cursor() { run env HOME="$T/home" CURSOR_API_URL=https://cursor.test CURSOR_API_KEY=k bash "$here/../../skills/build-in-cloud/scripts/adapters/cursor.sh" "$@"; }
+cursor() { run env HOME="$T/home" CURSOR_API_URL=https://cursor.test CURSOR_API_KEY=k bash "$here/../../../skills/build-in-cloud/scripts/adapters/cursor.sh" "$@"; }
 
 agent_bc1='{"id":"bc-1","status":"RUNNING","latestRunId":"run-2","url":"https://cursor.com/agents/bc-1"}'
 
@@ -82,7 +82,7 @@ EOF
 }
 
 # cursor_mac <args>: cursor with the fake mac.sh and a crsr_ key.
-cursor_mac() { run env HOME="$T/home" CURSOR_API_URL=https://cursor.test CURSOR_API_KEY="${KEY:-crsr_k}" bash "$here/../../skills/build-in-cloud/scripts/adapters/cursor.sh" "$@"; }
+cursor_mac() { run env HOME="$T/home" CURSOR_API_URL=https://cursor.test CURSOR_API_KEY="${KEY:-crsr_k}" bash "$here/../../../skills/build-in-cloud/scripts/adapters/cursor.sh" "$@"; }
 
 macs() { cat "$T/home/.config/build-in-cloud/cursor-macs.tsv"; }
 

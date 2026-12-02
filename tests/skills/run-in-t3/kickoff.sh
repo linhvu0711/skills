@@ -4,7 +4,7 @@
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
-K="$here/../../skills/run-in-t3/scripts/kickoff.sh"
+K="$here/../../../skills/run-in-t3/scripts/kickoff.sh"
 
 # kt_setup <project>: a fresh temp folder T, the fake gh, one checkout of
 # acme/app at $T/dev/app, and a fake t3 first on PATH. t3 logs each call as

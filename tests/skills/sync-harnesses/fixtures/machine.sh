@@ -14,7 +14,7 @@ set -euo pipefail
 
 [ $# -eq 1 ] || { echo "usage: machine.sh <dir>" >&2; exit 2; }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-src="$(cd "$here/../../.." && pwd -P)"
+src="$(cd "$here/../../../.." && pwd -P)"
 rm -rf "$1"; mkdir -p "$1"
 dir="$(cd "$1" && pwd -P)"
 r="$dir/repo"; h="$dir/home"
