@@ -42,8 +42,8 @@ On a `perf` plan the cloud executor runs the plan's command in turns on the base
 - For Cursor on macOS: the Namespace CLI `nsc`, signed in, and a personal Cursor API key that starts with `crsr_`, since a Cursor worker refuses the `grok_` keys grok.com makes. The Mac gets your GitHub login from `gh` for the run, because Cursor's saved secrets do not reach your own machines.
 - `curl`, `jq`, `gh` (signed in), `git`, and `python3`.
 - The harness table, `../../core/harness.md`, for how your harness watches the session line by line.
-- A plan from [make-plan](../make-plan/), and the core's [issue_conventions.py](../../core/issue_conventions.py) for the repo's size labels.
-- The core files in `../../core/handoff/` (prompt and rules templates, `render.sh`), `../../core/plan-page.md`, `../../core/issue-rules.md`, and `../../core/benchmark.md`, which the rules paste into a cloud prompt for a perf plan.
+- A plan from [make-plan](../make-plan/), and the core's [issue_conventions.py](../../core/github/issue_conventions.py) for the repo's size labels.
+- The core files in `../../core/handoff/` (prompt and rules templates, `render.sh`), `../../core/plan-page.md`, `../../core/github/issue-rules.md`, and `../../core/benchmark.md`, which the rules paste into a cloud prompt for a perf plan.
 
 ## Fits with
 

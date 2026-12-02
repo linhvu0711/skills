@@ -43,7 +43,7 @@ The one table in the core that says how each harness does a step a skill names, 
 _Avoid_: per-harness branch
 
 **PR shape**:
-The title and body that every pull request opened by these skills follows. It is kept once, in `core/pr-shape.md`.
+The title and body that every pull request opened by these skills follows. It is kept once, in `core/github/pr-shape.md`.
 _Avoid_: PR template (that is a repo's own `.github/pull_request_template.md`)
 
 **Demo**:

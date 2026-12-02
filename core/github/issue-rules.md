@@ -66,7 +66,7 @@ Priority and size never appear in the title. They are labels.
 
 ## Size
 
-The ruler is `size.md`; read it. A ticket's size is a guess of its changed lines on that scale, from the files the chat and the lookup round name, said as one estimate line, as `L: about 300 lines, 6 files`. The PR's script measures the same scale, so the ticket's label and the PR's label mean the same thing. XL is a ticket like any other.
+The ruler is `../size.md`; read it. A ticket's size is a guess of its changed lines on that scale, from the files the chat and the lookup round name, said as one estimate line, as `L: about 300 lines, 6 files`. The PR's script measures the same scale, so the ticket's label and the PR's label mean the same thing. XL is a ticket like any other.
 
 XXL in `file-issue`: stop, give the estimate line, and say the work needs `file-epic`. XXL in `file-epic`: cut it further.
 
@@ -80,7 +80,7 @@ XS and S get Steps when the steps can be written: every step names a file and li
 
 - **Size**: always one, from the convention's `size` map.
 - **Priority**: only when the user named one in this request. Words map as in the table below. Never ask for one, never infer one.
-- **Ready to build**: `ready-to-build`, on every ticket that carries Steps (see Size). It says the Steps are final. `make-plan` reads it as "trust the Steps" and takes its short path (`plan.md` § Ready-to-build); the ticket still gets a plan before it goes to an executor. Created on first use. Never on a `task`, even though a task always carries Steps: the label means code steps a plan can be built from.
+- **Ready to build**: `ready-to-build`, on every ticket that carries Steps (see Size). It says the Steps are final. `make-plan` reads it as "trust the Steps" and takes its short path (`../plan.md` § Ready-to-build); the ticket still gets a plan before it goes to an executor. Created on first use. Never on a `task`, even though a task always carries Steps: the label means code steps a plan can be built from.
 - **Manual**: `manual`, on every `task` and on nothing else. It is the one label a task carries: no size, no `ready-to-build`. `make-plan` skips tickets that carry it, and lists them before planning an epic or a run. Created on first use.
 - **Type**: no label. The prefix carries the type. Exceptions, both only when the repo already has them: pass `--type <Name>` when the repo (an org repo) has issue types matching ours; add the repo's existing type label when it keeps such labels. Never create a type label.
 - **Plain names**: labels are plain text, no icon. A name in a command or a convention (`ready-to-build`, `size/M`) means the repo's existing label of that name, matched case folded. Only a label the repo lacks is created, from the block below. A repo's labels are used as they are and are never renamed. One color per family (the block below) tells families apart at a glance; the text tells labels apart inside a family.
@@ -290,7 +290,7 @@ The good one names the route, the response shape, the data source, the file to c
 
 ## Lookup
 
-Reach for the code only when the chat leaves a size fact or a Context fact unknown. One round, read-only. Start explorers per `facts.md` § Skill agents, with the brief inline. Ask for exactly the missing facts: the seam, the files, the tests that cover them, and the file count per package whenever the work may touch more than one (a wide refactor, a `feat` that spans server and web). For `feat` and `fix`, also ask what the repo's Standard, `CODING_STANDARDS.md` and the `docs/standards/` files it links to, says for errors, empty states, loading, bad input, and no permission, and how the repo already shows them near this place, with file and line, so the unhappy-path lines can copy it. When the ticket looks XS or S, add to the brief: the exact lines that change, the pattern to copy (the way the Standard names for the job when it names one, else the nearest existing pattern, with any way the Standard marks `Old way:` named as such), and the test file and command that cover the place. Steps are written from those, and only from those. For a `task`, the round is one reader whose brief asks for the web, against the platform's own docs: the page for each step, the fields and values, the review or approval wait, and the check that proves the result works. The round is done when every fact you listed came back or came back as "not found". No second round.
+Reach for the code only when the chat leaves a size fact or a Context fact unknown. One round, read-only. Start explorers per `../facts.md` § Skill agents, with the brief inline. Ask for exactly the missing facts: the seam, the files, the tests that cover them, and the file count per package whenever the work may touch more than one (a wide refactor, a `feat` that spans server and web). For `feat` and `fix`, also ask what the repo's Standard, `CODING_STANDARDS.md` and the `docs/standards/` files it links to, says for errors, empty states, loading, bad input, and no permission, and how the repo already shows them near this place, with file and line, so the unhappy-path lines can copy it. When the ticket looks XS or S, add to the brief: the exact lines that change, the pattern to copy (the way the Standard names for the job when it names one, else the nearest existing pattern, with any way the Standard marks `Old way:` named as such), and the test file and command that cover the place. Steps are written from those, and only from those. For a `task`, the round is one reader whose brief asks for the web, against the platform's own docs: the page for each step, the fields and values, the review or approval wait, and the check that proves the result works. The round is done when every fact you listed came back or came back as "not found". No second round.
 
 ## Repo convention
 
@@ -384,10 +384,10 @@ The labels are the ones a new issue of that kind gets, each in double quotes per
 
 ## Report
 
-Put the URL on the clipboard with `copy.sh`, the script next to this file. Call it by its absolute path: `<core>` is the folder you read this file from, not the working directory.
+Put the URL on the clipboard with `../copy.sh`, the script in the folder above this file. Call it by its absolute path: `<core>` is the folder you read this file from, not the working directory.
 
 ```bash
-printf "%s" "<url>" | bash "<core>/copy.sh"
+printf "%s" "<url>" | bash "<core>/../copy.sh"
 ```
 
 Exit 0: the URL is on the clipboard. Say so in one line. Any other exit: print the URL on its own line and say `Clipboard copy skipped.`

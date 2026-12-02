@@ -72,7 +72,7 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 . "$here/../die.sh"
-. "$here/../gh.sh"
+. "$here/../github/gh.sh"
 tmps=(); trap 'rm -f ${tmps[@]+"${tmps[@]}"}' EXIT
 
 # The .git directory a checkout or worktree belongs to, symlinks resolved.

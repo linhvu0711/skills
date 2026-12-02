@@ -24,7 +24,7 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 # shellcheck source=../route/labels.sh
 . "$here/../route/labels.sh"
-. "$here/../gh.sh"
+. "$here/../github/gh.sh"
 . "$here/../die.sh"
 step_list='ship|triage|grill|ready-pr|complete-task'
 usage="usage: line.sh <issue-url> $step_list [#n ...] [on <pr-url>] [--mode $ship_mode_list] [--pr <pr-url>]"

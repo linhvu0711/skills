@@ -90,10 +90,10 @@ Everything else you find first and ask second. One question per message, with yo
 
 11. **File.** Read `../file-issue/SKILL.md` and follow it, in the same turn. Do not ask first, and do not end with `Ready for /file-issue`.
 
-    - Cause found: the ticket is the Exit of the category in `references/categories.md`: its type and its work, or nothing when the exit says so. A perf hot spot is a `perf` ticket. Only the code part of an exit is filed; the user's part stays in the report. The ticket's `## Context` carries the report's `Also at:` line, each place as a permalink per `../../core/issue-rules.md` § Written for a stranger, and `none found` with its search word for word. Carry the settled decisions after a grill, and its doc entries under `## Docs to write`, per `../../core/issue-rules.md` § Docs to write.
+    - Cause found: the ticket is the Exit of the category in `references/categories.md`: its type and its work, or nothing when the exit says so. A perf hot spot is a `perf` ticket. Only the code part of an exit is filed; the user's part stays in the report. The ticket's `## Context` carries the report's `Also at:` line, each place as a permalink per `../../core/github/issue-rules.md` § Written for a stranger, and `none found` with its search word for word. Carry the settled decisions after a grill, and its doc entries under `## Docs to write`, per `../../core/github/issue-rules.md` § Docs to write.
     - Nothing to file: say why in one line and stop. The bug issue from step 1, if any, stays as it is. The grill handed back doc entries: they are true now, so write them and open the docs PR per `../grill/SKILL.md` § Close out, no work, with `Refs #<bug>`.
 
-    The bug issue from step 1 is the origin: file-issue rewrites it into the ticket, per `../../core/issue-rules.md` § Origin bug. No new issue, nothing closed. The file-issue gate fails: show its gaps, or its `Captured:` line when it filed the bug through capture, and stop. The report stays in chat.
+    The bug issue from step 1 is the origin: file-issue rewrites it into the ticket, per `../../core/github/issue-rules.md` § Origin bug. No new issue, nothing closed. The file-issue gate fails: show its gaps, or its `Captured:` line when it filed the bug through capture, and stop. The report stays in chat.
 
 ## Blocked
 

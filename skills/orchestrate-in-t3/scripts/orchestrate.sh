@@ -65,7 +65,7 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 core="$here/../../../core"
 . "$core/route/labels.sh"
-. "$core/gh.sh"
+. "$core/github/gh.sh"
 . "$core/die.sh"
 
 usage="usage: orchestrate.sh start|check|started|settled|proposed|change|timer|resume|sync|close-epics|watch <owner/repo> ..."

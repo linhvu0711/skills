@@ -32,7 +32,7 @@ It changes no code and no workflow file. It never proposes a retry, a wider time
 - Sub-agents: explorers for the workflow files, the PR history, and the stack, per the reader job in `../../core/facts.md`, and one with the web for the tip check, and the gap-checker, a second model that checks the grill's answers when there are two or more finds.
 - A browser (`open` on macOS, `xdg-open` on Linux), with `python3`, `curl`, and `lsof` for the local server, and the network for Tailwind. Without a browser, the `to-artifact` skill (not in this repo) publishes the page instead.
 - [grill](../grill/), [file-issue](../file-issue/), [file-epic](../file-epic/), and [make-pr](../make-pr/), for the finds.
-- From the core: [health-flow.md](../../core/health-flow.md), the steps after the report, [facts.md](../../core/facts.md), [serve.sh](../../core/serve.sh), and [gh.py](../../core/gh.py), which runs `gh` and reads its error.
+- From the core: [health-flow.md](../../core/health-flow.md), the steps after the report, [facts.md](../../core/facts.md), [serve.sh](../../core/serve.sh), and [gh.py](../../core/github/gh.py), which runs `gh` and reads its error.
 
 ## Fits with
 

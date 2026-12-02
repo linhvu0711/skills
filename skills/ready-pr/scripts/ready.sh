@@ -91,7 +91,7 @@ url="https://github.com/$repo/pull/$num"  # gh pr view's URL replaces it once re
 
 # gh_out <args>, the shared one: gh's answer in `out`; when it fails, its
 # last error line in `err` and return 1.
-. "$here/../../../core/gh.sh"
+. "$here/../../../core/github/gh.sh"
 
 # gh_failed <err>: the BLOCKED verdict for a gh call that failed.
 gh_failed() { printf 'BLOCKED %s\ngh failed: %s\n' "$url" "$1"; exit 1; }

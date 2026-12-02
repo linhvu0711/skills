@@ -11,7 +11,7 @@ import importlib.util, sys
 spec = importlib.util.spec_from_file_location("gh", sys.argv[1])
 gh = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gh)
-'"$1" "$here/../../core/gh.py"
+'"$1" "$here/../../../core/github/gh.py"
 }
 
 t_gp_run_hint_kept_out() {

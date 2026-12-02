@@ -21,9 +21,9 @@ A `perf` ticket's body now carries a `Baseline:` line (the number, its median, s
 ## Needs
 
 - `gh`, signed in. Screenshots need `--attach` on `gh issue create` (see `gh issue create --help`); without it the issue is still filed, with a sentence in place of each screenshot.
-- `python3`, for the core's [issue_conventions.py](../../core/issue_conventions.py), which stores each repo's title style in `~/.config/capture/conventions.json` and its priority labels in `~/.config/gh-issues/priority-labels.json`.
+- `python3`, for the core's [issue_conventions.py](../../core/github/issue_conventions.py), which stores each repo's title style in `~/.config/capture/conventions.json` and its priority labels in `~/.config/gh-issues/priority-labels.json`.
 - A clipboard tool, optional, for the URL, through [copy.sh](../../core/copy.sh): macOS, Linux, or Windows. With none, it says the copy was skipped.
-- From the core: [issue-rules.md](../../core/issue-rules.md), which owns the label names and colors and the rules for writing for a stranger.
+- From the core: [issue-rules.md](../../core/github/issue-rules.md), which owns the label names and colors and the rules for writing for a stranger.
 
 ## Fits with
 

@@ -5,7 +5,7 @@ description: "Open or update the pull request for the work in this checkout, in 
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
-Turn the work in this checkout into one pull request. Read `../../core/pr-shape.md` first: it owns the branch name, the title, the body, and the label. The repo rules come before it, per `../../core/repo-rules.md`: a branch name, title, body part, or label they set wins over the shape. This skill owns the steps around it. It stops when the PR is open, and it never merges.
+Turn the work in this checkout into one pull request. Read `../../core/github/pr-shape.md` first: it owns the branch name, the title, the body, and the label. The repo rules come before it, per `../../core/repo-rules.md`: a branch name, title, body part, or label they set wins over the shape. This skill owns the steps around it. It stops when the PR is open, and it never merges.
 
 ## When a skill calls you
 
@@ -39,7 +39,7 @@ A **proof folder** is what `/build-and-prove` leaves: `demo.md`, the finished `#
 
 5. **Commit.** One commit per logical change, each message a Conventional Commits subject, `type(scope): summary`, in the imperative and in the style `git log` shows, with a body only for a why the diff does not show. Stage the change's files, then commit by path: `git add -- <files> && git commit -F <message-file> -- <files>`. The add lets a new file in; the path on the commit keeps any other staged file staged and out of the PR. Done when `git status --short` lists none of the PR's files and `git diff --name-only origin/<base>...HEAD` lists only this work's files.
 
-6. **Checks.** The repo's checks are every command `AGENTS.md` or `CLAUDE.md` names as a check, and every `test`, `lint`, and `typecheck` script in `package.json`, each command once. Neither source has one: the checks `CONTRIBUTING.md` names. Run each one. A check that passed in this session after the last file change already counts: use that result and say so. So does a check a proof folder's `checks.txt` lists with HEAD's short SHA and a result: it ran in the Sandbox or on the local machine, as the line's end says, and it does not run again here. A `not run: <why>` line is not a result: do not run that check either, and `Proof` says `CI must prove it`. Ask `bash ../../core/ci-covers.sh <repo root> -- '<check>'` whether the PR's CI runs it. A `here` line means nothing will prove it: stop before the push, name the check, and ask the user how to prove it. A red check: show its failing lines and stop, with the PR not opened. Done when every check is green and you hold each command, the short SHA of HEAD, and the result, for `Proof`.
+6. **Checks.** The repo's checks are every command `AGENTS.md` or `CLAUDE.md` names as a check, and every `test`, `lint`, and `typecheck` script in `package.json`, each command once. Neither source has one: the checks `CONTRIBUTING.md` names. Run each one. A check that passed in this session after the last file change already counts: use that result and say so. So does a check a proof folder's `checks.txt` lists with HEAD's short SHA and a result: it ran in the Sandbox or on the local machine, as the line's end says, and it does not run again here. A `not run: <why>` line is not a result: do not run that check either, and `Proof` says `CI must prove it`. Ask `bash ../../core/github/ci-covers.sh <repo root> -- '<check>'` whether the PR's CI runs it. A `here` line means nothing will prove it: stop before the push, name the check, and ask the user how to prove it. A red check: show its failing lines and stop, with the PR not opened. Done when every check is green and you hold each command, the short SHA of HEAD, and the result, for `Proof`.
 
 7. **Push.** `git push -u origin HEAD`. Rejected: show the message and stop. A force push is the user's call. Done when `origin/<branch>` is at HEAD.
 
@@ -60,11 +60,11 @@ A **proof folder** is what `/build-and-prove` leaves: `demo.md`, the finished `#
    - No PR: `gh pr create -R <repo> --base <base> --head <branch> --title "<title>" --body-file "$f"`, ready for review.
    - An open PR: `gh pr edit -R <repo> <n> --title "<title>" --body-file "$f"`. The new body covers the whole branch and replaces the old one, its `Follow-ups` kept; GitHub keeps the old body in the edit history.
 
-   A proof folder: then, from inside it, attach every file the body names, `gh pr edit -R <repo> <n> --body-file pr-body.md --attach <file> …`, and unwrap the video lines, both per `../../core/pr-shape.md` § Demo. Open the PR and check that each image shows and each video plays.
+   A proof folder: then, from inside it, attach every file the body names, `gh pr edit -R <repo> <n> --body-file pr-body.md --attach <file> …`, and unwrap the video lines, both per `../../core/github/pr-shape.md` § Demo. Open the PR and check that each image shows and each video plays.
 
    Done when `gh pr view -R <repo> <n> --json title,body` shows what you wrote.
 
-10. **Label.** Find the repo's size labels per `../../core/issue-rules.md` § Repo convention, PR size label. Run `python3 ../../core/size.py origin/<base>` in the checkout, and label the PR per `../../core/pr-shape.md` § Label. Done when the PR has the one size label the script gives, the repo has no size labels, or the report says the label was not set.
+10. **Label.** Find the repo's size labels per `../../core/github/issue-rules.md` § Repo convention, PR size label. Run `python3 ../../core/size.py origin/<base>` in the checkout, and label the PR per `../../core/github/pr-shape.md` § Label. Done when the PR has the one size label the script gives, the repo has no size labels, or the report says the label was not set.
 
 11. **Report.** Chat gets this and nothing more:
 

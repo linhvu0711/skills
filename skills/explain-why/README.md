@@ -38,7 +38,7 @@ It only reads: no change to the repo, no comment on GitHub.
 - `python3` (standard library only). Codex keeps older chats compressed (`.jsonl.zst`); reading those needs Python 3.14+ or the `zstd` command. Without either, they are listed as not read.
 - The session scripts in [`sessions/`](../../core/sessions/), for past sessions: `find_all.py` finds every tool's sessions in one call, and each tool's `adapter.py` reads that tool's sessions.
 - The evidence labels in [`facts.md`](../../core/facts.md).
-- [`gh.py`](../../core/gh.py), which runs `gh` and reads its error.
+- [`gh.py`](../../core/github/gh.py), which runs `gh` and reads its error.
 
 ## Fits with
 

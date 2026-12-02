@@ -5,11 +5,11 @@ This file is the Standard: the rules for how code is written in this repo. Read 
 ## One way for each job
 
 - Stop a script with an error: `die` of `core/die.sh` in shell, which prints `stop: <why>` on stderr and exits 1; `sys.exit("stop: <why>")` in Python.
-- Call GitHub: `core/gh.sh` in shell, `core/gh.py` in Python.
+- Call GitHub: `core/github/gh.sh` in shell, `core/github/gh.py` in Python.
 - Find a script's own folder: `cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P`.
 - Read JSON in shell: `jq`. Old way: `grep -o`, kept only in the text `skills/build-in-cloud/scripts/mac.sh` runs on a Mac, where `jq` may be missing.
 - Write JSON in shell: literal text for a fixed fixture, `jq -n --arg` when a value comes from a variable. Old way: a hand-written string with a variable in it (#409).
-- Clean up temp files: a `trap … EXIT` in shell, `try`/`finally` in Python (bash-manual). Old way: `rm` after use, kept only in `gh_out` of `core/gh.sh`, where a trap would replace its caller's.
+- Clean up temp files: a `trap … EXIT` in shell, `try`/`finally` in Python (bash-manual). Old way: `rm` after use, kept only in `gh_out` of `core/github/gh.sh`, where a trap would replace its caller's.
 - Replace a file: write a temp file in the same folder, then `mv`; Python: `os.replace`.
 - Write a page that a builder makes from a shell: `fill()` and `write()` of `core/page.py`.
 - Loop over a command's output lines: `while IFS= read -r`.

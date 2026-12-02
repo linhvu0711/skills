@@ -29,7 +29,7 @@ repo="$1"; number="$2"; sha="$4"
 # A short SHA never equals GitHub's headRefOid, so it would read as a moved head.
 [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || die "--sha needs the full 40-character head SHA, got: $sha"
 
-. "$here/../../../core/gh.sh"
+. "$here/../../../core/github/gh.sh"
 
 # view: the PR's url, state, head, and merge commit, one per line.
 view() {

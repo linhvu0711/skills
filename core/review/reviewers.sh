@@ -18,7 +18,7 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-. "$here/../gh.sh"
+. "$here/../github/gh.sh"
 . "$here/../die.sh"
 usage='usage: reviewers.sh <owner/repo> <number>'
 [ $# -eq 2 ] || die_usage "$usage"

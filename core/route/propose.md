@@ -6,9 +6,9 @@ How to read an issue no label routes, the Router's `"stage":"unlabeled"`, and gu
 
 Read the issue, its body and comments. The first case that holds:
 
-1. A person must do it outside the repo, per `../issue-rules.md` § Task body: `task`.
+1. A person must do it outside the repo, per `../github/issue-rules.md` § Task body: `task`.
 2. Something is broken or slow today, by the bug words in `../../skills/capture/SKILL.md` § Hard rules: `triage`.
-3. It passes `## Readiness gate` in `../issue-rules.md`: `ship`, then § Size. A size of XXL makes it `xxl`.
+3. It passes `## Readiness gate` in `../github/issue-rules.md`: `ship`, then § Size. A size of XXL makes it `xxl`.
 4. An open PR closes it: `ready-pr`.
 5. It is done, a duplicate, or out of date: `close`, with the proof: the PR, the issue, or the line that shows it.
 6. An idea that is not decided yet: `grill`.

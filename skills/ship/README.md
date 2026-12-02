@@ -73,7 +73,7 @@ Each fact it states carries an evidence label (Seen, Inferred, Guess, or Unknown
 - `gh` (signed in, and allowed to merge in the repo for ship mode `merge`), `git`, `jq`, and `python3`.
 - The skills it chains: [make-plan](../make-plan/), [build-and-prove](../build-and-prove/), [make-pr](../make-pr/), [review-pr](../review-pr/), [ready-pr](../ready-pr/), and [build-in-cloud](../build-in-cloud/) for the cloud, and what they need. build-and-prove needs proofbox.
 - [clean-worktrees](../clean-worktrees/) for ship mode `merge`, and the shared conflict rules `../../core/git/fix-conflicts.md` for a rebase there that stops on conflicts.
-- The core files `../../core/facts.md`, `../../core/plan-page.md`, `../../core/gh.sh`, how `merge.sh` and `reviewers.sh` run `gh`, and `../../core/review/reviewers.sh`, with its list `reviewers.tsv`.
+- The core files `../../core/facts.md`, `../../core/plan-page.md`, `../../core/github/gh.sh`, how `merge.sh` and `reviewers.sh` run `gh`, and `../../core/review/reviewers.sh`, with its list `reviewers.tsv`.
 - The harness table, `../../core/harness.md`, for the todo list and the watches it runs.
 - For `review`: a browser on this machine for the plan page. With none, make-plan publishes the page as an artifact.
 - For the cloud route: a Devin or Cursor account, as [build-in-cloud](../build-in-cloud/) describes.

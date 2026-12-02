@@ -180,7 +180,7 @@ A prompt with a `# Perf` block, or a layer with a `## Perf` block, measures afte
 <!-- cloud -->
 ## The pull request
 
-<!-- include ../pr-shape.md -->
+<!-- include ../github/pr-shape.md -->
 
 ### For this build
 

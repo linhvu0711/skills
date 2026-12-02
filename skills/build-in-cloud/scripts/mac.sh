@@ -69,7 +69,7 @@ MACS="$HOME/.config/build-in-cloud/cursor-macs.tsv"
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 . "$here/../../../core/die.sh"
-. "$here/../../../core/gh.sh"
+. "$here/../../../core/github/gh.sh"
 scratch="$(mktemp -d)"; tmps=(); trap 'rm -rf "$scratch" ${tmps[@]+"${tmps[@]}"}' EXIT
 usage_text() { awk 'NR > 1 && !/^#/ { exit } NR > 1 { sub(/^# ?/, ""); print }' "$0"; }
 

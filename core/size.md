@@ -1,4 +1,4 @@
-<!-- template: one ruler for tickets and PRs. issue-rules.md § Size reads it for tickets; pr-shape.md § Label and make-pr read it for the PR size label; render.sh pastes it into the handoff rules under ## Size. Edit here only. -->
+<!-- template: one ruler for tickets and PRs. github/issue-rules.md § Size reads it for tickets; github/pr-shape.md § Label and make-pr read it for the PR size label; render.sh pastes it into the handoff rules under ## Size. Edit here only. -->
 Size is the number of changed lines: the lines a change adds and removes.
 
 | Size | Changed lines |

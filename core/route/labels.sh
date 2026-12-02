@@ -3,7 +3,7 @@
 # defines values and functions and runs nothing.
 
 route_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-. "$route_dir/../gh.sh"
+. "$route_dir/../github/gh.sh"
 
 #
 # size_of <label>: XS, S, M, L, XL, or XXL when the label names a size, matched
@@ -53,7 +53,7 @@ answer_label() {
       for c in python3 jq gh; do
         command -v "$c" >/dev/null || { printf 'stop: %s is not installed\n' "$c" >&2; return 1; }
       done
-      rc=0; conv="$(python3 "$route_dir/../issue_conventions.py" get "$1")" || rc=$?
+      rc=0; conv="$(python3 "$route_dir/../github/issue_conventions.py" get "$1")" || rc=$?
       case "$rc" in
         0) jq -r --arg z "$3" '.size[$z] // "size/\($z)"' <<<"$conv" ;;
         3)  # MISS: the repo has no size labels saved
@@ -69,7 +69,7 @@ answer_label() {
 }
 
 # label_spec <label>: the color, then the description, one per line, that
-# an answer label the repo lacks is made with, per ../issue-rules.md
+# an answer label the repo lacks is made with, per ../github/issue-rules.md
 # § Repo convention and capture's seed and bug. A size label of any name
 # gets its size's row. Nothing for another label.
 label_spec() {

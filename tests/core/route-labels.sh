@@ -84,7 +84,7 @@ kl_repo() {
 
 # kl_save: the size map of acme/app saved at $T/conv.json, S as `Size: Small`.
 kl_save() {
-  GH_ISSUE_STORE="$T/conv.json" python3 "$here/../../core/issue_conventions.py" set acme/app --style bracket \
+  GH_ISSUE_STORE="$T/conv.json" python3 "$here/../../core/github/issue_conventions.py" set acme/app --style bracket \
     --xs XS --s 'Size: Small' --m M --l L --xl XL --xxl XXL >/dev/null
 }
 

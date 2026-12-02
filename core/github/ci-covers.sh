@@ -35,7 +35,7 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-. "$here/die.sh"
+. "$here/../die.sh"
 
 usage='usage: ci-covers.sh <worktree> -- <command>...'
 [ $# -ge 3 ] && [ -d "$1" ] && [ "$2" = -- ] || die_usage "$usage"

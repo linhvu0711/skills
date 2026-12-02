@@ -56,7 +56,7 @@ Most of the tree comes from the work. A few branches are missed by reflex, and a
 |---|---|
 | Who does what, and what they see at the end | `file-issue` What to build |
 | The done list: one observable outcome per line | `file-issue` Done when |
-| The five unhappy states for each user action, per `issue-rules.md` § Unhappy paths. Each one settled, or named as out | `file-issue` Done when and Scope Out |
+| The five unhappy states for each user action, per `github/issue-rules.md` § Unhappy paths. Each one settled, or named as out | `file-issue` Done when and Scope Out |
 | What is near but out | `file-issue` Scope Out |
 | Files, seams, schema or API change, migrations, packages touched | `file-issue` size; `file-epic` cutting |
 | For work over one ticket: what gates what | `file-epic` phases and edges |
