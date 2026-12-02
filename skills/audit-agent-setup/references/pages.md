@@ -28,7 +28,7 @@ These fields are HTML: `read`, a card's `title`, `where`, and `fix`, `top_why`, 
 `cards.json`, one JSON object with these keys:
 
 - `repo`: this project's `owner/name`, as step 1 found it.
-- `scope`: this project and its roots, or all projects, or the orchestrate run.
+- `scope`: this project and its roots, or all projects, or the orchestrate-in-t3 run.
 - `window`: the dates read.
 - `counts`: the counts read, as `12 sessions, 3 PRs, 1 issue read`.
 - `read`: the read line of SKILL.md § Read line, one HTML line per entry: what was read, each item not read or read in part with the reason, each touched PR, each `unread` line, each harness the sources keep whose finder failed, each fix dropped as already in its home, and each home whose check was skipped.

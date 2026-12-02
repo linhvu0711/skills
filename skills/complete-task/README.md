@@ -16,7 +16,7 @@ It never reads a secret. It opens the page with the secret and the place it goes
 
 The steps in the issue count as your go. A step that cannot be undone and touches something this run did not make, such as deleting an old project, waits for your `go` first, and its message asks for it.
 
-When a step fails, it tries once more if that is safe, then gives you numbered steps. For a long wait, such as an app review, it comments, adds the `waiting` label, and ends, so orchestrate moves on; say `resume #16` to orchestrate when the wait is over. A bug in the code seen on the way goes to [capture](../capture/).
+When a step fails, it tries once more if that is safe, then gives you numbered steps. For a long wait, such as an app review, it comments, adds the `waiting` label, and ends, so orchestrate-in-t3 moves on; say `resume #16` to orchestrate-in-t3 when the wait is over. A bug in the code seen on the way goes to [capture](../capture/).
 
 ## Needs
 

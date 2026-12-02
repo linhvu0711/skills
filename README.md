@@ -42,7 +42,7 @@ flowchart LR
   subgraph starters ["a thread per issue, by its labels"]
     direction TB
     t3[run-in-t3]
-    orchestrate
+    orch[orchestrate-in-t3]
   end
   starters -->|ready to build| ship
   starters -->|manual| task[complete-task]
@@ -72,7 +72,7 @@ Not drawn: when an issue is not ready, make-plan stops and names grill or triage
 - To go step by step, run [make-plan](skills/make-plan/) yourself. Then build the plan on your machine with [build-and-prove](skills/build-and-prove/), which films the walks in one proofbox Sandbox when the plan has any, or send it to Devin or Cursor with build-in-cloud, which watches the session until the PR is ready.
 - After build-and-prove, [make-pr](skills/make-pr/) opens the PR with its proof folder, and ready-pr takes it through review. ready-pr checks each review comment with [validate-pr-reviews](skills/validate-pr-reviews/) and resolves a stuck rebase by the shared conflict rules.
 - Built it yourself? Run make-pr, then ready-pr.
-- [review-pr](skills/review-pr/) is a separate review you run by hand on any PR. [clean-worktrees](skills/clean-worktrees/) removes the worktrees of merged PRs; ship and orchestrate run it after a merge.
+- [review-pr](skills/review-pr/) is a separate review you run by hand on any PR. [clean-worktrees](skills/clean-worktrees/) removes the worktrees of merged PRs; ship and orchestrate-in-t3 run it after a merge.
 
 ### 3. Keep the codebase healthy
 

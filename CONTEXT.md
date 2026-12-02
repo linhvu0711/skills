@@ -373,7 +373,7 @@ A step of a task that only the user does: a password, a passkey or 2FA check, a 
 _Avoid_: manual step, human step
 
 **Ready thread**:
-The thread orchestrate starts for a task issue when it gets the Task turn. It says what to have near you and how long it takes, then waits for go.
+The thread orchestrate-in-t3 starts for a task issue when it gets the Task turn. It says what to have near you and how long it takes, then waits for go.
 _Avoid_: draft thread, idle thread
 
 ## Orchestrator
@@ -383,7 +383,7 @@ The skill, and its T3 thread, that starts one thread for each issue in a Set whe
 _Avoid_: factory, autopilot, scheduler
 
 **Run**:
-One orchestrator pass over one Set, from `/orchestrate` until every issue in the Set is closed or the user stops it. One live Run for each repo.
+One orchestrator pass over one Set, from `/orchestrate-in-t3` until every issue in the Set is closed or the user stops it. One live Run for each repo.
 _Avoid_: session, job, batch
 
 **Run repo**:
