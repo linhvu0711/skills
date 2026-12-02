@@ -10,9 +10,10 @@
 # no second list of agent names exists here:
 #   - The main agent is blocked once per chat and helper in T3, when the
 #     helper's first try is not its harness.
-#   - A subagent may start another only when its agent file lists the Agent
-#     tool, and only a shared agent, one in agents/. Neither of those
-#     lists Agent, so nesting stops at two levels.
+#   - A subagent with an agent file here may start another only when that
+#     file lists the Agent tool, and only a shared agent, one in agents/.
+#     Neither of those lists Agent, so nesting stops at two levels. A
+#     subagent with no file here, the plain subagent too, is not checked.
 #   - A subagent whose agent file lists neither Edit nor Write may not use a
 #     file edit tool. An agent with no file here is not checked.
 #
@@ -99,7 +100,8 @@ fi
 
 if [ "$action" = start ]; then
   f="$(agent_file "$caller")"
-  if [ -n "$f" ] && in_list Agent "$(tools_of "$f")" \
+  [ -n "$f" ] || exit 0
+  if in_list Agent "$(tools_of "$f")" \
      && [[ "$target" =~ ^[A-Za-z0-9_-]+$ ]] && [ -f "$repo/agents/$target.md" ]; then
     exit 0
   fi
