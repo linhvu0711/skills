@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # machine.sh <dir>: a fake machine in <dir> for the sync-harnesses cases and walks.
 #
-#   <dir>/repo   a fresh git repo with this checkout's scripts/, core/gate/,
-#                and skills/sync-harnesses/, plus a skill `demo` with one
+#   <dir>/repo   a fresh git repo with this checkout's scripts/, hooks/, the core files
+#                they run, and skills/sync-harnesses/, plus a skill `demo` with one
 #                agent `helper`
 #   <dir>/home   a home where every harness is installed and wired, as the
 #                owner's machine is when all is well
@@ -21,7 +21,7 @@ r="$dir/repo"; h="$dir/home"
 
 mkdir -p "$r/core" "$r/skills/demo/agents"
 cp -R "$src/scripts" "$r/scripts"
-cp -R "$src/core/gate" "$r/core/gate"
+cp -R "$src/hooks" "$r/hooks"
 cp "$src/core/model-tiers.md" "$r/core/"
 cp "$src/core/die.sh" "$src/core/agents.sh" "$src/core/frontmatter.awk" "$r/core/"
 cp -R "$src/skills/sync-harnesses" "$r/skills/sync-harnesses"

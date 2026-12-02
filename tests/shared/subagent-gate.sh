@@ -11,7 +11,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 gate() {
   T="$(cd "$(mktemp -d)" && pwd -P)"
   printf '%s' "$2" > "$T/payload.json"
-  run env -u T3CODE_THREAD_ID TMPDIR="$T" bash "$here/../../core/gate/subagent-gate.sh" "$1" < "$T/payload.json"
+  run env -u T3CODE_THREAD_ID TMPDIR="$T" bash "$here/../../hooks/subagent-gate.sh" "$1" < "$T/payload.json"
 }
 
 # t3_gate <harness> <payload>: gate, in T3. Its TMPDIR is NOTES when a case
@@ -19,7 +19,7 @@ gate() {
 t3_gate() {
   T="$(cd "$(mktemp -d)" && pwd -P)"
   printf '%s' "$2" > "$T/payload.json"
-  run env T3CODE_THREAD_ID=t1 TMPDIR="${NOTES:-$T}" bash "$here/../../core/gate/subagent-gate.sh" "$1" < "$T/payload.json"
+  run env T3CODE_THREAD_ID=t1 TMPDIR="${NOTES:-$T}" bash "$here/../../hooks/subagent-gate.sh" "$1" < "$T/payload.json"
 }
 
 # claude_main_start <agent_type>: a Claude Code payload in which the main
@@ -195,7 +195,7 @@ t_gate_claude_matcher() {
   # Given: no payload
   T="$(cd "$(mktemp -d)" && pwd -P)"
   # When
-  run bash "$here/../../core/gate/subagent-gate.sh" claude matcher
+  run bash "$here/../../hooks/subagent-gate.sh" claude matcher
   # Then
   eq exit 0 "$code"
   eq stdout "Agent|Task|Edit|Write|MultiEdit|NotebookEdit" "$out"

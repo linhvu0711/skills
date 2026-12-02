@@ -14,16 +14,17 @@
 # line, case-insensitive, blank and `#` lines skipped. The list is local and
 # never tracked; without it that check is skipped. Private words are matched
 # against file paths too. Last, a relative path in a `.md`, `.sh`, or `.py` file
-# under skills/, core/, or agents/ must point to a file: a path in a skill
-# starts at the skill's folder, a path in core/ or agents/ at the file's
-# own folder, and `$here/` in a script at the script's folder. A path is read when
+# under skills/, core/, agents/, or hooks/ must point to a file: a path in
+# a skill starts at the skill's folder, a path in core/, agents/, or hooks/
+# at the file's own folder, and `$here/` in a script at the script's folder.
+# A path is read when
 # it starts with `../`, when its first folder exists there, or when it is a
 # bare `.md`, `.sh`, or `.py` file name, with no `/`, of a file there; a path
 # that starts with `./`, holds `<`, `{`, `*`, or `$`, or is on the allow list
 # below is skipped.
 # A .md file under skills/<name>/, other than the skill's README.md, or under
-# core/ or agents/ must not say "in Claude Code" or "in Codex", or name the Skill tool
-# as "with the Skill tool": a skill says each step
+# core/, agents/, or hooks/ must not say "in Claude Code" or "in Codex", or
+# name the Skill tool as "with the Skill tool": a skill says each step
 # once, and core/harness.md holds each harness's tool. A line that starts
 # with description: is skipped.
 #
@@ -41,8 +42,8 @@
 # characters, and a `name` of at most 64. The top AGENTS.md stays under 200
 # lines, Anthropic's limit for a CLAUDE.md. A tracked file that starts with
 # `#!` has the run bit, mode 100755 in the index. No file sits in a `tests/`
-# folder inside a skill folder, core/, or agents/: tests live in the top-level tests/
-# folder. Each skill agent,
+# folder inside a skill folder, core/, agents/, or hooks/: tests live in the
+# top-level tests/ folder. Each skill agent,
 # `skills/<name>/agents/<agent>.md`, and each shared agent, the explorer and
 # the runner in `agents/<agent>.md`, needs a frontmatter, a `name` equal to its
 # file name without `.md`, a `description` that is not empty, and a `tier:`
@@ -60,7 +61,8 @@
 # The README check runs only with --commit-msg: a commit that changes a file
 # under `skills/<name>/` needs `skills/<name>/README.md` in it too, unless a line
 # of the message is `Readme: unchanged`. A change to a core file, or to a
-# file in agents/, asks for the README of each skill that reads it. A skill reads a core file when one of
+# file in agents/ or hooks/, asks for the README of each skill that reads it.
+# A skill reads a core file when one of
 # its files names it or a folder that holds it, when it reads another file in
 # the same core subfolder, or when a core file it reads names or includes it. A
 # bare name there is a file of the commit, or of HEAD when the commit deletes
@@ -191,7 +193,7 @@ refs() {
   local f="$1" text="$2" files="${3:-}" base line tok p from nl=$'\n'
   case "$f" in
     skills/*/*) base="${f#skills/}"; base="skills/${base%%/*}" ;;
-    core/*|agents/*) base="$(dirname "$f")" ;;
+    core/*|agents/*|hooks/*) base="$(dirname "$f")" ;;
     *) return 0 ;;
   esac
   case "$f" in *.md|*.sh|*.py) ;; *) return 0 ;; esac
@@ -227,7 +229,7 @@ core_refs() {
     { n = 0; for (i = 1; i <= NF; i++) { if ($i == "" || $i == ".") continue
                                          if ($i == "..") { if (n) n--; continue }
                                          p[++n] = $i }
-      if (n == 0 || (p[1] != "core" && p[1] != "agents")) next
+      if (n == 0 || (p[1] != "core" && p[1] != "agents" && p[1] != "hooks")) next
       print (n >= 2 ? p[1] "/" p[2] : p[1]) }' | sort -u
 }
 
@@ -251,7 +253,7 @@ if [ -n "$msg" ]; then
   awk -F/ '$1 == "skills" && NF >= 3 { print $1 "/" $2 }' "$tmp/changed" > "$tmp/asked"
   # A changed core file asks each skill that reads it: one of the
   # skill's files names it or its subfolder, or a core file the skill reads does.
-  grep -E '^(core|agents)/' "$tmp/changed" > "$tmp/core" || true
+  grep -E '^(core|agents|hooks)/' "$tmp/changed" > "$tmp/core" || true
   if [ -s "$tmp/core" ]; then
     # A bare name links to a file the commit holds, or one HEAD holds that the
     # commit deletes, whatever the work tree has. A first commit has no HEAD yet.
@@ -262,7 +264,7 @@ if [ -n "$msg" ]; then
     files=$'\n'"$({ git -c core.quotePath=false ls-files; printf '%s\n' "$head_files"; } | sort -u)"$'\n'
     while IFS= read -r f; do
       printf '%s\n' "$f" | core_refs "$files" | awk -v f="$f" '{ print f "\t" $0 }'
-    done < <(git ls-files -- core agents) > "$tmp/edges"
+    done < <(git ls-files -- core agents hooks) > "$tmp/edges"
     while IFS= read -r skill; do
       git ls-files -- "$skill/" | core_refs "$files" > "$tmp/reads"
       while :; do
@@ -351,7 +353,7 @@ done
 # harness's tool. A README, for people, and a description: line, which names
 # each harness's command form, may name a harness.
 for f in ${files[@]+"${files[@]}"}; do
-  case "$f" in skills/*/*.md|core/*.md|agents/*.md) ;; *) continue ;; esac
+  case "$f" in skills/*/*.md|core/*.md|agents/*.md|hooks/*.md) ;; *) continue ;; esac
   [[ $f =~ ^skills/[^/]+/README\.md$ ]] && continue
   while IFS=$'\t' read -r line kind phrase; do
     problems+=("$f:$line: $kind: $phrase")
@@ -422,8 +424,8 @@ if [ ${#paths[@]} -eq 0 ]; then
   # Tests live in the top-level tests/ folder: link.sh links each skill
   # folder into every harness, so a test there ships with the skill.
   while IFS= read -r f; do
-    problems+=("$f: test file in a skill folder, core/, or agents/; tests go in the top-level tests/ folder")
-  done < <(git -c core.quotePath=false ls-files -- skills core agents | awk -F/ '{ for (i = ($1 == "skills" ? 3 : 2); i < NF; i++) if ($i == "tests") { print; next } }')
+    problems+=("$f: test file in a skill folder, core/, agents/, or hooks/; tests go in the top-level tests/ folder")
+  done < <(git -c core.quotePath=false ls-files -- skills core agents hooks | awk -F/ '{ for (i = ($1 == "skills" ? 3 : 2); i < NF; i++) if ($i == "tests") { print; next } }')
 
   # Each SKILL.md opens with a frontmatter whose `name` is the folder and whose
   # `description` is not empty, inside Anthropic's limits; each skill agent, skills/<name>/agents/<agent>.md,

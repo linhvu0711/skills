@@ -15,8 +15,8 @@ link_sh() { run env SKILLS_HOME="$T/agents" CLAUDE_SKILLS_HOME="$T/claude" CLAUD
   ANTIGRAVITY_SKILLS_HOME="$T/gskills" ANTIGRAVITY_PLUGINS_HOME="$T/gplugins" T3_ANTIGRAVITY_HOME="$T/t3" \
   CLAUDE_SETTINGS_FILE="$T/claude-settings.json" CODEX_HOOKS_FILE="$T/codex-hooks.json" bash "${1:-scripts/link.sh}" "${@:2}"; }
 
-# with_gate: this checkout's core/gate/ in the repo, so link.sh wires it.
-with_gate() { mkdir -p core && cp -R "$scripts_dir/../core/gate" core/; }
+# with_gate: this checkout's hooks/ in the repo, so link.sh wires the gate.
+with_gate() { cp -R "$scripts_dir/../hooks" hooks; }
 
 t_link_links_new_skill() {
   linked demo; link_sh
@@ -210,7 +210,7 @@ t_link_adds_gate_to_claude_settings() {
   # Then
   eq exit 0 "$code"
   has stdout "wrote $T/claude-settings.json" "$out"
-  eq settings '{"model":"opus","hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"mine.sh"}]},{"matcher":"Agent|Task|Edit|Write|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"bash '"'$R/core/gate/subagent-gate.sh'"' claude","timeout":5}]}]}}' \
+  eq settings '{"model":"opus","hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"mine.sh"}]},{"matcher":"Agent|Task|Edit|Write|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"bash '"'$R/hooks/subagent-gate.sh'"' claude","timeout":5}]}]}}' \
     "$(jq -c . "$T/claude-settings.json")"
 }
 
@@ -221,7 +221,7 @@ t_link_adds_gate_to_codex_hooks_once() {
   link_sh
   # Then
   eq exit 0 "$code"
-  eq hooks '{"hooks":{"PreToolUse":[{"matcher":"spawn_agent|Agent|apply_patch|Edit|Write","hooks":[{"type":"command","command":"bash '"'$R/core/gate/subagent-gate.sh'"' codex","timeout":5}]}]}}' \
+  eq hooks '{"hooks":{"PreToolUse":[{"matcher":"spawn_agent|Agent|apply_patch|Edit|Write","hooks":[{"type":"command","command":"bash '"'$R/hooks/subagent-gate.sh'"' codex","timeout":5}]}]}}' \
     "$(jq -c . "$T/codex-hooks.json")"
   local before; before="$(cat "$T/codex-hooks.json")"
   link_sh
@@ -237,7 +237,7 @@ t_link_keeps_hook_in_gate_group() {
   link_sh
   # Then
   eq exit 0 "$code"
-  eq settings '{"hooks":{"PreToolUse":[{"matcher":"Agent","hooks":[{"type":"command","command":"audit.sh"}]},{"matcher":"Agent|Task|Edit|Write|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"bash '"'$R/core/gate/subagent-gate.sh'"' claude","timeout":5}]}]}}' \
+  eq settings '{"hooks":{"PreToolUse":[{"matcher":"Agent","hooks":[{"type":"command","command":"audit.sh"}]},{"matcher":"Agent|Task|Edit|Write|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"bash '"'$R/hooks/subagent-gate.sh'"' claude","timeout":5}]}]}}' \
     "$(jq -c . "$T/claude-settings.json")"
 }
 

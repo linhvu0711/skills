@@ -28,7 +28,7 @@
 # subagent-gate key of its hooks.json are removed; a file or key of the
 # user's own there stays.
 #
-# It also wires the subagent gate, core/gate/subagent-gate.sh: one
+# It also wires the subagent gate, hooks/subagent-gate.sh: one
 # PreToolUse entry in ${CLAUDE_SETTINGS_FILE:-$HOME/.claude/settings.json} and
 # one in ${CODEX_HOOKS_FILE:-$HOME/.codex/hooks.json}. It replaces only an entry
 # that runs that script, in its place, and leaves every other key and hook. A
@@ -82,7 +82,7 @@ plugins="${ANTIGRAVITY_PLUGINS_HOME:-$HOME/.gemini/config/plugins}"
 t3="${T3_ANTIGRAVITY_HOME:-$HOME/.t3/userdata/providers/antigravity}"
 claude_settings="${CLAUDE_SETTINGS_FILE:-$HOME/.claude/settings.json}"
 codex_hooks="${CODEX_HOOKS_FILE:-$HOME/.codex/hooks.json}"
-gate="$repo/core/gate/subagent-gate.sh"
+gate="$repo/hooks/subagent-gate.sh"
 scratch="$(mktemp -d)"; tmps=(); trap 'rm -rf "$scratch" ${tmps[@]+"${tmps[@]}"}' EXIT
 
 # unlink_dead <folder> <target>...: remove each link in the folder that points

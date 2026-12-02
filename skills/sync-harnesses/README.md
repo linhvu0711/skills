@@ -57,5 +57,5 @@ A warning does not fail the run.
 ## Fits with
 
 - [link.sh](../../scripts/link.sh) makes every link the check counts.
-- The [subagent gate](../../core/gate/) is one of the gates it counts.
+- The [subagent gate](../../hooks/subagent-gate.md) is one of the gates it counts.
 - [review-pr](../review-pr/) and [build-and-prove](../build-and-prove/) start the helpers whose files it counts.

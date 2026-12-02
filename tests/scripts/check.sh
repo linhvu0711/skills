@@ -90,6 +90,15 @@ t_hook_stops_test_in_agents() {
   has stderr "agents/tests/a.sh: test file in" "$err"
 }
 
+t_hook_stops_test_in_hooks() {
+  # Given: a test file in the hooks folder, staged
+  hooked; mkdir -p hooks/tests; printf 'echo hi\n' > hooks/tests/a.sh; git add hooks
+  # When
+  run git commit -m test
+  # Then
+  has stderr "hooks/tests/a.sh: test file in" "$err"
+}
+
 t_flags_private_word_in_path() {
   hooked skills/secretskill; mkdir -p skills/secretskill
   printf 'hi\n' > skills/secretskill/SKILL.md; git add skills
@@ -704,6 +713,7 @@ cases=(
   "hook stops a commit that adds a test in a skill folder|t_hook_stops_test_in_skill_folder"
   "hook stops a commit that adds a test in core|t_hook_stops_test_in_core"
   "hook stops a commit that adds a test in agents|t_hook_stops_test_in_agents"
+  "hook stops a commit that adds a test in hooks|t_hook_stops_test_in_hooks"
   "flags a private word in an added path|t_flags_private_word_in_path"
   "tree mode scans every tracked file|t_tree_scans_tracked_files"
   "scans a path given from a subfolder|t_scans_path_from_subfolder"

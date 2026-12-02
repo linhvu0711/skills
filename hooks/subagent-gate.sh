@@ -24,8 +24,8 @@
 # through, as the old gate did, so a broken gate never stops the main work.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-repo="$here/../.."
-. "$here/../die.sh"
+repo="$(dirname "$here")"
+. "$here/../core/die.sh"
 usage='usage: subagent-gate.sh <claude|codex> [matcher]'
 
 harness="${1:-}"
