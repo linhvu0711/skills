@@ -42,7 +42,7 @@ tilde() { local t='~/'; printf '%s' "${1//"$HOME"\//$t}"; }
 problem() { problems+=("problem: $(tilde "$1")"); }
 
 agents=()
-for f in "$root"/skills/*/agents/*.md "$root"/core/agents/*.md; do
+for f in "$root"/skills/*/agents/*.md "$root"/agents/*.md; do
   [ -f "$f" ] && agents+=("${f#"$root"/}")
 done
 

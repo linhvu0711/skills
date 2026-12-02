@@ -176,15 +176,15 @@ t_link_removes_renamed_agent_forms() {
 
 t_link_writes_shared_agent_forms() {
   # Given: the shared explorer file
-  linked demo; with_tiers; mkdir -p core/agents
-  printf -- '---\n%s\n---\nFind the fact.\n' "${full_agent/name: helper/name: explorer}" > core/agents/explorer.md
+  linked demo; with_tiers; mkdir -p agents
+  printf -- '---\n%s\n---\nFind the fact.\n' "${full_agent/name: helper/name: explorer}" > agents/explorer.md
   # When
   link_sh
   # Then
   eq exit 0 "$code"
   has stdout "wrote $T/cagents/explorer.md" "$out"
   has stdout "wrote $T/codex/explorer.toml" "$out"
-  eq "mark" "# Made by scripts/link.sh from core/agents/explorer.md. Edit that file, not this one." \
+  eq "mark" "# Made by scripts/link.sh from agents/explorer.md. Edit that file, not this one." \
     "$(sed -n 2p "$T/cagents/explorer.md")"
   link_sh
   eq "second run" "" "$out$err"

@@ -11,7 +11,7 @@
 #   agents.sh in-use
 #   agents.sh tiers
 #
-# A shared agent, core/agents/<agent>.md, is read the same way.
+# A shared agent, agents/<agent>.md, is read the same way.
 #
 # After `name`, `description`, and an optional `tools` line, an agent file
 # names its `tier:`, a row of the tier-models table, and its `checker:`, yes

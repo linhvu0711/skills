@@ -13,7 +13,7 @@ The `core/` folder: the guides and scripts that two or more skills read or run w
 _Avoid_: shared core, shared, lib, utils, common
 
 **Skill agent**:
-A subagent that one skill owns. Its file is in `skills/<name>/agents/` and names its tier and whether it is a checker. `link.sh` installs it into Claude Code and Codex. The explorer and the runner are not skill agents; the core owns them.
+A subagent that one skill owns. Its file is in `skills/<name>/agents/` and names its tier and whether it is a checker. `link.sh` installs it into Claude Code and Codex. The explorer and the runner are not skill agents; they live in `agents/`.
 _Avoid_: subagent config, custom agent, agent file
 
 **Tier**:

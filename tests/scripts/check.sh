@@ -81,6 +81,15 @@ t_hook_stops_test_in_core() {
   has stderr "core/x/tests/a.sh: test file in" "$err"
 }
 
+t_hook_stops_test_in_agents() {
+  # Given: a test file in the agents folder, staged
+  hooked; mkdir -p agents/tests; printf 'echo hi\n' > agents/tests/a.sh; git add agents
+  # When
+  run git commit -m test
+  # Then
+  has stderr "agents/tests/a.sh: test file in" "$err"
+}
+
 t_flags_private_word_in_path() {
   hooked skills/secretskill; mkdir -p skills/secretskill
   printf 'hi\n' > skills/secretskill/SKILL.md; git add skills
@@ -378,14 +387,14 @@ t_flags_shared_agent_no_tier() {
   # Given: a good skill, and the shared explorer with every field but the tier line
   repo; with_tiers; readme "Use it when" "What you get" "Needs" "Fits with"
   printf -- '---\nname: demo\ndescription: A demo skill.\n---\n' > skills/demo/SKILL.md
-  mkdir -p core/agents
-  printf -- '---\n%s\n---\n' "$(printf '%s\n' "${full_agent/name: helper/name: explorer}" | grep -v '^tier: 1$')" > core/agents/explorer.md
+  mkdir -p agents
+  printf -- '---\n%s\n---\n' "$(printf '%s\n' "${full_agent/name: helper/name: explorer}" | grep -v '^tier: 1$')" > agents/explorer.md
   git add -A; git commit -qm files
   # When
   run bash scripts/check.sh
   # Then
   eq exit 1 "$code"
-  has stderr "core/agents/explorer.md:6: no tier line" "$err"
+  has stderr "agents/explorer.md:6: no tier line" "$err"
 }
 
 t_flags_agent_no_tier() {
@@ -694,6 +703,7 @@ cases=(
   "hook stops a commit that adds a home path|t_hook_stops_home_path"
   "hook stops a commit that adds a test in a skill folder|t_hook_stops_test_in_skill_folder"
   "hook stops a commit that adds a test in core|t_hook_stops_test_in_core"
+  "hook stops a commit that adds a test in agents|t_hook_stops_test_in_agents"
   "flags a private word in an added path|t_flags_private_word_in_path"
   "tree mode scans every tracked file|t_tree_scans_tracked_files"
   "scans a path given from a subfolder|t_scans_path_from_subfolder"

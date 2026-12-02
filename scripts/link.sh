@@ -11,7 +11,7 @@
 # and ${ANTIGRAVITY_SKILLS_HOME:-$HOME/.gemini/config/skills}, Antigravity's
 # global skills folder, where each skill links to its link in the first
 # folder. Each skill agent, skills/<name>/agents/<agent>.md, and each shared
-# agent, the explorer and the runner in core/agents/<agent>.md, becomes a file per
+# agent, the explorer and the runner in agents/<agent>.md, becomes a file per
 # harness, on the last try of its try list for that harness, written by
 # core/agents.sh:
 # ${CLAUDE_AGENTS_HOME:-$HOME/.claude/agents}/<agent>.md for Claude Code and
@@ -259,7 +259,7 @@ each_target() {
   done
 
   kind=agent
-  for f in "$repo"/skills/*/agents/*.md "$repo"/core/agents/*.md; do
+  for f in "$repo"/skills/*/agents/*.md "$repo"/agents/*.md; do
     [ -f "$f" ] || continue
     src="${f#"$repo"/}"; name="$(basename "$f" .md)"
     # Each harness renders on its own try list, so one may fail while the

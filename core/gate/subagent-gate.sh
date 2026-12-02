@@ -10,7 +10,7 @@
 #   - The main agent is blocked once per chat and helper in T3, when the
 #     helper's first try is not its harness.
 #   - A subagent may start another only when its agent file lists the Agent
-#     tool, and only a shared agent, one in core/agents/. Neither of those
+#     tool, and only a shared agent, one in agents/. Neither of those
 #     lists Agent, so nesting stops at two levels.
 #   - A subagent whose agent file lists neither Edit nor Write may not use a
 #     file edit tool. An agent with no file here is not checked.
@@ -64,7 +64,7 @@ in_list "$tool" "$edit_tools" && action=edit
 agent_file() {
   [[ "$1" =~ ^[A-Za-z0-9_-]+$ ]] || return 0
   local f
-  for f in "$repo/core/agents/$1.md" "$repo"/skills/*/agents/"$1".md; do
+  for f in "$repo/agents/$1.md" "$repo"/skills/*/agents/"$1".md; do
     [ -f "$f" ] && { printf '%s\n' "$f"; return 0; }
   done
 }
@@ -103,7 +103,7 @@ fi
 if [ "$action" = start ]; then
   f="$(agent_file "$caller")"
   if [ -n "$f" ] && in_list Agent "$(tools_of "$f")" \
-     && [[ "$target" =~ ^[A-Za-z0-9_-]+$ ]] && [ -f "$repo/core/agents/$target.md" ]; then
+     && [[ "$target" =~ ^[A-Za-z0-9_-]+$ ]] && [ -f "$repo/agents/$target.md" ]; then
     exit 0
   fi
   deny "Blocked by the subagent gate: $caller may not start $target. Only an agent whose file lists the Agent tool may start a subagent, and only the explorer or the runner, so nesting stops at two levels."
