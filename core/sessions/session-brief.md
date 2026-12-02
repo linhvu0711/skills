@@ -6,7 +6,7 @@ Used by `recall`. A research agent writes the brief; the main agent tags its PRs
 
 Send the research agent this prompt, verbatim, with the two placeholders filled. `<transcript>` is the file the extractor wrote in summary mode. `<tool>` is `Claude Code`, `Codex CLI`, or `Antigravity`.
 
-The research agent is the explorer, started per `subagents/facts.md` § Skill agents. Send the prompt as it is.
+The research agent is the explorer, started per `../subagents/facts.md` § Skill agents. Send the prompt as it is.
 
 ```
 Read the file <transcript> in full. It is the transcript of a past <tool> session (user prompts and assistant replies only; tool calls omitted). If it starts with a compaction summary, that summary recaps the earlier part of the chat; treat it as part of the history.
