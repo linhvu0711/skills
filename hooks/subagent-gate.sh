@@ -97,8 +97,13 @@ t3_helper() {
   # The real t3 is a shell script whose child holds stdout open, so the 2 s
   # limit kills the whole process group, not t3 alone.
   if t3="$(bash "$repo/core/subagents/t3-cli.sh" 2>/dev/null)" \
-     && rec="$(perl -e 'my $p = fork; if (!$p) { setpgrp(0, 0); exec @ARGV; exit 127 } $SIG{ALRM} = sub { kill "KILL", -$p; exit 142 }; alarm 2; waitpid $p, 0; exit($? >> 8)' \
-          "$t3" thread show "$id" --json --messages 100000 2>/dev/null)"; then
+     && rec="$(python3 -c 'import os, signal, subprocess, sys
+p = subprocess.Popen(sys.argv[1:], start_new_session=True)
+try:
+    sys.exit(p.wait(timeout=2))
+except subprocess.TimeoutExpired:
+    os.killpg(p.pid, signal.SIGKILL)
+    sys.exit(142)' "$t3" thread show "$id" --json --messages 100000 2>/dev/null)"; then
     # A start through T3 that names a role gets T3's role line and a blank
     # line above the task.
     name="$(jq -r 'if .thread.relationshipToParent == "subagent" then

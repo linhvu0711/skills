@@ -251,6 +251,18 @@ t_gate_t3_slow_lookup() {
   eq "stdout and under 4 s" "|yes" "$out|$([ $((SECONDS - start)) -lt 4 ] && echo yes)"
 }
 
+t_gate_t3_blocks_explorer_edit_without_perl() {
+  # Given: T3 started the explorer; perl on the path fails
+  fake_t3 subagent "$explorer_task"
+  local P; P="$(mktemp -d)"
+  printf '#!/bin/sh\nexit 127\n' > "$P/perl"; chmod +x "$P/perl"
+  local PATH="$P:$PATH"
+  # When
+  t3_gate claude "$(claude_edit '')"
+  # Then
+  has stdout '"permissionDecisionReason":"'"$(edit_rule explorer)"'"' "$out"
+}
+
 t_gate_t3_looks_up_once() {
   # Given: T3 started the explorer; two calls share one TMPDIR
   fake_t3 subagent "$explorer_task"; NOTES="$(mktemp -d)"
@@ -439,6 +451,7 @@ cases=(
   "gate lets the main T3 chat edit|t_gate_t3_main_chat_edits"
   "gate lets a call through when the T3 lookup fails|t_gate_t3_failed_lookup"
   "gate lets a call through when the T3 lookup is slow|t_gate_t3_slow_lookup"
+  "gate blocks a T3 explorer's edit without perl|t_gate_t3_blocks_explorer_edit_without_perl"
   "gate looks a T3 chat up once|t_gate_t3_looks_up_once"
   "gate blocks a T3 explorer's start through T3|t_gate_t3_blocks_explorer_start_through_t3"
   "gate lets a T3 plan checker start the explorer through T3|t_gate_t3_checker_starts_explorer_through_t3"
