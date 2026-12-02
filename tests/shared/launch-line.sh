@@ -1,10 +1,10 @@
-# launch-line.sh: the cases for the shared core's launch/line.sh, which gives
+# launch-line.sh: the cases for the core's launch/line.sh, which gives
 # a thread's folder and first message. tests/run.sh sources this file after
 # lib.sh and runs its cases.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
-LL="$here/../../shared/launch/line.sh"
+LL="$here/../../core/launch/line.sh"
 
 # ll_setup [repo]: a fresh temp folder T with the test repo at $T/repo, and
 # the fake gh, whose `repo view` names main as the default branch and

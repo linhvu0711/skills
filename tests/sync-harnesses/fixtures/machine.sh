@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # machine.sh <dir>: a fake machine in <dir> for the sync-harnesses cases and walks.
 #
-#   <dir>/repo   a fresh git repo with this checkout's scripts/, shared/gate/,
+#   <dir>/repo   a fresh git repo with this checkout's scripts/, core/gate/,
 #                and skills/sync-harnesses/, plus a skill `demo` with one
 #                agent `helper`
 #   <dir>/home   a home where every harness is installed and wired, as the
@@ -19,11 +19,11 @@ rm -rf "$1"; mkdir -p "$1"
 dir="$(cd "$1" && pwd -P)"
 r="$dir/repo"; h="$dir/home"
 
-mkdir -p "$r/shared" "$r/skills/demo/agents"
+mkdir -p "$r/core" "$r/skills/demo/agents"
 cp -R "$src/scripts" "$r/scripts"
-cp -R "$src/shared/gate" "$r/shared/gate"
-cp "$src/shared/model-tiers.md" "$r/shared/"
-cp "$src/shared/die.sh" "$r/shared/"
+cp -R "$src/core/gate" "$r/core/gate"
+cp "$src/core/model-tiers.md" "$r/core/"
+cp "$src/core/die.sh" "$r/core/"
 cp -R "$src/skills/sync-harnesses" "$r/skills/sync-harnesses"
 printf -- '---\nname: demo\ndescription: demo\n---\n' > "$r/skills/demo/SKILL.md"
 cat > "$r/skills/demo/agents/helper.md" <<'AGENT'

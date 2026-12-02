@@ -6,11 +6,11 @@ disable-model-invocation: true
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
-The Router, `../../shared/route/router.sh`, reads one issue and gives the step its thread runs and the effort, or no step and the reason; its header lists its rows. `scripts/kickoff.sh` reads the issues, asks the Router for each, and builds each thread's line; you group the issues and start the threads with T3's tools. Every `kickoff.sh` call takes the repo as `<owner/repo>`. Exit 1, 2, or 64 from it: show its `stop:` lines as they are, and stop. Nothing started.
+The Router, `../../core/route/router.sh`, reads one issue and gives the step its thread runs and the effort, or no step and the reason; its header lists its rows. `scripts/kickoff.sh` reads the issues, asks the Router for each, and builds each thread's line; you group the issues and start the threads with T3's tools. Every `kickoff.sh` call takes the repo as `<owner/repo>`. Exit 1, 2, or 64 from it: show its `stop:` lines as they are, and stop. Nothing started.
 
 ## Steps
 
-1. **Target.** Find the repo and the issues per `../../shared/route/target.md` § Resolving the target from the session. Hold the user's words that group the issues, a skill they name for an issue ("triage it" is `triage`, "grill it" `grill`, "ready the PR" `ready-pr`), and any model, effort, ship mode ("review the plan first" is `review`, "ship it" `ready`, "ship and merge" `merge`), or thread name they give.
+1. **Target.** Find the repo and the issues per `../../core/route/target.md` § Resolving the target from the session. Hold the user's words that group the issues, a skill they name for an issue ("triage it" is `triage`, "grill it" `grill`, "ready the PR" `ready-pr`), and any model, effort, ship mode ("review the plan first" is `review`, "ship it" `ready`, "ship and merge" `merge`), or thread name they give.
 2. **Route.**
 
    ```bash
@@ -20,7 +20,7 @@ The Router, `../../shared/route/router.sh`, reads one issue and gives the step i
    `--pick` is a skill the user named for that issue: it beats the labels.
 
    It prints one JSON line per issue: `number`, `title`, `parent`, and the Router's `stage`, `step`, `stop`, `model`, `model_from`, `effort`, `effort_from`, `reason`, and `pr`. Hold them.
-3. **Propose.** Each line at stage `unlabeled` and with no step: read the issue (`gh issue view <n> --repo <owner/repo> --json number,title,body,labels,comments`) and guess its route and size per `../../shared/route/propose.md`. Run `route` again for those issues with `--answer <n>=<route>` and, for `ship`, `--size <n>=<size>`, for the model and effort the thread would get. Post one list, and wait. Nothing starts before the answer:
+3. **Propose.** Each line at stage `unlabeled` and with no step: read the issue (`gh issue view <n> --repo <owner/repo> --json number,title,body,labels,comments`) and guess its route and size per `../../core/route/propose.md`. Run `route` again for those issues with `--answer <n>=<route>` and, for `ship`, `--size <n>=<size>`, for the model and effort the thread would get. Post one list, and wait. Nothing starts before the answer:
 
    ```
    Proposals. Answer in one reply: all yes, #n <skill>, #n yes, or skip #n.
@@ -51,7 +51,7 @@ The Router, `../../shared/route/router.sh`, reads one issue and gives the step i
    ```
 
    A `ship` thread names all its tickets, or one epic alone; `--on` names the PR a ticket stacks on. Pass the `--pick`, `--answer`, and `--size` of the issues the thread counts: its own, or the epic's tickets. Pass `--mode` only to a `ship` thread. Hold each JSON line: `step`, `model`, `model_from`, `effort`, `effort_from`, `reason`, `path`, `slash_command`, `message`, `thread_title`, and `project`. A stop on any line starts no thread at all.
-6. **Launch.** Follow `../../shared/launch/launch-t3.md` steps 1 and 2 for every line first, then step 3 for each line. A stop in steps 1 or 2 starts no thread at all. Hold each thread's `link`.
+6. **Launch.** Follow `../../core/launch/launch-t3.md` steps 1 and 2 for every line first, then step 3 for each line. A stop in steps 1 or 2 starts no thread at all. Hold each thread's `link`.
 7. **Report.** One line per thread, then one line per issue with no thread, and stop:
 
    ```

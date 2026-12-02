@@ -29,10 +29,10 @@ It changes no code and no workflow file. It never proposes a retry, a wider time
 
 - `gh`, logged in, with read access to the repo's Actions runs, PRs, and branch rules. Without admin access it reads only the required checks of classic branch protection, and the report says so.
 - `python3`, for the timing script.
-- Sub-agents: explorers for the workflow files, the PR history, and the stack, per the reader job in `../../shared/facts.md`, and one with the web for the tip check, and the gap-checker, a second model that checks the grill's answers when there are two or more finds.
+- Sub-agents: explorers for the workflow files, the PR history, and the stack, per the reader job in `../../core/facts.md`, and one with the web for the tip check, and the gap-checker, a second model that checks the grill's answers when there are two or more finds.
 - A browser (`open` on macOS, `xdg-open` on Linux), with `python3`, `curl`, and `lsof` for the local server, and the network for Tailwind. Without a browser, the `to-artifact` skill (not in this repo) publishes the page instead.
 - [grill](../grill/), [file-issue](../file-issue/), [file-epic](../file-epic/), and [make-pr](../make-pr/), for the finds.
-- From the shared core: [health-flow.md](../../shared/health-flow.md), the steps after the report, [facts.md](../../shared/facts.md), [serve.sh](../../shared/serve.sh), and [gh.py](../../shared/gh.py), which runs `gh` and reads its error.
+- From the core: [health-flow.md](../../core/health-flow.md), the steps after the report, [facts.md](../../core/facts.md), [serve.sh](../../core/serve.sh), and [gh.py](../../core/gh.py), which runs `gh` and reads its error.
 
 ## Fits with
 

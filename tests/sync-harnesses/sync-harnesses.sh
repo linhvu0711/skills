@@ -61,7 +61,7 @@ t_sync_rewrites_subagent_file() {
 t_sync_puts_back_subagent_gate() {
   # Given: Claude Code's settings with the subagent gate's entry taken out
   fake_machine
-  json "$H/.claude/settings.json" '.hooks.PreToolUse |= map(select(any(.hooks[]?; .command | contains("shared/gate/subagent-gate.sh")) | not))'
+  json "$H/.claude/settings.json" '.hooks.PreToolUse |= map(select(any(.hooks[]?; .command | contains("/subagent-gate.sh")) | not))'
   # When
   sync_machine
   # Then
@@ -79,7 +79,7 @@ t_sync_names_stale_tier_model() {
   sync_machine
   # Then
   eq exit 1 "$code"
-  has problem 'problem: shared/model-tiers.md: T3 Antigravity does not offer gemini-4-neon' "$out"
+  has problem 'problem: core/model-tiers.md: T3 Antigravity does not offer gemini-4-neon' "$out"
   eq agent "$before" "$(cat "$T/machine/repo/skills/demo/agents/helper.md")"
 }
 

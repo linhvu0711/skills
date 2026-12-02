@@ -14,8 +14,8 @@ import sys
 import plan_reader
 from plan_reader import BLAST
 
-# page.py sits in the shared core, off sys.path, so it is loaded by path.
-_spec = importlib.util.spec_from_file_location("page", os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "shared", "page.py"))
+# page.py sits in the core, off sys.path, so it is loaded by path.
+_spec = importlib.util.spec_from_file_location("page", os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "core", "page.py"))
 page = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(page)
 

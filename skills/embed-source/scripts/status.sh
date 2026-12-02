@@ -6,7 +6,7 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-. "$here/../../../shared/die.sh"
+. "$here/../../../core/die.sh"
 command -v jq >/dev/null || die "jq is not installed: status.sh reads package.json versions with it"
 
 # The sync script owns the manifest format, so the two never disagree.

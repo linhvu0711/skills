@@ -1,10 +1,10 @@
-# t3-cli.sh: the cases for the shared core's t3-cli.sh, the T3 lookup that
+# t3-cli.sh: the cases for the core's t3-cli.sh, the T3 lookup that
 # orchestrate.sh and run-in-t3 both run. tests/run.sh sources this file after
 # lib.sh and runs its cases.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
-C="$here/../../shared/t3-cli.sh"
+C="$here/../../core/t3-cli.sh"
 
 # t3_setup: a temp folder T with an executable file $T/t3.
 t3_setup() {

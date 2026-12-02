@@ -30,7 +30,7 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-. "$here/../../../../shared/die.sh"
+. "$here/../../../../core/die.sh"
 scratch="$(mktemp -d)"; trap 'rm -rf "$scratch"' EXIT
 usage_text() { awk 'NR > 1 && !/^#/ { exit } NR > 1 { sub(/^# ?/, ""); print }' "$0"; }
 

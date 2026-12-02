@@ -16,7 +16,7 @@ The orchestrator starts threads, and does two things in a thread it started: the
 
 `/orchestrate-in-t3 <set>`, in a T3 Code thread.
 
-1. **Set.** Turn the user's words into issue words, once: `n` for an issue in this repo, `owner/repo#n` for one in another repo, per `../../shared/route/target.md` § Resolving the target from the session, steps 1 and 2. A list stays a list; an epic is its number; a rule is a search, as `assigned to me` is `gh issue list --assignee @me --state open --json number`. Name the set in a few words: `#12 #14`, `epic #70 Order export`, `assigned to me`.
+1. **Set.** Turn the user's words into issue words, once: `n` for an issue in this repo, `owner/repo#n` for one in another repo, per `../../core/route/target.md` § Resolving the target from the session, steps 1 and 2. A list stays a list; an epic is its number; a rule is a search, as `assigned to me` is `gh issue list --assignee @me --state open --json number`. Name the set in a few words: `#12 #14`, `epic #70 Order export`, `assigned to me`.
 2. **Thread.** `t3_thread_update` with `action: rename`, no `threadId`, `title: 🧭 <name>`. Then `t3_thread_list` with `titleContains` that title, and hold the `threadId` of the thread with that exact title: no environment variable names this thread. Then `t3_environment_read`, and hold its `environmentId`: the board's thread links need it, and no `t3` command prints it.
 3. **Run.**
 
@@ -29,7 +29,7 @@ The orchestrator starts threads, and does two things in a thread it started: the
 5. **Board, show, and start.** Serve the board from the run folder, `run` in step 3's JSON line:
 
    ```bash
-   ../../shared/serve.sh <run> board.html
+   ../../core/serve.sh <run> board.html
    ```
 
    Post `Board: <the URL it prints>`, and open that URL in the user's browser: `open "<url>"` on macOS, `xdg-open "<url>"` on Linux. A stop from serve.sh: post its line; the run goes on without the board. Then run § Check at once. Its issue lines are the resolved set. Then snooze this thread, per § Snooze.
@@ -46,7 +46,7 @@ Exit 1: post the `stop:` line in this thread as it is. One that says `You must a
 
 Exit 0: one JSON line. For each item of `starts`, in order:
 
-1. Follow `../../shared/launch/launch-t3.md` with the item as its line. Its stop lines end this item only.
+1. Follow `../../core/launch/launch-t3.md` with the item as its line. Its stop lines end this item only.
 2. Started: `scripts/orchestrate.sh started <owner/repo> <ref> <stage> <threadId> "<link>"`.
    Not started: `scripts/orchestrate.sh started <owner/repo> <ref> <stage> --failed "<the stop line>"`.
    `<ref>` is the item's `ref`.
@@ -100,7 +100,7 @@ T3 still alerts on a turn in a snoozed thread today; once it stops, the quiet tu
 The refs in `propose` are unlabeled issues with no proposal yet. For each, in order, with `<n>` its number and `<label>` its label:
 
 1. **Read.** `gh issue view <n> --repo <the ref's owner/repo> --json number,title,body,labels,comments`.
-2. **Route and size.** Per `../../shared/route/propose.md`. A read that fails: the route is `unsure`, and the line is `<label> · not sure: could not read <label>: <gh's last stderr line>`.
+2. **Route and size.** Per `../../core/route/propose.md`. A read that fails: the route is `unsure`, and the line is `<label> · not sure: could not read <label>: <gh's last stderr line>`.
 3. **Record.** `scripts/orchestrate.sh proposed <owner/repo> <ref> <route>`, with `<route>` one of `grill`, `triage`, `ship`, `ready-pr`, `task`, `close`, `xxl`, or `unsure`, plus `--size <size>` when step 2 gave one below XXL. It prints one JSON line: the `model` and `effort` the thread would get, from the same Router the launch asks, or both `null` with a `why`.
 
 Then post one list:
@@ -133,7 +133,7 @@ A live run takes these, said in this thread. Each runs one `orchestrate.sh` call
   runs on.
 - Answers to § Propose: `all yes`, `all skip`, `#n yes`, `#n <skill>`, `skip #n`, many in one reply. One `change <owner/repo> answer <n>|all
   <word>` per part, the per-issue parts first, so `all` fills only the
-  rest; then § Check. Post each line the answer prints: `labeled #n <label>`, with `, took off <old label>` when a changed answer swapped its label, and ` (made the label)` when the repo lacked it; `took <label> off #n`; or `not labeled #n: <why>`, after which the thread still starts. `#n ship` on a proposal with no size: size it per `../../shared/route/propose.md` § Size first, then `change <owner/repo> answer <n> ship --size <size>`. The words are `yes`, `skip`, `grill`, `triage`, `ready-pr`, `task`, `close`, and `xxl`; `ship`, `ship review`, `ship ready`, or `ship merge` is `ship`, and a ship mode also runs `change
+  rest; then § Check. Post each line the answer prints: `labeled #n <label>`, with `, took off <old label>` when a changed answer swapped its label, and ` (made the label)` when the repo lacked it; `took <label> off #n`; or `not labeled #n: <why>`, after which the thread still starts. `#n ship` on a proposal with no size: size it per `../../core/route/propose.md` § Size first, then `change <owner/repo> answer <n> ship --size <size>`. The words are `yes`, `skip`, `grill`, `triage`, `ready-pr`, `task`, `close`, and `xxl`; `ship`, `ship review`, `ship ready`, or `ship merge` is `ship`, and a ship mode also runs `change
   <owner/repo> ship review|ready|merge <n>`, so the issue ships the way
   the user said, whatever the run's default. A new answer reaches an issue whose thread started only after `restart #n`.
 - `ship review #n`, `ship ready #n`, `ship merge #n`, or the same with `all` (also `ship --merge #n`): `change <owner/repo> ship review|ready|merge <n>|all`. Only issues whose ticket thread has not started take it. With no ship mode set, the `/ship` thread picks it.

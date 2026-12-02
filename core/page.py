@@ -1,7 +1,7 @@
 """page.py: the one way a builder writes a page from its HTML shell.
 
 Load it by path, as gh.py says, from the real file, so a linked skill finds
-the shared core:
+the core:
 
     spec = importlib.util.spec_from_file_location("page", <path to page.py>)
     page = importlib.util.module_from_spec(spec)

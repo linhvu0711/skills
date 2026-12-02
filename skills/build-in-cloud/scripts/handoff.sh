@@ -44,7 +44,7 @@ ADAPTERS="${HANDOFF_ADAPTERS:-$here/adapters}"
 LEDGER="${HOME}/.config/build-in-cloud/handoff.tsv"
 DEFAULT_EXECUTOR=devin
 
-. "$here/../../../shared/die.sh"
+. "$here/../../../core/die.sh"
 usage_text() { awk 'NR > 1 && !/^#/ { exit } NR > 1 { sub(/^# ?/, ""); print }' "$0"; }
 
 # executor NAME -> NAME, or dies naming the executors the adapter files give,

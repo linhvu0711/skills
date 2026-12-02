@@ -15,8 +15,8 @@ link_sh() { run env SKILLS_HOME="$T/agents" CLAUDE_SKILLS_HOME="$T/claude" CLAUD
   ANTIGRAVITY_SKILLS_HOME="$T/gskills" ANTIGRAVITY_PLUGINS_HOME="$T/gplugins" T3_ANTIGRAVITY_HOME="$T/t3" \
   CLAUDE_SETTINGS_FILE="$T/claude-settings.json" CODEX_HOOKS_FILE="$T/codex-hooks.json" bash "${1:-scripts/link.sh}" "${@:2}"; }
 
-# with_gate: this checkout's shared/gate/ in the repo, so link.sh wires it.
-with_gate() { mkdir -p shared && cp -R "$scripts_dir/../shared/gate" shared/; }
+# with_gate: this checkout's core/gate/ in the repo, so link.sh wires it.
+with_gate() { mkdir -p core && cp -R "$scripts_dir/../core/gate" core/; }
 
 t_link_links_new_skill() {
   linked demo; link_sh
@@ -127,7 +127,7 @@ t_link_leaves_other_codex_agent() {
 t_link_keeps_agent_on_tier_model_none() {
   # Given: an agent linked, then its tier-1 Claude model set to none
   linked demo; agent demo helper; link_sh
-  awk -F '\t' -v OFS='\t' 'NR == 41 { $2 = "none" } { print }' shared/model-tiers.md > shared/model-tiers.md.new; mv shared/model-tiers.md.new shared/model-tiers.md
+  awk -F '\t' -v OFS='\t' 'NR == 41 { $2 = "none" } { print }' core/model-tiers.md > core/model-tiers.md.new; mv core/model-tiers.md.new core/model-tiers.md
   # When
   link_sh
   # Then
@@ -139,7 +139,7 @@ t_link_keeps_agent_on_tier_model_none() {
 t_link_writes_codex_form_when_claude_try_fails() {
   # Given: an agent whose tier-1 Claude model is none and whose Codex model is good
   linked demo; agent demo helper
-  awk -F '\t' -v OFS='\t' 'NR == 41 { $2 = "none" } { print }' shared/model-tiers.md > shared/model-tiers.md.new; mv shared/model-tiers.md.new shared/model-tiers.md
+  awk -F '\t' -v OFS='\t' 'NR == 41 { $2 = "none" } { print }' core/model-tiers.md > core/model-tiers.md.new; mv core/model-tiers.md.new core/model-tiers.md
   # When
   link_sh
   # Then
@@ -151,7 +151,7 @@ t_link_writes_codex_form_when_claude_try_fails() {
 t_link_status_names_codex_form_it_cannot_render() {
   # Given: everything linked, then the tier-1 Codex model set to none
   linked demo; agent demo helper; with_gate; link_sh
-  awk -F '\t' -v OFS='\t' 'NR == 41 { $3 = "none" } { print }' shared/model-tiers.md > shared/model-tiers.md.new; mv shared/model-tiers.md.new shared/model-tiers.md
+  awk -F '\t' -v OFS='\t' 'NR == 41 { $3 = "none" } { print }' core/model-tiers.md > core/model-tiers.md.new; mv core/model-tiers.md.new core/model-tiers.md
   # When
   link_sh scripts/link.sh --status
   # Then
@@ -176,15 +176,15 @@ t_link_removes_renamed_agent_forms() {
 
 t_link_writes_shared_agent_forms() {
   # Given: the shared explorer file
-  linked demo; with_tiers; mkdir -p shared/agents
-  printf -- '---\n%s\n---\nFind the fact.\n' "${full_agent/name: helper/name: explorer}" > shared/agents/explorer.md
+  linked demo; with_tiers; mkdir -p core/agents
+  printf -- '---\n%s\n---\nFind the fact.\n' "${full_agent/name: helper/name: explorer}" > core/agents/explorer.md
   # When
   link_sh
   # Then
   eq exit 0 "$code"
   has stdout "wrote $T/cagents/explorer.md" "$out"
   has stdout "wrote $T/codex/explorer.toml" "$out"
-  eq "mark" "# Made by scripts/link.sh from shared/agents/explorer.md. Edit that file, not this one." \
+  eq "mark" "# Made by scripts/link.sh from core/agents/explorer.md. Edit that file, not this one." \
     "$(sed -n 2p "$T/cagents/explorer.md")"
   link_sh
   eq "second run" "" "$out$err"
@@ -210,7 +210,7 @@ t_link_adds_gate_to_claude_settings() {
   # Then
   eq exit 0 "$code"
   has stdout "wrote $T/claude-settings.json" "$out"
-  eq settings '{"model":"opus","hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"mine.sh"}]},{"matcher":"Agent|Task|Edit|Write|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"bash '"'$R/shared/gate/subagent-gate.sh'"' claude","timeout":5}]}]}}' \
+  eq settings '{"model":"opus","hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"mine.sh"}]},{"matcher":"Agent|Task|Edit|Write|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"bash '"'$R/core/gate/subagent-gate.sh'"' claude","timeout":5}]}]}}' \
     "$(jq -c . "$T/claude-settings.json")"
 }
 
@@ -221,7 +221,7 @@ t_link_adds_gate_to_codex_hooks_once() {
   link_sh
   # Then
   eq exit 0 "$code"
-  eq hooks '{"hooks":{"PreToolUse":[{"matcher":"spawn_agent|Agent|apply_patch|Edit|Write","hooks":[{"type":"command","command":"bash '"'$R/shared/gate/subagent-gate.sh'"' codex","timeout":5}]}]}}' \
+  eq hooks '{"hooks":{"PreToolUse":[{"matcher":"spawn_agent|Agent|apply_patch|Edit|Write","hooks":[{"type":"command","command":"bash '"'$R/core/gate/subagent-gate.sh'"' codex","timeout":5}]}]}}' \
     "$(jq -c . "$T/codex-hooks.json")"
   local before; before="$(cat "$T/codex-hooks.json")"
   link_sh
@@ -237,7 +237,7 @@ t_link_keeps_hook_in_gate_group() {
   link_sh
   # Then
   eq exit 0 "$code"
-  eq settings '{"hooks":{"PreToolUse":[{"matcher":"Agent","hooks":[{"type":"command","command":"audit.sh"}]},{"matcher":"Agent|Task|Edit|Write|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"bash '"'$R/shared/gate/subagent-gate.sh'"' claude","timeout":5}]}]}}' \
+  eq settings '{"hooks":{"PreToolUse":[{"matcher":"Agent","hooks":[{"type":"command","command":"audit.sh"}]},{"matcher":"Agent|Task|Edit|Write|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"bash '"'$R/core/gate/subagent-gate.sh'"' claude","timeout":5}]}]}}' \
     "$(jq -c . "$T/claude-settings.json")"
 }
 

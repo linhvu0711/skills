@@ -13,7 +13,7 @@ The page shows; it takes no pick. The grill and the change list in chat settle w
 - Serve and open it:
 
   ```bash
-  URL=$(../../shared/serve.sh <folder> report.html)
+  URL=$(../../core/serve.sh <folder> report.html)
   open "$URL"
   ```
 

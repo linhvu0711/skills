@@ -23,10 +23,10 @@ Refs the page shows, and the user names in chat: `M1` map part 1, `P1` proved 1,
 
 ## Serve, open
 
-Serve with `serve.sh`, the script next to this file, which prints the page URL; the review path is that URL, not `file://`. `<shared core>` is the folder you read this file from, not the working directory.
+Serve with `serve.sh`, the script next to this file, which prints the page URL; the review path is that URL, not `file://`. `<core>` is the folder you read this file from, not the working directory.
 
 ```sh
-URL=$("<shared core>/serve.sh" "$DIR" "plan-<slug>.html")
+URL=$("<core>/serve.sh" "$DIR" "plan-<slug>.html")
 ```
 
 It reuses a server only when that server gives back this exact file. A server on 8765 that holds another folder is left running, and the page gets the next free port. Never start `http.server` by hand: a port that is only in use is not a port that serves this folder, and the person gets a 404. Run the script again after every rebuild; the port can differ between plans, so use the URL it prints.

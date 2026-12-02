@@ -1,10 +1,10 @@
-# checkout.sh: the cases for the shared core's checkout.sh. tests/run.sh
+# checkout.sh: the cases for the core's checkout.sh. tests/run.sh
 # sources this file after lib.sh and runs its cases.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
 # The checkout resolver.
-C="$here/../../shared/checkout.sh"
+C="$here/../../core/checkout.sh"
 
 # ck_setup: a fresh temp folder T and the fake gh, whose `repo view` names
 # main as the default branch.

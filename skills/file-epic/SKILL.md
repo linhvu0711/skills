@@ -5,7 +5,7 @@ description: "Cut a large piece of work into a phased GitHub epic: one parent, n
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
-Read `../../shared/issue-rules.md` first. Every sub-issue obeys it. This file adds the cutting rules and the epic flow.
+Read `../../core/issue-rules.md` first. Every sub-issue obeys it. This file adds the cutting rules and the epic flow.
 
 ## Steps
 

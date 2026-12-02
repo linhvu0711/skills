@@ -1,4 +1,4 @@
-# gh.sh: the one way a shell script of the shared core or a skill runs gh.
+# gh.sh: the one way a shell script of the core or a skill runs gh.
 # Source it; it defines functions and runs nothing.
 #
 # gh prints hints on stderr beside a good answer, and jq cannot read them, so

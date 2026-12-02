@@ -8,16 +8,16 @@ Agent skills for Claude Code, Codex, and Antigravity.
 The app that runs an agent: Claude Code, Codex, or Antigravity. T3 Code is not a harness. It is the app that starts harnesses, and it can start a subagent in any of them, or in Devin, which we use only for its models.
 _Avoid_: provider, runtime, tool
 
-**Shared core**:
-The `shared/` folder: files that two or more skills read.
-_Avoid_: common, utils, lib
+**Core**:
+The `core/` folder: the guides and scripts that two or more skills read or run while they work, in one folder per job.
+_Avoid_: shared core, shared, lib, utils, common
 
 **Skill agent**:
-A subagent that one skill owns. Its file is in `skills/<name>/agents/` and names its tier and whether it is a checker. `link.sh` installs it into Claude Code and Codex. The explorer and the runner are not skill agents; the shared core owns them.
+A subagent that one skill owns. Its file is in `skills/<name>/agents/` and names its tier and whether it is a checker. `link.sh` installs it into Claude Code and Codex. The explorer and the runner are not skill agents; the core owns them.
 _Avoid_: subagent config, custom agent, agent file
 
 **Tier**:
-How much a subagent's job needs from a model, from 1 to 4: 1 follows clear steps, 2 judges real code against a list, 3 reasons through unclear problems, 4 makes open design calls. `shared/model-tiers.md` names each company's model at each tier.
+How much a subagent's job needs from a model, from 1 to 4: 1 follows clear steps, 2 judges real code against a list, 3 reasons through unclear problems, 4 makes open design calls. `core/model-tiers.md` names each company's model at each tier.
 _Avoid_: level, model size
 
 **Try order**:
@@ -39,11 +39,11 @@ A harness's default subagent, with no set job: `general-purpose` in Claude Code,
 _Avoid_: general-purpose (in skill text)
 
 **Harness table**:
-The one table in the shared core that says how each harness does a step a skill names, such as starting a subagent or waiting on a long command.
+The one table in the core that says how each harness does a step a skill names, such as starting a subagent or waiting on a long command.
 _Avoid_: per-harness branch
 
 **PR shape**:
-The title and body that every pull request opened by these skills follows. It is kept once, in `shared/pr-shape.md`.
+The title and body that every pull request opened by these skills follows. It is kept once, in `core/pr-shape.md`.
 _Avoid_: PR template (that is a repo's own `.github/pull_request_template.md`)
 
 **Demo**:
@@ -75,7 +75,7 @@ One find in the audit-architecture report: a design change to one part of the co
 _Avoid_: finding, suggestion, row (a row is a find in the other two reports)
 
 **Deepening**:
-A candidate that merges shallow modules into one deep module, per `shared/codebase-design.md`.
+A candidate that merges shallow modules into one deep module, per `core/codebase-design.md`.
 _Avoid_: refactor (too broad), restructure
 
 ## Plans
@@ -311,7 +311,7 @@ A worktree that is clean, whose PR is merged on GitHub (or whose branch is in th
 _Avoid_: stale, old, abandoned
 
 **Checkout resolver**:
-The shared core module that finds, for an `owner/repo` and a branch, the main checkout, the worktree, and the default branch. It also finds the main checkout alone, lists a repo's worktrees, and names the GitHub repo of a checkout.
+The core module that finds, for an `owner/repo` and a branch, the main checkout, the worktree, and the default branch. It also finds the main checkout alone, lists a repo's worktrees, and names the GitHub repo of a checkout.
 _Avoid_: repo finder, repo lookup
 
 ## Retro
@@ -357,7 +357,7 @@ A PR that a session in scope names by number or URL. audit-agent-setup does not 
 _Avoid_: covered PR
 
 **Session adapter**:
-The scripts in `shared/sessions/<harness>/` that find and extract one harness's sessions. `shared/sessions/find_all.py` runs every adapter's find in one call.
+The scripts in `core/sessions/<harness>/` that find and extract one harness's sessions. `core/sessions/find_all.py` runs every adapter's find in one call.
 _Avoid_: translator, parser
 
 ## Ship

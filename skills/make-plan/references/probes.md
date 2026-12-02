@@ -39,7 +39,7 @@ A service a probe starts (a container, a dev server) it stops. When the probes e
 
 ## How
 
-Probes fan out like readers: one runner per probe, all in one message, beside any reader round still open. An install probe (§ Where) goes to no runner: the lead runs it, with the same question, rule, time box, and cleanup as a brief. Each brief pastes the runner job's lines from `../../shared/facts.md` § Reader and runner, and the temp folder they name is the probe's folder (§ Where).
+Probes fan out like readers: one runner per probe, all in one message, beside any reader round still open. An install probe (§ Where) goes to no runner: the lead runs it, with the same question, rule, time box, and cleanup as a brief. Each brief pastes the runner job's lines from `../../core/facts.md` § Reader and runner, and the temp folder they name is the probe's folder (§ Where).
 
 Each brief, inline, after the runner job's lines:
 
@@ -49,10 +49,10 @@ Each brief, inline, after the runner job's lines:
 - the folder, and the cleanup above;
 - what to return after `VERDICT`, as fields the runner job's shape carries: the answer, and every doc it found wrong or missing on the way, in the repo or upstream. Its `REPRO` and `EVIDENCE` are the command or script and the output lines that show it.
 
-A probe that cannot answer inside its box is not a probe. It is a big fork: ask whether to plan on what reading shows, or to stop for a `spike` ticket first (`../../shared/issue-rules.md`).
+A probe that cannot answer inside its box is not a probe. It is a big fork: ask whether to plan on what reading shows, or to stop for a `spike` ticket first (`../../core/issue-rules.md`).
 
 A `no` is a fact like a `yes`: the tool cannot do it, so the fork changes. A probe that shows the issue itself is wrong (a Done-when line the tool cannot meet) stops the plan: say which line and what the probe showed, and name `/grill`.
 
 ## What it leaves
 
-One `Proved` line per probe, per `../../shared/plan.md` § Shape, and nothing else: the scripts stay in the temp folder and go with it. The executor reads no file of ours, so a line carries what it needs to build: the value, the shape, the limit. A doc the probe found wrong or missing becomes a `Docs` line in the slice it follows, per `../../shared/plan.md` § Slices.
+One `Proved` line per probe, per `../../core/plan.md` § Shape, and nothing else: the scripts stay in the temp folder and go with it. The executor reads no file of ours, so a line carries what it needs to build: the value, the shape, the limit. A doc the probe found wrong or missing becomes a `Docs` line in the slice it follows, per `../../core/plan.md` § Slices.

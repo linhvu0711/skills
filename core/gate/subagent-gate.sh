@@ -10,7 +10,7 @@
 #   - The main agent is blocked once per chat and helper in T3, when the
 #     helper's first try is not its harness.
 #   - A subagent may start another only when its agent file lists the Agent
-#     tool, and only a shared agent, one in shared/agents/. Neither of those
+#     tool, and only a shared agent, one in core/agents/. Neither of those
 #     lists Agent, so nesting stops at two levels.
 #   - A subagent whose agent file lists neither Edit nor Write may not use a
 #     file edit tool. An agent with no file here is not checked.
@@ -64,7 +64,7 @@ in_list "$tool" "$edit_tools" && action=edit
 agent_file() {
   [[ "$1" =~ ^[A-Za-z0-9_-]+$ ]] || return 0
   local f
-  for f in "$repo/shared/agents/$1.md" "$repo"/skills/*/agents/"$1".md; do
+  for f in "$repo/core/agents/$1.md" "$repo"/skills/*/agents/"$1".md; do
     [ -f "$f" ] && { printf '%s\n' "$f"; return 0; }
   done
 }
@@ -97,13 +97,13 @@ if [ -z "$caller" ]; then
   [[ "$session" =~ ^[A-Za-z0-9_-]+$ ]] || exit 0
   notes="${TMPDIR:-/tmp}/subagent-gate-$(id -u)/$session"
   mkdir -p "$notes" 2>/dev/null && mkdir "$notes/$target" 2>/dev/null || exit 0
-  deny "Blocked by the subagent gate: in T3, start $target on its first try, ${home#t3 }, through T3's delegate_task, per shared/facts.md § Skill agents. When no try can run, start it by name again: it then runs on its last try."
+  deny "Blocked by the subagent gate: in T3, start $target on its first try, ${home#t3 }, through T3's delegate_task, per core/facts.md § Skill agents. When no try can run, start it by name again: it then runs on its last try."
 fi
 
 if [ "$action" = start ]; then
   f="$(agent_file "$caller")"
   if [ -n "$f" ] && in_list Agent "$(tools_of "$f")" \
-     && [[ "$target" =~ ^[A-Za-z0-9_-]+$ ]] && [ -f "$repo/shared/agents/$target.md" ]; then
+     && [[ "$target" =~ ^[A-Za-z0-9_-]+$ ]] && [ -f "$repo/core/agents/$target.md" ]; then
     exit 0
   fi
   deny "Blocked by the subagent gate: $caller may not start $target. Only an agent whose file lists the Agent tool may start a subagent, and only the explorer or the runner, so nesting stops at two levels."

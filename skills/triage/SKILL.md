@@ -22,7 +22,7 @@ You are the brain. Delegate work whose output is long and whose judgment is smal
 | Read a long log and pull the matching lines | Write expected, actual, repro, cause |
 | Diff two envs, versions, or configs | |
 
-Reading goes to the explorer and running to the runner, per `../../shared/facts.md` § Reader and runner. Both carry out a brief; they do not think for you.
+Reading goes to the explorer and running to the runner, per `../../core/facts.md` § Reader and runner. Both carry out a brief; they do not think for you.
 
 A runner brief pastes the runner job's lines, then holds four things, always:
 
@@ -84,16 +84,16 @@ Everything else you find first and ask second. One question per message, with yo
    Also at: <file:line, one per place>, or none found, <the search used>   (blocked: no line)
    ```
 
-   When the category is local env, show the fix command in a code block and put it on the clipboard with `../../shared/copy.sh`; on any other exit than 0, say `Clipboard copy skipped.` The user runs it. You do not change their machine. The same holds for the ops fix of live env and the data fix of data: name it in the report, the user does it.
+   When the category is local env, show the fix command in a code block and put it on the clipboard with `../../core/copy.sh`; on any other exit than 0, say `Clipboard copy skipped.` The user runs it. You do not change their machine. The same holds for the ops fix of live env and the data fix of data: name it in the report, the user does it.
 
 10. **Grill.** Test the report against § When grill fits. It fits: write the seed block in the same message, right after the report, and invoke read `../grill/SKILL.md` and follow it. The seed is the report, and the bug issue when there is one; the open decisions are the choices you found; `Close out: text.`, since step 11 files the ticket. After `Grill done.`, go to step 11 with the doc entries it handed back. It does not fit: go to step 11, with no question to the user. The report is the agreement.
 
 11. **File.** Read `../file-issue/SKILL.md` and follow it, in the same turn. Do not ask first, and do not end with `Ready for /file-issue`.
 
-    - Cause found: the ticket is the Exit of the category in `references/categories.md`: its type and its work, or nothing when the exit says so. A perf hot spot is a `perf` ticket. Only the code part of an exit is filed; the user's part stays in the report. The ticket's `## Context` carries the report's `Also at:` line, each place as a permalink per `../../shared/issue-rules.md` § Written for a stranger, and `none found` with its search word for word. Carry the settled decisions after a grill, and its doc entries under `## Docs to write`, per `../../shared/issue-rules.md` § Docs to write.
+    - Cause found: the ticket is the Exit of the category in `references/categories.md`: its type and its work, or nothing when the exit says so. A perf hot spot is a `perf` ticket. Only the code part of an exit is filed; the user's part stays in the report. The ticket's `## Context` carries the report's `Also at:` line, each place as a permalink per `../../core/issue-rules.md` § Written for a stranger, and `none found` with its search word for word. Carry the settled decisions after a grill, and its doc entries under `## Docs to write`, per `../../core/issue-rules.md` § Docs to write.
     - Nothing to file: say why in one line and stop. The bug issue from step 1, if any, stays as it is. The grill handed back doc entries: they are true now, so write them and open the docs PR per `../grill/SKILL.md` § Close out, no work, with `Refs #<bug>`.
 
-    The bug issue from step 1 is the origin: file-issue rewrites it into the ticket, per `../../shared/issue-rules.md` § Origin bug. No new issue, nothing closed. The file-issue gate fails: show its gaps, or its `Captured:` line when it filed the bug through capture, and stop. The report stays in chat.
+    The bug issue from step 1 is the origin: file-issue rewrites it into the ticket, per `../../core/issue-rules.md` § Origin bug. No new issue, nothing closed. The file-issue gate fails: show its gaps, or its `Captured:` line when it filed the bug through capture, and stop. The report stays in chat.
 
 ## Blocked
 

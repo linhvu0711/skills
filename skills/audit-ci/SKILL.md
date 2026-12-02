@@ -14,7 +14,7 @@ You change no code and no workflow file. The output is a report, a grill, and th
 
 ## Facts
 
-Read `../../shared/facts.md` first: you are the brain, explorers retrieve, short lookups are yours. An explorer has no network, so every `gh` call is yours and its output goes to the explorer as a file.
+Read `../../core/facts.md` first: you are the brain, explorers retrieve, short lookups are yours. An explorer has no network, so every `gh` call is yours and its output goes to the explorer as a file.
 
 ## Steps
 
@@ -62,7 +62,7 @@ Read `../../shared/facts.md` first: you are the brain, explorers retrieve, short
 
 4. **Report.** Build the report per `references/html-report.md`, serve it, and open it. No find: the report says so, and the run ends with no grill. Else say how many finds, big and small, and go straight on to step 5.
 
-5. **Health flow.** Read `../../shared/health-flow.md` and follow it. This skill gives it:
+5. **Health flow.** Read `../../core/health-flow.md` and follow it. This skill gives it:
 
    - **Finds**: each big find, its id its card's title; each small find, its id its table and row, as `Pin the actions: actions/checkout`; and, when some job has no big find, one more find, `Time limits`: the limit for each such job, per the playbook. Each big find and `Time limits` is a choice: its target and its limits are the user's to set. A small find is no choice: its fix is its answer. Each ticket's Done when follows the playbook's § Issues.
    - **Repos**: `REPO`.

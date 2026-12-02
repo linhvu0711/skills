@@ -11,11 +11,11 @@
 #   agents.sh in-use
 #   agents.sh tiers
 #
-# A shared agent, shared/agents/<agent>.md, is read the same way.
+# A shared agent, core/agents/<agent>.md, is read the same way.
 #
 # After `name`, `description`, and an optional `tools` line, an agent file
 # names its `tier:`, a row of the tier-models table, and its `checker:`, yes
-# or no. shared/model-tiers.md, or the file $MODEL_TIERS names, joins the two
+# or no. core/model-tiers.md, or the file $MODEL_TIERS names, joins the two
 # into a try list for each main harness. Its three fenced `tsv` tables are
 # found by the first cell of their header row: `tier` (the model and effort
 # each company runs at each tier), `row` (the companies a subagent tries, in
@@ -64,8 +64,8 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-tiers="${MODEL_TIERS:-$here/../shared/model-tiers.md}"
-. "$here/../shared/die.sh"
+tiers="${MODEL_TIERS:-$here/../core/model-tiers.md}"
+. "$here/../core/die.sh"
 
 mode="${1:-}"
 case "$mode" in

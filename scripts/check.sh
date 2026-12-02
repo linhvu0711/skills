@@ -14,24 +14,24 @@
 # line, case-insensitive, blank and `#` lines skipped. The list is local and
 # never tracked; without it that check is skipped. Private words are matched
 # against file paths too. Last, a relative path in a `.md`, `.sh`, or `.py` file
-# under skills/ or shared/ must point to a file: a path in a skill
-# starts at the skill's folder, a path in the shared core at the file's own
+# under skills/ or core/ must point to a file: a path in a skill
+# starts at the skill's folder, a path in the core at the file's own
 # folder, and `$here/` in a script at the script's folder. A path is read when
 # it starts with `../`, when its first folder exists there, or when it is a
 # bare `.md`, `.sh`, or `.py` file name, with no `/`, of a file there; a path
 # that starts with `./`, holds `<`, `{`, `*`, or `$`, or is on the allow list
 # below is skipped.
 # A .md file under skills/<name>/, other than the skill's README.md, or under
-# shared/ must not say "in Claude Code" or "in Codex", or name the Skill tool
+# core/ must not say "in Claude Code" or "in Codex", or name the Skill tool
 # as "with the Skill tool": a skill says each step
-# once, and shared/harness.md holds each harness's tool. A line that starts
+# once, and core/harness.md holds each harness's tool. A line that starts
 # with description: is skipped.
 #
 # In tree and --staged mode, two whole-repo checks read the index, so the hook
 # sees what the commit holds. Each `copy` or `heavy adaptation` row in
 # THIRD_PARTY_NOTICES.md needs its upstream's license next to it:
-# `skills/<name>/LICENSE` for a skill, `shared/LICENSE-<owner>` for a
-# shared core file, <owner> from the section's `## <owner>/<repo>` heading.
+# `skills/<name>/LICENSE` for a skill, `core/LICENSE-<owner>` for a
+# core file, <owner> from the section's `## <owner>/<repo>` heading.
 # Each skill with a SKILL.md needs a README.md with the headings `## Use it
 # when`, `## What you get`, `## Needs`, and `## Fits with`, plus `## Credits`
 # when THIRD_PARTY_NOTICES.md lists it or a file inside it. Each SKILL.md needs
@@ -41,12 +41,12 @@
 # characters, and a `name` of at most 64. The top AGENTS.md stays under 200
 # lines, Anthropic's limit for a CLAUDE.md. A tracked file that starts with
 # `#!` has the run bit, mode 100755 in the index. No file sits in a `tests/`
-# folder inside a skill folder or shared/: tests live in the top-level tests/
+# folder inside a skill folder or core/: tests live in the top-level tests/
 # folder. Each skill agent,
 # `skills/<name>/agents/<agent>.md`, and each shared agent, the explorer and
-# the runner in `shared/agents/<agent>.md`, needs a frontmatter, a `name` equal to its
+# the runner in `core/agents/<agent>.md`, needs a frontmatter, a `name` equal to its
 # file name without `.md`, a `description` that is not empty, and a `tier:`
-# and a `checker:` line, and shared/model-tiers.md well-formed tables, as
+# and a `checker:` line, and core/model-tiers.md well-formed tables, as
 # `scripts/agents.sh` says. Each skill's SKILL.md and its agents/openai.yaml
 # agree on who may start it: disable-model-invocation: true in SKILL.md needs
 # policy.allow_implicit_invocation: false in agents/openai.yaml, and the other
@@ -59,7 +59,7 @@
 #
 # The README check runs only with --commit-msg: a commit that changes a file
 # under `skills/<name>/` needs `skills/<name>/README.md` in it too, unless a line
-# of the message is `Readme: unchanged`. A change to a shared core file asks for
+# of the message is `Readme: unchanged`. A change to a core file asks for
 # the README of each skill that reads it. A skill reads a core file when one of
 # its files names it or a folder that holds it, when it reads another file in
 # the same core subfolder, or when a core file it reads names or includes it. A
@@ -76,7 +76,7 @@
 set -euo pipefail
 
 scripts="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-. "$scripts/../shared/die.sh"
+. "$scripts/../core/die.sh"
 usage='usage: check.sh [<path>... | --staged | --commit-msg <file>]'
 
 # report: print the problems and exit 1, or print `check: clean` and exit 0.
@@ -96,7 +96,7 @@ home_re='(^|[^A-Za-z0-9._-])/(Users|home)/[A-Za-z0-9._-]+'
 email_re='[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
 # Public addresses the skills name on purpose, one per line.
 allowed_emails='cursoragent@cursor.com'
-# Paths a skill or a shared core file names in the user's repo, not in its own
+# Paths a skill or a core file names in the user's repo, not in its own
 # folder, as `<skill folder or core folder> <path>`, one per line.
 allowed_paths='skills/embed-source scripts/sync-repos.sh'
 
@@ -134,10 +134,10 @@ in_index() { git cat-file -e ":$1" 2>/dev/null; }
 skill_dirs() { git ls-files -- 'skills/*/SKILL.md' | awk -F/ 'NF == 3 { print $1 "/" $2 }'; }
 
 # agent_files: each skill agent file, `skills/<name>/agents/<agent>.md`, and
-# each shared agent file, `shared/agents/<agent>.md`, in the index.
+# each shared agent file, `core/agents/<agent>.md`, in the index.
 agent_files() {
-  git ls-files -- 'skills/*/agents/*.md' 'shared/agents/*.md' |
-    awk -F/ '($1 == "skills" && NF == 4) || ($1 == "shared" && NF == 3)'
+  git ls-files -- 'skills/*/agents/*.md' 'core/agents/*.md' |
+    awk -F/ '($1 == "skills" && NF == 4) || ($1 == "core" && NF == 3)'
 }
 
 # chars_awk: awk's chars(s), the characters of s. Under LC_ALL=C awk counts
@@ -184,14 +184,14 @@ AWK
 
 # refs <file> <text> [<files>]: each relative path that <file> names, read from
 # the file <text>, as `<line>\t<path>\t<from>/<path>`, by the rules in the
-# header. Prints nothing for a file outside skills/ and shared/, or not `.md`,
+# header. Prints nothing for a file outside skills/ and core/, or not `.md`,
 # `.sh`, or `.py`. A bare file name is looked up in <files>, one path per line
 # with a newline at each end, when given, else in the work tree.
 refs() {
   local f="$1" text="$2" files="${3:-}" base line tok p from nl=$'\n'
   case "$f" in
     skills/*/*) base="${f#skills/}"; base="skills/${base%%/*}" ;;
-    shared/*) base="$(dirname "$f")" ;;
+    core/*) base="$(dirname "$f")" ;;
     *) return 0 ;;
   esac
   case "$f" in *.md|*.sh|*.py) ;; *) return 0 ;; esac
@@ -217,7 +217,7 @@ refs() {
                   for (i = 1; i <= n; i++) if (w[i] ~ /\// || w[i] ~ /\.(md|sh|py)\.*$/) print FNR "\t" w[i] }' "$text")
 }
 
-# core_refs <files>: the shared core paths that the index files named on stdin
+# core_refs <files>: the core paths that the index files named on stdin
 # name, one per line, `.` and `..` folded, with bare names looked up in <files>,
 # as refs takes it. A path inside a core subfolder becomes that subfolder, since
 # the files of one subfolder work as one unit.
@@ -227,7 +227,7 @@ core_refs() {
     { n = 0; for (i = 1; i <= NF; i++) { if ($i == "" || $i == ".") continue
                                          if ($i == "..") { if (n) n--; continue }
                                          p[++n] = $i }
-      if (n == 0 || p[1] != "shared") next
+      if (n == 0 || p[1] != "core") next
       print (n >= 2 ? p[1] "/" p[2] : p[1]) }' | sort -u
 }
 
@@ -249,9 +249,9 @@ if [ -n "$msg" ]; then
   fi
   git -c core.quotePath=false diff --cached --name-only --no-renames > "$tmp/changed"
   awk -F/ '$1 == "skills" && NF >= 3 { print $1 "/" $2 }' "$tmp/changed" > "$tmp/asked"
-  # A changed shared core file asks each skill that reads it: one of the
+  # A changed core file asks each skill that reads it: one of the
   # skill's files names it or its subfolder, or a core file the skill reads does.
-  grep '^shared/' "$tmp/changed" > "$tmp/core" || true
+  grep '^core/' "$tmp/changed" > "$tmp/core" || true
   if [ -s "$tmp/core" ]; then
     # A bare name links to a file the commit holds, or one HEAD holds that the
     # commit deletes, whatever the work tree has. A first commit has no HEAD yet.
@@ -262,7 +262,7 @@ if [ -n "$msg" ]; then
     files=$'\n'"$({ git -c core.quotePath=false ls-files; printf '%s\n' "$head_files"; } | sort -u)"$'\n'
     while IFS= read -r f; do
       printf '%s\n' "$f" | core_refs "$files" | awk -v f="$f" '{ print f "\t" $0 }'
-    done < <(git ls-files -- shared) > "$tmp/edges"
+    done < <(git ls-files -- core) > "$tmp/edges"
     while IFS= read -r skill; do
       git ls-files -- "$skill/" | core_refs "$files" > "$tmp/reads"
       while :; do
@@ -347,11 +347,11 @@ for f in ${files[@]+"${files[@]}"}; do
   done < <(refs "$f" "$root/$f")
 done
 
-# A skill says each step once, for every harness; shared/harness.md holds each
+# A skill says each step once, for every harness; core/harness.md holds each
 # harness's tool. A README, for people, and a description: line, which names
 # each harness's command form, may name a harness.
 for f in ${files[@]+"${files[@]}"}; do
-  case "$f" in skills/*/*.md|shared/*.md) ;; *) continue ;; esac
+  case "$f" in skills/*/*.md|core/*.md) ;; *) continue ;; esac
   [[ $f =~ ^skills/[^/]+/README\.md$ ]] && continue
   while IFS=$'\t' read -r line kind phrase; do
     problems+=("$f:$line: $kind: $phrase")
@@ -383,7 +383,7 @@ if [ ${#paths[@]} -eq 0 ]; then
     case "$level" in copy*|"heavy adaptation"*) ;; *) continue ;; esac
     case "$p" in
       skills/*) p="${p#skills/}"; lic="skills/${p%%/*}/LICENSE" ;;
-      shared/*) lic="shared/LICENSE-$owner" ;;
+      core/*) lic="core/LICENSE-$owner" ;;
       *) continue ;;
     esac
     in_index "$lic" || problems+=("THIRD_PARTY_NOTICES.md:$line: missing license: $lic")
@@ -422,23 +422,23 @@ if [ ${#paths[@]} -eq 0 ]; then
   # Tests live in the top-level tests/ folder: link.sh links each skill
   # folder into every harness, so a test there ships with the skill.
   while IFS= read -r f; do
-    problems+=("$f: test file in a skill folder or shared/; tests go in the top-level tests/ folder")
-  done < <(git -c core.quotePath=false ls-files -- skills shared | awk -F/ '{ for (i = ($1 == "skills" ? 3 : 2); i < NF; i++) if ($i == "tests") { print; next } }')
+    problems+=("$f: test file in a skill folder or core/; tests go in the top-level tests/ folder")
+  done < <(git -c core.quotePath=false ls-files -- skills core | awk -F/ '{ for (i = ($1 == "skills" ? 3 : 2); i < NF; i++) if ($i == "tests") { print; next } }')
 
   # Each SKILL.md opens with a frontmatter whose `name` is the folder and whose
   # `description` is not empty, inside Anthropic's limits; each skill agent, skills/<name>/agents/<agent>.md,
-  # and each shared agent, shared/agents/<agent>.md,
+  # and each shared agent, core/agents/<agent>.md,
   # has one whose `name` is its file name, and the tier and checker lines
-  # agents.sh checks against the index copy of shared/model-tiers.md.
+  # agents.sh checks against the index copy of core/model-tiers.md.
   while IFS= read -r skill; do
     while IFS= read -r p; do problems+=("$skill/SKILL.md: $p"); done < <(git show ":$skill/SKILL.md" | frontmatter_problems --limits "${skill#skills/}" folder)
   done < <(skill_dirs)
   export MODEL_TIERS="$tmp/model-tiers.md"
-  if in_index shared/model-tiers.md; then
-    git show ":shared/model-tiers.md" > "$MODEL_TIERS"
-    while IFS= read -r p; do problems+=("shared/model-tiers.md:$p"); done < <(bash "$scripts/agents.sh" tiers)
+  if in_index core/model-tiers.md; then
+    git show ":core/model-tiers.md" > "$MODEL_TIERS"
+    while IFS= read -r p; do problems+=("core/model-tiers.md:$p"); done < <(bash "$scripts/agents.sh" tiers)
   elif [ -n "$(agent_files)" ]; then
-    problems+=("shared/model-tiers.md: missing")
+    problems+=("core/model-tiers.md: missing")
   fi
   while IFS= read -r f; do
     while IFS= read -r p; do problems+=("$f: $p"); done < <(git show ":$f" | frontmatter_problems "$(basename "$f" .md)" file)

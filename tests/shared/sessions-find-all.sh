@@ -1,8 +1,8 @@
-# sessions-find-all.sh: the cases for the shared core's sessions/find_all.py.
+# sessions-find-all.sh: the cases for the core's sessions/find_all.py.
 # tests/run.sh sources this file after lib.sh and runs its cases.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-S="$here/../../shared/sessions/find_all.py"
+S="$here/../../core/sessions/find_all.py"
 
 # fa_home: a fresh HOME with one Claude session and one Codex rollout of
 # /p/app, both changed today, and no Antigravity folder.
@@ -18,7 +18,7 @@ fa_home() {
 # fa_fake <finder body>: a copy of the sessions folder at $T/sessions with one
 # more harness, `fake`, whose finder is a Python script with this body.
 fa_fake() {
-  cp -R "$here/../../shared/sessions" "$T/sessions"; mkdir -p "$T/sessions/fake"
+  cp -R "$here/../../core/sessions" "$T/sessions"; mkdir -p "$T/sessions/fake"
   cat > "$T/sessions/fake/adapter.py" <<'EOF'
 import os, sys
 here = os.path.dirname(os.path.abspath(__file__))

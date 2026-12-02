@@ -1,4 +1,4 @@
-# gh-py.sh: the cases for the shared core's gh.py, the one way a Python script
+# gh-py.sh: the cases for the core's gh.py, the one way a Python script
 # runs gh. tests/run.sh sources this file after lib.sh and runs its cases.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -11,7 +11,7 @@ import importlib.util, sys
 spec = importlib.util.spec_from_file_location("gh", sys.argv[1])
 gh = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gh)
-'"$1" "$here/../../shared/gh.py"
+'"$1" "$here/../../core/gh.py"
 }
 
 t_gp_run_hint_kept_out() {

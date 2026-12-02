@@ -384,10 +384,10 @@ The labels are the ones a new issue of that kind gets, each in double quotes per
 
 ## Report
 
-Put the URL on the clipboard with `copy.sh`, the script next to this file. Call it by its absolute path: `<shared core>` is the folder you read this file from, not the working directory.
+Put the URL on the clipboard with `copy.sh`, the script next to this file. Call it by its absolute path: `<core>` is the folder you read this file from, not the working directory.
 
 ```bash
-printf "%s" "<url>" | bash "<shared core>/copy.sh"
+printf "%s" "<url>" | bash "<core>/copy.sh"
 ```
 
 Exit 0: the URL is on the clipboard. Say so in one line. Any other exit: print the URL on its own line and say `Clipboard copy skipped.`

@@ -30,7 +30,7 @@ import re
 import subprocess
 import sys
 
-SESSIONS = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "../../shared/sessions")
+SESSIONS = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "../../core/sessions")
 NEWEST = 10
 
 

@@ -29,7 +29,7 @@ t_agents_tries_follow_tier_cell() {
   repo; agent demo helper; agent demo helper2
   sed -i.bak 's/^tier: 1$/tier: 2/' skills/demo/agents/helper.md skills/demo/agents/helper2.md
   sed -i.bak 's/^checker: no$/checker: yes/' skills/demo/agents/helper2.md
-  sed -i.bak "s/^2$(printf '\t')claude-sonnet-5-5 high$(printf '\t')/2$(printf '\t')claude-opus-5-5 medium$(printf '\t')/" shared/model-tiers.md
+  sed -i.bak "s/^2$(printf '\t')claude-sonnet-5-5 high$(printf '\t')/2$(printf '\t')claude-opus-5-5 medium$(printf '\t')/" core/model-tiers.md
   want="$(printf '%s\n' 'devin swe-2-1-medium high' 'claude claude-opus-5-5 medium')"
   # When
   run bash scripts/agents.sh tries claude < skills/demo/agents/helper.md

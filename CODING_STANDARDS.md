@@ -4,24 +4,24 @@ This file is the Standard: the rules for how code is written in this repo. Read 
 
 ## One way for each job
 
-- Stop a script with an error: `die` of `shared/die.sh` in shell, which prints `stop: <why>` on stderr and exits 1; `sys.exit("stop: <why>")` in Python.
-- Call GitHub: `shared/gh.sh` in shell, `shared/gh.py` in Python.
+- Stop a script with an error: `die` of `core/die.sh` in shell, which prints `stop: <why>` on stderr and exits 1; `sys.exit("stop: <why>")` in Python.
+- Call GitHub: `core/gh.sh` in shell, `core/gh.py` in Python.
 - Find a script's own folder: `cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P`.
 - Read JSON in shell: `jq`. Old way: `grep -o`, kept only in the text `skills/build-in-cloud/scripts/mac.sh` runs on a Mac, where `jq` may be missing.
 - Write JSON in shell: literal text for a fixed fixture, `jq -n --arg` when a value comes from a variable. Old way: a hand-written string with a variable in it (#409).
-- Clean up temp files: a `trap … EXIT` in shell, `try`/`finally` in Python (bash-manual). Old way: `rm` after use, kept only in `gh_out` of `shared/gh.sh`, where a trap would replace its caller's.
+- Clean up temp files: a `trap … EXIT` in shell, `try`/`finally` in Python (bash-manual). Old way: `rm` after use, kept only in `gh_out` of `core/gh.sh`, where a trap would replace its caller's.
 - Replace a file: write a temp file in the same folder, then `mv`; Python: `os.replace`.
-- Write a page that a builder makes from a shell: `fill()` and `write()` of `shared/page.py`.
+- Write a page that a builder makes from a shell: `fill()` and `write()` of `core/page.py`.
 - Loop over a command's output lines: `while IFS= read -r`.
 - Test a condition in shell: `[ ]` with quoted values for a plain test, `[[ ]]` for `=~` and patterns.
 - Name a Python file: snake_case, since only a snake_case module can be imported (pep-8). Old way: dashes, as `build-report.py` (#410).
 - Parse command-line arguments: `argparse` in Python, `util.parseArgs` in Node. Old way: `sys.argv` or `process.argv` read by hand (#410).
 - Work with file paths in Python: `os.path`. Old way: `pathlib` (#410).
 - Limit a CI workflow: `timeout-minutes` on each job, a `concurrency` group that cancels the older run of the same ref, and `push` on `main` only (github-actions-workflow-syntax, github-actions-events).
-- Do a job every session adapter needs (load a sibling module, skip injected context, keep the project's sessions of the last N days): a helper in `shared/sessions/adapter_lib.py`. Old way: an adapter's own `load()` or its own injected-context check (#410).
+- Do a job every session adapter needs (load a sibling module, skip injected context, keep the project's sessions of the last N days): a helper in `core/sessions/adapter_lib.py`. Old way: an adapter's own `load()` or its own injected-context check (#410).
 - Set up a git repo in a test: `repo` from `tests/lib.sh`. Old way: own setup code (#408).
 - Check a result in a test: `eq`, `has`, and `lacks` from `tests/lib.sh`. Old way: a bare `[ -e … ] || exit 1` check (#408).
-- Start another skill from skill text: "start the `<name>` skill"; `shared/harness.md` names each harness's way.
+- Start another skill from skill text: "start the `<name>` skill"; `core/harness.md` names each harness's way.
 - Lay out Markdown: one line per paragraph, list item, or table row.
 
 ## Names
@@ -35,18 +35,18 @@ This file is the Standard: the rules for how code is written in this repo. Read 
 
 ## Structure
 
-- A file that two or more skills read lives in `shared/`, not inside one of the skills.
-- A skill names its own files by their path from its folder, as `references/probes.md`, another skill's as `../<skill>/…`, and the shared core's as `../../shared/…`, and its `SKILL.md` opens with the real-folder line.
+- A file that two or more skills read lives in `core/`, not inside one of the skills.
+- A skill names its own files by their path from its folder, as `references/probes.md`, another skill's as `../<skill>/…`, and the core's as `../../core/…`, and its `SKILL.md` opens with the real-folder line.
   Why: `docs/adr/0001-relative-paths.md`.
 - A skill folder holds `SKILL.md` and, when it needs them, `scripts/`, `references/`, `assets/`, and `agents/`; references sit one level deep (agentskills-spec). Its tests live in the top-level `tests/` folder, in `tests/<name>/`, since `scripts/link.sh` links the whole skill folder into every harness.
   Why: `docs/adr/0057-tests-outside-skills.md`.
 - A skill copied or adapted from another repo keeps its upstream's `LICENSE` in its folder, and each copied or adapted file has a row in `THIRD_PARTY_NOTICES.md`.
-- Each harness has one session adapter in `shared/sessions/<harness>/` with `find` and `extract`, and `shared/sessions/find_all.py` runs each installed adapter's `find`.
+- Each harness has one session adapter in `core/sessions/<harness>/` with `find` and `extract`, and `core/sessions/find_all.py` runs each installed adapter's `find`.
   Why: `docs/adr/0016-retro-finds-harnesses-through-adapters.md`, as `docs/adr/0037-one-find-all-call-finds-every-harness.md` amends it.
 
 ## Errors
 
-- A wrong command line prints the usage line on stderr and exits non-zero: 64 through `die_usage <usage> [why]` of `shared/die.sh` for a shell script, which prints `stop: <why>` when given, then the usage; argparse's own 2 for a Python script; and 1 through `stop()` for a Node script.
+- A wrong command line prints the usage line on stderr and exits non-zero: 64 through `die_usage <usage> [why]` of `core/die.sh` for a shell script, which prints `stop: <why>` when given, then the usage; argparse's own 2 for a Python script; and 1 through `stop()` for a Node script.
 - A script whose exit code carries an answer, as `ready.sh` returns 0, 1, or 2, keeps its codes and lists them in its usage.
 - A stop message says what went wrong, what was expected, and what to try (agentskills-using-scripts).
 - A missing optional tool prints `warn: <what>` on stderr, and the script goes on.
@@ -60,7 +60,7 @@ This file is the Standard: the rules for how code is written in this repo. Read 
 ## Tests
 
 - A test for a skill's script goes in `tests/<name>/`, one file per script, and its cases go in its own `cases` list, which `tests/run.sh` runs.
-- A test for a shared core script goes in `tests/shared/`, and a test for a script in `scripts/` goes in `tests/scripts/`, one file per script.
+- A test for a core script goes in `tests/core/`, and a test for a script in `scripts/` goes in `tests/scripts/`, one file per script.
 - A test uses the helpers and the fake `gh`, `curl`, and `nsc` of `tests/lib.sh`, and marks its steps with `# Given`, `# When`, and `# Then`.
 - A test case shares no file or folder with another case, because `tests/run.sh` runs the cases at the same time.
 - A script gets a test only when a break would go unseen and do harm: it writes files, links, GitHub, or data another script reads. A break a person sees at once, such as a wrong label on a page, gets no test. `SKILL.md` text gets no test.
@@ -99,13 +99,13 @@ This file is the Standard: the rules for how code is written in this repo. Read 
 
 ### Agent skills
 
-- Skill text writes each step once, in words that fit every harness, and names no harness's tool; `shared/harness.md` holds each harness's tool for the step.
+- Skill text writes each step once, in words that fit every harness, and names no harness's tool; `core/harness.md` holds each harness's tool for the step.
   Why: `docs/adr/0029-skills-never-name-a-harness.md`.
-- A skill asks a helper for a job in plain words, with the job's rules pasted from `shared/facts.md`.
+- A skill asks a helper for a job in plain words, with the job's rules pasted from `core/facts.md`.
   Why: `docs/adr/0017-skills-ask-for-helper-jobs-in-plain-words.md` and `docs/adr/0027-the-explorer-and-the-runner-ship-in-the-repo.md`.
-- A skill starts a subagent per `shared/facts.md` § Skill agents, on the try order that `shared/model-tiers.md` gives its tier and checker line.
+- A skill starts a subagent per `core/facts.md` § Skill agents, on the try order that `core/model-tiers.md` gives its tier and checker line.
   Why: `docs/adr/0042-a-subagent-names-a-tier.md`.
-- A new subagent's tier and checker line come from the user: ask with your pick and its reason, per `shared/model-tiers.md` § How to pick.
+- A new subagent's tier and checker line come from the user: ask with your pick and its reason, per `core/model-tiers.md` § How to pick.
   Why: `docs/adr/0042-a-subagent-names-a-tier.md`.
 - A skill description starts with a command verb, as "Find a past session…", and ends with a "Use when …" sentence (agentskills-descriptions).
 - `SKILL.md` says when to read each reference file, and a reference over 100 lines opens with a table of contents (anthropic-skill-best-practices).
@@ -125,7 +125,7 @@ This file is the Standard: the rules for how code is written in this repo. Read 
 
 ### Page JS
 
-- A page is one HTML file with its script inline, and its data goes in as `const DATA = …` with each `<` escaped as `\u003c`, by `fill()` of `shared/page.py`.
+- A page is one HTML file with its script inline, and its data goes in as `const DATA = …` with each `<` escaped as `\u003c`, by `fill()` of `core/page.py`.
 - A Node script is a `.cjs` file that runs its main code only when `require.main === module` (node-docs-modules).
 
 ### GitHub Actions

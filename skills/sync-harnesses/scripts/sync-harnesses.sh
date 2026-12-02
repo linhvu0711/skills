@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # sync-harnesses.sh: check that Claude Code, Codex, and Antigravity on this
 # machine have the repo's skills and subagents and the owner's rules and gates,
-# that each model the try orders of shared/model-tiers.md reach is offered,
+# that each model the try orders of core/model-tiers.md reach is offered,
 # for the companies it marks in use, and that Devin in T3 answers on the
 # models helpers try first.
 #
@@ -42,7 +42,7 @@ tilde() { local t='~/'; printf '%s' "${1//"$HOME"\//$t}"; }
 problem() { problems+=("problem: $(tilde "$1")"); }
 
 agents=()
-for f in "$root"/skills/*/agents/*.md "$root"/shared/agents/*.md; do
+for f in "$root"/skills/*/agents/*.md "$root"/core/agents/*.md; do
   [ -f "$f" ] && agents+=("${f#"$root"/}")
 done
 
@@ -233,7 +233,7 @@ t3_on() {
 # offers <list file> <model>: whether the list holds the model.
 offers() { jq -e --arg m "$2" 'any(.models[]?; .slug == $m)' "$1" >/dev/null 2>&1; }
 
-# The companies shared/model-tiers.md marks in use. Only a main harness in
+# The companies core/model-tiers.md marks in use. Only a main harness in
 # use has its try orders read, and only a company in use has its models
 # checked.
 in_use=" $(bash "$root/scripts/agents.sh" in-use | tr '\n' ' ')"
@@ -248,7 +248,7 @@ for h in claude codex antigravity; do
   used "$h" || continue
   while read -r tier chk company model _; do
     if ! used "$company"; then
-      problem "shared/model-tiers.md: try order $tier $chk for $h reaches $company, which is not in use"; continue
+      problem "core/model-tiers.md: try order $tier $chk for $h reaches $company, which is not in use"; continue
     fi
     case "$checked" in *" $company/$model "*) continue ;; esac
     checked="$checked$company/$model "
@@ -260,7 +260,7 @@ for h in claude codex antigravity; do
          list="$HOME/.t3/caches/$id.json"; source="T3 $name" ;;
     esac
     if [ ! -f "$list" ]; then note "skip: no model list at $(tilde "$list"), so $source models are not checked"; continue; fi
-    offers "$list" "$model" || problem "shared/model-tiers.md: $source does not offer $model"
+    offers "$list" "$model" || problem "core/model-tiers.md: $source does not offer $model"
   done < <(bash "$root/scripts/agents.sh" orders "$h")
 done
 

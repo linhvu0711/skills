@@ -1,10 +1,10 @@
-# route-edit-labels.sh: the cases for the shared core's route/edit-labels.sh,
+# route-edit-labels.sh: the cases for the core's route/edit-labels.sh,
 # the label writer run-in-t3 and the orchestrator share. tests/run.sh sources
 # this file after lib.sh and runs its cases.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
-EL="$here/../../shared/route/edit-labels.sh"
+EL="$here/../../core/route/edit-labels.sh"
 
 # el_gh: the fake gh, whose issue edit and label create answer with nothing.
 el_gh() {

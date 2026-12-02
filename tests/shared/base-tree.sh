@@ -1,4 +1,4 @@
-# base-tree.sh: the cases for the shared core's base-tree.sh. tests/run.sh
+# base-tree.sh: the cases for the core's base-tree.sh. tests/run.sh
 # sources this file after lib.sh and runs its cases.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -25,7 +25,7 @@ t_base_tree_takes_origin() {
   # Given
   bt_lagging
   # When
-  run bash "$here/../../shared/base-tree.sh" "$T/dev/app" main
+  run bash "$here/../../core/base-tree.sh" "$T/dev/app" main
   # Then
   eq exit 0 "$code"
   local dir; dir="$(tree_of)"
@@ -36,10 +36,10 @@ t_base_tree_takes_origin() {
 t_base_tree_removes() {
   # Given
   bt_lagging
-  run bash "$here/../../shared/base-tree.sh" "$T/dev/app" main
+  run bash "$here/../../core/base-tree.sh" "$T/dev/app" main
   local dir; dir="$(tree_of)"
   # When
-  run bash "$here/../../shared/base-tree.sh" --remove "$dir"
+  run bash "$here/../../core/base-tree.sh" --remove "$dir"
   # Then
   eq exit 0 "$code"
   eq stdout "removed $dir" "$out"
@@ -52,7 +52,7 @@ t_base_tree_refuses_other() {
   T="$(cd "$(mktemp -d)" && pwd -P)"
   mkdir -p "$T/other/base"
   # When
-  run bash "$here/../../shared/base-tree.sh" --remove "$T/other/base"
+  run bash "$here/../../core/base-tree.sh" --remove "$T/other/base"
   # Then
   eq exit 1 "$code"
   eq stderr "stop: $T/other/base is not a base tree" "$err"

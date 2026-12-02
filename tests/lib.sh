@@ -29,7 +29,7 @@ fake_home() {
 # sourced test file sets its own `here`.
 scripts_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd -P)"
 
-# repo: a fresh repo in a temp folder with scripts/ and shared/die.sh, which
+# repo: a fresh repo in a temp folder with scripts/ and core/die.sh, which
 # its scripts source, committed; cd into it.
 # Sets T (the temp folder) and R (the repo, a physical path).
 repo() {
@@ -39,8 +39,8 @@ repo() {
   git config user.email t@example.invalid; git config user.name t
   git config commit.gpgsign false; git config core.hooksPath .no-hooks
   cp -R "$scripts_dir" "$R/scripts"
-  mkdir -p "$R/shared"; cp "$scripts_dir/../shared/die.sh" "$R/shared/"
-  git add scripts shared; git commit -qm init
+  mkdir -p "$R/core"; cp "$scripts_dir/../core/die.sh" "$R/core/"
+  git add scripts core; git commit -qm init
 }
 
 # run <cmd...>: run it, keep its exit code in `code`, stdout in `out`, stderr in `err`.
@@ -54,9 +54,9 @@ eq() { [ "$2" = "$3" ] || { printf '%s: expected [%s], got [%s]\n' "$1" "$2" "$3
 has() { case "$3" in *"$2"*) ;; *) printf '%s: [%s] not in [%s]\n' "$1" "$2" "$3" >&2; exit 1 ;; esac; }
 lacks() { case "$3" in *"$2"*) printf '%s: [%s] in [%s]\n' "$1" "$2" "$3" >&2; exit 1 ;; esac; }
 
-# with_tiers: this checkout's shared/model-tiers.md in the repo, which every
+# with_tiers: this checkout's core/model-tiers.md in the repo, which every
 # agent file needs for its models.
-with_tiers() { mkdir -p shared && cp "$scripts_dir/../shared/model-tiers.md" shared/; }
+with_tiers() { mkdir -p core && cp "$scripts_dir/../core/model-tiers.md" core/; }
 
 # full_agent: the frontmatter lines of a skill agent `helper` with every field.
 full_agent='name: helper
@@ -68,7 +68,7 @@ checker: no'
 # agent <skill> <name>: a skill agent file skills/<skill>/agents/<name>.md,
 # full_agent under that name, with a two-line body.
 agent() {
-  [ -f shared/model-tiers.md ] || with_tiers
+  [ -f core/model-tiers.md ] || with_tiers
   mkdir -p "skills/$1/agents"
   printf -- '---\n%s\n---\nReview the diff.\nMatch \\d+ in "x".\n' "${full_agent/name: helper/name: $2}" > "skills/$1/agents/$2.md"
 }

@@ -1,9 +1,9 @@
-# gh.sh: the cases for the shared core's gh.sh, the one way a shell script
+# gh.sh: the cases for the core's gh.sh, the one way a shell script
 # runs gh. tests/run.sh sources this file after lib.sh and runs its cases.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
-G="$here/../../shared/gh.sh"
+G="$here/../../core/gh.sh"
 
 t_gh_out_hint_kept_out() {
   # Given: repo view answers, and prints a hint on stderr beside it

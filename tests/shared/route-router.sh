@@ -1,10 +1,10 @@
-# route-router.sh: the cases for the shared core's route/router.sh, the Router
+# route-router.sh: the cases for the core's route/router.sh, the Router
 # that run-in-t3 and the orchestrator ask for each issue's step. tests/run.sh
 # sources this file after lib.sh and runs its cases.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
-RT="$here/../../shared/route/router.sh"
+RT="$here/../../core/route/router.sh"
 
 # PR nodes as GitHub gives them.
 pr80='{"url":"https://github.com/acme/app/pull/80","state":"OPEN"}'

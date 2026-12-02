@@ -16,7 +16,7 @@ Your brief holds the files of one batch, the span start (a date), the full path 
 - A candidate an ADR or a decided doc entry turned down for a reason that still holds is not a place. A candidate that goes against one is a place only when the friction is real enough to reopen it; say which and why.
 - A find that the borders give to another skill is not a place.
 - Date each place with `git blame -L <line>,<line> --porcelain <file>`: `new: yes` when its line has a commit after the span start, or is not committed yet; else `new: no`.
-- Label each candidate per the evidence labels of `shared/facts.md`: `Seen` when you read the proof, `Inferred` when it follows from what you read.
+- Label each candidate per the evidence labels of `core/facts.md`: `Seen` when you read the proof, `Inferred` when it follows from what you read.
 - Leave every file, commit, and GitHub issue as you found it: you read and run read-only commands only.
 
 Your last message is the report and nothing else, one line per candidate, numbered from C1:

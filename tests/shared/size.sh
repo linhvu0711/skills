@@ -1,9 +1,9 @@
-# size.sh: the cases for the shared core's size.py. tests/run.sh sources this
+# size.sh: the cases for the core's size.py. tests/run.sh sources this
 # file after lib.sh and runs its cases.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
-size() { run python3 "$here/../../shared/size.py" "$@"; }
+size() { run python3 "$here/../../core/size.py" "$@"; }
 
 # lines <file> <n> <word>: write n lines, `<word> 1` to `<word> n`, making
 # the file's folder first.

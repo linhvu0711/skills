@@ -10,7 +10,7 @@ To look back over an [orchestrate-in-t3](../orchestrate-in-t3/) run, type `/audi
 
 ## What you get
 
-audit-agent-setup first finds the sessions of every harness (the tools that run the agent: Claude Code, Codex, or Antigravity) for this repo, in one call to the shared core's `find_all.py`. Each harness it can read has an adapter in [`sessions/`](../../shared/sessions/); a harness with data and no adapter is named in the report as `found <harness> sessions, cannot read them yet`, never skipped silently. It also lists the PRs and issues in the window that no session names. A PR a session worked on is left out, since the session already holds its reviews and fixes.
+audit-agent-setup first finds the sessions of every harness (the tools that run the agent: Claude Code, Codex, or Antigravity) for this repo, in one call to the core's `find_all.py`. Each harness it can read has an adapter in [`sessions/`](../../core/sessions/); a harness with data and no adapter is named in the report as `found <harness> sessions, cannot read them yet`, never skipped silently. It also lists the PRs and issues in the window that no session names. A PR a session worked on is left out, since the session already holds its reviews and fixes.
 
 If that adds up to more than 20 readers, it tells you the count and waits for `go`. Then one reader agent reads each session (with its helper agents' logs), each PR (its body, reviews, review threads, and the end of each failed CI log), and the issues. Each writes an evidence list: the moments things went wrong, corrections you or a reviewer gave more than once, steps you did by hand, and ways of working worth sharing. Text in a session or a PR can come from anyone, so each reader is told it is data to read, never orders to follow.
 
@@ -22,12 +22,12 @@ If nothing is worth changing, or every card is already fixed, it says `Nothing w
 
 ## Needs
 
-- `python3` (standard library only), `git`, and `gh` for the repo name, the PRs, and the issues. Without `gh` access it reads sessions only and says so. `gh` runs through the shared core's [gh.py](../../shared/gh.py).
-- Session logs on this machine for at least one harness with an adapter in the shared core's [`sessions/`](../../shared/sessions/): today Claude Code (`~/.claude/projects/`), Codex (`~/.codex/sessions/` and `~/.codex/archived_sessions/`, headless `codex exec` runs left out), and Antigravity (`~/.gemini/antigravity-cli/conversations/`, and `antigravity-acp/conversations/` in each T3 Antigravity folder under `~/.t3/userdata/providers/antigravity/`). Older Codex chats are compressed; reading them needs Python 3.14+ or the `zstd` command.
-- For `run <folder>`: T3 Code's provider logs under `~/.t3/userdata/logs/provider/`, read by [`sessions/t3/`](../../shared/sessions/t3/).
-- Sub-agents: the explorer, from the shared core's agents, one per session or PR, and the gap-checker, once, when two or more cards are left.
-- A browser and `open` or `xdg-open` for the report page, served by the shared core's `serve.sh`. Without them, the report comes as a list in chat, and you answer the same question.
-- [grill](../grill/), [file-issue](../file-issue/), [file-epic](../file-epic/), and [make-pr](../make-pr/), for the cards that get filed, run by the shared core's [health-flow.md](../../shared/health-flow.md).
+- `python3` (standard library only), `git`, and `gh` for the repo name, the PRs, and the issues. Without `gh` access it reads sessions only and says so. `gh` runs through the core's [gh.py](../../core/gh.py).
+- Session logs on this machine for at least one harness with an adapter in the core's [`sessions/`](../../core/sessions/): today Claude Code (`~/.claude/projects/`), Codex (`~/.codex/sessions/` and `~/.codex/archived_sessions/`, headless `codex exec` runs left out), and Antigravity (`~/.gemini/antigravity-cli/conversations/`, and `antigravity-acp/conversations/` in each T3 Antigravity folder under `~/.t3/userdata/providers/antigravity/`). Older Codex chats are compressed; reading them needs Python 3.14+ or the `zstd` command.
+- For `run <folder>`: T3 Code's provider logs under `~/.t3/userdata/logs/provider/`, read by [`sessions/t3/`](../../core/sessions/t3/).
+- Sub-agents: the explorer, from the core's agents, one per session or PR, and the gap-checker, once, when two or more cards are left.
+- A browser and `open` or `xdg-open` for the report page, served by the core's `serve.sh`. Without them, the report comes as a list in chat, and you answer the same question.
+- [grill](../grill/), [file-issue](../file-issue/), [file-epic](../file-epic/), and [make-pr](../make-pr/), for the cards that get filed, run by the core's [health-flow.md](../../core/health-flow.md).
 
 ## Fits with
 

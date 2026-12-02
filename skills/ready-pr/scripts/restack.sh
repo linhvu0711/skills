@@ -36,11 +36,11 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-. "$here/../../../shared/die.sh"
+. "$here/../../../core/die.sh"
 
 usage='usage: restack.sh list <owner/repo> <branch> | move <checkout> <branch> <old-sha> <stack-file> [--own <n>[,<n>...]]'
-checkout="$here/../../../shared/checkout.sh"
-. "$here/../../../shared/gh.sh"
+checkout="$here/../../../core/checkout.sh"
+. "$here/../../../core/gh.sh"
 
 # children <branch>: the open PRs on <branch>, one line each, by number.
 children() {

@@ -5,7 +5,7 @@ Some skills here copy or adapt skills from other repos. This file lists each ups
 - **Copy**: the text is mostly the upstream's, word for word.
 - **Heavy adaptation**: the upstream's structure and some of its sentences, rewritten around this repo's skills.
 
-Each copied or adapted skill folder holds its upstream's `LICENSE`. The shared core holds one `LICENSE-<owner>` per upstream. The commit is the one whose files match the first copy in this repo best. Skills that take only an idea, and none of the text, are credited in their README instead.
+Each copied or adapted skill folder holds its upstream's `LICENSE`. The core holds one `LICENSE-<owner>` per upstream. The commit is the one whose files match the first copy in this repo best. Skills that take only an idea, and none of the text, are credited in their README instead.
 
 ## poteto/noodle
 
@@ -92,14 +92,14 @@ SOFTWARE.
 |---|---|---|
 | `skills/write-for-agents` | `skills/productivity/writing-for-agents` | copy |
 | `skills/grill` | `skills/productivity/grilling`, `skills/productivity/grill-me`, `skills/engineering/grill-with-docs`, `skills/engineering/domain-modeling`, `skills/engineering/research` | heavy adaptation (`references/ADR-FORMAT.md` and `references/CONTEXT-FORMAT.md` are copies from `skills/engineering/domain-modeling`) |
-| `shared/grilling.md` | the same five as `skills/grill` | heavy adaptation |
-| `shared/facts.md` | the same five as `skills/grill` | heavy adaptation |
-| `shared/fix-conflicts.md` | `skills/engineering/resolving-merge-conflicts` | heavy adaptation |
-| `skills/audit-architecture` | `skills/engineering/improve-codebase-architecture`, `skills/engineering/codebase-design` | heavy adaptation (`references/deepening.md` is a copy from `skills/engineering/codebase-design`, with its links to `codebase-design.md` pointed at the shared core) |
-| `shared/codebase-design.md` | `skills/engineering/codebase-design` | copy (its link points at audit-architecture's `references/deepening.md`) |
+| `core/grilling.md` | the same five as `skills/grill` | heavy adaptation |
+| `core/facts.md` | the same five as `skills/grill` | heavy adaptation |
+| `core/fix-conflicts.md` | `skills/engineering/resolving-merge-conflicts` | heavy adaptation |
+| `skills/audit-architecture` | `skills/engineering/improve-codebase-architecture`, `skills/engineering/codebase-design` | heavy adaptation (`references/deepening.md` is a copy from `skills/engineering/codebase-design`, with its links to `codebase-design.md` pointed at the core) |
+| `core/codebase-design.md` | `skills/engineering/codebase-design` | copy (its link points at audit-architecture's `references/deepening.md`) |
 | `skills/triage` | `skills/engineering/diagnosing-bugs` | heavy adaptation |
 | `skills/file-epic` | `skills/engineering/to-tickets` | heavy adaptation |
-| `shared/review/general-rules.md` | `skills/engineering/code-review` | heavy adaptation |
+| `core/review/general-rules.md` | `skills/engineering/code-review` | heavy adaptation |
 | `skills/audit-agent-setup` | `skills/engineering/retro` | heavy adaptation |
 
 ### License text

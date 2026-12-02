@@ -1,10 +1,10 @@
-# route-labels.sh: the cases for the shared core's route/labels.sh, the label
+# route-labels.sh: the cases for the core's route/labels.sh, the label
 # rule the Router, run-in-t3's kickoff.sh, and the orchestrator's check read.
 # tests/run.sh sources this file after lib.sh and runs its cases.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
-L="$here/../../shared/route/labels.sh"
+L="$here/../../core/route/labels.sh"
 
 # kl_size <label>: size_of on the label, in a fresh shell that sourced L.
 kl_size() {
@@ -84,7 +84,7 @@ kl_repo() {
 
 # kl_save: the size map of acme/app saved at $T/conv.json, S as `Size: Small`.
 kl_save() {
-  GH_ISSUE_STORE="$T/conv.json" python3 "$here/../../shared/issue_conventions.py" set acme/app --style bracket \
+  GH_ISSUE_STORE="$T/conv.json" python3 "$here/../../core/issue_conventions.py" set acme/app --style bracket \
     --xs XS --s 'Size: Small' --m M --l L --xl XL --xxl XXL >/dev/null
 }
 

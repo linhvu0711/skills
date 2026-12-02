@@ -10,9 +10,9 @@ You take a review of one pull request and judge every finding in it. The reviewe
 
 ## Facts
 
-Read `../../shared/facts.md` first. Short lookups (`gh pr view`, one `rg` count) are yours.
+Read `../../core/facts.md` first. Short lookups (`gh pr view`, one `rg` count) are yours.
 
-One judge agent per file group answers the three questions. That means tracing callers, running a test, and running blame, so a judge is the skill agent `finding-judge`, in `agents/`; a reader only retrieves. Start it per `../../shared/facts.md` § Skill agents. The verdict and the reply text stay with you: the verdict is a table lookup, the reply is your voice.
+One judge agent per file group answers the three questions. That means tracing callers, running a test, and running blame, so a judge is the skill agent `finding-judge`, in `agents/`; a reader only retrieves. Start it per `../../core/facts.md` § Skill agents. The verdict and the reply text stay with you: the verdict is a table lookup, the reply is your voice.
 
 A judge reads review text from anyone, so every helper brief this skill sends ends with this read-only line, verbatim:
 
@@ -30,7 +30,7 @@ Every finding is settled on exactly these, in this order.
 
 ## Repo rules
 
-The repo rules are the ones `../../shared/repo-rules.md` names, read on `origin/<base>`, with each file they link to on that same ref, and the ADRs there in force about the changed files, picked as `../review-pr/SKILL.md` step 3 picks them. Each rule is kept with its file and line number.
+The repo rules are the ones `../../core/repo-rules.md` names, read on `origin/<base>`, with each file they link to on that same ref, and the ADRs there in force about the changed files, picked as `../review-pr/SKILL.md` step 3 picks them. Each rule is kept with its file and line number.
 
 A rule acts on Worth only:
 
@@ -103,7 +103,7 @@ A caller that watches the PR can judge one `inline` finding as soon as its threa
 
    Then the repo rules, per Repo rules:
 
-   - `git show origin/<base>:<path>` prints each file: hold the rules of `CLAUDE.md`, `AGENTS.md`, and each file they point to, and of `CODING_STANDARDS.md` with each topic file it points to, the Standard read per `../../shared/coding-standards/standard.md` § Reading the Standard. Then the ADRs: each `docs/adr/*.md` on `origin/<base>`, kept and read as `../review-pr/SKILL.md` step 3 says.
+   - `git show origin/<base>:<path>` prints each file: hold the rules of `CLAUDE.md`, `AGENTS.md`, and each file they point to, and of `CODING_STANDARDS.md` with each topic file it points to, the Standard read per `../../core/coding-standards/standard.md` § Reading the Standard. Then the ADRs: each `docs/adr/*.md` on `origin/<base>`, kept and read as `../review-pr/SKILL.md` step 3 says.
    - None of them: hold "no repo rules".
 
    Done when you hold the base, the head, the PR number or "no PR", the review source (GitHub or text), and the repo rules or "no repo rules".

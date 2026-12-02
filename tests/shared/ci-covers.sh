@@ -1,4 +1,4 @@
-# ci-covers.sh: the cases for the shared core's ci-covers.sh. tests/run.sh
+# ci-covers.sh: the cases for the core's ci-covers.sh. tests/run.sh
 # sources this file after lib.sh and runs its cases.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -18,7 +18,7 @@ ci_yml() {
   wf ci.yml "$1" 'jobs:' '  test:' '    runs-on: ubuntu-latest' '    steps:' "$2"
 }
 
-covers() { run bash "$here/../../shared/ci-covers.sh" "$T/wt" -- "$@"; }
+covers() { run bash "$here/../../core/ci-covers.sh" "$T/wt" -- "$@"; }
 
 t_cc_names_the_workflow() {
   # Given

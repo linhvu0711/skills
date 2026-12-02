@@ -25,7 +25,7 @@ Words from `CONTEXT.md` § Retro: **evidence list**, **pattern**, **one-time pro
 2. **Find.** The current session alone: run the adapter of the harness you run in, `find --root <root>`, and take the row whose `current` is true; go to step 3. No row is current: say `This harness gives a command no session ID; name the session by topic or ID.` and stop. Otherwise find every harness's sessions in one call:
 
    ```bash
-   python3 ../../shared/sessions/find_all.py --root <root> [--root <root>...] [--since D] [--until D] [--query "<topic>"] [--id <prefix>...]
+   python3 ../../core/sessions/find_all.py --root <root> [--root <root>...] [--since D] [--until D] [--query "<topic>"] [--id <prefix>...]
    ```
 
    It prints `harnesses`, `sessions`, and `unread`. Keep the `sessions` rows whose `harness` the sources keep.
@@ -37,8 +37,8 @@ Words from `CONTEXT.md` § Retro: **evidence list**, **pattern**, **one-time pro
 3. **Render.** Make a scratch folder outside every page folder. For each kept session `n`, render its transcript and each helper log in its `subagents`:
 
    ```bash
-   python3 ../../shared/sessions/<harness>/adapter.py extract <path> --max-result-chars 300 > <scratch>/<n>-main.md
-   python3 ../../shared/sessions/<harness>/adapter.py extract <helper path> --max-result-chars 300 > <scratch>/<n>-helper-<k>.md
+   python3 ../../core/sessions/<harness>/adapter.py extract <path> --max-result-chars 300 > <scratch>/<n>-main.md
+   python3 ../../core/sessions/<harness>/adapter.py extract <helper path> --max-result-chars 300 > <scratch>/<n>-helper-<k>.md
    ```
 
    Done when every kept session has its files, or a line saying why one could not render.
@@ -92,7 +92,7 @@ Words from `CONTEXT.md` § Retro: **evidence list**, **pattern**, **one-time pro
 
 9. **Report.** No card left, or every card dropped as already fixed: the report is the line `Nothing worth changing`, then what was read (§ Read line) with each dropped fix, and the run ends. Otherwise build the report page per `references/pages.md`, show it, print one line per card in chat, as `2. Add a check for unpushed worktrees · linhvu0711/skills · 5 times in 3 of 12 items · 9 user turns`. A fix whose text is steering, a skill, or a rule follows `../write-for-agents/SKILL.md`. Card text and the chat list use short sentences and plain words, and explain an inside name, such as a tool or a role, the first time it appears, as `file-issue (the skill that writes an issue)`. Then go straight on to step 10.
 
-10. **Health flow.** Read `../../shared/health-flow.md` and follow it, with `cards.json` as the seed's cards. This skill gives it:
+10. **Health flow.** Read `../../core/health-flow.md` and follow it, with `cards.json` as the seed's cards. This skill gives it:
 
     - **Finds**: each card, its id `card <n>`, its advice its fix, with its items and quotes. A card is a choice when its fix needs a fact only the user holds, such as which of two files a rule belongs in. A card marked `open #<n>` is known: it gets a comment on that issue, with the quotes the issue does not hold yet. A tip is no find: the chat gets `card <n> → not filed: a tip`. A card with `home unknown` is no find: the chat gets `card <n> → not filed: home unknown (<reason>)`.
     - **Repos**: each card's home, this project first.
@@ -100,7 +100,7 @@ Words from `CONTEXT.md` § Retro: **evidence list**, **pattern**, **one-time pro
 
     Two rules hold while the flow files:
 
-    - **Leave out the project.** In a home that is not this project, each issue and comment follows `../../shared/issue-rules.md` § Written for a stranger, Nothing of the source repo. Its words to leave out are this project's name, its `owner/name`, and each root from step 1. The words that start `file-epic` or `file-issue` there end with `File this in <home>. Leave out: <name>, <owner/name>, <each root>.`
+    - **Leave out the project.** In a home that is not this project, each issue and comment follows `../../core/issue-rules.md` § Written for a stranger, Nothing of the source repo. Its words to leave out are this project's name, its `owner/name`, and each root from step 1. The words that start `file-epic` or `file-issue` there end with `File this in <home>. Leave out: <name>, <owner/name>, <each root>.`
     - **Filed since step 8.** `file-issue` stops on an open issue that is the same work, filed since step 8: that ticket becomes a comment on that issue, as a known card's does.
 
     Retro makes no code change, runs no `git pull`, no install, and no build, and starts no other skill's build; the issues carry the work.
@@ -109,7 +109,7 @@ Words from `CONTEXT.md` § Retro: **evidence list**, **pattern**, **one-time pro
 
 `/audit-agent-setup run <folder>`: an orchestrate-in-t3 run. The folder holds the run's `state.json`; read `repo`, `path`, `started_at`, `set`, `removed`, and each `threads[].thread` and `threads[].path`. `set` and `removed` hold refs, `owner/repo#n`; an old run's bare number is an issue in the run's `repo`.
 
-- **Sessions.** `python3 ../../shared/sessions/t3/thread_session.py <thread>...` prints the harness and session behind each thread. Find each with that harness's adapter, `find --root <folder> --since <started_at day> --id <session>`, with one `--root` for each distinct folder: the run's `path` and each `threads[].path`. An `error` row is a session not found, named in the report. The run's sessions are the scope: skip `find_all.py`, and keep its `unread` lines out.
+- **Sessions.** `python3 ../../core/sessions/t3/thread_session.py <thread>...` prints the harness and session behind each thread. Find each with that harness's adapter, `find --root <folder> --since <started_at day> --id <session>`, with one `--root` for each distinct folder: the run's `path` and each `threads[].path`. An `error` row is a session not found, named in the report. The run's sessions are the scope: skip `find_all.py`, and keep its `unread` lines out.
 - **GitHub.** `scripts/github.py list <repo> --transcripts <scratch> --issues <numbers>`, once per repo in the set minus removed, with that repo's numbers; the lists join.
 - **No stop.** The run set the scope, so step 4 does not wait for `go`.
 

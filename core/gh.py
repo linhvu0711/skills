@@ -1,7 +1,7 @@
-"""gh.py: the one way a Python script of the shared core or a skill runs gh.
+"""gh.py: the one way a Python script of the core or a skill runs gh.
 
 Load it by path, since `python3 -I` leaves the script's folder off sys.path,
-from the real file, so a linked skill finds the shared core:
+from the real file, so a linked skill finds the core:
 
     spec = importlib.util.spec_from_file_location("gh", <path to gh.py>)
     GH = importlib.util.module_from_spec(spec)
