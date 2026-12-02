@@ -1,6 +1,6 @@
 # Review rules
 
-Every pull request in this repo is reviewed on three axes: **Logic**, **Scope**, **Standards**. The axes are independent. Run each one on its own, all three at once when you can. Keep their findings apart. A finding belongs to one axis, and no axis outranks another. How you hand findings back (inline comments, one summary comment, a review verdict) is your call. What you check is fixed here, after the repo rules, which come first per `../repo-rules.md`.
+Every pull request in this repo is reviewed on three axes: **Logic**, **Scope**, **Standards**. The axes are independent. Run each one on its own, all three at once when you can. Keep their findings apart. A finding belongs to one axis, and no axis outranks another. How you hand findings back (inline comments, one summary comment, a review verdict) is your call. What you check is fixed here, after the repo rules, which come first per `../coding-standards/repo-rules.md`.
 
 The diff is `git diff <base>...HEAD`, three-dot, against the merge base. Read the whole diff once per axis.
 
