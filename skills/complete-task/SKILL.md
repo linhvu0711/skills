@@ -53,7 +53,7 @@ You read names, never values. While a page shows a secret, take no snapshot, no 
    Send go when you are free.
    ```
 
-   What is the body's `## What to build` in a few words: the thing that will exist, and the code issue that needs it. Where is its **Where:** line, Have near you its **Bring:** line, and Your steps the your steps from step 2. The time is your guess of the whole run, then its **Lead time:** when that is not `none`. With `--ready`: end the turn, and on `go`, go on at step 4. With no `--ready`: start with `Working on` in place of `Ready:`, leave out the last line, and go on at once.
+   What is the body's `## What to build` in a few words: the thing that will exist, and the code issue that needs it. Where is its **Where:** line, Have near you its **Bring:** line, and Your steps the your steps from step 2. The time is your guess of the whole run, then its **Lead time:** when that is not `none`. With `--ready`: end the turn. On `go`, read the issue again as step 1 says: unchanged, go on at step 4; changed, go on at step 2. With no `--ready`: start with `Working on` in place of `Ready:`, leave out the last line, and go on at once.
 4. **Terminal first.** A step a CLI can do or show with a login it has already (`gh`, `wrangler`, `railway`, `vercel`), do there.
 5. **Browser and apps.** The rest through use-mac: § Browser for a web page, which picks how to drive the browser and works in a tab of your own; its loop for a Mac app. Prove each step by reading the page or app again. When a page differs from the issue's steps, do what the page needs for the same result, and keep the difference for the result comment.
 6. **Your step and ask first.** As § Your step and § Ask first say, at the point the step comes.
