@@ -36,6 +36,46 @@ shell_command() {
   esac
 }
 
+# tool_kind: what this tool call does: edit (a file edit tool), start_name (a
+# start of a subagent by name), start_t3 (a start through T3's delegate_task,
+# which each harness lists under a name of its own that ends so), or other.
+tool_kind() {
+  local t
+  case $HARNESS in
+    antigravity) t=$(field .toolCall.name) ;;
+    *) t=$(field .tool_name) ;;
+  esac
+  case "$HARNESS:$t" in
+    *delegate_task) echo start_t3 ;;
+    antigravity:invoke_subagent) echo start_name ;;
+    antigravity:*) if grep -qiE 'write|edit|replace|patch' <<<"$t"; then echo edit; else echo other; fi ;;
+    codex:apply_patch|codex:Edit|codex:Write) echo edit ;;
+    codex:spawn_agent|codex:Agent) echo start_name ;;
+    claude:Edit|claude:Write|claude:MultiEdit|claude:NotebookEdit) echo edit ;;
+    claude:Agent|claude:Task) echo start_name ;;
+    *) echo other ;;
+  esac
+}
+
+# start_name_target: the agent a start by name names, else the harness's
+# plain subagent.
+start_name_target() {
+  case $HARNESS in
+    # Antigravity has no agent files, so its start names no agent.
+    antigravity) ;;
+    codex) jq -r '.tool_input.agent_type // "default"' <<<"$INPUT" 2>/dev/null ;;
+    *) jq -r '.tool_input.subagent_type // "general-purpose"' <<<"$INPUT" 2>/dev/null ;;
+  esac
+}
+
+# tool_arg <key>: one input of this tool call.
+tool_arg() {
+  case $HARNESS in
+    antigravity) jq -r --arg k "$1" '.toolCall.args[$k] // empty' <<<"$INPUT" 2>/dev/null ;;
+    *) jq -r --arg k "$1" '.tool_input[$k] // empty' <<<"$INPUT" 2>/dev/null ;;
+  esac
+}
+
 # patch_paths: each file an apply_patch text adds or changes, read from stdin.
 patch_paths() { sed -nE 's/^\*\*\* (Add|Update) File: (.*)$/\2/p'; }
 
@@ -53,7 +93,7 @@ written_paths() {
   case $HARNESS in
     antigravity)
       { shell_command | redirect_paths
-        field .toolCall.name | grep -qiE 'write|edit|replace|patch' || exit 0
+        [[ $(tool_kind) == edit ]] || exit 0
         field '.toolCall.args | (.Path // .TargetFile // .AbsolutePath // .FilePath // .file_path)'
         field '.toolCall.args | (.Patch // .patch // .Input // .input)' | patch_paths; } ;;
     codex)
@@ -153,8 +193,8 @@ prose_files() {
 # deny_tool <reason>: stop this tool call and tell the agent why.
 deny_tool() {
   case $HARNESS in
-    antigravity) jq -n --arg r "$1" '{decision: "deny", reason: $r}' ;;
-    *) jq -n --arg r "$1" '{hookSpecificOutput: {hookEventName: "PreToolUse",
+    antigravity) jq -cn --arg r "$1" '{decision: "deny", reason: $r}' ;;
+    *) jq -cn --arg r "$1" '{hookSpecificOutput: {hookEventName: "PreToolUse",
          permissionDecision: "deny", permissionDecisionReason: $r}}' ;;
   esac 2>/dev/null
 }

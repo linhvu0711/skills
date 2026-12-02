@@ -1,5 +1,5 @@
 ---
-status: supersedes ADR-0026 (an Antigravity helper takes the main agent's model)
+status: supersedes ADR-0026 (an Antigravity helper takes the main agent's model), amended by ADR-0061
 ---
 
 # Antigravity runs only in T3
