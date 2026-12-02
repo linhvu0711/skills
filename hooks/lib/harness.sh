@@ -126,7 +126,8 @@ edited_files() {
         | select(.name == "run_command") | .args.CommandLine // empty' "$log" 2>/dev/null | redirect_paths ;;
     codex)
       local text
-      text=$(tool_calls_text "$log" | cut -f2- | sed 's/\\\\n/\n/g; s/\\n/\n/g')
+      # Codex logs each command JSON- or JS-escaped, so quotes arrive as \".
+      text=$(tool_calls_text "$log" | cut -f2- | sed 's/\\\\n/\n/g; s/\\n/\n/g; s/\\"/"/g')
       { patch_paths <<<"$text" | sed -E 's/["\\].*$//'
         redirect_paths <<<"$text" | sed -E 's/\\+$//'; } ;;
     *)
