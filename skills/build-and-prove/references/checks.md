@@ -18,7 +18,7 @@ A `missing tool:` line on stderr, for a tool the local machine lacks: say `<tool
 
 ## Perf
 
-With a `PERF` block, after the Gates, with no other Gate running. Measure per `../../core/benchmark.md`. Put the base in a second worktree, from `origin/<BASE>` fetched just before; hold its `BASE_TREE`:
+With a `PERF` block, after the Gates, with no other Gate running. Measure per `../../core/perf/benchmark.md`. Put the base in a second worktree, from `origin/<BASE>` fetched just before; hold its `BASE_TREE`:
 
 ```bash
 bash ../../core/git/base-tree.sh "$WT" <BASE>

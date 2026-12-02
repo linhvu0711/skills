@@ -43,7 +43,7 @@ On a `perf` plan the cloud executor runs the plan's command in turns on the base
 - `curl`, `jq`, `gh` (signed in), `git`, and `python3`.
 - The harness table, `../../core/subagents/harness.md`, for how your harness watches the session line by line.
 - A plan from [make-plan](../make-plan/), and the core's [issue_conventions.py](../../core/github/issue_conventions.py) for the repo's size labels.
-- The core files in `../../core/handoff/` (prompt and rules templates, `render.sh`), `../../core/plan/plan-page.md`, `../../core/github/issue-rules.md`, and `../../core/benchmark.md`, which the rules paste into a cloud prompt for a perf plan.
+- The core files in `../../core/handoff/` (prompt and rules templates, `render.sh`), `../../core/plan/plan-page.md`, `../../core/github/issue-rules.md`, and `../../core/perf/benchmark.md`, which the rules paste into a cloud prompt for a perf plan.
 
 ## Fits with
 

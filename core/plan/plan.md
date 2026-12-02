@@ -245,7 +245,7 @@ The structure changes and the behavior does not.
 
 ### perf
 
-Read `../benchmark.md` first: it says when a speed number can be trusted.
+Read `../perf/benchmark.md` first: it says when a speed number can be trusted.
 
 - The `Perf` block sits after `Facts`. Its `Metric`, `Command`, and `Before` come from the issue's `Baseline:` line.
 - A perf issue with no `Baseline:` line gets one from a probe on the base copy, measured per the checklist. Its `Proved` line is the `Before`.

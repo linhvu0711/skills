@@ -124,7 +124,7 @@ Mark each item in progress as it starts and done as it ends. A step the run does
    <short SHA> · not run: <why>`. Pass both options on every later
    `gates` call: each call writes every line of `checks.txt`.
 
-   With a `PERF` block, after the Gates, measure per `../../core/benchmark.md`. Add the base tree, `bash ../../core/git/base-tree.sh "$WT" <BASE>`, as step 7 does. Run the block's `Command` in turns, `box.sh run "$PROOF" --from
+   With a `PERF` block, after the Gates, measure per `../../core/perf/benchmark.md`. Add the base tree, `bash ../../core/git/base-tree.sh "$WT" <BASE>`, as step 7 does. Run the block's `Command` in turns, `box.sh run "$PROOF" --from
    <BASE_TREE> -- <Command>` then
    `box.sh run "$PROOF" -- <Command>`, as many times each as the `Pass rule` says. Write one line to `checks.txt`: `<Command> · <short SHA> · <metric>: <base median> → <head median> <unit>, median of <n> in turns, spread <low> to <high> (sandbox)`. A base median outside the `Before` spread adds ` (issue Baseline: <Before>)` before `(sandbox)`, per `../../core/github/pr-shape.md` § Proof. A head that misses the `Pass rule` is a red Gate: a follow-up, as above. Remove it, `bash ../../core/git/base-tree.sh --remove
    <BASE_TREE>`.

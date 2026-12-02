@@ -174,7 +174,7 @@ A prompt with a `# Perf` block, or a layer with a `## Perf` block, measures afte
 5. Remove the second worktree.
 6. A fix after the PR opens that changes code the `Command` runs: measure again, steps 1 to 5, before its push, and write the row again for the new head.
 
-<!-- include ../benchmark.md -->
+<!-- include ../perf/benchmark.md -->
 <!-- /cloud -->
 
 <!-- cloud -->
