@@ -72,7 +72,7 @@ The walker now does each step in one proofbox call that also sets the step's cap
 - `ffmpeg` on the local machine, to read frames from each video.
 - `node` on the local machine, for the browser starter's tests.
 - The walker's agent file, `agents/walker.md`, which [link.sh](../../scripts/link.sh) installs into Claude Code and Codex.
-- The core files `../../core/subagents/facts.md`, `../../core/plan.md` for a chat plan's rules, `../../core/git/checkout.sh`, `../../core/git/base-tree.sh`, `../../core/copy.sh`, `../../core/github/pr-shape.md`, `../../core/benchmark.md`, pasted into the cloud rules and read in its own perf step, and the templates in `../../core/handoff/`.
+- The core files `../../core/subagents/facts.md`, `../../core/plan/plan.md` for a chat plan's rules, `../../core/git/checkout.sh`, `../../core/git/base-tree.sh`, `../../core/copy.sh`, `../../core/github/pr-shape.md`, `../../core/benchmark.md`, pasted into the cloud rules and read in its own perf step, and the templates in `../../core/handoff/`.
 - The harness table, `../../core/subagents/harness.md`, for the todo list and how your harness starts the walker and sends it back.
 - A clipboard tool, optional, for the login command, through [copy.sh](../../core/copy.sh): macOS, Linux, or Windows. With none, it says the copy was skipped.
 

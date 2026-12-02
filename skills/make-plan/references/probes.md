@@ -55,4 +55,4 @@ A `no` is a fact like a `yes`: the tool cannot do it, so the fork changes. A pro
 
 ## What it leaves
 
-One `Proved` line per probe, per `../../core/plan.md` § Shape, and nothing else: the scripts stay in the temp folder and go with it. The executor reads no file of ours, so a line carries what it needs to build: the value, the shape, the limit. A doc the probe found wrong or missing becomes a `Docs` line in the slice it follows, per `../../core/plan.md` § Slices.
+One `Proved` line per probe, per `../../core/plan/plan.md` § Shape, and nothing else: the scripts stay in the temp folder and go with it. The executor reads no file of ours, so a line carries what it needs to build: the value, the shape, the limit. A doc the probe found wrong or missing becomes a `Docs` line in the slice it follows, per `../../core/plan/plan.md` § Slices.

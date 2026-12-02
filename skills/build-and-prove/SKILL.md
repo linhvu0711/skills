@@ -58,7 +58,7 @@ Mark each item in progress as it starts and done as it ends. A step the run does
      <issue-url> devin?` and wait for the answer. A chat plan (no
      `#<n>` in its `# Plan:` line) has no issue for Devin: `proofbox has no Windows, and the cloud needs an issue. Run /file-issue first.` and stop.
 
-   Hold `REPO` (the `Repo:` line), `BASE` (`--base`, else the `Base:` line), the issue number `N`, `UI` (the `UI:` line), the OS (`linux`, or `macos` for `macos-outpost`), `PERF` (the plan's `Perf` block, or none), and the layer's blocks: for a run, only the blocks under `## Layer <n>`, and `PERF` is the layer's. The slug is `<owner>-<repo>-<N>`. A chat plan (`../../core/plan.md` § Chat plan) has no `N`: its slug is the plan file's, `plan-<slug>.md`. `PROOF` is `$HOME/.agents/artifacts/proof/<slug>`. Make it.
+   Hold `REPO` (the `Repo:` line), `BASE` (`--base`, else the `Base:` line), the issue number `N`, `UI` (the `UI:` line), the OS (`linux`, or `macos` for `macos-outpost`), `PERF` (the plan's `Perf` block, or none), and the layer's blocks: for a run, only the blocks under `## Layer <n>`, and `PERF` is the layer's. The slug is `<owner>-<repo>-<N>`. A chat plan (`../../core/plan/plan.md` § Chat plan) has no `N`: its slug is the plan file's, `plan-<slug>.md`. `PROOF` is `$HOME/.agents/artifacts/proof/<slug>`. Make it.
 
 2. **proofbox.** `UI: none`: mark it `2. proofbox. skip: no UI` and go to step 3. Else `command -v proofbox`. Missing: say `proofbox is not installed: https://github.com/linhvu0711/proofbox` and stop. Then its version and the login, before any work:
 
