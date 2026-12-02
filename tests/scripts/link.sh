@@ -15,8 +15,14 @@ link_sh() { run env SKILLS_HOME="$T/agents" CLAUDE_SKILLS_HOME="$T/claude" CLAUD
   ANTIGRAVITY_SKILLS_HOME="$T/gskills" ANTIGRAVITY_PLUGINS_HOME="$T/gplugins" T3_ANTIGRAVITY_HOME="$T/t3" \
   CLAUDE_SETTINGS_FILE="$T/claude-settings.json" CODEX_HOOKS_FILE="$T/codex-hooks.json" bash "${1:-scripts/link.sh}" "${@:2}"; }
 
-# with_gate: this checkout's hooks/ in the repo, so link.sh wires the gate.
+# with_gate: this checkout's hooks/ in the repo, so link.sh wires its hooks.
 with_gate() { cp -R "$scripts_dir/../hooks" hooks; }
+
+# hook <name> <line>...: hooks/<name>.sh with one `# hook: <line>` per line.
+hook() {
+  local n="$1" l; shift; mkdir -p hooks
+  { printf '#!/usr/bin/env bash\n'; for l in "$@"; do printf '# hook: %s\n' "$l"; done; } > "hooks/$n.sh"
+}
 
 t_link_links_new_skill() {
   linked demo; link_sh
@@ -201,49 +207,65 @@ t_link_leaves_other_agent() {
   eq "own file" mine "$(cat "$T/cagents/helper.md")"
 }
 
-t_link_adds_gate_to_claude_settings() {
-  # Given: a settings file with a key and a hook of the user's own
-  linked demo; with_gate
+t_link_writes_claude_entry_per_hook_line() {
+  # Given: a hook with two claude lines, and a settings file with a key and a
+  # hook of the user's own
+  linked demo; hook demo 'claude PreToolUse Bash timeout=10' 'claude Stop'
   printf '%s' '{"model":"opus","hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"mine.sh"}]}]}}' > "$T/claude-settings.json"
   # When
   link_sh
   # Then
-  eq exit 0 "$code"
-  has stdout "wrote $T/claude-settings.json" "$out"
-  eq settings '{"model":"opus","hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"mine.sh"}]},{"matcher":"Agent|Task|Edit|Write|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"bash '"'$R/hooks/subagent-gate.sh'"' claude","timeout":5}]}]}}' \
+  eq settings '{"model":"opus","hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"mine.sh"}]},{"matcher":"Bash","hooks":[{"type":"command","command":"bash '"'$R/hooks/demo.sh'"' claude","timeout":10}]}],"Stop":[{"hooks":[{"type":"command","command":"bash '"'$R/hooks/demo.sh'"' claude","timeout":5}]}]}}' \
     "$(jq -c . "$T/claude-settings.json")"
 }
 
-t_link_adds_gate_to_codex_hooks_once() {
-  # Given: no codex hooks file
-  linked demo; with_gate
+t_link_writes_codex_hook_entries_once() {
+  # Given: a hook with a codex line, and no codex hooks file
+  linked demo; hook demo 'codex UserPromptSubmit'
   # When
-  link_sh
+  link_sh; link_sh
   # Then
-  eq exit 0 "$code"
-  eq hooks '{"hooks":{"PreToolUse":[{"matcher":"spawn_agent|Agent|apply_patch|Edit|Write","hooks":[{"type":"command","command":"bash '"'$R/hooks/subagent-gate.sh'"' codex","timeout":5}]}]}}' \
-    "$(jq -c . "$T/codex-hooks.json")"
-  local before; before="$(cat "$T/codex-hooks.json")"
-  link_sh
-  eq "second run" "" "$out$err"
-  eq "same file" "$before" "$(cat "$T/codex-hooks.json")"
+  eq "hooks and second run" '{"hooks":{"UserPromptSubmit":[{"hooks":[{"type":"command","command":"bash '"'$R/hooks/demo.sh'"' codex","timeout":5}]}]}}|' \
+    "$(jq -c . "$T/codex-hooks.json")|$out$err"
 }
 
-t_link_keeps_hook_in_gate_group() {
-  # Given: an old gate command and a hook of the user's own in one group
-  linked demo; with_gate
-  printf '%s' '{"hooks":{"PreToolUse":[{"matcher":"Agent","hooks":[{"type":"command","command":"bash /old/shared/gate/subagent-gate.sh claude"},{"type":"command","command":"audit.sh"}]}]}}' > "$T/claude-settings.json"
+t_link_replaces_old_path_in_place() {
+  # Given: the hook's entry from an old path, before a group of the user's own
+  linked demo; hook demo 'claude PreToolUse Bash'
+  printf '%s' '{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"bash '"'/old/.agents/hooks/demo.sh'"' claude","timeout":10}]},{"matcher":"Bash","hooks":[{"type":"command","command":"mine.sh"}]}]}}' > "$T/claude-settings.json"
   # When
   link_sh
   # Then
-  eq exit 0 "$code"
-  eq settings '{"hooks":{"PreToolUse":[{"matcher":"Agent","hooks":[{"type":"command","command":"audit.sh"}]},{"matcher":"Agent|Task|Edit|Write|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"bash '"'$R/hooks/subagent-gate.sh'"' claude","timeout":5}]}]}}' \
+  eq settings '{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"bash '"'$R/hooks/demo.sh'"' claude","timeout":5}]},{"matcher":"Bash","hooks":[{"type":"command","command":"mine.sh"}]}]}}' \
     "$(jq -c . "$T/claude-settings.json")"
+}
+
+t_link_removes_unasked_owned_entry() {
+  # Given: a gone hook's command beside one of the user's own, and an old
+  # claude entry of a hook that has no claude line
+  linked demo; hook demo 'codex Stop'
+  printf '%s' '{"hooks":{"PreToolUse":[{"matcher":"Agent","hooks":[{"type":"command","command":"bash '"'$R/hooks/gone.sh'"' claude"},{"type":"command","command":"audit.sh"}]}],"Stop":[{"hooks":[{"type":"command","command":"bash '"'/old/hooks/demo.sh'"' claude"}]}]}}' > "$T/claude-settings.json"
+  # When
+  link_sh
+  # Then
+  eq settings '{"hooks":{"PreToolUse":[{"matcher":"Agent","hooks":[{"type":"command","command":"audit.sh"}]}]}}' \
+    "$(jq -c . "$T/claude-settings.json")"
+}
+
+t_link_leaves_settings_not_json() {
+  # Given: a hook with a claude line, and settings that are not JSON
+  linked demo; hook demo 'claude Stop'
+  printf 'not json\n' > "$T/claude-settings.json"
+  # When
+  link_sh
+  # Then
+  eq "exit, skip, file" "0|skip: $T/claude-settings.json is not JSON|not json" \
+    "$code|$(grep '^skip: .*JSON' <<<"$err")|$(cat "$T/claude-settings.json")"
 }
 
 t_link_writes_through_linked_hook_file() {
   # Given: the settings path is a link to a file in a dotfiles folder
-  linked demo; with_gate; mkdir -p "$T/dot"
+  linked demo; hook demo 'claude PreToolUse Bash'; mkdir -p "$T/dot"
   printf '%s' '{"model":"opus"}' > "$T/dot/settings.json"; ln -s "$T/dot/settings.json" "$T/claude-settings.json"
   # When
   link_sh
@@ -317,8 +339,8 @@ t_link_links_plugins_into_each_t3() {
 status_lines() { printf '%s\n' "$@" | tr ' ' '\t'; }
 
 t_link_status_names_every_target_ok() {
-  # Given: a skill, an agent, and the gate, all linked
-  linked demo; agent demo helper; with_gate; link_sh
+  # Given: a skill, an agent, and a hook, all linked
+  linked demo; agent demo helper; hook demo 'claude PreToolUse Bash' 'codex Stop'; link_sh
   # When
   link_sh scripts/link.sh --status
   # Then
@@ -326,21 +348,21 @@ t_link_status_names_every_target_ok() {
   eq stderr "" "$err"
   eq stdout "$(status_lines "ok skill shared demo $T/agents/demo $T/agents" "ok skill claude demo $T/claude/demo $T/claude" \
     "ok skill antigravity demo $T/gskills/demo $T/gskills" "ok agent claude helper $T/cagents/helper.md $T/cagents" \
-    "ok agent codex helper $T/codex/helper.toml $T/codex" "ok gate claude subagent-gate $T/claude-settings.json $T" \
-    "ok gate codex subagent-gate $T/codex-hooks.json $T" "ok plugins antigravity plugins $T/t3/p1/config/plugins $T/t3/p1")" "$out"
+    "ok agent codex helper $T/codex/helper.toml $T/codex" "ok hook claude demo $T/claude-settings.json $T" \
+    "ok hook codex demo $T/codex-hooks.json $T" "ok plugins antigravity plugins $T/t3/p1/config/plugins $T/t3/p1")" "$out"
 }
 
 t_link_status_names_missing_and_held() {
   # Given: everything linked, then Claude Code's skill link gone, a Codex
   # agent file of the user's own, and Claude Code settings that are not JSON
-  linked demo; agent demo helper; with_gate; link_sh
+  linked demo; agent demo helper; hook demo 'claude PreToolUse Bash' 'codex Stop'; link_sh
   rm "$T/claude/demo"; printf 'mine\n' > "$T/codex/helper.toml"; printf 'not json\n' > "$T/claude-settings.json"
   # When
   link_sh scripts/link.sh --status
   # Then
   eq "lines 2, 5, 6" "$(printf 'missing\tskill\tclaude\tdemo\t%s\t%s\n' "$T/claude/demo" "$T/claude"
     printf 'stale\tagent\tcodex\thelper\t%s\t%s\t%s\n' "$T/codex/helper.toml" "$T/codex" "$T/codex/helper.toml is not this repo's helper.toml"
-    printf 'stale\tgate\tclaude\tsubagent-gate\t%s\t%s\t%s\n' "$T/claude-settings.json" "$T" "$T/claude-settings.json is not JSON")" \
+    printf 'stale\thook\tclaude\tdemo\t%s\t%s\t%s\n' "$T/claude-settings.json" "$T" "$T/claude-settings.json is not JSON")" \
     "$(sed -n '2p;5p;6p' <<<"$out")"
 }
 
@@ -404,6 +426,15 @@ t_link_status_names_no_holder_for_dangling_t3_plugins_link() {
     "$(awk -F '\t' '$2 == "plugins"' <<<"$out")"
 }
 
+t_link_status_names_missing_hook_entry() {
+  # Given: a hook with a claude line, and no settings file
+  linked demo; hook demo 'claude Stop'
+  # When
+  link_sh scripts/link.sh --status
+  # Then
+  has stdout "$(printf 'missing\thook\tclaude\tdemo\t%s\t%s' "$T/claude-settings.json" "$T")" "$out"
+}
+
 t_link_status_writes_nothing() {
   # Given: everything linked, then Claude Code's skill link gone
   linked demo; agent demo helper; with_gate; link_sh
@@ -439,9 +470,11 @@ cases=(
   "link status names a Codex form it cannot render|t_link_status_names_codex_form_it_cannot_render"
   "link removes the forms of a renamed skill agent|t_link_removes_renamed_agent_forms"
   "link leaves an agent file it did not make|t_link_leaves_other_agent"
-  "link adds the gate to claude settings and keeps the rest|t_link_adds_gate_to_claude_settings"
-  "link adds the gate to codex hooks once|t_link_adds_gate_to_codex_hooks_once"
-  "link keeps a hook that shares the gate's group|t_link_keeps_hook_in_gate_group"
+  "link writes one claude entry per hook line|t_link_writes_claude_entry_per_hook_line"
+  "link writes codex hook entries once|t_link_writes_codex_hook_entries_once"
+  "link replaces a hook entry with an old path in its place|t_link_replaces_old_path_in_place"
+  "link removes an owned entry no hook line asks for|t_link_removes_unasked_owned_entry"
+  "link leaves a settings file that is not JSON|t_link_leaves_settings_not_json"
   "link writes through a linked hook file|t_link_writes_through_linked_hook_file"
   "link writes a tier-3 agent on each harness's own last try|t_link_writes_last_try"
   "link writes a shared agent's two forms|t_link_writes_shared_agent_forms"
@@ -452,6 +485,7 @@ cases=(
   "link links the plugins folder into each T3 Antigravity folder|t_link_links_plugins_into_each_t3"
   "link status names every target ok|t_link_status_names_every_target_ok"
   "link status names missing and held targets|t_link_status_names_missing_and_held"
+  "link status names a missing hook entry|t_link_status_names_missing_hook_entry"
   "link status writes nothing|t_link_status_writes_nothing"
   "link status names each file of an agent it cannot render|t_link_status_names_agent_it_cannot_render"
   "link status names a held Claude Code link under a held shared link|t_link_status_names_held_link_under_held_shared"

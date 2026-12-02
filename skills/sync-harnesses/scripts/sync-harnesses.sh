@@ -132,7 +132,7 @@ line() { printf '%-12s %s\n' "$1" "$2"; }
 check_claude() {
   count_targets claude skill skill; s="$got"
   count_targets claude agent subagent; a="$got"
-  target gate claude
+  target hook claude
   count_gates claude "$path" "$(commands "$path")" "$why" $personal_gates subagent-gate; g="$got"
   r=0
   if imports_rules "$claude_md"; then r=1; else problem "claude rules: $claude_md does not import $shared_rules"; fi
@@ -142,7 +142,7 @@ check_claude() {
 check_codex() {
   count_targets codex skill skill shared; s="$got"
   count_targets codex agent subagent; a="$got"
-  target gate codex
+  target hook codex
   count_gates codex "$path" "$(commands "$path")" "$why" $personal_gates subagent-gate; g="$got"
   r=0
   if [ -f "$codex_md" ] && [ -s "$shared_rules" ] && case "$(cat "$codex_md")" in *"$(cat "$shared_rules")"*) true ;; *) false ;; esac; then r=1

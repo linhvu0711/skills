@@ -28,11 +28,16 @@
 # subagent-gate key of its hooks.json are removed; a file or key of the
 # user's own there stays.
 #
-# It also wires the subagent gate, hooks/subagent-gate.sh: one
-# PreToolUse entry in ${CLAUDE_SETTINGS_FILE:-$HOME/.claude/settings.json} and
-# one in ${CODEX_HOOKS_FILE:-$HOME/.codex/hooks.json}. It replaces only an entry
-# that runs that script, in its place, and leaves every other key and hook. A
-# file it cannot read as JSON stays as it is, with a skip: line.
+# It also wires every hook in hooks/. For each hook line of hooks/<name>.sh,
+# read by scripts/hook-lines.sh, it writes one entry in
+# ${CLAUDE_SETTINGS_FILE:-$HOME/.claude/settings.json} for claude, or
+# ${CODEX_HOOKS_FILE:-$HOME/.codex/hooks.json} for codex, that runs
+# `bash '<repo>/hooks/<name>.sh' <harness>` with the line's match and time
+# limit. It owns each entry whose command runs a file in hooks/, or a file
+# named as a hook there, so an entry with an old path is replaced in its
+# place; it removes an owned entry that no hook line asks for, and leaves
+# every other key and hook. A file it cannot read as JSON stays as it is,
+# with a skip: line.
 #
 # Each folder under ${T3_ANTIGRAVITY_HOME:-$HOME/.t3/userdata/providers/antigravity},
 # a private Antigravity home T3 Code keeps, gets config/plugins, a link to
@@ -49,10 +54,12 @@
 #
 # --status writes nothing and prints one line per target, its fields joined
 # by a tab: `<state> <kind> <harness> <name> <path> <folder>`, the state `ok`,
-# `missing`, or `stale`, the kind `skill`, `agent`, `gate`, or `plugins`, the
+# `missing`, or `stale`, the kind `skill`, `agent`, `hook`, or `plugins`, the
 # harness `shared` for the first skills folder, and the folder the setting
 # names for it: a skills or agents folder, a hook file's folder, or a T3
-# Antigravity folder. A target something else
+# Antigravity folder. A `hook` line is one hook entry, its name the hook
+# file's name without .sh; an owned entry that no hook line asks for is
+# `stale`. A target something else
 # holds, and each file of an agent that agents.sh cannot render, adds, as a
 # seventh field, the words its `skip:` line gives. Any other argument: the
 # usage line on stderr, exit 64.
@@ -82,7 +89,7 @@ plugins="${ANTIGRAVITY_PLUGINS_HOME:-$HOME/.gemini/config/plugins}"
 t3="${T3_ANTIGRAVITY_HOME:-$HOME/.t3/userdata/providers/antigravity}"
 claude_settings="${CLAUDE_SETTINGS_FILE:-$HOME/.claude/settings.json}"
 codex_hooks="${CODEX_HOOKS_FILE:-$HOME/.codex/hooks.json}"
-gate="$repo/hooks/subagent-gate.sh"
+hooks_dir="$repo/hooks"
 scratch="$(mktemp -d)"; tmps=(); trap 'rm -rf "$scratch" ${tmps[@]+"${tmps[@]}"}' EXIT
 
 # unlink_dead <folder> <target>...: remove each link in the folder that points
@@ -210,28 +217,97 @@ json_state() {
   else st=missing; fi
 }
 
-# gate_entry <harness>: the gate's PreToolUse group for the harness.
-gate_entry() {
-  jq -cn --arg m "$(bash "$gate" "$1" matcher)" --arg c "bash '$gate' $1" \
-    '{matcher: $m, hooks: [{type: "command", command: $c, timeout: 5}]}'
+# owned_jq: the jq defs for a hook command this script owns, with $e holding
+# hooks, the repo's hooks/ folder, and names, the name of each hook in it. A
+# command is owned when a word of it, quotes taken off, is a path in that
+# folder or ends in /<name>.sh, so an entry with an old path is owned too.
+owned_jq='
+  def words: (.command // "") | gsub("[\"\u0027]"; "") | [splits("[[:space:]]+")];
+  def own_word: [words[] | select(startswith($e.hooks + "/")
+    or (. as $w | any($e.names[]; . as $n | $w | endswith("/" + $n + ".sh"))))] | first;
+  def owned: own_word != null;
+  def name: own_word | split("/") | last | rtrimstr(".sh");
+  def hook_proj($n): [(.hooks // {}) | to_entries[] | .key as $ev | .value[]?
+    | {ev: $ev, m: .matcher, h: [.hooks[]? | select(owned and name == $n)]} | select(.h | length > 0)];'
+
+# settings_jq: the settings file with each owned entry as the hook lines in
+# $e.want ask. A group that runs one hook alone becomes that hook's wanted
+# group in its place, since Codex keys its trust on the group, and any other
+# owned group goes; a group with commands of the user's own keeps only those.
+# The wanted groups not placed go last, and an event left empty goes.
+settings_jq='
+  (.hooks // {}) as $old
+  | ([$old | keys[]] + [$e.want[].event] | unique) as $evs
+  | (reduce $evs[] as $ev ({};
+      ($e.want | map(select(.event == $ev))) as $w
+      | (reduce ($old[$ev] // [])[] as $g ({out: [], placed: []};
+          ($g.hooks // []) as $hs
+          | if ($hs | length) > 0 and ($hs | all(owned)) then
+              ([$hs[] | name] | unique) as $ns
+              | if ($ns | length) == 1 and any($w[]; .name == $ns[0]) and (any(.placed[]; . == $ns[0]) | not)
+                then .out += [$w[] | select(.name == $ns[0]) | .group] | .placed += [$ns[0]]
+                else . end
+            elif any($hs[]; owned) then .out += [$g | .hooks |= map(select(owned | not))]
+            else .out += [$g] end)) as $r
+      | ($r.out + [$w[] | select(.name as $n | any($r.placed[]; . == $n) | not) | .group]) as $list
+      | if ($list | length) > 0 then .[$ev] = $list else . end)) as $new
+  | if $new == {} and (has("hooks") | not) then . else .hooks = $new end'
+
+# hook_names: the name of each hook, hooks/<name>.sh, as a JSON array.
+hook_names() {
+  local f
+  for f in "$hooks_dir"/*.sh; do [ -f "$f" ] && basename "$f" .sh; done | jq -R . | jq -sc .
 }
 
-# hook_state <file> <harness>: json_state for the gate's PreToolUse entry in
-# the file. The first group that runs only the gate is replaced in its place,
-# since Codex keys its trust on the group's index, and any later one is
-# removed; with none, the entry goes last. A group that runs the gate beside
-# other hooks loses only the gate's command.
-hook_state() {
-  json_state "$1" '
-    def gate: (.command // "") | contains("/subagent-gate.sh");
-    def only_gate: (.hooks // []) | length > 0 and all(gate);
-    (.hooks.PreToolUse // []) as $g
-    | ([$g | to_entries[] | select(.value | only_gate) | .key] | first) as $i
-    | .hooks.PreToolUse = [$g | to_entries[]
-        | if .key == $i then $e
-          elif (.value | only_gate) then empty
-          elif any(.value.hooks[]?; gate) then .value | .hooks |= map(select(gate | not))
-          else .value end] + (if $i == null then [$e] else [] end)' "$(gate_entry "$2")"
+# wanted <harness>: the entries the hook lines ask of the harness, in file
+# order then line order, as a JSON array of {event, name, group}.
+wanted() {
+  local f n hh ev m t
+  for f in "$hooks_dir"/*.sh; do
+    [ -f "$f" ] || continue
+    n="$(basename "$f" .sh)"
+    # A tab is white space to read, so two tabs around an empty match would
+    # merge; the unit separator is not.
+    while IFS=$'\x1f' read -r hh ev m t; do
+      [ "$hh" = "$1" ] || continue
+      jq -cn --arg ev "$ev" --arg n "$n" --arg m "$m" --arg t "$t" --arg c "bash '$f' $1" \
+        '{event: $ev, name: $n, group: ((if $m == "" then {} else {matcher: $m} end)
+          + {hooks: [{type: "command", command: $c, timeout: ($t | tonumber)}]})}'
+    done < <(bash "$here/hook-lines.sh" list < "$f" | tr '\t' '\037')
+  done | jq -sc .
+}
+
+# hook_store <visit> <harness>: the hook entries of the harness's settings
+# file. One file holds many entries, so record gets a line per entry, the
+# state of that hook's entries alone, and fix writes the file once.
+hook_store() {
+  local e f old
+  kind=hook; h="$2"
+  case "$h" in claude) path="$claude_settings" ;; codex) path="$codex_hooks" ;; esac
+  folder="$(dirname "$path")"; want="$scratch/$h-hooks.json"
+  e="$(jq -cn --argjson w "$(wanted "$h")" --argjson n "$(hook_names)" --arg d "$hooks_dir" '{want: $w, names: $n, hooks: $d}')"
+  json_state "$path" "$owned_jq $settings_jq" "$e"
+  if [ "$1" = fix ]; then
+    if [ -n "$why" ]; then printf 'skip: %s\n' "$why" >&2
+    elif [ "$st" != ok ]; then write_file "$path" "$want"; fi
+    return 0
+  fi
+  if [ -n "$why" ]; then
+    st=stale
+    while IFS= read -r name; do "$1"; done < <(jq -r '[.want[].name] | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end) | .[]' <<<"$e")
+    return 0
+  fi
+  f="$path"; old='{}'
+  if [ -L "$f" ] && f="$(realpath "$path" 2>/dev/null)"; then :; else f="$path"; fi
+  [ ! -e "$f" ] || old="$(jq . "$f")"
+  while IFS=$'\t' read -r st name; do "$1"; done < <(jq -r --argjson e "$e" --slurpfile w "$want" "$owned_jq"'
+    . as $old | $w[0] as $new
+    | ([$e.want[].name] | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end)) as $wn
+    | ([(.hooks // {})[][]?.hooks[]? | select(owned) | name] | unique - $wn) as $extra
+    | ($wn[] | . as $n | ($old | hook_proj($n)) as $a | ($new | hook_proj($n)) as $b
+        | [if $a == $b then "ok" elif $a == [] then "missing" else "stale" end, $n]),
+      ($extra[] | ["stale", .])
+    | @tsv' <<<"$old")
 }
 
 # each_target <visit>: work out the state of every target, in order, and call
@@ -276,11 +352,8 @@ each_target() {
     done
   done
 
-  if [ -f "$gate" ]; then
-    kind=gate; name=subagent-gate
-    h=claude; path="$claude_settings"; folder="$(dirname "$path")"; want="$scratch/claude-hooks.json"; hook_state "$path" claude; "$1"
-    h=codex; path="$codex_hooks"; folder="$(dirname "$path")"; want="$scratch/codex-hooks.json"; hook_state "$path" codex; "$1"
-  fi
+  hook_store "$1" claude
+  hook_store "$1" codex
 
   # T3 runs Antigravity with a private home, so its chats see no plugin until
   # each private folder's config/plugins points at the real one.
@@ -300,12 +373,22 @@ record() {
   printf '%s\n' "$*"
 }
 
+# write_file <to> <want> [<mode>]: put the want file's text at <to>, through a
+# link to its target, by a temp file in the same folder and a mv.
+write_file() {
+  local to="$1" t
+  if [ -L "$to" ] && t="$(realpath "$to" 2>/dev/null)"; then to="$t"; fi
+  mkdir -p "$(dirname "$to")"
+  t="$(mktemp "$(dirname "$to")/.$(basename "$to").XXXXXX")"; tmps+=("$t"); cat "$2" > "$t"
+  [ -z "${3:-}" ] || chmod "$3" "$t"
+  mv "$t" "$to"; printf 'wrote %s\n' "$to"
+}
+
 # fix: make the target the pass is on hold what the repo wants, or say on
 # stderr what holds it. An agent agents.sh cannot render gives one why for
 # each harness, so a why just said is not said again.
 said=""
 fix() {
-  local to t
   [ "$st" != ok ] || return 0
   if [ -n "$why" ]; then
     [ "$why" = "$said" ] || printf 'skip: %s\n' "$why" >&2
@@ -315,12 +398,7 @@ fix() {
     skill|plugins)
       [ "$st" = missing ] || return 0
       mkdir -p "$(dirname "$path")"; ln -s "$want" "$path"; printf 'linked %s\n' "$path" ;;
-    *)
-      to="$path"
-      if [ -L "$to" ] && t="$(realpath "$to" 2>/dev/null)"; then to="$t"; fi
-      mkdir -p "$(dirname "$to")"
-      t="$(mktemp "$(dirname "$to")/.$(basename "$to").XXXXXX")"; tmps+=("$t"); cat "$want" > "$t"
-      mv "$t" "$to"; printf 'wrote %s\n' "$to" ;;
+    *) write_file "$path" "$want" ;;
   esac
 }
 
