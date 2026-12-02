@@ -1,12 +1,12 @@
 ---
-name: orchestrate
-description: "Run a set of GitHub issues (a list, an epic, or a rule such as assigned to me) to closed from one T3 Code thread: a background watcher checks every few minutes and wakes the thread only when it must act, and it starts one new thread for each free issue at a new stage, with /grill, /triage, /ship, /ready-pr, or /complete-task. The user handles each thread; the orchestrator settles a finished /grill or /triage thread whose issue moved on, and closes each done epic of the run at the end. Also takes /orchestrate check, /orchestrate resume, and the commands of a live run. Use when the user types /orchestrate with issues, an epic, or a rule."
+name: orchestrate-in-t3
+description: "Run a set of GitHub issues (a list, an epic, or a rule such as assigned to me) to closed from one T3 Code thread: a background watcher checks every few minutes and wakes the thread only when it must act, and it starts one new thread for each free issue at a new stage, with /grill, /triage, /ship, /ready-pr, or /complete-task. The user handles each thread; the orchestrator settles a finished /grill or /triage thread whose issue moved on, and closes each done epic of the run at the end. Also takes /orchestrate-in-t3 check, /orchestrate-in-t3 resume, and the commands of a live run. Use when the user types /orchestrate-in-t3 with issues, an epic, or a rule."
 disable-model-invocation: true
 ---
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
-This thread is the orchestrator. A script, `scripts/orchestrate.sh`, owns the run's state file, decides what to start, and runs the watcher: a background loop that checks every few minutes with no chat turn and sends this thread `/orchestrate check` only when you must act. You start each thread with T3's tools, snooze this thread, and report. Every `orchestrate.sh` call takes the repo as `<owner/repo>`, from `gh repo view --json nameWithOwner` in this thread's folder. Exit 1 from it: the last stderr line starts with `stop:`; show it as is, and that command ends there. Exit 64: a wrong command line, the usage after the `stop:` line; fix the call.
+This thread is the orchestrator. A script, `scripts/orchestrate.sh`, owns the run's state file, decides what to start, and runs the watcher: a background loop that checks every few minutes with no chat turn and sends this thread `/orchestrate-in-t3 check` only when you must act. You start each thread with T3's tools, snooze this thread, and report. Every `orchestrate.sh` call takes the repo as `<owner/repo>`, from `gh repo view --json nameWithOwner` in this thread's folder. Exit 1 from it: the last stderr line starts with `stop:`; show it as is, and that command ends there. Exit 64: a wrong command line, the usage after the `stop:` line; fix the call.
 
 ## Never
 
@@ -14,7 +14,7 @@ The orchestrator starts threads, and does two things in a thread it started: the
 
 ## Start
 
-`/orchestrate <set>`, in a T3 Code thread.
+`/orchestrate-in-t3 <set>`, in a T3 Code thread.
 
 1. **Set.** Turn the user's words into issue words, once: `n` for an issue in this repo, `owner/repo#n` for one in another repo, per `../../shared/route/target.md` § Resolving the target from the session, steps 1 and 2. A list stays a list; an epic is its number; a rule is a search, as `assigned to me` is `gh issue list --assignee @me --state open --json number`. Name the set in a few words: `#12 #14`, `epic #70 Order export`, `assigned to me`.
 2. **Thread.** `t3_thread_update` with `action: rename`, no `threadId`, `title: 🧭 <name>`. Then `t3_thread_list` with `titleContains` that title, and hold the `threadId` of the thread with that exact title: no environment variable names this thread. Then `t3_environment_read`, and hold its `environmentId`: the board's thread links need it, and no `t3` command prints it.
@@ -36,7 +36,7 @@ The orchestrator starts threads, and does two things in a thread it started: the
 
 ## Check
 
-`/orchestrate check` (the watcher's prompt), and `check now`.
+`/orchestrate-in-t3 check` (the watcher's prompt), and `check now`.
 
 ```bash
 scripts/orchestrate.sh check <owner/repo>
@@ -55,7 +55,7 @@ Then § Settle, for each item of `settles`.
 
 Then post, by what ran the check:
 
-- The watcher's prompt, `/orchestrate check`, and the line's `changed` is `false`: post nothing at all, not even a line that says nothing changed. Snooze, per § Snooze, and the turn ends there.
+- The watcher's prompt, `/orchestrate-in-t3 check`, and the line's `changed` is `false`: post nothing at all, not even a line that says nothing changed. Snooze, per § Snooze, and the turn ends there.
 - The watcher's prompt, and `changed` is `true`: post the lines below only for the issues whose `changed` is `true`.
 - Any other way in (start, resume, `check now`, `add`, `restart`, the answers): post the lines below for every issue.
 
@@ -121,7 +121,7 @@ A live run takes these, said in this thread. Each runs one `orchestrate.sh` call
 - `check every <n> min`: `timer <owner/repo> --every <n>`. The watcher reads it before its next wait.
 - `pause`: `timer <owner/repo> pause`, which ends the watcher. Running threads go on.
 - `resume`: `timer <owner/repo> resume`, `watch <owner/repo>`, then § Check.
-- `stop`: `timer <owner/repo> stop`, which ends the watcher. The state file stays for `/orchestrate resume`.
+- `stop`: `timer <owner/repo> stop`, which ends the watcher. The state file stays for `/orchestrate-in-t3 resume`.
 - `add #n ...`: `change <owner/repo> add <n>...`, then § Check, so a new unlabeled issue gets its proposal.
 - `remove #n ...`: `change <owner/repo> remove <n>...`. A removed issue's thread runs on.
 - `restart #n`: `change <owner/repo> restart <n>`, then § Check.
@@ -141,7 +141,7 @@ A live run takes these, said in this thread. Each runs one `orchestrate.sh` call
 
 ## Resume
 
-`/orchestrate resume`, in any thread of the repo's project.
+`/orchestrate-in-t3 resume`, in any thread of the repo's project.
 
 1. Rename this thread to `🧭 resume` and hold its `threadId` and the `environmentId`, as § Start step 2.
 2. `scripts/orchestrate.sh resume <owner/repo> --thread <threadId> --env <environmentId>`. It prints the run's `run`, `name`, and `every`, and puts the newest board page in the run folder. Rename this thread to `🧭 <name>`.

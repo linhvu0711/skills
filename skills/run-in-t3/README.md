@@ -57,7 +57,7 @@ The script makes the repo a T3 project if it is not one yet. The agent starts ea
 
 ## Fits with
 
-- Asks the shared Router, `../../shared/route/router.sh`, about each issue, as [orchestrate](../orchestrate/) does, so both skills start the same step for the same issue.
+- Asks the shared Router, `../../shared/route/router.sh`, about each issue, as [orchestrate-in-t3](../orchestrate-in-t3/) does, so both skills start the same step for the same issue.
 - Builds each thread's folder and first message with the shared launcher, `../../shared/launch/line.sh`, and starts it by the shared launch steps, `../../shared/launch/launch-t3.md`.
 - Guesses a step for an unlabeled issue by the shared rules in `../../shared/route/propose.md`, and writes your yes with the shared label writer, `../../shared/route/edit-labels.sh`.
 - Often follows [file-issue](../file-issue/) or [capture](../capture/), which make the issue.

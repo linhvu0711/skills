@@ -16,7 +16,7 @@
 #        orchestrate.sh close-epics <owner/repo>
 #        orchestrate.sh watch <owner/repo> [--once [--token <t>] | --loop <run-dir> <token>]
 #
-# A run lives in ${ORCHESTRATE_HOME:-~/.agents/orchestrate}/<owner>-<repo>/<run-id>/,
+# A run lives in ${ORCHESTRATE_HOME:-~/.agents/orchestrate-in-t3}/<owner>-<repo>/<run-id>/,
 # outside every checkout, and holds one state.json: only what GitHub and T3
 # do not hold. Every command works on the repo's newest run. A good check
 # also writes board.json there, the board page's data, and start and resume
@@ -73,7 +73,7 @@ usage="usage: orchestrate.sh start|check|started|settled|proposed|change|timer|r
 cmd="$1"; slug="$2"; shift 2
 [[ "$slug" =~ ^([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)$ ]] || die_usage "$usage" "the repo must be owner/repo, got: $slug"
 owner="${BASH_REMATCH[1]}"; repo="${BASH_REMATCH[2]}"
-home="${ORCHESTRATE_HOME:-$HOME/.agents/orchestrate}"
+home="${ORCHESTRATE_HOME:-$HOME/.agents/orchestrate-in-t3}"
 runs="$home/$owner-$repo"
 
 # in_t3: t3, the chat's t3 command, from the shared T3 lookup, which stops
@@ -143,7 +143,7 @@ run_repo_named() {
 newest_run() {
   local d
   d="$(find "$runs" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -1)"
-  [ -n "$d" ] || die "no run in $slug; say /orchestrate <set>"
+  [ -n "$d" ] || die "no run in $slug; say /orchestrate-in-t3 <set>"
   run="$d"; lock_run; S="$(jq -c "$to_refs_jq"'to_refs(.repo)' "$run/state.json")"
 }
 
@@ -765,7 +765,7 @@ watch_at_limit() {
 cmd_check() {
   in_t3
   newest_run
-  [ "$(jq -r .status <<<"$S")" != stopped ] || die "the run in $slug is stopped; say /orchestrate resume"
+  [ "$(jq -r .status <<<"$S")" != stopped ] || die "the run in $slug is stopped; say /orchestrate-in-t3 resume"
   local obs seen sr sp why
   lock_claims
   read_run check_at_limit
@@ -1225,7 +1225,7 @@ cmd_close_epics() {
   done
 }
 
-# wake <statuses>: send the orchestrator thread `/orchestrate check`, unless T3's statuses show it
+# wake <statuses>: send the orchestrator thread `/orchestrate-in-t3 check`, unless T3's statuses show it
 # busy: mid-turn, or waiting on the user, where a message would land as the
 # answer to its question. Prints true when it sent. A failed send is left on
 # stderr and not recorded, so the next watcher check tries again.
@@ -1236,7 +1236,7 @@ wake() {
   case "$st" in
     preparing|queued|starting|running|waiting) echo false; return ;;
   esac
-  if "$t3" thread send "$thread" "/orchestrate check" >/dev/null 2>"$errf"; then echo true
+  if "$t3" thread send "$thread" "/orchestrate-in-t3 check" >/dev/null 2>"$errf"; then echo true
   else printf 'wake failed: %s\n' "$(tail -1 "$errf")" >&2; echo false; fi
 }
 
