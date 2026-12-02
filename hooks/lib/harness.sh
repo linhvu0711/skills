@@ -36,6 +36,38 @@ shell_command() {
   esac
 }
 
+# tool_kind: what this tool call does: edit (a file edit tool), start_name (a
+# start of a subagent by name), or other.
+tool_kind() {
+  local t
+  case $HARNESS in
+    antigravity)
+      t=$(field .toolCall.name)
+      if grep -qiE 'write|edit|replace|patch' <<<"$t"; then echo edit; else echo other; fi ;;
+    codex)
+      case "$(field .tool_name)" in
+        apply_patch|Edit|Write) echo edit ;;
+        spawn_agent|Agent) echo start_name ;;
+        *) echo other ;;
+      esac ;;
+    *)
+      case "$(field .tool_name)" in
+        Edit|Write|MultiEdit|NotebookEdit) echo edit ;;
+        Agent|Task) echo start_name ;;
+        *) echo other ;;
+      esac ;;
+  esac
+}
+
+# start_name_target: the agent a start by name names, else the harness's
+# plain subagent.
+start_name_target() {
+  case $HARNESS in
+    codex) jq -r '.tool_input.agent_type // "default"' <<<"$INPUT" 2>/dev/null ;;
+    *) jq -r '.tool_input.subagent_type // "general-purpose"' <<<"$INPUT" 2>/dev/null ;;
+  esac
+}
+
 # patch_paths: each file an apply_patch text adds or changes, read from stdin.
 patch_paths() { sed -nE 's/^\*\*\* (Add|Update) File: (.*)$/\2/p'; }
 
@@ -53,7 +85,7 @@ written_paths() {
   case $HARNESS in
     antigravity)
       { shell_command | redirect_paths
-        field .toolCall.name | grep -qiE 'write|edit|replace|patch' || exit 0
+        [[ $(tool_kind) == edit ]] || exit 0
         field '.toolCall.args | (.Path // .TargetFile // .AbsolutePath // .FilePath // .file_path)'
         field '.toolCall.args | (.Patch // .patch // .Input // .input)' | patch_paths; } ;;
     codex)
@@ -153,8 +185,8 @@ prose_files() {
 # deny_tool <reason>: stop this tool call and tell the agent why.
 deny_tool() {
   case $HARNESS in
-    antigravity) jq -n --arg r "$1" '{decision: "deny", reason: $r}' ;;
-    *) jq -n --arg r "$1" '{hookSpecificOutput: {hookEventName: "PreToolUse",
+    antigravity) jq -cn --arg r "$1" '{decision: "deny", reason: $r}' ;;
+    *) jq -cn --arg r "$1" '{hookSpecificOutput: {hookEventName: "PreToolUse",
          permissionDecision: "deny", permissionDecisionReason: $r}}' ;;
   esac 2>/dev/null
 }

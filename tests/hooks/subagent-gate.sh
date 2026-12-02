@@ -14,13 +14,36 @@ gate() {
   run env -u T3CODE_THREAD_ID TMPDIR="$T" bash "$here/../../hooks/subagent-gate.sh" "$1" < "$T/payload.json"
 }
 
-# t3_gate <harness> <payload>: gate, in T3. Its TMPDIR is NOTES when a case
-# sets it, so two calls share the gate's notes, else the fresh T.
+# fake_t3 <relationship> <first message> [exit code] [seconds]: write, in a
+# fresh folder F3, the t3 that t3_gate runs. It adds a line to F3/t3.calls,
+# sleeps that long in a child, prints a thread record whose relationship is
+# <relationship> (empty for a main chat) and whose first message is
+# <first message>, and exits with that code.
+fake_t3() {
+  F3="$(cd "$(mktemp -d)" && pwd -P)"
+  jq -cn --arg r "$1" --arg t "$2" \
+    '{thread: {relationshipToParent: (if $r == "" then null else $r end)}, messages: [{role: "user", text: $t}], error: null}' > "$F3/record.json"
+  { printf '#!/usr/bin/env bash\n'
+    printf 'echo "$*" >> %q\n' "$F3/t3.calls"
+    [ -z "${4:-}" ] || printf '/bin/sleep %s\n' "$4"
+    printf 'cat %q\n' "$F3/record.json"
+    printf 'exit %s\n' "${3:-0}"; } > "$F3/t3"
+  chmod +x "$F3/t3"
+}
+
+# t3_gate <harness> <payload>: gate, in T3, with the fake t3 of F3, or a main
+# chat's when the case wrote none. Its TMPDIR is NOTES when a case sets it, so
+# two calls share the gate's notes, else the fresh T.
 t3_gate() {
   T="$(cd "$(mktemp -d)" && pwd -P)"
   printf '%s' "$2" > "$T/payload.json"
-  run env T3CODE_THREAD_ID=t1 TMPDIR="${NOTES:-$T}" bash "$here/../../hooks/subagent-gate.sh" "$1" < "$T/payload.json"
+  [ -n "${F3:-}" ] || fake_t3 '' x
+  run env T3CODE_THREAD_ID=t1 T3CODE_CLI_PATH="$F3/t3" TMPDIR="${NOTES:-$T}" bash "$here/../../hooks/subagent-gate.sh" "$1" < "$T/payload.json"
 }
+
+# The first message of a helper that T3 started with a role and the task
+# `Agent: explorer`, as T3 writes it.
+explorer_task=$'Act as the review sub-agent for this task.\n\nAgent: explorer\nFind the callers.'
 
 # claude_main_start <agent_type>: a Claude Code payload in which the main
 # agent starts that agent.
@@ -155,6 +178,88 @@ t_gate_t3_agent_without_file() {
   eq stdout "" "$out"
 }
 
+t_gate_t3_blocks_explorer_edit() {
+  # Given: T3 started the explorer, with a role
+  fake_t3 subagent "$explorer_task"
+  # When
+  t3_gate claude "$(claude_edit '')"
+  # Then
+  has stdout '"permissionDecisionReason":"'"$(edit_rule explorer)"'"' "$out"
+}
+
+t_gate_t3_blocks_explorer_edit_no_role() {
+  # Given: T3 started the explorer, with no role
+  fake_t3 subagent $'Agent: explorer\nFind the callers.'
+  # When
+  t3_gate claude "$(claude_edit '')"
+  # Then
+  has stdout '"permissionDecisionReason":"'"$(edit_rule explorer)"'"' "$out"
+}
+
+t_gate_t3_blocks_explorer_start_by_name() {
+  # Given: T3 started the explorer
+  fake_t3 subagent "$explorer_task"
+  # When: it starts the explorer by name
+  t3_gate claude "$(claude_start '')"
+  # Then
+  has stdout '"permissionDecisionReason":"'"$(start_rule explorer explorer)"'"' "$out"
+}
+
+t_gate_t3_no_agent_line() {
+  # Given: a T3 helper whose task names an agent only on its second line
+  fake_t3 subagent $'Find the callers.\nAgent: explorer'
+  # When
+  t3_gate claude "$(claude_edit '')"
+  # Then
+  eq stdout "" "$out"
+}
+
+t_gate_t3_no_agent_file() {
+  # Given: a T3 helper whose task names an agent with no file here
+  fake_t3 subagent $'Agent: nobody\nFind the callers.'
+  # When
+  t3_gate claude "$(claude_edit '')"
+  # Then
+  eq stdout "" "$out"
+}
+
+t_gate_t3_main_chat_edits() {
+  # Given: a main chat, not a subagent, whose first message names the explorer
+  fake_t3 '' $'Agent: explorer\nFind the callers.'
+  # When
+  t3_gate claude "$(claude_edit '')"
+  # Then
+  eq stdout "" "$out"
+}
+
+t_gate_t3_failed_lookup() {
+  # Given: the lookup prints the explorer's record, then fails
+  fake_t3 subagent "$explorer_task" 1
+  # When
+  t3_gate claude "$(claude_edit '')"
+  # Then
+  eq stdout "" "$out"
+}
+
+t_gate_t3_slow_lookup() {
+  # Given: the lookup takes 5 s, then prints the explorer's record
+  fake_t3 subagent "$explorer_task" 0 5
+  # When
+  local start=$SECONDS
+  t3_gate claude "$(claude_edit '')"
+  # Then
+  eq "stdout and under 4 s" "|yes" "$out|$([ $((SECONDS - start)) -lt 4 ] && echo yes)"
+}
+
+t_gate_t3_looks_up_once() {
+  # Given: T3 started the explorer; two calls share one TMPDIR
+  fake_t3 subagent "$explorer_task"; NOTES="$(mktemp -d)"
+  # When
+  t3_gate claude "$(claude_edit '')"; t3_gate claude "$(claude_edit '')"
+  # Then
+  eq lookups 1 "$(wc -l < "$F3/t3.calls" | tr -d ' ')"
+}
+
 t_gate_claude_checker_starts_explorer() {
   # Given: plan-correctness-checker starts the explorer
   # When
@@ -274,4 +379,13 @@ cases=(
   "gate refuses the scope reviewer after it refused the walker|t_gate_t3_refuses_scope_reviewer_after_walker"
   "gate refuses a codex main agent's first start of the walker in a T3 chat log|t_gate_codex_refuses_main_in_t3_log"
   "gate lets a codex main agent start the walker outside T3|t_gate_codex_main_outside_t3_log"
+  "gate blocks a T3 explorer's edit|t_gate_t3_blocks_explorer_edit"
+  "gate blocks a T3 explorer's edit with no role line|t_gate_t3_blocks_explorer_edit_no_role"
+  "gate blocks a T3 explorer's start by name|t_gate_t3_blocks_explorer_start_by_name"
+  "gate lets a T3 chat with no Agent line through|t_gate_t3_no_agent_line"
+  "gate lets a T3 chat that names no agent file through|t_gate_t3_no_agent_file"
+  "gate lets the main T3 chat edit|t_gate_t3_main_chat_edits"
+  "gate lets a call through when the T3 lookup fails|t_gate_t3_failed_lookup"
+  "gate lets a call through when the T3 lookup is slow|t_gate_t3_slow_lookup"
+  "gate looks a T3 chat up once|t_gate_t3_looks_up_once"
 )

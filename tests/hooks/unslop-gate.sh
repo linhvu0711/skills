@@ -86,7 +86,7 @@ t_unslop_commit_codex_quoted_redirect() {
   gate unslop-commit-gate "$(jq -cn --arg t "$log" '{transcript_path:$t,tool_name:"exec_command",tool_input:{cmd:"git commit -m x"}}')"
   # Then
   eq exit 0 "$code"
-  has stdout '"permissionDecision": "deny"' "$out"
+  has stdout '"permissionDecision":"deny"' "$out"
 }
 
 t_unslop_codex_unquoted_redirect() {

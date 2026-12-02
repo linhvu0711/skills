@@ -45,7 +45,7 @@ A subagent's file names its tier, 1 to 4, and its checker line, yes or no. `mode
 
 **Gate.** In T3, the subagent gate refuses your first start by name of a helper whose first try is not your harness, and names that try. Start it through T3 per **Start**. When no try can run, start it by name again: the gate lets the second start through, and it runs on the last try.
 
-**Brief.** A start by name loads the file, so the brief is the skill's brief alone. A start that loads no file, through T3 or as the plain subagent, puts the file's body, word for word, above the skill's brief.
+**Brief.** A start by name loads the file, so the brief is the skill's brief alone. A start that loads no file, through T3 or as the plain subagent, puts the file's body, word for word, above the skill's brief. A start through T3 puts `Agent: <name>` on the task's first line, above the body, so the subagent gate checks the helper against its file.
 
 **Next try.** A try cannot run when T3 lists its company as off, lists no such model, or refuses the start, or when its company is Antigravity and your mode is not `full-access` (`harness.md` § T3). Then take the next try. From Claude Code or Codex, the last try is your own harness's model, so it fails only when you fail. From Antigravity, a helper with no try left stops the skill, so no step runs without it. Say `<agent> cannot start: <try>, <why>; <try>, <why>.`, with each try in order as in **Report line**, as in `design-judge cannot start: antigravity gemini-4-neon medium, Antigravity needs full-access.`, and stop. This comes before a skill's own rule for a failed helper, such as make-plan's `failed · <why>` line: that rule is for a helper that started, then failed.
 

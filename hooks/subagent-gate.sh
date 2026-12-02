@@ -16,11 +16,13 @@
 #     subagent with no file here, the plain subagent too, is not checked.
 #   - A subagent whose agent file lists neither Edit nor Write may not use a
 #     file edit tool. An agent with no file here is not checked.
+#   - A chat that T3's record marks as a subagent, whose task starts with
+#     `Agent: <name>`, is that agent, looked up once per chat.
 #
 # Prints one deny line in the harness's own shape, or nothing to allow, and
 # exits 0. The hook lines above name every tool the gate reads, for
-# scripts/link.sh; they match start_tools and edit_tools below. A bad
-# argument: the usage line on stderr, exit 64.
+# scripts/link.sh; they match tool_kind in lib/harness.sh. A bad argument:
+# the usage line on stderr, exit 64.
 #
 # No set -e: a payload jq cannot read prints nothing and lets the call
 # through, as the old gate did, so a broken gate never stops the main work.
@@ -32,31 +34,24 @@ usage='usage: subagent-gate.sh <claude|codex>'
 
 harness="${1:-}"
 case "$harness" in
-  claude) start_tools="Agent Task"; edit_tools="Edit Write MultiEdit NotebookEdit"
-    target_field=subagent_type; default_target=general-purpose ;;
-  codex) start_tools="spawn_agent Agent"; edit_tools="apply_patch Edit Write"
-    target_field=agent_type; default_target=default ;;
+  claude|codex) ;;
   *) die_usage "$usage" ;;
 esac
 [ $# -eq 1 ] || die_usage "$usage"
 
-payload="$(cat)"
-us=$'\x1f'
+. "$here/lib/harness.sh"
+read_input
 
-# read_hook: caller, tool name, target, chat id, and chat log path, one unit
-# separator apart. The caller is empty for the main agent.
-read_hook() {
-  jq -r --arg f "$target_field" --arg d "$default_target" \
-    '[(if (.agent_id // "") != "" then .agent_type // "" else "" end),
-      .tool_name // "", .tool_input[$f] // $d, .session_id // "", .transcript_path // ""] | join("\u001f")' <<<"$payload"
-}
-fields="$(read_hook 2>/dev/null)" || exit 0
-IFS="$us" read -r caller tool target session log <<<"$fields"
+# The caller is empty for the main agent.
+caller=""
+[ -z "$(field .agent_id)" ] || caller="$(field .agent_type)"
+action="$(tool_kind)"
+target=""
+[ "$action" != start_name ] || target="$(start_name_target)"
+session="$(field .session_id)"
+log="$(transcript_path)"
 
 in_list() { case " $2 " in *" $1 "*) return 0 ;; esac; return 1; }
-action=other
-in_list "$tool" "$start_tools" && action=start
-in_list "$tool" "$edit_tools" && action=edit
 
 # agent_file <name>: the agent's file in this repo, or nothing.
 agent_file() {
@@ -69,7 +64,7 @@ agent_file() {
 tools_of() { bash "$repo/core/subagents/agents.sh" tools < "$1" 2>/dev/null; }
 
 deny() {
-  jq -cn --arg r "$1" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $r}}'
+  deny_tool "$1"
   exit 0
 }
 
@@ -83,8 +78,42 @@ in_t3() {
     [ "$(head -1 "$log" | jq -r '.payload.originator // ""' 2>/dev/null)" = "T3 Code" ]
 }
 
+# t3_helper: the agent this chat is, when T3 started it as a subagent whose
+# task starts with `Agent: <name>`, else nothing. T3 runs such a helper as a
+# chat of its own, so no agent_id marks it. The answer is kept per chat, a
+# failed or slow lookup too, so a chat waits for T3 at most once.
+t3_helper() {
+  local id="${T3CODE_THREAD_ID:-}" dir file t3 rec name="" tmp
+  [[ "$id" =~ ^[A-Za-z0-9_.:%-]+$ ]] || return 0
+  dir="${TMPDIR:-/tmp}/subagent-gate-$(id -u)/t3"
+  file="$dir/$id"
+  [ -f "$file" ] && { cat "$file"; return 0; }
+  # With no --messages, t3 prints only the latest 10, and the task drops off.
+  # The real t3 is a shell script whose child holds stdout open, so the 2 s
+  # limit kills the whole process group, not t3 alone.
+  if t3="$(bash "$repo/core/subagents/t3-cli.sh" 2>/dev/null)" \
+     && rec="$(perl -e 'my $p = fork; if (!$p) { setpgrp(0, 0); exec @ARGV; exit 127 } $SIG{ALRM} = sub { kill "KILL", -$p; exit 142 }; alarm 2; waitpid $p, 0; exit($? >> 8)' \
+          "$t3" thread show "$id" --json --messages 100000 2>/dev/null)"; then
+    # A start through T3 that names a role gets T3's role line and a blank
+    # line above the task.
+    name="$(jq -r 'if .thread.relationshipToParent == "subagent" then
+        ([.messages[] | select(.role == "user")][0].text // "" | split("\n")
+         | if (.[0] | test("^Act as the [a-z]+ sub-agent for this task\\.$")) then .[2:] else . end
+         | .[0] // "")
+      else "" end' <<<"$rec" 2>/dev/null | sed -nE 's/^Agent: ([A-Za-z0-9_-]+)$/\1/p')"
+  fi
+  mkdir -p "$dir" 2>/dev/null \
+    && tmp="$(mktemp "$dir/.answer.XXXXXX" 2>/dev/null)" \
+    && printf '%s\n' "$name" > "$tmp" && mv "$tmp" "$file"
+  printf '%s\n' "$name"
+}
+
+if [ -z "$caller" ] && [ "$action" != other ] && [ -n "${T3CODE_THREAD_ID:-}" ]; then
+  caller="$(t3_helper)"
+fi
+
 if [ -z "$caller" ]; then
-  [ "$action" = start ] && in_t3 || exit 0
+  [ "$action" = start_name ] && in_t3 || exit 0
   f="$(agent_file "$target")"
   [ -n "$f" ] || exit 0
   home="$(bash "$repo/core/subagents/agents.sh" start "$harness" < "$f" 2>/dev/null)"
@@ -98,7 +127,7 @@ if [ -z "$caller" ]; then
   deny "Blocked by the subagent gate: in T3, start $target on its first try, ${home#t3 }, through T3's delegate_task, per core/subagents/facts.md § Skill agents. When no try can run, start it by name again: it then runs on its last try."
 fi
 
-if [ "$action" = start ]; then
+if [ "$action" = start_name ]; then
   f="$(agent_file "$caller")"
   [ -n "$f" ] || exit 0
   if in_list Agent "$(tools_of "$f")" \

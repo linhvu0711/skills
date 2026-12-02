@@ -6,6 +6,7 @@ The gate is one script, `subagent-gate.sh`, that Claude Code and Codex run befor
 
 - The main agent is blocked in one case only. In T3, its first start by name of a helper whose first try is not its own harness is refused, and the message names the try and says to start it through T3. A second start by name of the same helper in the same chat goes through and runs on the last try, the harness's own model, for when no try can run.
 - A subagent whose agent file is in this repo may start another one only when that file lists the `Agent` tool, and only a shared agent: the explorer or the runner. Today only make-plan's two checkers list it. So a checker can start the explorer, the scope reviewer cannot, and the explorer cannot start a third level. A plain subagent, or an agent the repo does not ship, may start any helper; its harness's depth limit caps it.
+- A helper that T3 starts runs as a chat of its own. When T3's record marks the chat as a subagent and its task's first line is `Agent: <name>` for an agent file here, the gate applies that file's rules, as for a helper started by name. It asks T3 once per chat, gives up after 2 seconds, and lets the call through when the lookup fails. A chat with no such line, or a name with no file here, is not checked.
 - A subagent whose agent file lists neither `Edit` nor `Write` may not use a file edit tool. No agent file in this repo lists them today. The runner and the walker still write their own files through the shell, as their instructions allow. A plain subagent, or an agent the repo does not ship, is not checked.
 - A payload the gate cannot read is let through, so a broken gate never stops the main work.
 
@@ -22,4 +23,4 @@ The hook lines at the top of `subagent-gate.sh` say where.
 
 ## Not covered
 
-- A helper that T3 starts, whatever its harness: Claude Code, Codex, Antigravity, or Devin. T3 starts it as a chat of its own, with no agent name the gate can read, so the gate sees it as a main agent and lets every call through. Devin runs no hook of ours at all. Such a helper is read-only by its instructions only.
+- A Codex helper that T3 starts, since T3 gives Codex no thread id, and a helper on Devin, which runs no hook of ours. Such a helper is read-only by its instructions only.
