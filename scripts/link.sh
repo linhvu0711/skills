@@ -5,6 +5,7 @@
 #
 #   link.sh
 #   link.sh --status
+#   link.sh --codex-rules
 #
 # The folders are ${SKILLS_HOME:-$HOME/.agents/skills}, where each skill
 # links to skills/<name>/ here, ${CLAUDE_SKILLS_HOME:-$HOME/.claude/skills}
@@ -59,7 +60,8 @@
 # holds a copy of rules/shared.md and rules/codex.md, since Codex cannot
 # include a file. Each loads rules/<harness>.md only when it exists. Each
 # starts with the mark. A file without the mark that holds text stays as it
-# is, with a skip: line.
+# is, with a skip: line. --codex-rules writes the Codex rules file alone, by
+# the same rules; the Codex start hook, hooks/codex-rules.sh, runs it.
 #
 # Run in a linked worktree, it does nothing: the links point to the main
 # checkout, as adopt.sh's do.
@@ -89,7 +91,8 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 case "$#:${1:-}" in
   0:) visit=fix ;;
   1:--status) visit=record ;;
-  *) die_usage 'usage: link.sh [--status]' ;;
+  1:--codex-rules) visit=codex_rules ;;
+  *) die_usage 'usage: link.sh [--status | --codex-rules]' ;;
 esac
 
 repo="$(git -C "$here/.." rev-parse --show-toplevel)"
@@ -531,6 +534,8 @@ fix() {
     *) write_file "$path" "$want" ;;
   esac
 }
+
+if [ "$visit" = codex_rules ]; then rules_target fix codex; exit 0; fi
 
 if [ "$visit" = fix ]; then
   mkdir -p "$agents" "$claude" "$claude_agents" "$codex_agents" "$antigravity" "$plugins"

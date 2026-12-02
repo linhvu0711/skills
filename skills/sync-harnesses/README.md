@@ -14,7 +14,7 @@ Then one line per harness, then one line for Devin in T3. On a machine where all
 
 ```
 claude       skills 41/41 · subagents 11/11 · hooks 6/6 · rules 1/1
-codex        skills 41/41 · subagents 11/11 · hooks 6/6 · rules 1/1
+codex        skills 41/41 · subagents 11/11 · hooks 7/7 · rules 1/1
 antigravity  skills 41/41 · hooks 6/6 · rules 2/2
 devin in T3  on · swe-2-1-medium answers
 ```

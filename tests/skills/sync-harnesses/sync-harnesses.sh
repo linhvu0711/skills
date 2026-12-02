@@ -18,7 +18,7 @@ sync_machine() { run "$T/machine/sync"; }
 json() { jq "$2" "$1" > "$1.new"; mv "$1.new" "$1"; }
 
 healthy='claude       skills 2/2 · subagents 1/1 · hooks 6/6 · rules 1/1
-codex        skills 2/2 · subagents 1/1 · hooks 6/6 · rules 1/1
+codex        skills 2/2 · subagents 1/1 · hooks 7/7 · rules 1/1
 antigravity  skills 2/2 · hooks 6/6 · rules 2/2
 devin in T3  on · swe-2-1-medium answers'
 
@@ -43,7 +43,7 @@ t_sync_rewrites_subagent_file() {
   # Then
   eq exit 0 "$code"
   has fixed 'fixed: wrote ~/.codex/agents/helper.toml' "$out"
-  has codex 'codex        skills 2/2 · subagents 1/1 · hooks 6/6 · rules 1/1' "$out"
+  has codex 'codex        skills 2/2 · subagents 1/1 · hooks 7/7 · rules 1/1' "$out"
 }
 
 t_sync_puts_back_subagent_gate() {
@@ -94,7 +94,7 @@ t_sync_names_agent_link_cannot_render() {
   # Then
   eq exit 1 "$code"
   has claude 'claude       skills 2/2 · subagents 1/2 · hooks 6/6 · rules 1/1' "$out"
-  has codex 'codex        skills 2/2 · subagents 1/2 · hooks 6/6 · rules 1/1' "$out"
+  has codex 'codex        skills 2/2 · subagents 1/2 · hooks 7/7 · rules 1/1' "$out"
   has antigravity 'antigravity  skills 2/2 · hooks 6/6 · rules 2/2' "$out"
   eq problems 'problem: skills/demo/agents/helper2.md:5: no tier line' "$(grep '^problem:' <<<"$out")"
 }
@@ -116,7 +116,7 @@ t_sync_names_unread_hook_file() {
   sync_machine
   # Then
   eq exit 1 "$code"
-  has codex 'codex        skills 2/2 · subagents 1/1 · hooks 0/6 · rules 1/1' "$out"
+  has codex 'codex        skills 2/2 · subagents 1/1 · hooks 0/7 · rules 1/1' "$out"
 }
 
 t_sync_names_own_rules_file() {
