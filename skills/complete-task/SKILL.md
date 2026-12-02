@@ -39,9 +39,21 @@ You read names, never values. While a page shows a secret, take no snapshot, no 
 
 ## Steps
 
-1. **Ready.** Only with `--ready`. Read the issue as in step 2, then post `Ready: #N <title>. Have near you: <Bring>. About <time>. Send go when you are free.` Bring is the body's **Bring:** line; the time is your guess of the whole run. End the turn. On `go`, go on at step 2. With no `--ready`, start at step 2.
-2. **Read.** `gh issue view <n> --repo <owner/repo> --json number,title,body,labels,comments,state`. A closed issue, or one with no `manual` label: say which, and stop with nothing changed.
-3. **Sort.** List each step from `## Steps`. Mark each one: yours to do, a your step, or ask first. With no steps, work them out from `## What to build` and `## Done when`; when that still leaves a doubt, ask one question with your pick. Tell the user in one line which steps will be theirs.
+1. **Read.** `gh issue view <n> --repo <owner/repo> --json number,title,body,labels,comments,state`. A closed issue, or one with no `manual` label: say which, and stop with nothing changed.
+2. **Sort.** List each step from `## Steps`. Mark each one: yours to do, a your step, or ask first. With no steps, work them out from `## What to build` and `## Done when`; when that still leaves a doubt, ask one question with your pick.
+3. **Show.** Post the task in this shape, each line from the issue:
+
+   ```
+   Ready: #16 Create the X developer app for sign-in.
+   What: an X developer app, so sign-in (#5) can use it.
+   Where: developer.x.com, the Perch account.
+   Your steps: log in with 2FA, copy X_CLIENT_SECRET into the repo secrets.
+   Have near you: the X login, your phone for 2FA.
+   About 15 minutes, then X reviews the app (about 3 days).
+   Send go when you are free.
+   ```
+
+   What is the body's `## What to build` in a few words: the thing that will exist, and the code issue that needs it. Where is its **Where:** line, Have near you its **Bring:** line, and Your steps the your steps from step 2. The time is your guess of the whole run, then its **Lead time:** when that is not `none`. With `--ready`: end the turn. On `go`, read the issue again as step 1 says: unchanged, go on at step 4; changed, go on at step 2. With no `--ready`: start with `Working on` in place of `Ready:`, leave out the last line, and go on at once.
 4. **Terminal first.** A step a CLI can do or show with a login it has already (`gh`, `wrangler`, `railway`, `vercel`), do there.
 5. **Browser and apps.** The rest through use-mac: § Browser for a web page, which picks how to drive the browser and works in a tab of your own; its loop for a Mac app. Prove each step by reading the page or app again. When a page differs from the issue's steps, do what the page needs for the same result, and keep the difference for the result comment.
 6. **Your step and ask first.** As § Your step and § Ask first say, at the point the step comes.

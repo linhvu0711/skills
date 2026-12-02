@@ -25,7 +25,7 @@ The shared Router reads each issue's labels and open PRs and picks the skill and
 | `bug` | `/triage` | high |
 | `seed` | `/grill` | high |
 | one open PR closes it | `/ready-pr` on that PR | medium |
-| `manual` | `/complete-task`, which waits for your `go` | medium |
+| `manual` | `/complete-task`, which posts what the task is and starts at once | medium |
 | `ready-to-build`, or XS or S | `/ship` | medium |
 | M or L | `/ship` | high |
 | XL | `/ship` | xhigh |

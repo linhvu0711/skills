@@ -384,7 +384,7 @@ A step of a task that only the user does: a password, a passkey or 2FA check, a 
 _Avoid_: manual step, human step
 
 **Ready thread**:
-The thread orchestrate-in-t3 starts for a task issue when it gets the Task turn. It says what to have near you and how long it takes, then waits for go.
+The thread orchestrate-in-t3 starts for a task issue when it gets the Task turn. It says what it will build, where, which steps are yours, what to have near you, and how long it takes, then waits for go.
 _Avoid_: draft thread, idle thread
 
 ## Orchestrator
