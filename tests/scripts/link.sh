@@ -13,7 +13,9 @@ linked() {
 
 link_sh() { run env SKILLS_HOME="$T/agents" CLAUDE_SKILLS_HOME="$T/claude" CLAUDE_AGENTS_HOME="$T/cagents" CODEX_AGENTS_HOME="$T/codex" \
   ANTIGRAVITY_SKILLS_HOME="$T/gskills" ANTIGRAVITY_PLUGINS_HOME="$T/gplugins" T3_ANTIGRAVITY_HOME="$T/t3" \
-  CLAUDE_SETTINGS_FILE="$T/claude-settings.json" CODEX_HOOKS_FILE="$T/codex-hooks.json" bash "${1:-scripts/link.sh}" "${@:2}"; }
+  CLAUDE_SETTINGS_FILE="$T/claude-settings.json" CODEX_HOOKS_FILE="$T/codex-hooks.json" \
+  CLAUDE_RULES_FILE="$T/CLAUDE.md" CODEX_RULES_FILE="${codex_rules:-$T/AGENTS.md}" ANTIGRAVITY_RULES_FILE="$T/GEMINI.md" \
+  bash "${1:-scripts/link.sh}" "${@:2}"; }
 
 # with_gate: this checkout's hooks/ in the repo, so link.sh wires its hooks.
 with_gate() { cp -R "$scripts_dir/../hooks" hooks; }
@@ -27,7 +29,8 @@ hook() {
 t_link_links_new_skill() {
   linked demo; link_sh
   eq exit 0 "$code"
-  eq stdout "$(printf 'linked %s\nlinked %s\nlinked %s\nlinked %s' "$T/agents/demo" "$T/claude/demo" "$T/gskills/demo" "$T/t3/p1/config/plugins")" "$out"
+  eq stdout "$(printf 'linked %s\nlinked %s\nlinked %s\nlinked %s\nwrote %s\nwrote %s\nwrote %s' "$T/agents/demo" "$T/claude/demo" "$T/gskills/demo" "$T/t3/p1/config/plugins" \
+    "$T/CLAUDE.md" "$T/AGENTS.md" "$T/GEMINI.md")" "$out"
   eq "agents link" "$R/skills/demo" "$(readlink "$T/agents/demo")"
   eq "claude link" "$T/agents/demo" "$(readlink "$T/claude/demo")"
   eq "antigravity link" "$T/agents/demo" "$(readlink "$T/gskills/demo")"
@@ -205,6 +208,66 @@ t_link_leaves_other_agent() {
   eq exit 0 "$code"
   has stderr "skip: $T/cagents/helper.md is not this repo's helper.md" "$err"
   eq "own file" mine "$(cat "$T/cagents/helper.md")"
+}
+
+t_link_writes_claude_rules() {
+  # Given: shared rules and Claude Code's own rules
+  linked demo; printf 'Claude rule.\n' > rules/claude.md
+  # When
+  link_sh
+  # Then
+  eq "CLAUDE.md" "$(printf '# Made by scripts/link.sh from rules. Edit that file, not this one.\n\n@%s\n@%s' "$R/rules/shared.md" "$R/rules/claude.md")" "$(cat "$T/CLAUDE.md")"
+}
+
+t_link_writes_codex_rules() {
+  # Given: shared rules and Codex's own rules
+  linked demo; printf 'Codex rule.\n' > rules/codex.md
+  # When
+  link_sh; link_sh
+  # Then
+  eq "AGENTS.md and second run" "$(printf '# Made by scripts/link.sh from rules. Edit that file, not this one.\n\nRule one.\n\nCodex rule.')|" "$(cat "$T/AGENTS.md")|$out$err"
+}
+
+t_link_writes_antigravity_rules() {
+  # Given: shared rules alone
+  linked demo
+  # When
+  link_sh
+  # Then
+  eq "GEMINI.md" "$(printf '# Made by scripts/link.sh from rules. Edit that file, not this one.\n\n@[shared rules](%s)' "$R/rules/shared.md")" "$(cat "$T/GEMINI.md")"
+}
+
+t_link_leaves_own_rules_file() {
+  # Given: a CLAUDE.md of the user's own
+  linked demo; printf 'mine\n' > "$T/CLAUDE.md"
+  # When
+  link_sh
+  # Then
+  eq "exit, skip, file" "0|skip: $T/CLAUDE.md is not this repo's CLAUDE.md|mine" \
+    "$code|$(grep '^skip: .*CLAUDE' <<<"$err")|$(cat "$T/CLAUDE.md")"
+}
+
+t_link_leaves_rules_file_it_cannot_write() {
+  # Given: a marked Codex copy with old text, in a folder no one may write
+  linked demo; mkdir "$T/ro"
+  printf '# Made by scripts/link.sh from rules. Edit that file, not this one.\nold\n' > "$T/ro/AGENTS.md"; codex_rules="$T/ro/AGENTS.md"; chmod 555 "$T/ro"
+  # When
+  link_sh
+  # Then
+  chmod 755 "$T/ro"
+  eq "exit, skip, file" "0|skip: cannot write $T/ro/AGENTS.md|old" \
+    "$code|$(grep '^skip: cannot' <<<"$err")|$(sed -n 2p "$T/ro/AGENTS.md")"
+}
+
+t_link_status_names_each_rules_file() {
+  # Given: the rules files written, then the shared rules changed and GEMINI.md gone
+  linked demo; link_sh
+  printf 'Rule two.\n' >> rules/shared.md; rm "$T/GEMINI.md"
+  # When
+  link_sh scripts/link.sh --status
+  # Then
+  eq "rules lines" "$(status_lines "ok rules claude CLAUDE.md $T/CLAUDE.md $T" "stale rules codex AGENTS.md $T/AGENTS.md $T" \
+    "missing rules antigravity GEMINI.md $T/GEMINI.md $T")" "$(grep "$(printf '\trules\t')" <<<"$out")"
 }
 
 t_link_writes_claude_entry_per_hook_line() {
@@ -411,7 +474,8 @@ t_link_status_names_every_target_ok() {
   eq stdout "$(status_lines "ok skill shared demo $T/agents/demo $T/agents" "ok skill claude demo $T/claude/demo $T/claude" \
     "ok skill antigravity demo $T/gskills/demo $T/gskills" "ok agent claude helper $T/cagents/helper.md $T/cagents" \
     "ok agent codex helper $T/codex/helper.toml $T/codex" "ok hook claude demo $T/claude-settings.json $T" \
-    "ok hook codex demo $T/codex-hooks.json $T" "ok hook antigravity demo $T/gplugins/skills-hooks/hooks.json $T/gplugins" "ok plugins antigravity plugins $T/t3/p1/config/plugins $T/t3/p1")" "$out"
+    "ok hook codex demo $T/codex-hooks.json $T" "ok hook antigravity demo $T/gplugins/skills-hooks/hooks.json $T/gplugins" "ok plugins antigravity plugins $T/t3/p1/config/plugins $T/t3/p1" \
+    "ok rules claude CLAUDE.md $T/CLAUDE.md $T" "ok rules codex AGENTS.md $T/AGENTS.md $T" "ok rules antigravity GEMINI.md $T/GEMINI.md $T")" "$out"
 }
 
 t_link_status_names_missing_and_held() {
@@ -532,6 +596,12 @@ cases=(
   "link status names a Codex form it cannot render|t_link_status_names_codex_form_it_cannot_render"
   "link removes the forms of a renamed skill agent|t_link_removes_renamed_agent_forms"
   "link leaves an agent file it did not make|t_link_leaves_other_agent"
+  "link writes Claude Code's rules file|t_link_writes_claude_rules"
+  "link writes Codex's rules file|t_link_writes_codex_rules"
+  "link writes Antigravity's rules file|t_link_writes_antigravity_rules"
+  "link leaves a rules file of the user's own|t_link_leaves_own_rules_file"
+  "link leaves a rules file it cannot write|t_link_leaves_rules_file_it_cannot_write"
+  "link status names each rules file|t_link_status_names_each_rules_file"
   "link writes one claude entry per hook line|t_link_writes_claude_entry_per_hook_line"
   "link writes codex hook entries once|t_link_writes_codex_hook_entries_once"
   "link replaces a hook entry with an old path in its place|t_link_replaces_old_path_in_place"

@@ -24,7 +24,7 @@ Each count is what the harness has out of what it should have:
 - `skills` counts the repo's skills linked into the harness's skills folder: `~/.claude/skills`, `~/.agents/skills` for Codex, and `~/.gemini/config/skills` for Antigravity.
 - `subagents` counts the repo's skill agents, and the explorer and the runner, that have their file in the harness's agents folder. Antigravity has no `subagents` count: it runs only inside T3, which starts each helper on its try list, so link.sh installs no agent there.
 - `hooks` counts the entries link.sh wrote for the repo's hooks, one per hook line in `hooks/`: in `~/.claude/settings.json`, in `~/.codex/hooks.json`, and in the `skills-hooks` plugin for Antigravity.
-- `rules` counts the files that load `~/.agents/rules/shared.md`, and is 0 while that file is missing or empty. Claude Code's `CLAUDE.md` imports it. Codex's `AGENTS.md` holds a copy of it. Antigravity's `GEMINI.md` includes it, and each private Antigravity folder T3 keeps adds one more: its `GEMINI.md` link.
+- `rules` counts the rules files [link.sh](../../scripts/link.sh) writes from the repo's `rules/` folder: Claude Code's `~/.claude/CLAUDE.md` imports `rules/shared.md` and `rules/claude.md`, Codex's `~/.codex/AGENTS.md` holds a copy of `rules/shared.md` and `rules/codex.md`, and Antigravity's `~/.gemini/GEMINI.md` includes `rules/shared.md`. Each private Antigravity folder T3 keeps adds one more: its `GEMINI.md` link. A rules file you wrote by hand counts 0, and gets a `problem:` line in link.sh's words.
 
 A harness whose command (`claude`, `codex`, or `agy`) is not on your `PATH` shows `antigravity  skipped: not installed` in place of its counts. The check skips it, with the links under its own folders, and the run does not fail for it.
 
@@ -51,7 +51,7 @@ A warning does not fail the run.
 ## Needs
 
 - `jq` and `perl`.
-- Your rules in `~/.agents/rules`, loaded by each harness.
+- Your rules in the repo's `rules/` folder: link.sh writes each harness's rules file from them.
 - T3 Code, for the Devin line, and Devin's `devin` CLI, signed in.
 
 ## Fits with

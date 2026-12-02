@@ -119,6 +119,17 @@ t_sync_names_unread_hook_file() {
   has codex 'codex        skills 2/2 · subagents 1/1 · hooks 0/6 · rules 1/1' "$out"
 }
 
+t_sync_names_own_rules_file() {
+  # Given: a healthy machine, then a CLAUDE.md of the user's own
+  fake_machine
+  printf 'mine\n' > "$H/.claude/CLAUDE.md"
+  # When
+  sync_machine
+  # Then
+  eq "exit, claude line, problem" "1|claude       skills 2/2 · subagents 1/1 · hooks 6/6 · rules 0/1|problem: ~/.claude/CLAUDE.md is not this repo's CLAUDE.md" \
+    "$code|$(grep '^claude ' <<<"$out")|$(grep '^problem: ~/.claude/CLAUDE.md' <<<"$out")"
+}
+
 cases=(
   "sync remakes a missing skill link|t_sync_remakes_skill_link"
   "sync rewrites a missing subagent file|t_sync_rewrites_subagent_file"
@@ -128,4 +139,5 @@ cases=(
   "sync names an agent link.sh cannot render once|t_sync_names_agent_link_cannot_render"
   "sync counts the hooks of a healthy machine|t_sync_counts_hooks_of_healthy_machine"
   "sync names a hook file it cannot read|t_sync_names_unread_hook_file"
+  "sync names a rules file of the user's own|t_sync_names_own_rules_file"
 )

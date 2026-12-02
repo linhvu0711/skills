@@ -3,7 +3,8 @@
 #
 #   <dir>/repo   a fresh git repo with this checkout's scripts/, hooks/, the core files
 #                they run, and skills/sync-harnesses/, plus a skill `demo` with one
-#                agent `helper`
+#                agent `helper`, and a rules/ folder with shared and Codex rules,
+#                from which link.sh writes the home's rules files
 #   <dir>/home   a home where every harness is installed and wired, as the
 #                owner's machine is when all is well
 #   <dir>/sync   runs the check on that home
@@ -25,6 +26,7 @@ cp -R "$src/hooks" "$r/hooks"
 cp "$src/core/subagents/model-tiers.md" "$src/core/subagents/agents.sh" "$r/core/subagents/"
 cp "$src/core/die.sh" "$src/core/frontmatter.awk" "$r/core/"
 cp -R "$src/skills/sync-harnesses" "$r/skills/sync-harnesses"
+mkdir -p "$r/rules"; printf 'Rule one.\n' > "$r/rules/shared.md"; printf 'Codex rule.\n' > "$r/rules/codex.md"
 printf -- '---\nname: demo\ndescription: demo\n---\n' > "$r/skills/demo/SKILL.md"
 cat > "$r/skills/demo/agents/helper.md" <<'AGENT'
 ---
@@ -38,7 +40,7 @@ AGENT
 git -C "$r" init -q
 git -C "$r" config core.hooksPath .no-hooks
 
-mkdir -p "$h/bin" "$h/.agents/rules" "$h/.claude" "$h/.codex" "$h/.t3/caches" \
+mkdir -p "$h/bin" "$h/.claude" "$h/.codex" "$h/.t3/caches" \
   "$h/.gemini/config/plugins" "$h/.t3/userdata/providers/antigravity/p1"
 
 # The tools the check needs, found where this host keeps them. A wrapper
@@ -66,10 +68,6 @@ echo "Error: Unknown model: '\$m'"; exit 1
 DEVIN
 chmod 755 "$h/bin/devin"
 
-printf 'Rule one.\n' > "$h/.agents/rules/shared.md"
-printf '@~/.agents/rules/shared.md\n' > "$h/.claude/CLAUDE.md"
-printf '<!-- built -->\nRule one.\n' > "$h/.codex/AGENTS.md"
-printf '@[shared rules](%s/.agents/rules/shared.md)\n' "$h" > "$h/.gemini/GEMINI.md"
 ln -s "$h/.gemini/GEMINI.md" "$h/.t3/userdata/providers/antigravity/p1/GEMINI.md"
 
 # One provider per line, so a walk can turn one off with sed.

@@ -52,6 +52,15 @@
 # ${ANTIGRAVITY_PLUGINS_HOME:-$HOME/.gemini/config/plugins}, made when missing,
 # so a chat T3 starts sees the same plugins as a terminal chat.
 #
+# It also writes each harness's rules file from rules/:
+# ${CLAUDE_RULES_FILE:-$HOME/.claude/CLAUDE.md} imports rules/shared.md and
+# rules/claude.md, ${ANTIGRAVITY_RULES_FILE:-$HOME/.gemini/GEMINI.md}
+# includes rules/shared.md, and ${CODEX_RULES_FILE:-$HOME/.codex/AGENTS.md}
+# holds a copy of rules/shared.md and rules/codex.md, since Codex cannot
+# include a file. Each loads rules/<harness>.md only when it exists. Each
+# starts with the mark. A file without the mark that holds text stays as it
+# is, with a skip: line.
+#
 # Run in a linked worktree, it does nothing: the links point to the main
 # checkout, as adopt.sh's do.
 #
@@ -62,10 +71,11 @@
 #
 # --status writes nothing and prints one line per target, its fields joined
 # by a tab: `<state> <kind> <harness> <name> <path> <folder>`, the state `ok`,
-# `missing`, or `stale`, the kind `skill`, `agent`, `hook`, or `plugins`, the
-# harness `shared` for the first skills folder, and the folder the setting
-# names for it: a skills or agents folder, a hook file's folder, or a T3
-# Antigravity folder. A `hook` line is one hook entry, its name the hook
+# `missing`, or `stale`, the kind `skill`, `agent`, `hook`, `plugins`, or
+# `rules`, the harness `shared` for the first skills folder, and the folder
+# the setting names for it: a skills or agents folder, a hook file's folder,
+# a T3 Antigravity folder, or a rules file's folder. A `rules` line's name is
+# the file's name. A `hook` line is one hook entry, its name the hook
 # file's name without .sh; an owned entry that no hook line asks for is
 # `stale`. A target something else
 # holds, and each file of an agent that agents.sh cannot render, adds, as a
@@ -97,6 +107,9 @@ plugins="${ANTIGRAVITY_PLUGINS_HOME:-$HOME/.gemini/config/plugins}"
 t3="${T3_ANTIGRAVITY_HOME:-$HOME/.t3/userdata/providers/antigravity}"
 claude_settings="${CLAUDE_SETTINGS_FILE:-$HOME/.claude/settings.json}"
 codex_hooks="${CODEX_HOOKS_FILE:-$HOME/.codex/hooks.json}"
+claude_rules="${CLAUDE_RULES_FILE:-$HOME/.claude/CLAUDE.md}"
+codex_rules="${CODEX_RULES_FILE:-$HOME/.codex/AGENTS.md}"
+gemini_rules="${ANTIGRAVITY_RULES_FILE:-$HOME/.gemini/GEMINI.md}"
 hooks_dir="$repo/hooks"
 scratch="$(mktemp -d)"; tmps=(); trap 'rm -rf "$scratch" ${tmps[@]+"${tmps[@]}"}' EXIT
 
@@ -140,11 +153,15 @@ made_from() {
 }
 
 # put_state <path> <want>: set st to the state of the path against the file it
-# should match, and why to what holds it when something else does.
+# should match, and why to what holds it when something else does. A file
+# with no mark that holds only white space holds nothing of anyone's, so it is
+# stale with no why, and fix writes over it.
 put_state() {
   why=""
   if [ ! -e "$1" ] && [ ! -L "$1" ]; then st=missing
-  elif [ -z "$(made_from "$1")" ]; then st=stale; why="$1 is not this repo's $(basename "$1")"
+  elif [ -z "$(made_from "$1")" ]; then
+    st=stale
+    if [ -L "$1" ] || [ ! -f "$1" ] || [ -n "$(tr -d '[:space:]' < "$1")" ]; then why="$1 is not this repo's $(basename "$1")"; fi
   elif cmp -s "$2" "$1"; then st=ok
   else st=stale; fi
 }
@@ -334,6 +351,40 @@ plugin_files() {
         else {command: $c, timeout: $t} end]))}' > "$d/hooks.json"
 }
 
+# render_rules <harness>: print the rules file the harness should have: the
+# mark, then rules/shared.md, then rules/<harness>.md when it exists. Claude
+# Code imports each by path, Antigravity includes each, and Codex, which
+# cannot include a file, gets their text. Exit 1 with nothing printed when
+# rules/shared.md cannot be read.
+render_rules() {
+  local d="$repo/rules" f
+  [ -f "$d/shared.md" ] && [ -r "$d/shared.md" ] || return 1
+  printf '# %s\n\n' "$(mark rules)"
+  for f in "$d/shared.md" "$d/$1.md"; do
+    [ -f "$f" ] || continue
+    case "$1" in
+      claude) printf '@%s\n' "$f" ;;
+      antigravity) printf '@[%s rules](%s)\n' "$(basename "$f" .md)" "$f" ;;
+      codex) [ "$f" = "$d/shared.md" ] || printf '\n'; cat "$f" ;;
+    esac
+  done
+}
+
+# rules_target <visit> <harness>: the harness's rules file, written whole
+# from rules/ and owned by its mark, as an agent file is.
+rules_target() {
+  kind=rules; h="$2"
+  case "$h" in claude) path="$claude_rules" ;; codex) path="$codex_rules" ;; antigravity) path="$gemini_rules" ;; esac
+  name="$(basename "$path")"; folder="$(dirname "$path")"; want="$scratch/$h-rules"; why=""
+  if render_rules "$h" > "$want"; then
+    put_state "$path" "$want"
+  else
+    why="$repo/rules/shared.md is missing"
+    if [ -e "$path" ] || [ -L "$path" ]; then st=stale; else st=missing; fi
+  fi
+  "$1"
+}
+
 # plugin_store <visit>: the antigravity hook entries, in the skills-hooks
 # plugin this script writes whole, since Antigravity runs a plugin hook only
 # from inside the plugin. record gets a line per hook, as hook_store gives;
@@ -435,6 +486,8 @@ each_target() {
     d="${d%/}"; path="$d/config/plugins"; folder="$d"
     link_state "$d/config" plugins "$plugins"; "$1"
   done
+
+  for h in claude codex antigravity; do rules_target "$1" "$h"; done
 }
 
 # record: the --status line of the target the pass is on.
