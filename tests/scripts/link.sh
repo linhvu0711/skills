@@ -298,6 +298,46 @@ t_link_writes_through_linked_hook_file() {
   eq "gate in target" 1 "$(jq '.hooks.PreToolUse | length' "$T/dot/settings.json")"
 }
 
+t_link_writes_antigravity_plugin_once() {
+  # Given: a hook with two antigravity lines
+  linked demo; hook demo 'antigravity PreToolUse run_command timeout=10' 'antigravity Stop'
+  # When
+  link_sh; link_sh
+  # Then
+  eq "hooks and second run" '{"skills-hooks":{"PreToolUse":[{"matcher":"run_command","hooks":[{"command":"./run-hook.sh demo","timeout":10}]}],"Stop":[{"command":"./run-hook.sh demo","timeout":5}]}}|' \
+    "$(jq -c . "$T/gplugins/skills-hooks/hooks.json")|$out$err"
+}
+
+t_link_antigravity_handoff_runs_hook() {
+  # Given: a hook that prints its harness argument, linked
+  linked demo; hook demo 'antigravity Stop'; printf '%s\n' 'printf "%s\n" "$1"' >> hooks/demo.sh; link_sh
+  # When
+  run bash -c 'cd "$1" && ./run-hook.sh demo' _ "$T/gplugins/skills-hooks" <<<'{}'
+  # Then
+  eq stdout antigravity "$out"
+}
+
+t_link_leaves_unmarked_antigravity_plugin() {
+  # Given: a skills-hooks plugin of the user's own
+  linked demo; hook demo 'antigravity Stop'
+  mkdir -p "$T/gplugins/skills-hooks"; printf '%s' '{"name":"skills-hooks"}' > "$T/gplugins/skills-hooks/plugin.json"
+  # When
+  link_sh
+  # Then
+  eq "skip, files, plugin.json" "skip: $T/gplugins/skills-hooks is not this repo's skills-hooks plugin|plugin.json|{\"name\":\"skills-hooks\"}" \
+    "$(grep '^skip: .*skills-hooks' <<<"$err")|$(ls -A "$T/gplugins/skills-hooks")|$(cat "$T/gplugins/skills-hooks/plugin.json")"
+}
+
+t_link_removes_unasked_antigravity_plugin() {
+  # Given: the plugin written, then the hook's only line moved to claude
+  linked demo; hook demo 'antigravity Stop'; link_sh; hook demo 'claude Stop'
+  # When
+  link_sh
+  # Then
+  eq "plugin gone, removed line" "gone|removed $T/gplugins/skills-hooks" \
+    "$([ -e "$T/gplugins/skills-hooks" ] && echo there || echo gone)|$(grep '^removed .*skills-hooks' <<<"$out")"
+}
+
 # old_plugin: the "skills" Antigravity plugin an earlier link.sh wrote, with
 # helper's agent file, the plugin.json, and the gate's hooks.json.
 old_plugin() {
@@ -310,8 +350,8 @@ old_plugin() {
 }
 
 t_link_writes_no_antigravity_plugin() {
-  # Given: a skill with one agent file, and the gate
-  linked demo; agent demo helper; with_gate
+  # Given: a skill with one agent file, and a hook with no antigravity line
+  linked demo; agent demo helper; hook demo 'claude Stop'
   # When
   link_sh
   # Then
@@ -362,7 +402,7 @@ status_lines() { printf '%s\n' "$@" | tr ' ' '\t'; }
 
 t_link_status_names_every_target_ok() {
   # Given: a skill, an agent, and a hook, all linked
-  linked demo; agent demo helper; hook demo 'claude PreToolUse Bash' 'codex Stop'; link_sh
+  linked demo; agent demo helper; hook demo 'claude PreToolUse Bash' 'codex Stop' 'antigravity Stop'; link_sh
   # When
   link_sh scripts/link.sh --status
   # Then
@@ -371,7 +411,7 @@ t_link_status_names_every_target_ok() {
   eq stdout "$(status_lines "ok skill shared demo $T/agents/demo $T/agents" "ok skill claude demo $T/claude/demo $T/claude" \
     "ok skill antigravity demo $T/gskills/demo $T/gskills" "ok agent claude helper $T/cagents/helper.md $T/cagents" \
     "ok agent codex helper $T/codex/helper.toml $T/codex" "ok hook claude demo $T/claude-settings.json $T" \
-    "ok hook codex demo $T/codex-hooks.json $T" "ok plugins antigravity plugins $T/t3/p1/config/plugins $T/t3/p1")" "$out"
+    "ok hook codex demo $T/codex-hooks.json $T" "ok hook antigravity demo $T/gplugins/skills-hooks/hooks.json $T/gplugins" "ok plugins antigravity plugins $T/t3/p1/config/plugins $T/t3/p1")" "$out"
 }
 
 t_link_status_names_missing_and_held() {
@@ -504,6 +544,10 @@ cases=(
   "link writes a shared agent's two forms|t_link_writes_shared_agent_forms"
   "link writes a skill agent's Codex form|t_link_writes_codex_form"
   "link leaves a Codex agent file it did not make|t_link_leaves_other_codex_agent"
+  "link writes the Antigravity hook plugin once|t_link_writes_antigravity_plugin_once"
+  "link's Antigravity hand-off runs the hook|t_link_antigravity_handoff_runs_hook"
+  "link leaves an Antigravity plugin of that name it did not make|t_link_leaves_unmarked_antigravity_plugin"
+  "link removes its Antigravity plugin when no hook line asks for one|t_link_removes_unasked_antigravity_plugin"
   "link writes no Antigravity plugin|t_link_writes_no_antigravity_plugin"
   "link stops when jq is missing|t_link_stops_without_jq"
   "link links the plugins folder into each T3 Antigravity folder|t_link_links_plugins_into_each_t3"

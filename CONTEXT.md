@@ -42,6 +42,10 @@ _Avoid_: general-purpose (in skill text)
 The one table in the core that says how each harness does a step a skill names, such as starting a subagent or waiting on a long command.
 _Avoid_: per-harness branch
 
+**Hook**:
+A script a harness runs at a set point, such as before a tool call or when the user sends a message. Every hook lives in `hooks/`, and `scripts/link.sh` wires it into each harness.
+_Avoid_: personal gate
+
 **Hook line**:
 A line at the top of a hook file that says when one harness runs it: the harness, the event, and an optional match and time limit. `scripts/link.sh` reads it.
 

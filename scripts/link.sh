@@ -33,8 +33,15 @@
 # ${CLAUDE_SETTINGS_FILE:-$HOME/.claude/settings.json} for claude, or
 # ${CODEX_HOOKS_FILE:-$HOME/.codex/hooks.json} for codex, that runs
 # `bash '<repo>/hooks/<name>.sh' <harness>` with the line's match and time
-# limit. It owns each entry whose command runs a file in hooks/, or a file
-# named as a hook there, so an entry with an old path is replaced in its
+# limit. Each hook line for antigravity becomes an entry in
+# ${ANTIGRAVITY_PLUGINS_HOME:-$HOME/.gemini/config/plugins}/skills-hooks/hooks.json,
+# a plugin it writes whole with plugin.json and run-hook.sh, since Antigravity
+# runs a plugin hook from inside the plugin. run-hook.sh runs
+# `bash '<repo>/hooks/<name>.sh' antigravity` and carries the mark; a
+# skills-hooks folder without it stays as it is, with a skip: line. With no
+# antigravity hook line, a plugin it wrote is removed. In the claude and
+# codex files it owns each entry whose command runs a file in hooks/, or a
+# file named as a hook there, so an entry with an old path is replaced in its
 # place; it removes an owned entry that no hook line asks for, and leaves
 # every other key and hook. A file it cannot read as JSON stays as it is,
 # with a skip: line. A file it cannot write stays as it is too, with a
@@ -311,6 +318,69 @@ hook_store() {
     | @tsv' <<<"$old")
 }
 
+# plugin_files: write to $scratch/skills-hooks/ the three files the
+# skills-hooks plugin should hold for the antigravity hook lines in $1.
+plugin_files() {
+  local d="$scratch/skills-hooks"
+  mkdir -p "$d"
+  printf '%s\n' '{' '  "name": "skills-hooks",' '  "description": "The hooks of the skills repo, written by its scripts/link.sh from hooks/."' '}' > "$d/plugin.json"
+  printf '%s\n' '#!/usr/bin/env bash' "# $(mark hooks)" \
+    '# Antigravity runs a plugin hook from its own folder, so this hands the event to the hook in the repo.' \
+    "exec bash '$hooks_dir/'\"\$1\"'.sh' antigravity" > "$d/run-hook.sh"
+  jq --argjson w "$1" -n '{"skills-hooks": (reduce $w[] as $x ({};
+    ($x.group.hooks[0].timeout) as $t | ("./run-hook.sh " + $x.name) as $c
+    | .[$x.event] += [if $x.event == "PreToolUse" or $x.event == "PostToolUse"
+        then ($x.group | if has("matcher") then {matcher} else {} end) + {hooks: [{command: $c, timeout: $t}]}
+        else {command: $c, timeout: $t} end]))}' > "$d/hooks.json"
+}
+
+# plugin_store <visit>: the antigravity hook entries, in the skills-hooks
+# plugin this script writes whole, since Antigravity runs a plugin hook only
+# from inside the plugin. record gets a line per hook, as hook_store gives;
+# fix writes each file that differs, or removes the plugin when no hook line
+# asks for one.
+plugin_store() {
+  local d="$plugins/skills-hooks" w ours="" same=1 f old
+  kind=hook; h=antigravity; path="$d/hooks.json"; folder="$plugins"; why=""
+  w="$(wanted antigravity)"; plugin_files "$w"
+  [ -z "$(made_from "$d/run-hook.sh")" ] || ours=1
+  if [ -z "$ours" ] && { [ -e "$d" ] || [ -L "$d" ]; }; then why="$d is not this repo's skills-hooks plugin"; fi
+  for f in plugin.json run-hook.sh hooks.json; do
+    cmp -s "$scratch/skills-hooks/$f" "$d/$f" || same=""
+  done
+  [ -x "$d/run-hook.sh" ] || same=""
+  if [ "$1" = fix ]; then
+    if [ "$w" = '[]' ]; then
+      [ -n "$ours" ] || return 0
+      rm -f "$d/plugin.json" "$d/run-hook.sh" "$d/hooks.json"; rmdir "$d" 2>/dev/null || true
+      printf 'removed %s\n' "$d"
+    elif [ -n "$why" ]; then printf 'skip: %s\n' "$why" >&2
+    elif [ -z "$same" ]; then
+      for f in plugin.json run-hook.sh hooks.json; do
+        if ! cmp -s "$scratch/skills-hooks/$f" "$d/$f" || { [ "$f" = run-hook.sh ] && [ ! -x "$d/$f" ]; }; then
+          write_file "$d/$f" "$scratch/skills-hooks/$f" "$([ "$f" = run-hook.sh ] && echo 755)"
+        fi
+      done
+    fi
+    return 0
+  fi
+  if [ -n "$why" ]; then
+    st=stale
+    while IFS= read -r name; do "$1"; done < <(jq -r '[.[].name] | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end) | .[]' <<<"$w")
+    return 0
+  fi
+  old="$(jq -c . "$d/hooks.json" 2>/dev/null)" || old='{}'
+  while IFS=$'\t' read -r st name; do "$1"; done < <(jq -rn --argjson old "$old" --slurpfile new "$scratch/skills-hooks/hooks.json" --argjson w "$w" --arg same "$same" '
+    def proj($n): [(.["skills-hooks"] // {}) | to_entries[] | .key as $ev | .value[]?
+      | select((.command // .hooks[0].command) == "./run-hook.sh " + $n) | {ev: $ev, e: .}];
+    def names: [(.["skills-hooks"] // {})[][]? | (.command // .hooks[0].command // "") | select(startswith("./run-hook.sh ")) | ltrimstr("./run-hook.sh ")];
+    ([$w[].name] | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end)) as $wn
+    | ($wn[] | . as $n | ($old | proj($n)) as $a | ($new[0] | proj($n)) as $b
+        | [if $a == [] then "missing" elif $a == $b and $same == "1" then "ok" else "stale" end, $n]),
+      (($old | names | unique) - $wn | .[] | ["stale", .])
+    | @tsv')
+}
+
 # each_target <visit>: work out the state of every target, in order, and call
 # <visit> on each with st, kind, h, name, path, folder, and why set, and want:
 # the link's target for a skill or plugins target, else a scratch file that
@@ -355,6 +425,7 @@ each_target() {
 
   hook_store "$1" claude
   hook_store "$1" codex
+  plugin_store "$1"
 
   # T3 runs Antigravity with a private home, so its chats see no plugin until
   # each private folder's config/plugins points at the real one.

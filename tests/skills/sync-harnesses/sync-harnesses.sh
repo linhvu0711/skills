@@ -99,21 +99,6 @@ t_sync_names_agent_link_cannot_render() {
   eq problems 'problem: skills/demo/agents/helper2.md:5: no tier line' "$(grep '^problem:' <<<"$out")"
 }
 
-t_sync_names_gates_beside_unread_plugin_hooks() {
-  # Given: another plugin's hooks.json that is not JSON, and the personal
-  # plugin with the question gate taken out
-  fake_machine
-  mkdir -p "$H/.gemini/config/plugins/other"
-  printf 'not json\n' > "$H/.gemini/config/plugins/other/hooks.json"
-  json "$H/.gemini/config/plugins/personal/hooks.json" '.personal.PreToolUse[0].hooks |= map(select(.command | contains("question-gate") | not))'
-  # When
-  sync_machine
-  # Then
-  eq exit 1 "$code"
-  has antigravity 'antigravity  skills 2/2 · gates 5/6 · rules 2/2' "$out"
-  has "question gate" 'problem: antigravity gate question-gate is not wired in ~/.gemini/config/plugins' "$out"
-}
-
 cases=(
   "sync remakes a missing skill link|t_sync_remakes_skill_link"
   "sync rewrites a missing subagent file|t_sync_rewrites_subagent_file"
@@ -121,5 +106,4 @@ cases=(
   "sync names a tier model T3 no longer offers|t_sync_names_stale_tier_model"
   "sync takes Devin missing from T3 as off|t_sync_devin_missing_from_t3"
   "sync names an agent link.sh cannot render once|t_sync_names_agent_link_cannot_render"
-  "sync names the gates beside a plugin hooks file it cannot read|t_sync_names_gates_beside_unread_plugin_hooks"
 )
