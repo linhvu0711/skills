@@ -40,10 +40,11 @@
 # its folder, and a `description` that is not empty. Each SKILL.md also stays in
 # Anthropic's limits: a body under 500 lines, a `description` of at most 1024
 # characters, and a `name` of at most 64. The top AGENTS.md stays under 200
-# lines, Anthropic's limit for a CLAUDE.md. A tracked file that starts with
-# `#!` has the run bit, mode 100755 in the index. No file sits in a `tests/`
-# folder inside a skill folder, core/, agents/, or hooks/: tests live in the
-# top-level tests/ folder. Each skill agent,
+# lines, Anthropic's limit for a CLAUDE.md. rules/shared.md must be in the
+# index and hold text. A tracked file that starts with `#!` has the run bit,
+# mode 100755 in the index. No file sits in a `tests/` folder inside a skill
+# folder, core/, agents/, or hooks/: tests live in the top-level tests/
+# folder. Each skill agent,
 # `skills/<name>/agents/<agent>.md`, and each shared agent, the explorer and
 # the runner in `agents/<agent>.md`, needs a frontmatter, a `name` equal to its
 # file name without `.md`, a `description` that is not empty, and a `tier:`
@@ -407,6 +408,11 @@ if [ ${#paths[@]} -eq 0 ]; then
       printf '%s\n' "$readme" | grep -qxF -e "## $h" || problems+=("$skill/README.md: missing heading: ## $h")
     done
   done < <(skill_dirs)
+
+  # rules/shared.md holds the rules every harness loads, so it must have text.
+  if ! in_index rules/shared.md || [ -z "$(git show :rules/shared.md | tr -d '[:space:]')" ]; then
+    problems+=("rules/shared.md: missing or empty")
+  fi
 
   # The top AGENTS.md stays under 200 lines, Anthropic's limit for a CLAUDE.md.
   if in_index AGENTS.md; then

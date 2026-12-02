@@ -243,6 +243,24 @@ t_hook_stops_row_without_license() {
   eq commits 1 "$(git rev-list --count HEAD)"
 }
 
+t_flags_missing_shared_rules() {
+  # Given: a repo with no rules/shared.md
+  repo; git rm -q rules/shared.md; git commit -qm rm
+  # When
+  run bash scripts/check.sh
+  # Then
+  eq "exit and stderr line 1" "1|rules/shared.md: missing or empty" "$code|$(printf '%s\n' "$err" | sed -n 1p)"
+}
+
+t_flags_empty_shared_rules() {
+  # Given: a repo whose rules/shared.md holds only a blank line
+  repo; printf '\n' > rules/shared.md; git add -A; git commit -qm empty
+  # When
+  run bash scripts/check.sh
+  # Then
+  eq "exit and stderr line 1" "1|rules/shared.md: missing or empty" "$code|$(printf '%s\n' "$err" | sed -n 1p)"
+}
+
 t_flags_skill_without_readme() {
   repo; mkdir -p skills/demo; printf '# demo\n' > skills/demo/SKILL.md; git add -A; git commit -qm files
   run bash scripts/check.sh
@@ -762,6 +780,8 @@ cases=(
   "flags a listed copy with no license|t_flags_copy_without_license"
   "flags a core row with no owner license|t_flags_core_row_without_license"
   "hook stops a notices row with no license|t_hook_stops_row_without_license"
+  "check flags a missing shared rules file|t_flags_missing_shared_rules"
+  "check flags an empty shared rules file|t_flags_empty_shared_rules"
   "flags a skill with no README|t_flags_skill_without_readme"
   "flags a README with a missing heading|t_flags_missing_heading"
   "flags a listed skill with no Credits|t_flags_listed_without_credits"

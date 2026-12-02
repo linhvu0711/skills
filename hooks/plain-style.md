@@ -1,4 +1,4 @@
-Reminder from the user's rules (~/.agents/rules/shared.md) for your reply to them:
+Reminder from the user's rules (`rules/shared.md` in the skills repo) for your reply to them:
 - Start with one plain line: what this is about.
 - Name things by what they do. Explain any inside name the first time.
 - One small real-life example for each idea that is not obvious.

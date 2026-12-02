@@ -12,6 +12,10 @@ _Avoid_: provider, runtime, tool
 The `core/` folder: the guides and scripts that two or more skills read or run while they work, in one folder per job.
 _Avoid_: shared core, shared, lib, utils, common
 
+**Rules**:
+The owner's instructions for every agent on the machine. `rules/shared.md` holds the rules for every harness, and `rules/<harness>.md` adds the rules for one. `scripts/link.sh` writes each harness's rules file from them.
+_Avoid_: global config, user rules
+
 **Skill agent**:
 A subagent that one skill owns. Its file is in `skills/<name>/agents/` and names its tier and whether it is a checker. `link.sh` installs it into Claude Code and Codex. The explorer and the runner are not skill agents; they live in `agents/`.
 _Avoid_: subagent config, custom agent, agent file

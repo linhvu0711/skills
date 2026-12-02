@@ -6,7 +6,7 @@
 # The agy CLI does load GEMINI.md; the rules then come twice, which is harmless.
 # FAIL OPEN: any error prints nothing. Never use set -e.
 
-rules="$HOME/.agents/rules/shared.md"
+rules="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)/../rules/shared.md"
 [[ -f "$rules" ]] || exit 0
 jq -n --rawfile r "$rules" '{injectSteps: [{systemMessage: {systemMessage:
   ("The user'"'"'s rules for every chat on this Mac follow. Follow them.\n\n" + $r)}}]}' 2>/dev/null

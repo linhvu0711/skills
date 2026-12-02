@@ -31,7 +31,8 @@ scripts_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd -P)"
 
 # repo: a fresh repo in a temp folder with scripts/ and core/die.sh,
 # core/subagents/agents.sh, and core/frontmatter.awk, which its scripts run,
-# committed; cd into it.
+# and rules/shared.md, which check.sh needs and link.sh writes the harness
+# rules files from, committed; cd into it.
 # Sets T (the temp folder) and R (the repo, a physical path).
 repo() {
   T="$(cd "$(mktemp -d)" && pwd -P)"; R="$T/repo"
@@ -41,7 +42,8 @@ repo() {
   git config commit.gpgsign false; git config core.hooksPath .no-hooks
   cp -R "$scripts_dir" "$R/scripts"
   mkdir -p "$R/core/subagents"; cp "$scripts_dir/../core/die.sh" "$scripts_dir/../core/frontmatter.awk" "$R/core/"; cp "$scripts_dir/../core/subagents/agents.sh" "$R/core/subagents/"
-  git add scripts core; git commit -qm init
+  mkdir -p "$R/rules"; printf 'Rule one.\n' > "$R/rules/shared.md"
+  git add scripts core rules; git commit -qm init
 }
 
 # run <cmd...>: run it, keep its exit code in `code`, stdout in `out`, stderr in `err`.

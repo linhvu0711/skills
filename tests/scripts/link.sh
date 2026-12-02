@@ -270,7 +270,7 @@ t_link_claude_prompt_entry_prints_reminder() {
   # When
   run bash -c "$cmd" <<<'{"prompt":"hi"}'
   # Then
-  eq "stdout line 1" "Reminder from the user's rules (~/.agents/rules/shared.md) for your reply to them:" "$(printf '%s\n' "$out" | sed -n 1p)"
+  eq "stdout line 1" "Reminder from the user's rules (\`rules/shared.md\` in the skills repo) for your reply to them:" "$(printf '%s\n' "$out" | sed -n 1p)"
 }
 
 t_link_leaves_hook_file_it_cannot_write() {
