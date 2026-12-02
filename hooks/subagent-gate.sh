@@ -88,11 +88,15 @@ in_t3() {
 # chat of its own, so no agent_id marks it. The answer is kept per chat, a
 # failed or slow lookup too, so a chat waits for T3 at most once.
 t3_helper() {
-  local id="${T3CODE_THREAD_ID:-}" dir file t3 rec name="" tmp
+  local id="${T3CODE_THREAD_ID:-}" base dir file t3 rec name="" tmp
   [[ "$id" =~ ^[A-Za-z0-9_.:%-]+$ ]] || return 0
-  dir="${TMPDIR:-/tmp}/subagent-gate-$(id -u)/t3"
+  base="${TMPDIR:-/tmp}/subagent-gate-$(id -u)"
+  dir="$base/t3"
   file="$dir/$id"
-  [ -f "$file" ] && { cat "$file"; return 0; }
+  # In a /tmp that all accounts share, another account could make these
+  # folders first and plant an empty answer, so only our own are used.
+  owned() { [ -O "$base" ] && [ -O "$dir" ]; }
+  owned && [ -f "$file" ] && { cat "$file"; return 0; }
   # With no --messages, t3 prints only the latest 10, and the task drops off.
   # The real t3 is a shell script whose child holds stdout open, so the 2 s
   # limit kills the whole process group, not t3 alone.
@@ -112,7 +116,7 @@ except subprocess.TimeoutExpired:
          | .[0] // "")
       else "" end' <<<"$rec" 2>/dev/null | sed -nE 's/^Agent: ([A-Za-z0-9_-]+)$/\1/p')"
   fi
-  mkdir -p "$dir" 2>/dev/null \
+  mkdir -p "$dir" 2>/dev/null && owned \
     && tmp="$(mktemp "$dir/.answer.XXXXXX" 2>/dev/null)" \
     && printf '%s\n' "$name" > "$tmp" && mv "$tmp" "$file"
   printf '%s\n' "$name"
