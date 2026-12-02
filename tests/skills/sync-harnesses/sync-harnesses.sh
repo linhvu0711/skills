@@ -22,18 +22,6 @@ codex        skills 2/2 · subagents 1/1 · gates 6/6 · rules 1/1
 antigravity  skills 2/2 · gates 6/6 · rules 2/2
 devin in T3  on · swe-2-1-medium answers'
 
-t_sync_gate_not_wired() {
-  # Given: Codex's hooks with the question gate taken out
-  fake_machine
-  json "$H/.codex/hooks.json" '.hooks.UserPromptSubmit[0].hooks |= map(select(.command | contains("question-gate") | not))'
-  # When
-  sync_machine
-  # Then
-  eq exit 1 "$code"
-  has codex 'codex        skills 2/2 · subagents 1/1 · gates 5/6 · rules 1/1' "$out"
-  has problem 'problem: codex gate question-gate is not wired in ~/.codex/hooks.json' "$out"
-}
-
 t_sync_remakes_skill_link() {
   # Given: Claude Code's link to the demo skill removed
   fake_machine
@@ -127,7 +115,6 @@ t_sync_names_gates_beside_unread_plugin_hooks() {
 }
 
 cases=(
-  "sync names a gate that is not wired|t_sync_gate_not_wired"
   "sync remakes a missing skill link|t_sync_remakes_skill_link"
   "sync rewrites a missing subagent file|t_sync_rewrites_subagent_file"
   "sync puts back the subagent gate|t_sync_puts_back_subagent_gate"

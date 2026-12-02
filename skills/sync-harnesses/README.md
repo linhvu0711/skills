@@ -51,7 +51,7 @@ A warning does not fail the run.
 ## Needs
 
 - `jq` and `perl`.
-- Your setup in `~/.agents/rules` and `~/.agents/hooks`, wired into each harness.
+- Your rules in `~/.agents/rules`, loaded by each harness.
 - T3 Code, for the Devin line, and Devin's `devin` CLI, signed in.
 
 ## Fits with

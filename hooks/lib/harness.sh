@@ -1,0 +1,186 @@
+# Shared helpers for the hooks in this folder. Each gate takes the harness as $1
+# (claude, codex, or antigravity), sources this file, and calls read_input.
+# The harnesses differ in hook input, tool names, session log, and answer
+# shape; this file holds every difference, so the gates hold none.
+# FAIL OPEN: a helper that cannot parse returns empty or false. Never use set -e.
+
+HARNESS=${1:-claude}
+INPUT=""
+
+read_input() { INPUT=$(cat) || INPUT=""; }
+
+field() { jq -r "$1 // empty" <<<"$INPUT" 2>/dev/null; }
+
+transcript_path() {
+  case $HARNESS in
+    antigravity) field .transcriptPath ;;
+    *) field .transcript_path ;;
+  esac
+}
+
+# The user's prompt this turn, or empty when this event is not the turn's start.
+turn_prompt() {
+  case $HARNESS in
+    antigravity) [[ $(field .invocationNum) == 0 ]] && field .lastUserInput ;;
+    *) field .prompt ;;
+  esac
+}
+
+# shell_command: the command line of a shell tool call, else empty.
+shell_command() {
+  case $HARNESS in
+    antigravity) [[ $(field .toolCall.name) == run_command ]] && field .toolCall.args.CommandLine ;;
+    codex) field 'select(.tool_name != "apply_patch") | .tool_input | (.command // .cmd)
+             | if type == "array" then join(" ") else . end' | grep -v '^\*\*\* Begin Patch' ;;
+    *) field .tool_input.command ;;
+  esac
+}
+
+# patch_paths: each file an apply_patch text adds or changes, read from stdin.
+patch_paths() { sed -nE 's/^\*\*\* (Add|Update) File: (.*)$/\2/p'; }
+
+# redirect_paths: each file a shell command text on stdin writes with >, >>, or
+# tee. Codex and Antigravity often write files from the shell, not a file tool.
+redirect_paths() {
+  grep -oE '(>>?|tee( -a)?)[[:space:]]*["'"'"']?[^[:space:]"'"'"'|;&<>()]+' \
+    | sed -E 's/^(>>?|tee( -a)?)[[:space:]]*["'"'"']?//' | grep -v '^/dev/'
+}
+
+# written_paths: each file this tool call writes, made absolute against the cwd.
+written_paths() {
+  local cwd p
+  cwd=$(field .cwd)
+  case $HARNESS in
+    antigravity)
+      { shell_command | redirect_paths
+        field .toolCall.name | grep -qiE 'write|edit|replace|patch' || exit 0
+        field '.toolCall.args | (.Path // .TargetFile // .AbsolutePath // .FilePath // .file_path)'
+        field '.toolCall.args | (.Patch // .patch // .Input // .input)' | patch_paths; } ;;
+    codex)
+      { field .tool_input.file_path
+        field '.tool_input | (.command // .patch // .input) | strings' | patch_paths
+        shell_command | redirect_paths; } ;;
+    *)
+      field .tool_input.file_path ;;
+  esac | while IFS= read -r p; do
+    [[ -z "$p" ]] && continue
+    [[ "$p" == /* || -z "$cwd" ]] && printf '%s\n' "$p" || printf '%s\n' "$cwd/$p"
+  done
+}
+
+# tool_calls_text <log>: one line per tool call in the session log: its name, a
+# tab, and its input as JSON text. Codex wraps calls in an `exec` script, so the
+# text still holds the inner calls.
+tool_calls_text() {
+  case $HARNESS in
+    antigravity)
+      jq -r 'select(.type? == "PLANNER_RESPONSE") | .tool_calls[]? | "\(.name)\t\(.args | tojson)"' "$1" 2>/dev/null ;;
+    codex)
+      jq -r 'select(.type? == "response_item") | .payload
+        | select(.type? == "function_call" or .type? == "custom_tool_call")
+        | "\(.name)\t\((.arguments // .input // "") | tostring | gsub("\n"; "\\n"))"' "$1" 2>/dev/null ;;
+    *)
+      jq -r 'select(.type? == "assistant") | .message.content[]?
+        | select(.type? == "tool_use") | "\(.name)\t\(.input | tojson)"' "$1" 2>/dev/null ;;
+  esac
+}
+
+# user_texts <log>: the user's own messages, one JSON string per line.
+user_texts() {
+  case $HARNESS in
+    antigravity) jq -c 'select(.type? == "USER_INPUT") | .content' "$1" 2>/dev/null ;;
+    codex) jq -c 'select(.type? == "response_item") | .payload | select(.type? == "message" and .role? == "user") | .content' "$1" 2>/dev/null ;;
+    *) jq -c 'select(.type? == "user") | .message.content | select(type == "string")' "$1" 2>/dev/null ;;
+  esac
+}
+
+# skill_loaded <log> <skill>: true when the session called the skill, typed it
+# as a command, or read its SKILL.md.
+skill_loaded() {
+  local log=$1 s=$2
+  [[ -f "$log" ]] && grep -q "$s" "$log" 2>/dev/null || return 1
+  case $HARNESS in
+    claude)
+      tool_calls_text "$log" | grep -qE "^Skill	.*\"skill\":\"$s\"" && return 0
+      tool_calls_text "$log" | grep -E '^Read	' | cut -f2- | jq -e --arg s "$s" \
+        'select((.file_path // "") | endswith("/" + $s + "/SKILL.md"))' >/dev/null 2>&1 && return 0
+      user_texts "$log" | grep -qE "<command-name>/?$s</command-name>" ;;
+    *)
+      # A read of SKILL.md by any tool that does not write it, or the skill typed as a command.
+      tool_calls_text "$log" | grep -viE '^[^	]*(write|edit|replace|patch)[^	]*	|\*\*\* Begin Patch' \
+        | grep -qE "/$s/SKILL\.md" && return 0
+      user_texts "$log" | grep -qE "(^\"|\\\\n|[[:space:]])[/\$]$s([[:space:]\"]|\\\\n|$)" ;;
+  esac
+}
+
+# edited_files <log>: each file the session wrote or edited, once.
+edited_files() {
+  local log=$1 cwd=""
+  [[ $HARNESS == codex ]] && cwd=$(jq -r 'select(.type? == "session_meta") | .payload.cwd // empty' "$log" 2>/dev/null | head -1)
+  case $HARNESS in
+    antigravity)
+      jq -r 'select(.type? == "PLANNER_RESPONSE") | .tool_calls[]?
+        | select(.name | test("write|edit|replace"; "i")) | .args
+        | (.Path // .TargetFile // .AbsolutePath // .FilePath // .file_path // empty)' "$log" 2>/dev/null
+      jq -r 'select(.type? == "PLANNER_RESPONSE") | .tool_calls[]?
+        | select(.name == "run_command") | .args.CommandLine // empty' "$log" 2>/dev/null | redirect_paths ;;
+    codex)
+      local text
+      text=$(tool_calls_text "$log" | cut -f2- | sed 's/\\\\n/\n/g; s/\\n/\n/g')
+      { patch_paths <<<"$text" | sed -E 's/["\\].*$//'
+        redirect_paths <<<"$text" | sed -E 's/\\+$//'; } ;;
+    *)
+      tool_calls_text "$log" | grep -E '^(Write|Edit|MultiEdit)	' | cut -f2- | jq -r '.file_path // empty' 2>/dev/null ;;
+  esac | while IFS= read -r p; do
+    [[ -z "$p" ]] && continue
+    [[ "$p" == /* || -z "$cwd" ]] && printf '%s\n' "$p" || printf '%s\n' "$cwd/$p"
+  done | awk '!seen[$0]++'
+}
+
+# prose_files <log>: edited files people read (a README, a .md under docs/)
+# that still exist. Temp folders are scratch, never shipped.
+prose_files() {
+  local p name
+  while IFS= read -r p; do
+    case "$p" in /tmp/*|/private/*|/var/folders/*) continue ;; esac
+    name=$(basename "$p" | tr '[:upper:]' '[:lower:]')
+    case "$name" in readme*.md) ;; *.md) [[ "$p" == */docs/* ]] || continue ;; *) continue ;; esac
+    [[ -f "$p" ]] && printf '%s\n' "$p"
+  done < <(edited_files "$1")
+}
+
+# deny_tool <reason>: stop this tool call and tell the agent why.
+deny_tool() {
+  case $HARNESS in
+    antigravity) jq -n --arg r "$1" '{decision: "deny", reason: $r}' ;;
+    *) jq -n --arg r "$1" '{hookSpecificOutput: {hookEventName: "PreToolUse",
+         permissionDecision: "deny", permissionDecisionReason: $r}}' ;;
+  esac 2>/dev/null
+}
+
+# stop_is_repeat: true when this stop already follows a gate's "go on", so a
+# gate asks at most once per reply.
+stop_is_repeat() {
+  case $HARNESS in
+    antigravity) [[ $(field .continuationActive) == true ]] ;;
+    *) [[ $(field .stop_hook_active) == true ]] ;;
+  esac
+}
+
+# block_stop <reason>: keep the agent going with this instruction.
+block_stop() {
+  case $HARNESS in
+    antigravity) jq -n --arg r "$1" '{decision: "continue", reason: $r}' ;;
+    *) jq -n --arg r "$1" '{decision: "block", reason: $r}' ;;
+  esac 2>/dev/null
+}
+
+# add_context <text>: add the text to the model's context before it answers.
+add_context() {
+  case $HARNESS in
+    antigravity) jq -n --arg t "$1" '{injectSteps: [{systemMessage: {systemMessage: $t}}]}' 2>/dev/null ;;
+    codex) jq -n --arg t "$1" --arg e "$(field .hook_event_name)" \
+             '{hookSpecificOutput: {hookEventName: ($e | if . == "" then "UserPromptSubmit" else . end), additionalContext: $t}}' 2>/dev/null ;;
+    *) printf '%s\n' "$1" ;;
+  esac
+}

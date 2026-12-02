@@ -263,6 +263,16 @@ t_link_leaves_settings_not_json() {
     "$code|$(grep '^skip: .*JSON' <<<"$err")|$(cat "$T/claude-settings.json")"
 }
 
+t_link_claude_prompt_entry_prints_reminder() {
+  # Given: this checkout's hooks, linked
+  linked demo; with_gate; link_sh
+  local cmd; cmd="$(jq -r '.hooks.UserPromptSubmit[].hooks[].command | select(contains("/plain-style.sh"))' "$T/claude-settings.json")"
+  # When
+  run bash -c "$cmd" <<<'{"prompt":"hi"}'
+  # Then
+  eq "stdout line 1" "Reminder from the user's rules (~/.agents/rules/shared.md) for your reply to them:" "$(printf '%s\n' "$out" | sed -n 1p)"
+}
+
 t_link_writes_through_linked_hook_file() {
   # Given: the settings path is a link to a file in a dotfiles folder
   linked demo; hook demo 'claude PreToolUse Bash'; mkdir -p "$T/dot"
@@ -475,6 +485,7 @@ cases=(
   "link replaces a hook entry with an old path in its place|t_link_replaces_old_path_in_place"
   "link removes an owned entry no hook line asks for|t_link_removes_unasked_owned_entry"
   "link leaves a settings file that is not JSON|t_link_leaves_settings_not_json"
+  "link's claude prompt entry prints the plain-style reminder|t_link_claude_prompt_entry_prints_reminder"
   "link writes through a linked hook file|t_link_writes_through_linked_hook_file"
   "link writes a tier-3 agent on each harness's own last try|t_link_writes_last_try"
   "link writes a shared agent's two forms|t_link_writes_shared_agent_forms"
