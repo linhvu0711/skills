@@ -116,7 +116,7 @@ A risk in the Review view that no probe has checked. Each risk names the `Proved
 _Avoid_: unproven, unverified, assumed
 
 **Lock test**:
-A test that passes on the code before a refactor and must still pass after it. It pins today's behavior where no existing test does.
+A test that passes on the code before a refactor and must still pass after it. It pins today's behavior where no existing test does. A refactor adds one only for a behavior the test rules say gets a test.
 _Avoid_: pin test, characterization test, snapshot test
 
 **Delete slice**:
