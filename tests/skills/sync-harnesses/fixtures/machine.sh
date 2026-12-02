@@ -39,7 +39,7 @@ git -C "$r" init -q
 git -C "$r" config core.hooksPath .no-hooks
 
 mkdir -p "$h/bin" "$h/.agents/rules" "$h/.claude" "$h/.codex" "$h/.t3/caches" \
-  "$h/.gemini/config/plugins/personal" "$h/.t3/userdata/providers/antigravity/p1"
+  "$h/.gemini/config/plugins" "$h/.t3/userdata/providers/antigravity/p1"
 
 # The tools the check needs, found where this host keeps them. A wrapper
 # carries the library and git paths a Sandbox's unpacked git needs, which
@@ -71,20 +71,6 @@ printf '@~/.agents/rules/shared.md\n' > "$h/.claude/CLAUDE.md"
 printf '<!-- built -->\nRule one.\n' > "$h/.codex/AGENTS.md"
 printf '@[shared rules](%s/.agents/rules/shared.md)\n' "$h" > "$h/.gemini/GEMINI.md"
 ln -s "$h/.gemini/GEMINI.md" "$h/.t3/userdata/providers/antigravity/p1/GEMINI.md"
-
-gates=(write-for-agents-gate unslop-gate unslop-commit-gate question-gate plain-style)
-# hooks <harness>: one UserPromptSubmit command per personal gate.
-hooks() {
-  jq -n --arg h "$h" --arg x "$1" --arg q "'" \
-    '{hooks: {UserPromptSubmit: [{hooks: [$ARGS.positional[]
-      | {type: "command", command: ("bash " + $q + $h + "/.agents/hooks/" + . + ".sh" + $q + " " + $x)}]}]}}' \
-    --args "${gates[@]}"
-}
-hooks claude > "$h/.claude/settings.json"
-hooks codex > "$h/.codex/hooks.json"
-jq -n '{personal: {SessionStart: [{hooks: [{type: "command", command: "./gate.sh session-rules"}]}],
-  PreToolUse: [{hooks: [$ARGS.positional[] | {type: "command", command: ("./gate.sh " + .)}]}]}}' \
-  --args "${gates[@]}" > "$h/.gemini/config/plugins/personal/hooks.json"
 
 # One provider per line, so a walk can turn one off with sed.
 cat > "$h/.t3/userdata/settings.json" <<'T3'

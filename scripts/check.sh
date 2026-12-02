@@ -142,6 +142,9 @@ agent_files() {
     awk -F/ '($1 == "skills" && NF == 4) || ($1 == "agents" && NF == 2)'
 }
 
+# hook_files: each hook, a top-level `hooks/*.sh`, in the index.
+hook_files() { git ls-files -- 'hooks/*.sh' | awk -F/ 'NF == 2'; }
+
 # chars_awk: awk's chars(s), the characters of s. Under LC_ALL=C awk counts
 # bytes, so the UTF-8 continuation bytes come off.
 chars_awk='function chars(s,  t) { t = s; return length(s) - gsub(/[\200-\277]/, "", t) }'
@@ -446,6 +449,12 @@ if [ ${#paths[@]} -eq 0 ]; then
     while IFS= read -r p; do problems+=("$f: $p"); done < <(git show ":$f" | frontmatter_problems "$(basename "$f" .md)" file)
     while IFS= read -r p; do problems+=("$f:$p"); done < <(git show ":$f" | bash "$scripts/../core/subagents/agents.sh" check)
   done < <(agent_files)
+
+  # Each hook names in its hook lines when each harness runs it, since
+  # link.sh wires a hook only from those lines.
+  while IFS= read -r f; do
+    while IFS= read -r p; do problems+=("$f:$p"); done < <(git show ":$f" | bash "$scripts/hook-lines.sh" check)
+  done < <(hook_files)
 
   # Claude Code and Antigravity read disable-model-invocation in SKILL.md, and
   # Codex reads policy.allow_implicit_invocation in agents/openai.yaml, so the two must agree.

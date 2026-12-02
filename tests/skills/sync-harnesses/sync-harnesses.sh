@@ -17,22 +17,10 @@ sync_machine() { run "$T/machine/sync"; }
 # json <file> <filter>: rewrite a JSON file through jq.
 json() { jq "$2" "$1" > "$1.new"; mv "$1.new" "$1"; }
 
-healthy='claude       skills 2/2 · subagents 1/1 · gates 6/6 · rules 1/1
-codex        skills 2/2 · subagents 1/1 · gates 6/6 · rules 1/1
-antigravity  skills 2/2 · gates 6/6 · rules 2/2
+healthy='claude       skills 2/2 · subagents 1/1 · hooks 6/6 · rules 1/1
+codex        skills 2/2 · subagents 1/1 · hooks 6/6 · rules 1/1
+antigravity  skills 2/2 · hooks 6/6 · rules 2/2
 devin in T3  on · swe-2-1-medium answers'
-
-t_sync_gate_not_wired() {
-  # Given: Codex's hooks with the question gate taken out
-  fake_machine
-  json "$H/.codex/hooks.json" '.hooks.UserPromptSubmit[0].hooks |= map(select(.command | contains("question-gate") | not))'
-  # When
-  sync_machine
-  # Then
-  eq exit 1 "$code"
-  has codex 'codex        skills 2/2 · subagents 1/1 · gates 5/6 · rules 1/1' "$out"
-  has problem 'problem: codex gate question-gate is not wired in ~/.codex/hooks.json' "$out"
-}
 
 t_sync_remakes_skill_link() {
   # Given: Claude Code's link to the demo skill removed
@@ -55,7 +43,7 @@ t_sync_rewrites_subagent_file() {
   # Then
   eq exit 0 "$code"
   has fixed 'fixed: wrote ~/.codex/agents/helper.toml' "$out"
-  has codex 'codex        skills 2/2 · subagents 1/1 · gates 6/6 · rules 1/1' "$out"
+  has codex 'codex        skills 2/2 · subagents 1/1 · hooks 6/6 · rules 1/1' "$out"
 }
 
 t_sync_puts_back_subagent_gate() {
@@ -67,7 +55,7 @@ t_sync_puts_back_subagent_gate() {
   # Then
   eq exit 0 "$code"
   has fixed 'fixed: wrote ~/.claude/settings.json' "$out"
-  has claude 'claude       skills 2/2 · subagents 1/1 · gates 6/6 · rules 1/1' "$out"
+  has claude 'claude       skills 2/2 · subagents 1/1 · hooks 6/6 · rules 1/1' "$out"
 }
 
 t_sync_names_stale_tier_model() {
@@ -105,34 +93,39 @@ t_sync_names_agent_link_cannot_render() {
   sync_machine
   # Then
   eq exit 1 "$code"
-  has claude 'claude       skills 2/2 · subagents 1/2 · gates 6/6 · rules 1/1' "$out"
-  has codex 'codex        skills 2/2 · subagents 1/2 · gates 6/6 · rules 1/1' "$out"
-  has antigravity 'antigravity  skills 2/2 · gates 6/6 · rules 2/2' "$out"
+  has claude 'claude       skills 2/2 · subagents 1/2 · hooks 6/6 · rules 1/1' "$out"
+  has codex 'codex        skills 2/2 · subagents 1/2 · hooks 6/6 · rules 1/1' "$out"
+  has antigravity 'antigravity  skills 2/2 · hooks 6/6 · rules 2/2' "$out"
   eq problems 'problem: skills/demo/agents/helper2.md:5: no tier line' "$(grep '^problem:' <<<"$out")"
 }
 
-t_sync_names_gates_beside_unread_plugin_hooks() {
-  # Given: another plugin's hooks.json that is not JSON, and the personal
-  # plugin with the question gate taken out
+t_sync_counts_hooks_of_healthy_machine() {
+  # Given: a healthy machine, whose hook entries link.sh wrote alone
   fake_machine
-  mkdir -p "$H/.gemini/config/plugins/other"
-  printf 'not json\n' > "$H/.gemini/config/plugins/other/hooks.json"
-  json "$H/.gemini/config/plugins/personal/hooks.json" '.personal.PreToolUse[0].hooks |= map(select(.command | contains("question-gate") | not))'
+  # When
+  sync_machine
+  # Then
+  eq "exit and stdout" "0|$healthy" "$code|$out"
+}
+
+t_sync_names_unread_hook_file() {
+  # Given: Codex's hooks file not JSON
+  fake_machine
+  printf 'not json\n' > "$H/.codex/hooks.json"
   # When
   sync_machine
   # Then
   eq exit 1 "$code"
-  has antigravity 'antigravity  skills 2/2 · gates 5/6 · rules 2/2' "$out"
-  has "question gate" 'problem: antigravity gate question-gate is not wired in ~/.gemini/config/plugins' "$out"
+  has codex 'codex        skills 2/2 · subagents 1/1 · hooks 0/6 · rules 1/1' "$out"
 }
 
 cases=(
-  "sync names a gate that is not wired|t_sync_gate_not_wired"
   "sync remakes a missing skill link|t_sync_remakes_skill_link"
   "sync rewrites a missing subagent file|t_sync_rewrites_subagent_file"
   "sync puts back the subagent gate|t_sync_puts_back_subagent_gate"
   "sync names a tier model T3 no longer offers|t_sync_names_stale_tier_model"
   "sync takes Devin missing from T3 as off|t_sync_devin_missing_from_t3"
   "sync names an agent link.sh cannot render once|t_sync_names_agent_link_cannot_render"
-  "sync names the gates beside a plugin hooks file it cannot read|t_sync_names_gates_beside_unread_plugin_hooks"
+  "sync counts the hooks of a healthy machine|t_sync_counts_hooks_of_healthy_machine"
+  "sync names a hook file it cannot read|t_sync_names_unread_hook_file"
 )

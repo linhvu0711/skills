@@ -1,24 +1,26 @@
 #!/usr/bin/env bash
+# hook: claude PreToolUse Agent|Task|Edit|Write|MultiEdit|NotebookEdit
+# hook: codex PreToolUse spawn_agent|Agent|apply_patch|Edit|Write
 # subagent-gate.sh: the subagent gate. Claude Code and Codex run it before a
 # tool call, with the call's hook payload on stdin.
 #
-#   subagent-gate.sh <claude|codex>            < payload
-#   subagent-gate.sh <claude|codex> matcher
+#   subagent-gate.sh <claude|codex> < payload
 #
 # The rules, read from the agent files through core/subagents/agents.sh tools, so
 # no second list of agent names exists here:
 #   - The main agent is blocked once per chat and helper in T3, when the
 #     helper's first try is not its harness.
-#   - A subagent may start another only when its agent file lists the Agent
-#     tool, and only a shared agent, one in agents/. Neither of those
-#     lists Agent, so nesting stops at two levels.
+#   - A subagent with an agent file here may start another only when that
+#     file lists the Agent tool, and only a shared agent, one in agents/.
+#     Neither of those lists Agent, so nesting stops at two levels. A
+#     subagent with no file here, the plain subagent too, is not checked.
 #   - A subagent whose agent file lists neither Edit nor Write may not use a
 #     file edit tool. An agent with no file here is not checked.
 #
 # Prints one deny line in the harness's own shape, or nothing to allow, and
-# exits 0. `matcher` prints the harness's hook matcher: every tool name the
-# gate reads, joined by `|`; scripts/link.sh asks it, so the two never
-# drift. A bad argument: the usage line on stderr, exit 64.
+# exits 0. The hook lines above name every tool the gate reads, for
+# scripts/link.sh; they match start_tools and edit_tools below. A bad
+# argument: the usage line on stderr, exit 64.
 #
 # No set -e: a payload jq cannot read prints nothing and lets the call
 # through, as the old gate did, so a broken gate never stops the main work.
@@ -26,7 +28,7 @@
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 repo="$(dirname "$here")"
 . "$here/../core/die.sh"
-usage='usage: subagent-gate.sh <claude|codex> [matcher]'
+usage='usage: subagent-gate.sh <claude|codex>'
 
 harness="${1:-}"
 case "$harness" in
@@ -36,11 +38,7 @@ case "$harness" in
     target_field=agent_type; default_target=default ;;
   *) die_usage "$usage" ;;
 esac
-case "${2-}" in
-  matcher) [ $# -eq 2 ] || die_usage "$usage"; printf '%s\n' "$start_tools $edit_tools" | tr ' ' '|'; exit 0 ;;
-  '') [ $# -eq 1 ] || die_usage "$usage" ;;
-  *) die_usage "$usage" ;;
-esac
+[ $# -eq 1 ] || die_usage "$usage"
 
 payload="$(cat)"
 us=$'\x1f'
@@ -102,7 +100,8 @@ fi
 
 if [ "$action" = start ]; then
   f="$(agent_file "$caller")"
-  if [ -n "$f" ] && in_list Agent "$(tools_of "$f")" \
+  [ -n "$f" ] || exit 0
+  if in_list Agent "$(tools_of "$f")" \
      && [[ "$target" =~ ^[A-Za-z0-9_-]+$ ]] && [ -f "$repo/agents/$target.md" ]; then
     exit 0
   fi

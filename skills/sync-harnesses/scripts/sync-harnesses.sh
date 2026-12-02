@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # sync-harnesses.sh: check that Claude Code, Codex, and Antigravity on this
-# machine have the repo's skills and subagents and the owner's rules and gates,
+# machine have the repo's skills, subagents, and hooks and the owner's rules,
 # that each model the try orders of core/subagents/model-tiers.md reach is offered,
 # for the companies it marks in use, and that Devin in T3 answers on the
 # models helpers try first.
@@ -14,9 +14,7 @@
 # still missing or a model no list offers, and one `skip:` line per check it
 # could not run. Exit 1 when a problem line printed, else 0. Every install
 # path comes from link.sh's status lines, so its env settings hold; the
-# rules files and the model lists come from HOME. The Antigravity gates are
-# read from the plugins folder link.sh links into each T3 folder, through
-# the same setting link.sh reads, since no status line names that folder.
+# rules files and the model lists come from HOME.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -26,12 +24,6 @@ shared_rules="$HOME/.agents/rules/shared.md"
 claude_md="$HOME/.claude/CLAUDE.md"
 codex_md="$HOME/.codex/AGENTS.md"
 gemini_md="$HOME/.gemini/GEMINI.md"
-plugins="${ANTIGRAVITY_PLUGINS_HOME:-$HOME/.gemini/config/plugins}"
-
-# The owner's personal gates, wired in every harness. Claude Code and Codex
-# also run the repo's subagent gate, and Antigravity runs session-rules in
-# its place, since T3 starts its chats without the rules file.
-personal_gates="write-for-agents-gate unslop-gate unslop-commit-gate question-gate plain-style"
 
 problems=(); fixed=(); link_problems=()
 
@@ -80,48 +72,6 @@ count_targets() {
   got="$n/$total"
 }
 
-# target <kind> <harness>: set path, folder, and why to those of the first
-# target of that kind and harness, or empty.
-target() {
-  local t st kind h name
-  path=""; folder=""; why=""
-  for t in ${targets[@]+"${targets[@]}"}; do
-    IFS=$'\t' read -r st kind h name path folder why <<< "$t"
-    [ "$kind" = "$1" ] && [ "$h" = "$2" ] && return 0
-  done
-  path=""; folder=""; why=""
-}
-
-# commands <file>...: every hook command in the files, one per line.
-commands() {
-  local f
-  for f in "$@"; do
-    [ -f "$f" ] && jq -r '.. | objects | .command? // empty | strings' "$f" 2>/dev/null || true
-  done
-}
-
-# wired <gate>: whether a command on stdin has a word that is the gate's
-# name, or ends in /<gate>.sh, quotes taken off.
-wired() {
-  awk -v g="$1" '{ gsub(/["\047]/, "")
-    for (i = 1; i <= NF; i++) if ($i == g || substr($i, length($i) - length(g) - 3) == "/" g ".sh") f = 1 }
-    END { exit !f }'
-}
-
-# count_gates <harness> <where> <commands> <unread> <gate>...: how many gates
-# the hook commands wire. A hook file link.sh could not read, <unread> not
-# empty, already has its problem line, so its gates get none.
-count_gates() {
-  local h="$1" where="$2" cmds="$3" unread="$4" n=0 total=0 g; shift 4
-  for g in "$@"; do
-    total=$((total + 1))
-    if printf '%s\n' "$cmds" | wired "$g"; then n=$((n + 1))
-    elif [ -n "$unread" ]; then :
-    else problem "$h gate $g is not wired in $where"; fi
-  done
-  got="$n/$total"
-}
-
 # imports_rules <file>: whether the shared rules file has text and a line of
 # the file starts with @ and names it.
 imports_rules() { [ -s "$shared_rules" ] && [ -f "$1" ] && grep -q '^@.*\.agents/rules/shared\.md' "$1"; }
@@ -132,22 +82,20 @@ line() { printf '%-12s %s\n' "$1" "$2"; }
 check_claude() {
   count_targets claude skill skill; s="$got"
   count_targets claude agent subagent; a="$got"
-  target gate claude
-  count_gates claude "$path" "$(commands "$path")" "$why" $personal_gates subagent-gate; g="$got"
+  count_targets claude hook hook; g="$got"
   r=0
   if imports_rules "$claude_md"; then r=1; else problem "claude rules: $claude_md does not import $shared_rules"; fi
-  got="skills $s · subagents $a · gates $g · rules $r/1"
+  got="skills $s · subagents $a · hooks $g · rules $r/1"
 }
 
 check_codex() {
   count_targets codex skill skill shared; s="$got"
   count_targets codex agent subagent; a="$got"
-  target gate codex
-  count_gates codex "$path" "$(commands "$path")" "$why" $personal_gates subagent-gate; g="$got"
+  count_targets codex hook hook; g="$got"
   r=0
   if [ -f "$codex_md" ] && [ -s "$shared_rules" ] && case "$(cat "$codex_md")" in *"$(cat "$shared_rules")"*) true ;; *) false ;; esac; then r=1
   else problem "codex rules: $codex_md does not hold $shared_rules: start Codex once to rebuild it"; fi
-  got="skills $s · subagents $a · gates $g · rules $r/1"
+  got="skills $s · subagents $a · hooks $g · rules $r/1"
 }
 
 # Antigravity, and each private folder T3 runs it from. Antigravity reads the
@@ -157,9 +105,7 @@ check_codex() {
 check_antigravity() {
   local t st kind h name
   count_targets antigravity skill skill; s="$got"
-  # The gates sit in many plugins' hooks.json, so one file that is not JSON
-  # hides no gate's line.
-  count_gates antigravity "$plugins" "$(commands "$plugins"/*/hooks.json)" "" $personal_gates session-rules; g="$got"
+  count_targets antigravity hook hook; g="$got"
   r=0; rt=1
   if imports_rules "$gemini_md"; then r=1; else problem "antigravity rules: $gemini_md does not include $shared_rules"; fi
   for t in ${targets[@]+"${targets[@]}"}; do
@@ -171,7 +117,7 @@ check_antigravity() {
       if imports_rules "$gemini_md"; then r=$((r + 1)); fi
     else problem "antigravity rules: $d has no GEMINI.md link: T3 makes it at the next Antigravity chat"; fi
   done
-  got="skills $s · gates $g · rules $r/$rt"
+  got="skills $s · hooks $g · rules $r/$rt"
 }
 
 # harness <name> <cli>: the harness's report line, or skipped when its CLI is

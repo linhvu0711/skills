@@ -191,16 +191,6 @@ t_gate_claude_main_starts_any() {
   eq stdout "" "$out"
 }
 
-t_gate_claude_matcher() {
-  # Given: no payload
-  T="$(cd "$(mktemp -d)" && pwd -P)"
-  # When
-  run bash "$here/../../hooks/subagent-gate.sh" claude matcher
-  # Then
-  eq exit 0 "$code"
-  eq stdout "Agent|Task|Edit|Write|MultiEdit|NotebookEdit" "$out"
-}
-
 t_gate_claude_blocks_explorer_edit() {
   # Given: the explorer edits a file
   # When
@@ -255,12 +245,20 @@ t_gate_codex_blocks_explorer_edit() {
   has stdout '"permissionDecisionReason":"'"$(edit_rule explorer)"'"' "$out"
 }
 
+t_gate_claude_plain_subagent_starts_helper() {
+  # Given: the plain subagent, which has no agent file here, starts the explorer
+  # When
+  gate claude "$(claude_start general-purpose)"
+  # Then
+  eq "exit and stdout" "0|" "$code|$out"
+}
+
 cases=(
   "gate lets a claude checker start the explorer|t_gate_claude_checker_starts_explorer"
   "gate blocks a claude scope reviewer's start|t_gate_claude_blocks_scope_reviewer_start"
   "gate blocks a claude explorer's start|t_gate_claude_blocks_explorer_start"
+  "gate lets a claude plain subagent start a helper|t_gate_claude_plain_subagent_starts_helper"
   "gate lets the claude main agent start any agent|t_gate_claude_main_starts_any"
-  "gate prints the claude matcher|t_gate_claude_matcher"
   "gate blocks a claude explorer's edit|t_gate_claude_blocks_explorer_edit"
   "gate lets the claude main agent edit|t_gate_claude_main_edits"
   "gate lets a codex checker start the explorer|t_gate_codex_checker_starts_explorer"

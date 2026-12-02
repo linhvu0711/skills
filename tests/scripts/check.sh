@@ -569,6 +569,41 @@ t_flags_long_agents_md() {
   eq "stderr line 1" "AGENTS.md: too long: 200 lines (limit: under 200)" "$(printf '%s\n' "$err" | sed -n 1p)"
 }
 
+# hook_file <line>...: hooks/demo.sh with `#!/usr/bin/env bash`, the lines,
+# and `exit 0`, run bit set, committed.
+hook_file() {
+  mkdir -p hooks
+  { printf '#!/usr/bin/env bash\n'; printf '%s\n' "$@"; printf 'exit 0\n'; } > hooks/demo.sh
+  chmod 755 hooks/demo.sh; git add -A; git commit -qm hook
+}
+
+t_flags_hook_without_hook_line() {
+  # Given: a hook whose top block has no hook line
+  repo; hook_file
+  # When
+  run bash scripts/check.sh
+  # Then
+  eq "exit, stderr line 1" "1|hooks/demo.sh:1: no hook line" "$code|$(printf '%s\n' "$err" | sed -n 1p)"
+}
+
+t_flags_hook_unknown_harness() {
+  # Given: a hook line with a harness that is not one of the three
+  repo; hook_file '# hook: cursor PreToolUse'
+  # When
+  run bash scripts/check.sh
+  # Then
+  eq "exit, stderr line 1" "1|hooks/demo.sh:2: unknown harness cursor" "$code|$(printf '%s\n' "$err" | sed -n 1p)"
+}
+
+t_flags_hook_unknown_event() {
+  # Given: a claude hook line with an event Claude Code does not have
+  repo; hook_file '# hook: claude PreTool'
+  # When
+  run bash scripts/check.sh
+  # Then
+  eq "exit, stderr line 1" "1|hooks/demo.sh:2: unknown event PreTool for claude" "$code|$(printf '%s\n' "$err" | sed -n 1p)"
+}
+
 t_flags_shebang_not_executable() {
   # Given: a file that starts with #! and has no run bit, committed
   repo; readme "Use it when" "What you get" "Needs" "Fits with"
@@ -753,6 +788,9 @@ cases=(
   "counts the nested indent of a block description|t_counts_block_nested_indent"
   "flags a name over 64 characters|t_flags_long_name"
   "flags an AGENTS.md of 200 lines|t_flags_long_agents_md"
+  "flags a hook with no hook line|t_flags_hook_without_hook_line"
+  "flags a hook line with an unknown harness|t_flags_hook_unknown_harness"
+  "flags a hook line with an unknown event|t_flags_hook_unknown_event"
   "flags a #! file with no run bit|t_flags_shebang_not_executable"
   "flags an agent file with no frontmatter|t_flags_agent_no_frontmatter"
   "flags an agent name that is not its file name|t_flags_agent_name_not_file"
