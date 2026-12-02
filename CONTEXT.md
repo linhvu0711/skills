@@ -17,7 +17,7 @@ A subagent that one skill owns. Its file is in `skills/<name>/agents/` and names
 _Avoid_: subagent config, custom agent, agent file
 
 **Tier**:
-How much a subagent's job needs from a model, from 1 to 4: 1 follows clear steps, 2 judges real code against a list, 3 reasons through unclear problems, 4 makes open design calls. `core/model-tiers.md` names each company's model at each tier.
+How much a subagent's job needs from a model, from 1 to 4: 1 follows clear steps, 2 judges real code against a list, 3 reasons through unclear problems, 4 makes open design calls. `core/subagents/model-tiers.md` names each company's model at each tier.
 _Avoid_: level, model size
 
 **Try order**:
@@ -43,7 +43,7 @@ The one table in the core that says how each harness does a step a skill names, 
 _Avoid_: per-harness branch
 
 **PR shape**:
-The title and body that every pull request opened by these skills follows. It is kept once, in `core/pr-shape.md`.
+The title and body that every pull request opened by these skills follows. It is kept once, in `core/github/pr-shape.md`.
 _Avoid_: PR template (that is a repo's own `.github/pull_request_template.md`)
 
 **Demo**:

@@ -15,7 +15,7 @@
 #
 # After `name`, `description`, and an optional `tools` line, an agent file
 # names its `tier:`, a row of the tier-models table, and its `checker:`, yes
-# or no. core/model-tiers.md, or the file $MODEL_TIERS names, joins the two
+# or no. core/subagents/model-tiers.md, or the file $MODEL_TIERS names, joins the two
 # into a try list for each main harness. Its three fenced `tsv` tables are
 # found by the first cell of their header row: `tier` (the model and effort
 # each company runs at each tier), `row` (the companies a subagent tries, in
@@ -65,7 +65,7 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 tiers="${MODEL_TIERS:-$here/model-tiers.md}"
-. "$here/die.sh"
+. "$here/../die.sh"
 
 mode="${1:-}"
 case "$mode" in
@@ -91,7 +91,7 @@ esac
 # orders, in-use, and tiers read no agent file, so a caller's stdin stays its own.
 case "$mode" in orders|in-use|tiers) exec </dev/null ;; esac
 
-LC_ALL=C awk -v mode="$mode" -v harness="$harness" -v marker="$marker" -v tiers="$tiers" -f "$here/frontmatter.awk" -f <(cat <<'AWK'
+LC_ALL=C awk -v mode="$mode" -v harness="$harness" -v marker="$marker" -v tiers="$tiers" -f "$here/../frontmatter.awk" -f <(cat <<'AWK'
   function problem(n, s) { probs[++np] = n ": " s }
   # read_tiers: the three tables of the tier file. getline keeps stdin for
   # frontmatter.awk. tt_rows[t] counts the rows of table t, whose header is

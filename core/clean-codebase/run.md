@@ -30,7 +30,7 @@ The run makes no commit, no branch, and no pull request. Until the user's go, it
    It fails, issues are off, or the repo is archived: the run is in no-GitHub mode (§ No GitHub). Hold the error line, or `issues are off`, or `the repo is archived`.
 3. **Span.** What "new" means for this run. Read the Run table (§ Run table). Its last line for this skill gives the span start: that date and commit, as `since the last audit-tech-debt run, 2026-11-01 at 9c1d2e3`. No line for this skill: pick the span from the pace of the repo, as `git log --since=<date> --oneline | wc -l` shows it, with no fixed number, and say why in the phrase, as `the last 3 weeks: about 40 commits a week, no earlier run`. Hold the phrase as `new`, and the span start as a date.
 4. **Places.** Run the skill's § Search on the scope, for each kind, or once when it serves every kind. Hold `HEAD`'s short SHA as the run's commit.
-5. **Judge.** Batch each kind's places as the skill's § Helper says, about ten files per batch, per `../facts.md` § Brain and hands. Start each kind's helper on each of its batches per `../facts.md` § Skill agents, all in one message. A helper that judges every kind starts once per batch, not once per kind. Each brief holds the batch's files, the span start, and what the skill's § Helper says to paste in. Each place comes back with its `path:line`, its text, its row kind, its evidence label (`Seen` or `Inferred`, per `../facts.md` § Evidence labels) and proof, and `new`: its line is newer than the span start.
+5. **Judge.** Batch each kind's places as the skill's § Helper says, about ten files per batch, per `../subagents/facts.md` § Brain and hands. Start each kind's helper on each of its batches per `../subagents/facts.md` § Skill agents, all in one message. A helper that judges every kind starts once per batch, not once per kind. Each brief holds the batch's files, the span start, and what the skill's § Helper says to paste in. Each place comes back with its `path:line`, its text, its row kind, its evidence label (`Seen` or `Inferred`, per `../subagents/facts.md` § Evidence labels) and proof, and `new`: its line is newer than the span start.
 
 Done when every helper came back.
 
@@ -86,7 +86,7 @@ No rows and nothing in `changes`: the page says `I found nothing to change.`, an
 
 Read `../health-flow.md` and follow it whole, from its step 1. It asks for four things; this run gives them:
 
-- **Finds**: the rows. Each row's id, as `R2`, its advice, and its `choice` are the ones the rows file holds. Its type is the one the skill's § Apply names, else the leading word of an issue title per `../issue-rules.md` § Types, and its size is by `../size.md`. A Known row is a known find with no change. A Came back row is a find like any other. A row answered `fine` files nothing and writes nothing. Only the rows the skill's § Apply names as ticket rows go into tickets.
+- **Finds**: the rows. Each row's id, as `R2`, its advice, and its `choice` are the ones the rows file holds. Its type is the one the skill's § Apply names, else the leading word of an issue title per `../github/issue-rules.md` § Types, and its size is by `../size.md`. A Known row is a known find with no change. A Came back row is a find like any other. A row answered `fine` files nothing and writes nothing. Only the rows the skill's § Apply names as ticket rows go into tickets.
 - **Repos**: this repo.
 - **Talk**: the skill's § Talk, when it has one.
 - **Writes**: § Writes, with the rows whose `#<n>` each write links, as the skill's § Apply says.

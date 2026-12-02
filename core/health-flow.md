@@ -10,7 +10,7 @@ Every issue a health run files is clear enough to build: a find whose fix stays 
 
 The skill that reads this file gives four things:
 
-- **Finds**: each find of its report, with its id (`R2`, `card 3`), its advice, its type (the leading word of an issue title, per `issue-rules.md` § Types), its size by `size.md`, and whether it is a **choice**: the right answer needs a fact only the user holds. A find that an open issue already covers is **known**: the skill says whether it gets no change or a comment on that issue.
+- **Finds**: each find of its report, with its id (`R2`, `card 3`), its advice, its type (the leading word of an issue title, per `github/issue-rules.md` § Types), its size by `size.md`, and whether it is a **choice**: the right answer needs a fact only the user holds. A find that an open issue already covers is **known**: the skill says whether it gets no change or a comment on that issue.
 - **Repos**: the repo each find files in: the one the run reads, unless the skill names another for a find.
 - **Talk**, when the skill has one: what a decision asks for its finds, and each step that runs during the grill when the user asks for it.
 - **Writes**: the local writes the skill makes after filing, in order, and the finds whose `#<n>` each write links. A skill that changes no file in its repo gives `none`.
@@ -41,7 +41,7 @@ Done when every find has an answer: its advice, the user's pick, or dropped.
 
 ## 2. Gap check
 
-Two or more finds are left, after the grill or with no grill: start `gap-checker` once, per `facts.md` § Skill agents. Its brief holds the report link as the source, each find's answer with its reason, each option the user turned down with why, the shape `<n> finds, not yet grouped into tickets`, the repo folder, and the full path of `facts.md`. Nothing else: no chat.
+Two or more finds are left, after the grill or with no grill: start `gap-checker` once, per `subagents/facts.md` § Skill agents. Its brief holds the report link as the source, each find's answer with its reason, each option the user turned down with why, the shape `<n> finds, not yet grouped into tickets`, the repo folder, and the full path of `subagents/facts.md`. Nothing else: no chat.
 
 Sort each finding. A Gap the chat already answered is `already settled`. A Wrong fact is never settled by the answer whose reason it disproves. Ask each other finding in chat, one question per message, in the format of `grilling.md`, its code proof on the `Seen:` line, and change the finds' answers by the replies.
 
@@ -61,7 +61,7 @@ A find of size L gets a ticket of its own. Number the tickets in list order: `Ti
 
 Place each ADR the grill handed back:
 
-- `with code`: on its ticket, under `## Docs to write`, per `issue-rules.md` § Docs to write.
+- `with code`: on its ticket, under `## Docs to write`, per `github/issue-rules.md` § Docs to write.
 - `already true`, from a skill with writes: in its writes, before the edits that link it.
 - `already true`, from a skill whose writes are `none`: on the first code ticket of its repo, under `## Docs to write`. Its repo has no ticket: step 5 writes it.
 

@@ -18,7 +18,7 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 # shellcheck source=labels.sh
 . "$here/labels.sh"
-. "$here/../gh.sh"
+. "$here/../github/gh.sh"
 . "$here/../die.sh"
 # gh reads --add-label and --remove-label as a CSV row, so a raw `Size, Small`
 # is two labels. The q variable keeps the replace safe on macOS Bash 3.2.

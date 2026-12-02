@@ -222,7 +222,7 @@ In a run, a labelled layer is built the same way.
 
 ## Type variants
 
-The shape above proves new behavior works, as a `feat` needs. Three types need other proof: a `fix` proves the old bug is gone, a `refactor` proves nothing changed, and a `perf` proves a number moved. The type is the leading word of the issue's title, per `issue-rules.md` § Types. A repo that writes another word for a type keeps it in the `words` map of `python3 issue_conventions.py get <owner/repo>`, as `bug` for `fix`; that word is read as the type it stands for. A `fix`, `refactor`, or `perf` issue adds the rules of its type below to every other rule in this file, on the full path and the short one. In a run, each layer reads its own ticket's type. A Step of a `ready-to-build` issue that breaks one of these rules is a choice the issue got wrong, and ends the short path as § Ready-to-build says.
+The shape above proves new behavior works, as a `feat` needs. Three types need other proof: a `fix` proves the old bug is gone, a `refactor` proves nothing changed, and a `perf` proves a number moved. The type is the leading word of the issue's title, per `github/issue-rules.md` § Types. A repo that writes another word for a type keeps it in the `words` map of `python3 github/issue_conventions.py get <owner/repo>`, as `bug` for `fix`; that word is read as the type it stands for. A `fix`, `refactor`, or `perf` issue adds the rules of its type below to every other rule in this file, on the full path and the short one. In a run, each layer reads its own ticket's type. A Step of a `ready-to-build` issue that breaks one of these rules is a choice the issue got wrong, and ends the short path as § Ready-to-build says.
 
 ### fix
 

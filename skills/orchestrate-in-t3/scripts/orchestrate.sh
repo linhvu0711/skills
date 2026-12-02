@@ -65,7 +65,7 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 core="$here/../../../core"
 . "$core/route/labels.sh"
-. "$core/gh.sh"
+. "$core/github/gh.sh"
 . "$core/die.sh"
 
 usage="usage: orchestrate.sh start|check|started|settled|proposed|change|timer|resume|sync|close-epics|watch <owner/repo> ..."
@@ -78,7 +78,7 @@ runs="$home/$owner-$repo"
 
 # in_t3: t3, the chat's t3 command, from the shared T3 lookup, which stops
 # outside T3.
-in_t3() { t3="$(bash "$core/t3-cli.sh")" || exit 1; }
+in_t3() { t3="$(bash "$core/subagents/t3-cli.sh")" || exit 1; }
 
 # A ref names one issue in any repo: owner/repo#n. The state keys every issue
 # by its ref, since a run can hold issues of several repos.
@@ -524,7 +524,7 @@ cmd_start() {
   got="$(read_issues "${refs[@]}")" || die "gh could not read the set: $(tail -1 "$errf")"
   [ "$(jq '[.[] | select(.state == "OPEN" or any(.subIssues.nodes[]; .state == "OPEN"))] | length' <<<"$got")" -gt 0 ] \
     || die "$name has no open issue"
-  found="$(bash "$core/checkout.sh" main "$slug")" || exit 1
+  found="$(bash "$core/git/checkout.sh" main "$slug")" || exit 1
   path="${found#* MAIN=}"
   run="$runs/$(date -u +%Y%m%dT%H%M%SZ)"
   mkdir -p "$runs"; mkdir "$run" || die "a run of $slug started this second; try again"
@@ -1162,7 +1162,7 @@ sync_move() {
     || { printf '%s up to date at %s\n' "$def" "$(git -C "$path" rev-parse --short=7 "$new")"; return 0; }
   git -C "$path" merge-base --is-ancestor "$old" "$new" \
     || { printf '%s not updated: it has commits origin/%s lacks\n' "$def" "$def"; return 0; }
-  where="$(bash "$core/checkout.sh" holder "$path" "$def")"
+  where="$(bash "$core/git/checkout.sh" holder "$path" "$def")"
   if [ -n "$where" ]; then
     # Git's defaults overwrite an ignored file in the way, and a user's
     # merge.autoStash carries edits across the move into a conflict.

@@ -10,7 +10,7 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-. "$here/die.sh"
+. "$here/../die.sh"
 
 t3="${T3CODE_CLI_PATH:-}"
 [ -n "$t3" ] && [ -x "$t3" ] || die "not inside T3 Code"

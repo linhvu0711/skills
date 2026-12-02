@@ -12,7 +12,7 @@ You plan; you do not build, and the repo is left as you found it. Facts come fro
 
 ## Facts
 
-Read `../../core/facts.md` first: you are the brain, readers retrieve, and a brief that needs outside facts asks for the web in plain words.
+Read `../../core/subagents/facts.md` first: you are the brain, readers retrieve, and a brief that needs outside facts asks for the web in plain words.
 
 ## Six forms
 
@@ -55,7 +55,7 @@ Name each issue or PR any way: a URL, `42`, `#42`, `issue 42`, `PR 80`, or words
 
    `claims.py` exits 1, or `gh api user` fails: say `Could not check who is on #<n>: <its error line>.`, ask in one line whether to go on, and wait. Yes: go on. No: remove the base copy and stop.
 
-   **Chat plan.** No issue to read: write the **brief** from the chat instead, per `../../core/issue-rules.md`: a `Title` (§ Title, the repo's style), a `Task` in one to three lines, the `Done when` lines (§ Done when), the `Known` and `Open` lines of § Context, and a size (§ Size). A chat plan has no Steps and takes no short path, whatever its size. The facts are only what the chat said or ran; nothing is made up to fill a line. Its slug is picked free, per `../../core/plan-page.md` § Files, before step 8 writes a file. From here on, the brief stands for the issue: its `Done when` lines, `Known` lines, and `Open` lines are read as an issue's are. Print it in chat in this shape and go on, with no wait:
+   **Chat plan.** No issue to read: write the **brief** from the chat instead, per `../../core/github/issue-rules.md`: a `Title` (§ Title, the repo's style), a `Task` in one to three lines, the `Done when` lines (§ Done when), the `Known` and `Open` lines of § Context, and a size (§ Size). A chat plan has no Steps and takes no short path, whatever its size. The facts are only what the chat said or ran; nothing is made up to fill a line. Its slug is picked free, per `../../core/plan-page.md` § Files, before step 8 writes a file. From here on, the brief stands for the issue: its `Done when` lines, `Known` lines, and `Open` lines are read as an issue's are. Print it in chat in this shape and go on, with no wait:
 
    ```
    Brief: [feat] Export orders as CSV · size/M
@@ -67,7 +67,7 @@ Name each issue or PR any way: a URL, `42`, `#42`, `issue 42`, `PR 80`, or words
 
    A chat plan has no `manual` label, no `Blocked by`, and no claim to check: skip all three.
 
-3. **Gate.** Apply `## Readiness gate` from `../../core/issue-rules.md` to the issue text, each ticket of a run on its own; to a chat plan's brief, and its gaps name `/grill` only. Pass: continue. Fail: name the ticket, list the gaps, each as the question that closes it, name `/grill` or `/triage`, stop. Nothing is planned.
+3. **Gate.** Apply `## Readiness gate` from `../../core/github/issue-rules.md` to the issue text, each ticket of a run on its own; to a chat plan's brief, and its gaps name `/grill` only. Pass: continue. Fail: name the ticket, list the gaps, each as the question that closes it, name `/grill` or `/triage`, stop. Nothing is planned.
 
 4. **Facts.** First read `plan.md` § Slices with its `####` rules: the asks below feed them, and step 5 sorts forks by them. Round 1 is one message, one explorer per concern, and in a run per ticket and concern:
    - the code each Done-when line touches, with tests, and every caller with what it assumes: the shape it reads, the error it expects, the order it relies on;
@@ -119,9 +119,9 @@ Name each issue or PR any way: a URL, `42`, `#42`, `issue 42`, `PR 80`, or words
      - **Design**: run it when the plan introduces a new shape or a design trade-off (a new abstraction, a new seam, or logic moved across boundaries), or touches a part where the facts round found a sign of a wrong design, per `../../core/plan.md` § Slices, Right design first, whether the plan patches that part or rebuilds it. Skip it when a new or moved file only copies an existing pattern in the repo with no design choice to make. A plan that invents a new helper module gets it; a plan that adds one command file in the shape of five others, or fixes a date inside one function, does not.
 
      Unsure: skip that checker. A skipped checker's part of the line gives the reason, as `design skipped · copies existing pattern, no sign of a wrong design`.
-   - **Start them.** Each checker due, per `../../core/facts.md` § Skill agents, both in one message when both are due. Each brief holds the issue text with its comments (a run or a set: the parent and every ticket; a chat plan: its `## Brief` block), the plan path, `BASE_WT`, and the full path of `../../core/facts.md`. The design checker's brief adds the full paths of `../../core/codebase-design.md` and `../../core/plan.md`. When `BASE_WT` has repo rules, per `../../core/repo-rules.md`, each brief also holds the full path of each of their files. Nothing else: no notes, no reasons, no chat.
+   - **Start them.** Each checker due, per `../../core/subagents/facts.md` § Skill agents, both in one message when both are due. Each brief holds the issue text with its comments (a run or a set: the parent and every ticket; a chat plan: its `## Brief` block), the plan path, `BASE_WT`, and the full path of `../../core/subagents/facts.md`. The design checker's brief adds the full paths of `../../core/codebase-design.md` and `../../core/plan.md`. When `BASE_WT` has repo rules, per `../../core/repo-rules.md`, each brief also holds the full path of each of their files. Nothing else: no notes, no reasons, no chat.
    - **Sort each finding.** Design findings first, since one can change the approach and leave a correctness finding about a step that is gone; that finding is `kept`, with that reason. A correctness finding on the same `Change` and the same Standard rule as a design finding is that finding: sort it once. One you agree with: fix the plan. One you disagree with, or whose fix is a big fork by step 5's sort: ask the user, one question per message in the format of `../../core/grilling.md`, with the finding as one option and the plan as the other. Wait. Then fix the plan by the answer. A design finding that turns a patch into a rebuild, or a rebuild into a patch, is a big fork (step 5).
-   - **Look again.** A fix that changed the `Approach` line or a `Decided` line: send each checker that ran the changed blocks, once, per `../../core/harness.md`, row Send a helper more work, and sort its answer the same way.
+   - **Look again.** A fix that changed the `Approach` line or a `Decided` line: send each checker that ran the changed blocks, once, per `../../core/subagents/harness.md`, row Send a helper more work, and sort its answer the same way.
    - **Record.** A `## Plan check` block, last in the `.md`, per `../../core/plan.md` § Plan check. The line has one part per checker, correctness first, joined by `; `. Each part is `<n> found · <f> fixed · <a> asked you`, `none found`, `skipped · <why>`, or `failed · <why>`, as `Plan check: correctness 3 found · 2 fixed · 1 asked you; design skipped · no new or moved part`.
    - **One fails.** An error, a refusal, or a usage limit: the plan goes on without that checker, which gets no line in the block, and its part of the line is `failed · <why>`. The other checker's findings stand. No checker that ran is left: no block.
 

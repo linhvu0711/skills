@@ -3,7 +3,7 @@
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
-G="$here/../../core/gh.sh"
+G="$here/../../../core/github/gh.sh"
 
 t_gh_out_hint_kept_out() {
   # Given: repo view answers, and prints a hint on stderr beside it

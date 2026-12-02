@@ -4,7 +4,7 @@
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
 # The checkout resolver.
-C="$here/../../core/checkout.sh"
+C="$here/../../../core/git/checkout.sh"
 
 # ck_setup: a fresh temp folder T and the fake gh, whose `repo view` names
 # main as the default branch.

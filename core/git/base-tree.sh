@@ -13,7 +13,7 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-. "$here/die.sh"
+. "$here/../die.sh"
 usage='usage: base-tree.sh <checkout> <base> | --remove <dir>'
 
 case "${1:-}" in

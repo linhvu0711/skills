@@ -1,5 +1,5 @@
 # frontmatter.awk: the one reader of a skill's or an agent's frontmatter.
-# check.sh and agents.sh load it with `awk -f` before their own program,
+# check.sh and subagents/agents.sh load it with `awk -f` before their own program,
 # which holds functions, an END block that reads these, and at times a BEGIN
 # block. check.sh also
 # reads a skill's agents/openai.yaml through it, with a `---` line put first,

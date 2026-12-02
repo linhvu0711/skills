@@ -23,9 +23,9 @@ Each fact it states now carries an evidence label (Seen, Inferred, Guess, or Unk
 ## Needs
 
 - `git` and `gh`, signed in (it reads review comments with `gh api` and resolves threads with `gh api graphql`).
-- An agent that can start subagents: one `finding-judge` per group of files, in `agents/`, started per `../../core/facts.md` § Skill agents on the try list its tier gives for your harness. The harness table, `../../core/harness.md`, says how your harness starts it. [link.sh](../../scripts/link.sh) installs it into Claude Code and Codex.
+- An agent that can start subagents: one `finding-judge` per group of files, in `agents/`, started per `../../core/subagents/facts.md` § Skill agents on the try list its tier gives for your harness. The harness table, `../../core/subagents/harness.md`, says how your harness starts it. [link.sh](../../scripts/link.sh) installs it into Claude Code and Codex.
 - The [capture](../capture/) skill for the `fix later` issues.
-- The core files `../../core/facts.md`, `../../core/repo-rules.md`, which says which files hold the repo rules, and `../../core/coding-standards/standard.md`, which says which lines of the Standard are rules.
+- The core files `../../core/subagents/facts.md`, `../../core/repo-rules.md`, which says which files hold the repo rules, and `../../core/coding-standards/standard.md`, which says which lines of the Standard are rules.
 
 ## Fits with
 

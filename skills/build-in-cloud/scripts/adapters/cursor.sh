@@ -44,7 +44,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 MAC="${HANDOFF_MAC:-$here/../mac.sh}"
 SELF="$here/$(basename "${BASH_SOURCE[0]}")"
 
-. "$here/../../../../core/gh.sh"
+. "$here/../../../../core/github/gh.sh"
 . "$here/../../../../core/die.sh"
 scratch="$(mktemp -d)"; trap 'rm -rf "$scratch"' EXIT
 

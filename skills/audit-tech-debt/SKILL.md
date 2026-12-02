@@ -8,7 +8,7 @@ Paths in this skill are relative to its real folder: the one that holds this `SK
 
 Agents copy what the code shows them. A `// temp fix, clean up later` comment reads as "hacks are fine here", a stale comment reads as truth, an unused function reads as the way to do a job, and a copy or a hack invites one more. This skill finds those, and after the user's go it edits comments, files a ticket for each fix, and adds a rule where one stops the next. It changes comment lines only: a fix to code is a ticket.
 
-Read `../../core/facts.md` first: you are the brain, helpers retrieve, short lookups are yours.
+Read `../../core/subagents/facts.md` first: you are the brain, helpers retrieve, short lookups are yours.
 
 Then read `../../core/clean-codebase/run.md` and follow it whole. It scans and reports, then hands the rows to the health flow of `../../core/health-flow.md`: grill, gap check, change list, file, and writes. It asks this skill for four things: § Kinds, § Search, § Helper, and § Apply, below.
 

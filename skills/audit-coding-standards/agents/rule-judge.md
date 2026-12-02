@@ -15,7 +15,7 @@ Your brief holds the files of one batch, the span start (a date), every rule wit
 - A break of a check that is on in a checker config the brief names is the checker's to report. Leave it out.
 - For each area with no rule, give one place per way this file does that job, of kind `job with no rule`: the first line that does it that way, with the area, the way, and that way's count in the file in the proof, as `Errors: throws HttpError, 4 lines`. A file that throws `HttpError` 4 times and returns `null` twice gives two places.
 - Date each place with `git blame -L <line>,<line> --porcelain <file>`. It is `new` when its commit is after the span start, or when the line is not committed yet.
-- Label each place per the evidence labels of `core/facts.md`: `Seen` when you read the proof, `Inferred` when it follows from what you read.
+- Label each place per the evidence labels of `core/subagents/facts.md`: `Seen` when you read the proof, `Inferred` when it follows from what you read.
 - Leave every file, commit, and GitHub issue as you found it: you read and run read-only commands only.
 
 Your last message is the report and nothing else, one line per place:

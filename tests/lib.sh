@@ -30,7 +30,7 @@ fake_home() {
 scripts_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd -P)"
 
 # repo: a fresh repo in a temp folder with scripts/ and core/die.sh,
-# core/agents.sh, and core/frontmatter.awk, which its scripts run,
+# core/subagents/agents.sh, and core/frontmatter.awk, which its scripts run,
 # committed; cd into it.
 # Sets T (the temp folder) and R (the repo, a physical path).
 repo() {
@@ -40,7 +40,7 @@ repo() {
   git config user.email t@example.invalid; git config user.name t
   git config commit.gpgsign false; git config core.hooksPath .no-hooks
   cp -R "$scripts_dir" "$R/scripts"
-  mkdir -p "$R/core"; cp "$scripts_dir/../core/die.sh" "$scripts_dir/../core/agents.sh" "$scripts_dir/../core/frontmatter.awk" "$R/core/"
+  mkdir -p "$R/core/subagents"; cp "$scripts_dir/../core/die.sh" "$scripts_dir/../core/frontmatter.awk" "$R/core/"; cp "$scripts_dir/../core/subagents/agents.sh" "$R/core/subagents/"
   git add scripts core; git commit -qm init
 }
 
@@ -55,9 +55,9 @@ eq() { [ "$2" = "$3" ] || { printf '%s: expected [%s], got [%s]\n' "$1" "$2" "$3
 has() { case "$3" in *"$2"*) ;; *) printf '%s: [%s] not in [%s]\n' "$1" "$2" "$3" >&2; exit 1 ;; esac; }
 lacks() { case "$3" in *"$2"*) printf '%s: [%s] in [%s]\n' "$1" "$2" "$3" >&2; exit 1 ;; esac; }
 
-# with_tiers: this checkout's core/model-tiers.md in the repo, which every
+# with_tiers: this checkout's core/subagents/model-tiers.md in the repo, which every
 # agent file needs for its models.
-with_tiers() { mkdir -p core && cp "$scripts_dir/../core/model-tiers.md" core/; }
+with_tiers() { mkdir -p core/subagents && cp "$scripts_dir/../core/subagents/model-tiers.md" core/subagents/; }
 
 # full_agent: the frontmatter lines of a skill agent `helper` with every field.
 full_agent='name: helper
@@ -69,7 +69,7 @@ checker: no'
 # agent <skill> <name>: a skill agent file skills/<skill>/agents/<name>.md,
 # full_agent under that name, with a two-line body.
 agent() {
-  [ -f core/model-tiers.md ] || with_tiers
+  [ -f core/subagents/model-tiers.md ] || with_tiers
   mkdir -p "skills/$1/agents"
   printf -- '---\n%s\n---\nReview the diff.\nMatch \\d+ in "x".\n' "${full_agent/name: helper/name: $2}" > "skills/$1/agents/$2.md"
 }

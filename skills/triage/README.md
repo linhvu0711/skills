@@ -32,7 +32,7 @@ A `perf` ticket's body now carries a `Baseline:` line (the number, its median, s
 
 - `git`, for the log and for `git bisect`.
 - `gh`, signed in, to read the issue you name and to file the ticket.
-- Sub-agents: explorers and runners, per the reader and runner jobs in `../../core/facts.md`, for repro loops and bisects, started as the harness table, `../../core/harness.md`, says for your harness.
+- Sub-agents: explorers and runners, per the reader and runner jobs in `../../core/subagents/facts.md`, for repro loops and bisects, started as the harness table, `../../core/subagents/harness.md`, says for your harness.
 - A clipboard tool, optional, for the fix command on a local-env bug, through [copy.sh](../../core/copy.sh): macOS, Linux, or Windows. With none, it says the copy was skipped.
 - [benchmark.md](../../core/benchmark.md) from the core: the checks a speed number must pass.
 - [grill](../grill/), when a decision is open.

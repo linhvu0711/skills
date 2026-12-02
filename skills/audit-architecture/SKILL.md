@@ -10,7 +10,7 @@ Agents copy the design they read. A module that only passes calls on reads as "a
 
 Read `../../core/codebase-design.md` first. It holds the vocabulary (**module**, **interface**, **depth**, **seam**, **adapter**, **leverage**, **locality**) and the principles (the deletion test, "the interface is the test surface", "one adapter = hypothetical seam, two = real"). Use these terms exactly, in every brief, every card, and every sentence to the user. Domain nouns come from `CONTEXT.md`: "the Order intake module", never "the FooBarHandler" and never "the Order service".
 
-Read `../../core/facts.md`: you are the brain, helpers retrieve, short lookups are yours.
+Read `../../core/subagents/facts.md`: you are the brain, helpers retrieve, short lookups are yours.
 
 Then read `../../core/clean-codebase/run.md` and follow it whole. It scans and reports, then hands the rows to the health flow of `../../core/health-flow.md`: grill, gap check, change list, file, and writes. It asks this skill for five things: § Kinds, § Search, § Helper, § Talk, and § Apply, below.
 

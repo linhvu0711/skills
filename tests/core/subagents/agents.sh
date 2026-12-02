@@ -1,4 +1,4 @@
-# agents.sh: the cases for core/agents.sh. tests/run.sh sources this file
+# agents.sh: the cases for core/subagents/agents.sh. tests/run.sh sources this file
 # after lib.sh and runs its cases.
 
 t_agents_lists_tools() {
@@ -6,7 +6,7 @@ t_agents_lists_tools() {
   repo; agent demo helper
   sed -i.bak 's/^tools: Read, Grep, Glob, Bash$/tools: Read, Grep, Glob, Bash, Agent/' skills/demo/agents/helper.md
   # When
-  run bash core/agents.sh tools < skills/demo/agents/helper.md
+  run bash core/subagents/agents.sh tools < skills/demo/agents/helper.md
   # Then
   eq exit 0 "$code"
   eq stdout "Read Grep Glob Bash Agent" "$out"
@@ -17,7 +17,7 @@ t_agents_tries_lists_checker() {
   repo; agent demo helper
   sed -i.bak -e 's/^tier: 1$/tier: 3/' -e 's/^checker: no$/checker: yes/' skills/demo/agents/helper.md
   # When
-  run bash core/agents.sh tries claude < skills/demo/agents/helper.md
+  run bash core/subagents/agents.sh tries claude < skills/demo/agents/helper.md
   # Then
   eq exit 0 "$code"
   eq stdout "$(printf '%s\n' 'antigravity gemini-4-neon medium' 'claude claude-opus-5-5 high')" "$out"
@@ -29,13 +29,13 @@ t_agents_tries_follow_tier_cell() {
   repo; agent demo helper; agent demo helper2
   sed -i.bak 's/^tier: 1$/tier: 2/' skills/demo/agents/helper.md skills/demo/agents/helper2.md
   sed -i.bak 's/^checker: no$/checker: yes/' skills/demo/agents/helper2.md
-  sed -i.bak "s/^2$(printf '\t')claude-sonnet-5-5 high$(printf '\t')/2$(printf '\t')claude-opus-5-5 medium$(printf '\t')/" core/model-tiers.md
+  sed -i.bak "s/^2$(printf '\t')claude-sonnet-5-5 high$(printf '\t')/2$(printf '\t')claude-opus-5-5 medium$(printf '\t')/" core/subagents/model-tiers.md
   want="$(printf '%s\n' 'devin swe-2-1-medium high' 'claude claude-opus-5-5 medium')"
   # When
-  run bash core/agents.sh tries claude < skills/demo/agents/helper.md
+  run bash core/subagents/agents.sh tries claude < skills/demo/agents/helper.md
   # Then
   eq "helper stdout" "$want" "$out"
-  run bash core/agents.sh tries claude < skills/demo/agents/helper2.md
+  run bash core/subagents/agents.sh tries claude < skills/demo/agents/helper2.md
   eq "helper2 stdout" "$want" "$out"
 }
 
@@ -44,7 +44,7 @@ t_agents_start_names_first_try() {
   repo; agent demo helper
   sed -i.bak 's/^tier: 1$/tier: 2/' skills/demo/agents/helper.md
   # When
-  run bash core/agents.sh start claude < skills/demo/agents/helper.md
+  run bash core/subagents/agents.sh start claude < skills/demo/agents/helper.md
   # Then
   eq exit 0 "$code"
   eq stdout "t3 devin swe-2-1-medium high" "$out"
@@ -54,7 +54,7 @@ t_agents_start_by_name_when_first_try_is_harness() {
   # Given: a tier-1 agent, whose only try under Codex is Codex
   repo; agent demo helper
   # When
-  run bash core/agents.sh start codex < skills/demo/agents/helper.md
+  run bash core/subagents/agents.sh start codex < skills/demo/agents/helper.md
   # Then
   eq exit 0 "$code"
   eq stdout "name" "$out"

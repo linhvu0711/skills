@@ -8,7 +8,7 @@ Paths in this skill are relative to its real folder: the one that holds this `SK
 
 Agents copy what the code and the rules show them. A rule that names a tool the repo dropped, a job the Standard says nothing about, and code that breaks a rule all teach the next agent the wrong way. This skill finds them, and after the user's go it files tickets and writes the Standard: `CODING_STANDARDS.md` at the root, with the topic files it links to, per `../../core/coding-standards/standard.md`. A repo with no Standard gets its first one: every check runs against an empty Standard, so every area is a job with no rule.
 
-Read `../../core/facts.md` first: you are the brain, helpers retrieve, short lookups are yours.
+Read `../../core/subagents/facts.md` first: you are the brain, helpers retrieve, short lookups are yours.
 
 Then read `../../core/clean-codebase/run.md` and follow it whole. It scans and reports, then hands the rows to the health flow of `../../core/health-flow.md`: grill, gap check, change list, file, and writes. It asks this skill for four things: § Kinds, § Search, § Helper, and § Apply, below. § Search names when to read `references/checks.md` and `references/research.md`.
 

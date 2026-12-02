@@ -127,7 +127,7 @@ t_link_leaves_other_codex_agent() {
 t_link_keeps_agent_on_tier_model_none() {
   # Given: an agent linked, then its tier-1 Claude model set to none
   linked demo; agent demo helper; link_sh
-  awk -F '\t' -v OFS='\t' 'NR == 41 { $2 = "none" } { print }' core/model-tiers.md > core/model-tiers.md.new; mv core/model-tiers.md.new core/model-tiers.md
+  awk -F '\t' -v OFS='\t' 'NR == 41 { $2 = "none" } { print }' core/subagents/model-tiers.md > core/subagents/model-tiers.md.new; mv core/subagents/model-tiers.md.new core/subagents/model-tiers.md
   # When
   link_sh
   # Then
@@ -139,7 +139,7 @@ t_link_keeps_agent_on_tier_model_none() {
 t_link_writes_codex_form_when_claude_try_fails() {
   # Given: an agent whose tier-1 Claude model is none and whose Codex model is good
   linked demo; agent demo helper
-  awk -F '\t' -v OFS='\t' 'NR == 41 { $2 = "none" } { print }' core/model-tiers.md > core/model-tiers.md.new; mv core/model-tiers.md.new core/model-tiers.md
+  awk -F '\t' -v OFS='\t' 'NR == 41 { $2 = "none" } { print }' core/subagents/model-tiers.md > core/subagents/model-tiers.md.new; mv core/subagents/model-tiers.md.new core/subagents/model-tiers.md
   # When
   link_sh
   # Then
@@ -151,7 +151,7 @@ t_link_writes_codex_form_when_claude_try_fails() {
 t_link_status_names_codex_form_it_cannot_render() {
   # Given: everything linked, then the tier-1 Codex model set to none
   linked demo; agent demo helper; with_gate; link_sh
-  awk -F '\t' -v OFS='\t' 'NR == 41 { $3 = "none" } { print }' core/model-tiers.md > core/model-tiers.md.new; mv core/model-tiers.md.new core/model-tiers.md
+  awk -F '\t' -v OFS='\t' 'NR == 41 { $3 = "none" } { print }' core/subagents/model-tiers.md > core/subagents/model-tiers.md.new; mv core/subagents/model-tiers.md.new core/subagents/model-tiers.md
   # When
   link_sh scripts/link.sh --status
   # Then

@@ -10,7 +10,7 @@ The Gates are the full suite, typecheck, lint, and build under the plan's `Facts
 bash scripts/box.sh gates "$PROOF" --local "$WT" -- '<Gate>' '<Gate>'
 ```
 
-It asks `../../core/ci-covers.sh` which Gates the PR's CI runs. Each of those runs on the PR, not here, and its line is `<command> · <short SHA> · not run: CI runs it (<workflow file>)`. It runs the other Gates one at a time, never two at once, since two suites at once overload the local machine (ADR 0011), and their lines end `(local machine)`, as in `pnpm lint · 1a2b3c4 · 0 errors (local machine)`. It writes every line of `$PROOF/checks.txt`, fresh on each call. Write no Gate line by hand. Exit 3 means a red Gate: stderr has `red: <command> · exit <code> · output <file>` for each (§ Red). Exit 1 is a stop, with `stop:` on stderr: show it, stop.
+It asks `../../core/github/ci-covers.sh` which Gates the PR's CI runs. Each of those runs on the PR, not here, and its line is `<command> · <short SHA> · not run: CI runs it (<workflow file>)`. It runs the other Gates one at a time, never two at once, since two suites at once overload the local machine (ADR 0011), and their lines end `(local machine)`, as in `pnpm lint · 1a2b3c4 · 0 errors (local machine)`. It writes every line of `$PROOF/checks.txt`, fresh on each call. Write no Gate line by hand. Exit 3 means a red Gate: stderr has `red: <command> · exit <code> · output <file>` for each (§ Red). Exit 1 is a stop, with `stop:` on stderr: show it, stop.
 
 ## Missing tool
 
@@ -21,12 +21,12 @@ A `missing tool:` line on stderr, for a tool the local machine lacks: say `<tool
 With a `PERF` block, after the Gates, with no other Gate running. Measure per `../../core/benchmark.md`. Put the base in a second worktree, from `origin/<BASE>` fetched just before; hold its `BASE_TREE`:
 
 ```bash
-bash ../../core/base-tree.sh "$WT" <BASE>
+bash ../../core/git/base-tree.sh "$WT" <BASE>
 ```
 
 Run the block's `Command` in turns, `cd <BASE_TREE> && <Command>` then `cd "$WT" && <Command>`, as many times each as the `Pass rule` says. Write one line to `checks.txt`: `<Command> · <short SHA> ·
 <metric>: <base median> → <head median> <unit>, median of <n> in
-turns, spread <low> to <high> (local machine)`. A base median outside the `Before` spread adds ` (issue Baseline: <Before>)` before `(local machine)`, per `../../core/pr-shape.md` § Proof. Then `bash ../../core/base-tree.sh --remove <BASE_TREE>`.
+turns, spread <low> to <high> (local machine)`. A base median outside the `Before` spread adds ` (issue Baseline: <Before>)` before `(local machine)`, per `../../core/github/pr-shape.md` § Proof. Then `bash ../../core/git/base-tree.sh --remove <BASE_TREE>`.
 
 ## Red
 

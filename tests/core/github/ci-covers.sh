@@ -18,7 +18,7 @@ ci_yml() {
   wf ci.yml "$1" 'jobs:' '  test:' '    runs-on: ubuntu-latest' '    steps:' "$2"
 }
 
-covers() { run bash "$here/../../core/ci-covers.sh" "$T/wt" -- "$@"; }
+covers() { run bash "$here/../../../core/github/ci-covers.sh" "$T/wt" -- "$@"; }
 
 t_cc_names_the_workflow() {
   # Given

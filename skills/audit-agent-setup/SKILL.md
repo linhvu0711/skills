@@ -100,7 +100,7 @@ Words from `CONTEXT.md` § Retro: **evidence list**, **pattern**, **one-time pro
 
     Two rules hold while the flow files:
 
-    - **Leave out the project.** In a home that is not this project, each issue and comment follows `../../core/issue-rules.md` § Written for a stranger, Nothing of the source repo. Its words to leave out are this project's name, its `owner/name`, and each root from step 1. The words that start `file-epic` or `file-issue` there end with `File this in <home>. Leave out: <name>, <owner/name>, <each root>.`
+    - **Leave out the project.** In a home that is not this project, each issue and comment follows `../../core/github/issue-rules.md` § Written for a stranger, Nothing of the source repo. Its words to leave out are this project's name, its `owner/name`, and each root from step 1. The words that start `file-epic` or `file-issue` there end with `File this in <home>. Leave out: <name>, <owner/name>, <each root>.`
     - **Filed since step 8.** `file-issue` stops on an open issue that is the same work, filed since step 8: that ticket becomes a comment on that issue, as a known card's does.
 
     Retro makes no code change, runs no `git pull`, no install, and no build, and starts no other skill's build; the issues carry the work.
