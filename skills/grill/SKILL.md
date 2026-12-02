@@ -19,7 +19,7 @@ A caller writes one block and nothing more: `Read ../grill/SKILL.md and follow i
 
 During a seeded grill, the glossary entries and the ADRs are yours to settle. New terms join the list. A rejected option with a load-bearing reason becomes an ADR in the list, so a later run of the caller does not suggest it again.
 
-The grill ends when the user confirms shared understanding. Ask for that confirm once, when `grilling.md` § Done holds, and after § Gap check when it runs. Then say `Grill done.`, list the settled decisions, run § Close out, and hand control back. The caller continues at its next step.
+The grill ends when the user confirms shared understanding. When `grilling.md` § Done holds and § Gap check runs, the check and its questions come before the confirm that § Done asks for: ask for no confirm before the check. Then say `Grill done.`, list the settled decisions, run § Close out, and hand control back. The caller continues at its next step.
 
 ## Before round 1
 
@@ -41,7 +41,7 @@ A second model reads the settled decisions once, with fresh eyes, before the use
 
 1. Start `gap-checker` per `../../shared/facts.md` § Skill agents. Its brief holds the grill's source (the seed, the issue's text, or the idea in the user's words), each settled decision with its reason, each option the user turned down with why, the shape, the repo folder, and the full path of `../../shared/facts.md`. Nothing else: no chat.
 2. Sort each finding. A Gap the chat already answered is `already settled`. A Wrong fact is never settled by the answer whose reason it disproves. Each other finding joins the frontier as a question in the `grilling.md` format, a code proof on its `Seen:` line.
-3. Run the frontier until `grilling.md` § Done holds again, then ask the user to confirm shared understanding. This is the grill's one confirm, and the check runs once per grill.
+3. Run the frontier until `grilling.md` § Done holds again, then ask the user to confirm shared understanding. The check runs once per grill: a correction at the confirm reopens its questions, and then you ask to confirm again, with no second check.
 4. Hold one line for the settled list: `Gap check: <n> found · <a> asked · <s> already settled`, `Gap check: none found`, or `Gap check: failed · <why>` when the checker errs, refuses, or hits a usage limit. With nothing left to ask, or a failed check, ask the user to confirm at once.
 
 ## Close out
