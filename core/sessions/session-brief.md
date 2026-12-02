@@ -37,7 +37,7 @@ On failure, do not retry; the caller's own step says what to do with that sessio
 Before the brief is shown, write it to a file and run, from this folder:
 
 ```bash
-python3 sessions/live_tags.py <file> --cwd <folder>
+python3 live_tags.py <file> --cwd <folder>
 ```
 
 `<folder>` is the folder the session ran in, so `gh` and `git` ask its repo. Show what the script prints. Each line under `**PRs and branches:**` now starts with its live state:
