@@ -1,4 +1,4 @@
-This file is the Standard: the rules for how code is written in this repo. Read it before you write or review code. Rules a tool checks live in its config (`scripts/check.sh`, `scripts/hooks/commit-msg`, `.editorconfig`), not here.
+This file is the Standard: the rules for how code is written in this repo. Read it before you write or review code. Rules a tool checks live in its config (`scripts/check.sh`, `scripts/git-hooks/commit-msg`, `.editorconfig`), not here.
 `(name)` after a rule names its source, listed in `docs/standards/sources.md`. `[tool, after #61]` means a tool will check the rule once ticket #61 turns its check on; until then, this line is the rule.
 `Old way:` names a way that existing code still uses. Add no new use of it.
 

@@ -11,7 +11,7 @@ word="zebra""corn"; Word="Zebra""corn"
 # hooked [<word>...]: repo, with the pre-commit hook on and, when words are
 # given, a private word list (a comment and a blank line first) in .git/info.
 hooked() {
-  repo; git config core.hooksPath scripts/hooks
+  repo; git config core.hooksPath scripts/git-hooks
   [ $# -gt 0 ] || return 0
   printf '# test\n\n' > "$(git rev-parse --git-common-dir)/info/private-words"
   printf '%s\n' "$@" >> "$(git rev-parse --git-common-dir)/info/private-words"

@@ -160,7 +160,7 @@ Solid line: starts the next skill by itself. Long dashes: you run the next skill
 Clone the repo, then turn on its hooks once:
 
 ```
-git config core.hooksPath scripts/hooks
+git config core.hooksPath scripts/git-hooks
 bash scripts/link.sh
 ```
 
