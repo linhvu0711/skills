@@ -15,7 +15,7 @@ Each big find gets a card: the change, its goal (speed, honesty, or security), t
 What it looks for:
 
 - **Speed.** Machine waits, setup with no cache, the job that ends the PR result, jobs that wait on each other with no need, old runs that keep going after a new push, PRs that change only docs and still run every check, and tests a PR's diff cannot reach.
-- **Honesty.** Steps that hide a failure (`continue-on-error`, `|| true`, retries, skipped tests), runs that passed only on a re-run, and tests whose fixes only ever changed the test.
+- **Honesty.** Steps that hide a failure (`continue-on-error`, `|| true`, retries, a test filter in a CI file that skips tests), runs that passed only on a re-run, and tests whose fixes only ever changed the test. A `.skip` in a test file is left to audit-coding-standards.
 - **Security.** Outside actions pinned to a tag, and a CI token with more access than its job needs.
 - **Other.** Workflow files with a job that can never run, work two jobs do twice, and a push hook that does not run what CI runs.
 
