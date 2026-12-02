@@ -96,5 +96,5 @@ if [ "$(lower "$here_repo")" = "$(lower "$slug")" ]; then
 fi
 
 jq -cn --arg path "$path" --arg command "$step" --arg mode "$mode" --arg target "$target" \
-  '("/\($command)" + (if $mode != "" then " --\($mode)" elif $command == "complete-task" then " --ready" else "" end)) as $slash
+  '("/\($command)" + (if $mode != "" then " --\($mode)" else "" end)) as $slash
    | {path: $path, command: $command, mode: $mode, slash_command: $slash, message: "\($slash) \($target)"}'

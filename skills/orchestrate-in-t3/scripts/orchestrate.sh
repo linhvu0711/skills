@@ -314,8 +314,8 @@ run_prs() {
 }
 
 # launch_for <ref> <route json>: the launch line for the route's step, with
-# the ship mode the user set for a /ship thread. Its stop line is left in
-# errf.
+# the ship mode the user set for a /ship thread, and ready mode for a
+# /complete-task thread, so it waits for go. Its stop line is left in errf.
 launch_for() {
   local flags=() step mode pr
   step="$(jq -r .step <<<"$2")"
@@ -323,6 +323,8 @@ launch_for() {
   if [ "$step" = ship ]; then
     mode="$(ship_mode "$1")"
     [ -z "$mode" ] || flags+=(--mode "$mode")
+  elif [ "$step" = complete-task ]; then
+    flags+=(--mode ready)
   fi
   [ -z "$pr" ] || flags+=(--pr "$pr")
   bash "$core/launch/line.sh" "$(issue_url "$1")" "$step" ${flags[@]+"${flags[@]}"} 2>"$errf"
