@@ -4,7 +4,7 @@ The plan is what the executor follows; `../../skills/make-plan/references/execut
 
 ## Vocabulary
 
-- **Seam**: where a module's interface lives, per `../codebase-design.md`. A plan's seams are external ones: the public place a caller and a test both cross, a function, a route, a command, a screen. Tests live at seams, never inside.
+- **Seam**: where a module's interface lives, per `../design/codebase-design.md`. A plan's seams are external ones: the public place a caller and a test both cross, a function, a route, a command, a screen. Tests live at seams, never inside.
 - **Slice**: one change and the tests that prove it. One seam, one change, one commit. Each test has one `Then`. A test that needs no change of its own rides in the slice whose change covers it.
 - **Probe**: a small run, outside the repo's tree, that settles a fact reading cannot, per `../../skills/make-plan/references/probes.md`. Its answer is a `Proved` line.
 - **Stale doc**: a doc that says what the code did before the change: a README section, a guide, a `CHANGELOG`, an ADR, `--help` text, an `.env.example`. A doc the change needs and nobody wrote is stale too.

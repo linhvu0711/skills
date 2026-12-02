@@ -106,4 +106,4 @@ Good interfaces make testing natural:
 
 ## Going deeper
 
-- **Deepening a cluster given its dependencies**, see [deepening.md](../skills/audit-architecture/references/deepening.md): dependency categories, seam discipline, and replace-don't-layer testing.
+- **Deepening a cluster given its dependencies**, see [deepening.md](../../skills/audit-architecture/references/deepening.md): dependency categories, seam discipline, and replace-don't-layer testing.

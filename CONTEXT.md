@@ -75,7 +75,7 @@ One find in the audit-architecture report: a design change to one part of the co
 _Avoid_: finding, suggestion, row (a row is a find in the other two reports)
 
 **Deepening**:
-A candidate that merges shallow modules into one deep module, per `core/codebase-design.md`.
+A candidate that merges shallow modules into one deep module, per `core/design/codebase-design.md`.
 _Avoid_: refactor (too broad), restructure
 
 ## Plans
