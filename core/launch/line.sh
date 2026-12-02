@@ -6,7 +6,9 @@
 # Usage: line.sh <issue-url> <step> [#n ...] [on <pr-url>] [--mode review|ready|merge] [--pr <pr-url>]
 #
 # <step> is ship, triage, grill, ready-pr, or complete-task. --mode is
-# /ship's ship mode; with none, the /ship thread picks it. ready-pr needs
+# /ship's ship mode; with none, the /ship thread picks it. complete-task
+# takes --mode ready alone: its thread waits for go; with none, it starts at
+# once. ready-pr needs
 # --pr, the open PR that closes the issue. Only ship takes more words, in
 # /ship's forms: #n adds a ticket after <issue-url>, a run under that epic
 # or a set after that first ticket, and `on <pr-url>` makes the issue a new
@@ -49,7 +51,8 @@ issue_url="${args[0]}"; step="${args[1]}"
   || die_usage "$usage" "first argument must be a GitHub issue URL, got: $issue_url"
 slug="${BASH_REMATCH[1]}/${BASH_REMATCH[2]}"; number="${BASH_REMATCH[3]}"
 one_of "$step_list" "$step" || die_usage "$usage" "step must be $(spelled "$step_list"), got: $step"
-[ -z "$mode" ] || [ "$step" = ship ] || die_usage "$usage" "--mode goes only with ship"
+[ -z "$mode" ] || [ "$step" = ship ] || { [ "$step" = complete-task ] && [ "$mode" = ready ]; } \
+  || die_usage "$usage" "--mode goes only with ship, or as ready with complete-task"
 [ "$step" != ready-pr ] || [ -n "$pr_url" ] || die_usage "$usage" "ready-pr needs --pr <pr-url>"
 
 # /ship's extra words: tickets after the first, or the stack PR.

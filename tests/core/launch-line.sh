@@ -54,6 +54,16 @@ t_ll_complete_task() {
   has stdout '"slash_command":"/complete-task --ready","message":"/complete-task --ready #42"' "$out"
 }
 
+t_ll_complete_task_ready() {
+  # Given: a checkout of acme/app; gh names acme/app
+  ll_setup; ll_clone
+  # When
+  ll_run https://github.com/acme/app/issues/42 complete-task --mode ready
+  # Then
+  eq exit 0 "$code"
+  has stdout '"mode":"ready","slash_command":"/complete-task --ready","message":"/complete-task --ready #42"' "$out"
+}
+
 t_ll_ship_run() {
   # Given: a checkout of acme/app; gh names acme/app
   ll_setup; ll_clone
@@ -80,4 +90,5 @@ cases=(
   "ship with a mode names the issue by number|t_ll_ship_mode"
   "ready-pr names the PR|t_ll_ready_pr"
   "complete-task waits for go|t_ll_complete_task"
+  "complete-task in ready mode waits for go|t_ll_complete_task_ready"
 )
