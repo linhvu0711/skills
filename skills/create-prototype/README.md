@@ -20,7 +20,7 @@ Everything lives under `~/.codex/artifacts/prototype/<slug>/` (or `$CODEX_HOME` 
 
 - `python3`, to serve the page on `127.0.0.1`.
 - A browser, and `open` (macOS) or `xdg-open` (Linux).
-- Optional: a hidden browser the agent can drive, playwright-cli run by `npx @playwright/cli` or your harness's own, per `../../core/harness.md`, so the agent can click through the prototype itself. Ask to watch and it opens a window. Also a clipboard tool, through [copy.sh](../../core/copy.sh), to copy the URL; the `impeccable` skill for the visual design; a tool with screens and flows from real apps, such as the Mobbin MCP, for references.
+- Optional: a hidden browser the agent can drive, playwright-cli run by `npx @playwright/cli` or your harness's own, per `../../core/subagents/harness.md`, so the agent can click through the prototype itself. Ask to watch and it opens a window. Also a clipboard tool, through [copy.sh](../../core/copy.sh), to copy the URL; the `impeccable` skill for the visual design; a tool with screens and flows from real apps, such as the Mobbin MCP, for references.
 - On a machine with no browser, the `to-artifact` skill, which publishes the page instead.
 
 ## Fits with

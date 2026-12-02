@@ -5,7 +5,7 @@
 #   subagent-gate.sh <claude|codex>            < payload
 #   subagent-gate.sh <claude|codex> matcher
 #
-# The rules, read from the agent files through core/agents.sh tools, so
+# The rules, read from the agent files through core/subagents/agents.sh tools, so
 # no second list of agent names exists here:
 #   - The main agent is blocked once per chat and helper in T3, when the
 #     helper's first try is not its harness.
@@ -68,7 +68,7 @@ agent_file() {
     [ -f "$f" ] && { printf '%s\n' "$f"; return 0; }
   done
 }
-tools_of() { bash "$repo/core/agents.sh" tools < "$1" 2>/dev/null; }
+tools_of() { bash "$repo/core/subagents/agents.sh" tools < "$1" 2>/dev/null; }
 
 deny() {
   jq -cn --arg r "$1" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $r}}'
@@ -89,7 +89,7 @@ if [ -z "$caller" ]; then
   [ "$action" = start ] && in_t3 || exit 0
   f="$(agent_file "$target")"
   [ -n "$f" ] || exit 0
-  home="$(bash "$repo/core/agents.sh" start "$harness" < "$f" 2>/dev/null)"
+  home="$(bash "$repo/core/subagents/agents.sh" start "$harness" < "$f" 2>/dev/null)"
   case "$home" in "t3 "*) ;; *) exit 0 ;; esac
   # One mkdir is both the check and the note, so of two starts at once only
   # one is refused. The user id keeps another account's folder in a shared
@@ -97,7 +97,7 @@ if [ -z "$caller" ]; then
   [[ "$session" =~ ^[A-Za-z0-9_-]+$ ]] || exit 0
   notes="${TMPDIR:-/tmp}/subagent-gate-$(id -u)/$session"
   mkdir -p "$notes" 2>/dev/null && mkdir "$notes/$target" 2>/dev/null || exit 0
-  deny "Blocked by the subagent gate: in T3, start $target on its first try, ${home#t3 }, through T3's delegate_task, per core/facts.md § Skill agents. When no try can run, start it by name again: it then runs on its last try."
+  deny "Blocked by the subagent gate: in T3, start $target on its first try, ${home#t3 }, through T3's delegate_task, per core/subagents/facts.md § Skill agents. When no try can run, start it by name again: it then runs on its last try."
 fi
 
 if [ "$action" = start ]; then

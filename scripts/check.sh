@@ -25,7 +25,7 @@
 # A .md file under skills/<name>/, other than the skill's README.md, or under
 # core/, agents/, or hooks/ must not say "in Claude Code" or "in Codex", or
 # name the Skill tool as "with the Skill tool": a skill says each step
-# once, and core/harness.md holds each harness's tool. A line that starts
+# once, and core/subagents/harness.md holds each harness's tool. A line that starts
 # with description: is skipped.
 #
 # In tree and --staged mode, two whole-repo checks read the index, so the hook
@@ -47,8 +47,8 @@
 # `skills/<name>/agents/<agent>.md`, and each shared agent, the explorer and
 # the runner in `agents/<agent>.md`, needs a frontmatter, a `name` equal to its
 # file name without `.md`, a `description` that is not empty, and a `tier:`
-# and a `checker:` line, and core/model-tiers.md well-formed tables, as
-# `core/agents.sh` says. Each skill's SKILL.md and its agents/openai.yaml
+# and a `checker:` line, and core/subagents/model-tiers.md well-formed tables, as
+# `core/subagents/agents.sh` says. Each skill's SKILL.md and its agents/openai.yaml
 # agree on who may start it: disable-model-invocation: true in SKILL.md needs
 # policy.allow_implicit_invocation: false in agents/openai.yaml, and the other
 # way round.
@@ -349,7 +349,7 @@ for f in ${files[@]+"${files[@]}"}; do
   done < <(refs "$f" "$root/$f")
 done
 
-# A skill says each step once, for every harness; core/harness.md holds each
+# A skill says each step once, for every harness; core/subagents/harness.md holds each
 # harness's tool. A README, for people, and a description: line, which names
 # each harness's command form, may name a harness.
 for f in ${files[@]+"${files[@]}"}; do
@@ -431,20 +431,20 @@ if [ ${#paths[@]} -eq 0 ]; then
   # `description` is not empty, inside Anthropic's limits; each skill agent, skills/<name>/agents/<agent>.md,
   # and each shared agent, agents/<agent>.md,
   # has one whose `name` is its file name, and the tier and checker lines
-  # agents.sh checks against the index copy of core/model-tiers.md.
+  # agents.sh checks against the index copy of core/subagents/model-tiers.md.
   while IFS= read -r skill; do
     while IFS= read -r p; do problems+=("$skill/SKILL.md: $p"); done < <(git show ":$skill/SKILL.md" | frontmatter_problems --limits "${skill#skills/}" folder)
   done < <(skill_dirs)
   export MODEL_TIERS="$tmp/model-tiers.md"
-  if in_index core/model-tiers.md; then
-    git show ":core/model-tiers.md" > "$MODEL_TIERS"
-    while IFS= read -r p; do problems+=("core/model-tiers.md:$p"); done < <(bash "$scripts/../core/agents.sh" tiers)
+  if in_index core/subagents/model-tiers.md; then
+    git show ":core/subagents/model-tiers.md" > "$MODEL_TIERS"
+    while IFS= read -r p; do problems+=("core/subagents/model-tiers.md:$p"); done < <(bash "$scripts/../core/subagents/agents.sh" tiers)
   elif [ -n "$(agent_files)" ]; then
-    problems+=("core/model-tiers.md: missing")
+    problems+=("core/subagents/model-tiers.md: missing")
   fi
   while IFS= read -r f; do
     while IFS= read -r p; do problems+=("$f: $p"); done < <(git show ":$f" | frontmatter_problems "$(basename "$f" .md)" file)
-    while IFS= read -r p; do problems+=("$f:$p"); done < <(git show ":$f" | bash "$scripts/../core/agents.sh" check)
+    while IFS= read -r p; do problems+=("$f:$p"); done < <(git show ":$f" | bash "$scripts/../core/subagents/agents.sh" check)
   done < <(agent_files)
 
   # Claude Code and Antigravity read disable-model-invocation in SKILL.md, and

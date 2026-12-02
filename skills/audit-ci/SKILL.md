@@ -14,7 +14,7 @@ You change no code and no workflow file. The output is a report, a grill, and th
 
 ## Facts
 
-Read `../../core/facts.md` first: you are the brain, explorers retrieve, short lookups are yours. An explorer has no network, so every `gh` call is yours and its output goes to the explorer as a file.
+Read `../../core/subagents/facts.md` first: you are the brain, explorers retrieve, short lookups are yours. An explorer has no network, so every `gh` call is yours and its output goes to the explorer as a file.
 
 ## Steps
 

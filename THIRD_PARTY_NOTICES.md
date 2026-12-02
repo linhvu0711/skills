@@ -93,7 +93,7 @@ SOFTWARE.
 | `skills/write-for-agents` | `skills/productivity/writing-for-agents` | copy |
 | `skills/grill` | `skills/productivity/grilling`, `skills/productivity/grill-me`, `skills/engineering/grill-with-docs`, `skills/engineering/domain-modeling`, `skills/engineering/research` | heavy adaptation (`references/ADR-FORMAT.md` and `references/CONTEXT-FORMAT.md` are copies from `skills/engineering/domain-modeling`) |
 | `core/grilling.md` | the same five as `skills/grill` | heavy adaptation |
-| `core/facts.md` | the same five as `skills/grill` | heavy adaptation |
+| `core/subagents/facts.md` | the same five as `skills/grill` | heavy adaptation |
 | `core/git/fix-conflicts.md` | `skills/engineering/resolving-merge-conflicts` | heavy adaptation |
 | `skills/audit-architecture` | `skills/engineering/improve-codebase-architecture`, `skills/engineering/codebase-design` | heavy adaptation (`references/deepening.md` is a copy from `skills/engineering/codebase-design`, with its links to `codebase-design.md` pointed at the core) |
 | `core/codebase-design.md` | `skills/engineering/codebase-design` | copy (its link points at audit-architecture's `references/deepening.md`) |

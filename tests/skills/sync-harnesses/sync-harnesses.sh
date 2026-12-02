@@ -79,7 +79,7 @@ t_sync_names_stale_tier_model() {
   sync_machine
   # Then
   eq exit 1 "$code"
-  has problem 'problem: core/model-tiers.md: T3 Antigravity does not offer gemini-4-neon' "$out"
+  has problem 'problem: core/subagents/model-tiers.md: T3 Antigravity does not offer gemini-4-neon' "$out"
   eq agent "$before" "$(cat "$T/machine/repo/skills/demo/agents/helper.md")"
 }
 

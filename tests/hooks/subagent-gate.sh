@@ -60,7 +60,7 @@ start_rule() {
 }
 
 home_rule() {
-  printf 'Blocked by the subagent gate: in T3, start %s on its first try, %s, through T3'"'"'s delegate_task, per core/facts.md § Skill agents. When no try can run, start it by name again: it then runs on its last try.' "$1" "$2"
+  printf 'Blocked by the subagent gate: in T3, start %s on its first try, %s, through T3'"'"'s delegate_task, per core/subagents/facts.md § Skill agents. When no try can run, start it by name again: it then runs on its last try.' "$1" "$2"
 }
 
 t_gate_claude_refuses_main_first_t3_walker() {

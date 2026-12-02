@@ -13,7 +13,7 @@ Your brief holds the files of one batch, the span start (a date), the list of co
 - Read each comment with the code under it. A comment that is no longer true is one the code contradicts: name the line that does.
 - Date each place with `git blame -L <line>,<line> --porcelain <file>`. It is `new` when its commit is after the span start, or when the line is not committed yet.
 - A comment that always stays is not a place. Leave it out.
-- Label each place per the evidence labels of `core/facts.md`: `Seen` when you read the proof, `Inferred` when it follows from what you read.
+- Label each place per the evidence labels of `core/subagents/facts.md`: `Seen` when you read the proof, `Inferred` when it follows from what you read.
 - Leave every file, commit, and GitHub issue as you found it: you read and run read-only commands only.
 
 Your last message is the report and nothing else, one line per place:

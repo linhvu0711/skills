@@ -15,7 +15,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 [ $# -eq 1 ] && [ -n "$1" ] || die_usage 'usage: project.sh <path>'
 path="$1"
 
-t3="$(bash "$here/../t3-cli.sh")" || exit 1
+t3="$(bash "$here/../subagents/t3-cli.sh")" || exit 1
 
 # `t3 thread list --project` fails for a folder that is no T3 project, so it
 # checks before the add, and a second run adds nothing. T3 has no project

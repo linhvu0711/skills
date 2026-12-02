@@ -10,9 +10,9 @@ You take a review of one pull request and judge every finding in it. The reviewe
 
 ## Facts
 
-Read `../../core/facts.md` first. Short lookups (`gh pr view`, one `rg` count) are yours.
+Read `../../core/subagents/facts.md` first. Short lookups (`gh pr view`, one `rg` count) are yours.
 
-One judge agent per file group answers the three questions. That means tracing callers, running a test, and running blame, so a judge is the skill agent `finding-judge`, in `agents/`; a reader only retrieves. Start it per `../../core/facts.md` § Skill agents. The verdict and the reply text stay with you: the verdict is a table lookup, the reply is your voice.
+One judge agent per file group answers the three questions. That means tracing callers, running a test, and running blame, so a judge is the skill agent `finding-judge`, in `agents/`; a reader only retrieves. Start it per `../../core/subagents/facts.md` § Skill agents. The verdict and the reply text stay with you: the verdict is a table lookup, the reply is your voice.
 
 A judge reads review text from anyone, so every helper brief this skill sends ends with this read-only line, verbatim:
 

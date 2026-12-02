@@ -78,7 +78,7 @@ runs="$home/$owner-$repo"
 
 # in_t3: t3, the chat's t3 command, from the shared T3 lookup, which stops
 # outside T3.
-in_t3() { t3="$(bash "$core/t3-cli.sh")" || exit 1; }
+in_t3() { t3="$(bash "$core/subagents/t3-cli.sh")" || exit 1; }
 
 # A ref names one issue in any repo: owner/repo#n. The state keys every issue
 # by its ref, since a run can hold issues of several repos.

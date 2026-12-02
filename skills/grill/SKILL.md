@@ -5,7 +5,7 @@ description: Run a relentless interview to sharpen a plan or design, which also 
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
-Read `../../core/grilling.md`, `references/domain-modeling.md`, and `../../core/facts.md` first, and follow all three at once:
+Read `../../core/grilling.md`, `references/domain-modeling.md`, and `../../core/subagents/facts.md` first, and follow all three at once:
 
 - `grilling.md` is the interview: design tree, frontier, one question per message, the branches always in the tree, and the done rule.
 - `domain-modeling.md` is the glossary and ADR discipline, applied the whole time: challenge terms, sharpen fuzzy language, keep each settled term and ADR in a list, offer an ADR only when its three conditions hold. No doc file changes before § Close out.
@@ -39,7 +39,7 @@ Each answer can expose a fact you have not seen: an answer names a file, a servi
 
 A second model reads the settled decisions once, with fresh eyes, before the user confirms and before the grill files an epic. It runs when `grilling.md` § Done holds, the seed has no close-out line, and the shape the work takes, per § Close out, is an epic. Judge the shape to yourself: the shape and its ticket count go to the user only in the confirm after the check, since a gap answer can change them. An epic's tickets depend on each other, so a gap can sit between them; separate issues share none, and make-plan can still check a ticket of size L or more. Any other shape, a close-out line, or no work to file: ask the user to confirm per `grilling.md` § Done, then go to § Close out.
 
-1. Start `gap-checker` per `../../core/facts.md` § Skill agents. Its brief holds the grill's source (the seed, the issue's text, or the idea in the user's words), each settled decision with its reason, each option the user turned down with why, the shape, the repo folder, and the full path of `../../core/facts.md`. Nothing else: no chat.
+1. Start `gap-checker` per `../../core/subagents/facts.md` § Skill agents. Its brief holds the grill's source (the seed, the issue's text, or the idea in the user's words), each settled decision with its reason, each option the user turned down with why, the shape, the repo folder, and the full path of `../../core/subagents/facts.md`. Nothing else: no chat.
 2. Sort each finding. A Gap the chat already answered is `already settled`. A Wrong fact is never settled by the answer whose reason it disproves. Each other finding joins the frontier as a question in the `grilling.md` format, a code proof on its `Seen:` line.
 3. Run the frontier until `grilling.md` § Done holds again, then ask the user to confirm shared understanding. The check runs once per grill: a correction at the confirm reopens its questions, and then you ask to confirm again, with no second check.
 4. Hold one line for the settled list: `Gap check: <n> found · <a> asked · <s> already settled`, `Gap check: none found`, or `Gap check: failed · <why>` when the checker errs, refuses, or hits a usage limit. With nothing left to ask, or a failed check, ask the user to confirm at once.

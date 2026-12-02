@@ -50,7 +50,7 @@ The script makes the repo a T3 project if it is not one yet. The agent starts ea
 
 ## Needs
 
-- A T3 Code chat. The script runs the `t3` command that T3 names in `T3CODE_CLI_PATH`, found by the shared T3 lookup, [t3-cli.sh](../../core/t3-cli.sh).
+- A T3 Code chat. The script runs the `t3` command that T3 names in `T3CODE_CLI_PATH`, found by the shared T3 lookup, [t3-cli.sh](../../core/subagents/t3-cli.sh).
 - `gh` (signed in), `git`, and `jq`.
 - A main checkout the shared checkout resolver can find: the map `~/.config/kickoff/repos.tsv` (`owner/repo<TAB>path`, set `KICKOFF_REPO_MAP` to move it), the current folder, or a search under `~/development` (set `KICKOFF_DEV_ROOT` to change it).
 - The skills its threads start, installed for Claude Code: [ship](../ship/), [triage](../triage/), [grill](../grill/), [ready-pr](../ready-pr/), and [complete-task](../complete-task/).

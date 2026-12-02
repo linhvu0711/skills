@@ -13,7 +13,7 @@
 # folder. Each skill agent, skills/<name>/agents/<agent>.md, and each shared
 # agent, the explorer and the runner in agents/<agent>.md, becomes a file per
 # harness, on the last try of its try list for that harness, written by
-# core/agents.sh:
+# core/subagents/agents.sh:
 # ${CLAUDE_AGENTS_HOME:-$HOME/.claude/agents}/<agent>.md for Claude Code and
 # ${CODEX_AGENTS_HOME:-$HOME/.codex/agents}/<agent>.toml for Codex. Antigravity
 # gets no agent file: it runs only inside T3, which starts each helper on its
@@ -266,7 +266,7 @@ each_target() {
     # other renders.
     for h in claude codex; do
       path="$(agent_path "$h" "$name")"; folder="$(agent_folder "$h")"; want="$scratch/$h-$name"
-      if err="$(bash "$repo/core/agents.sh" render "$h" "$(mark "$src")" < "$f" 2>&1 >"$want")"; then
+      if err="$(bash "$repo/core/subagents/agents.sh" render "$h" "$(mark "$src")" < "$f" 2>&1 >"$want")"; then
         put_state "$path" "$want"
       else
         want=""; why="$src:$err"

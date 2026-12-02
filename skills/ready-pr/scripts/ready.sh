@@ -25,7 +25,7 @@
 # head is no longer <sha>, or --timeout-sec passed; then the verdict. The limit
 # counts real time from the start, the settle wait and each gh call too, so
 # the default, 28 minutes, ends before the 30-minute cap on a line-by-line
-# watch (../../core/harness.md) and still outlasts a 25-minute CI run. A red check does not end the
+# watch (../../core/subagents/harness.md) and still outlasts a 25-minute CI run. A red check does not end the
 # watch. Each poll prints one line per red check and
 # per waiting thread it has not printed yet, in the order they come:
 #   RED <name> · workflow <workflow> · step <failed step> · <state> · <url>

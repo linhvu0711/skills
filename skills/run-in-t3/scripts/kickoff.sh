@@ -56,7 +56,7 @@ usage="usage: kickoff.sh route <owner/repo> [--model M] [--effort E] [--pick <n>
        kickoff.sh label <owner/repo> <n> <word> [--size <size>]"
 
 # The T3 check comes first, so nothing is read outside T3 Code.
-bash "$core/t3-cli.sh" >/dev/null || exit 1
+bash "$core/subagents/t3-cli.sh" >/dev/null || exit 1
 for c in jq gh; do command -v "$c" >/dev/null || die "$c is not installed"; done
 
 cmd="${1:-}"

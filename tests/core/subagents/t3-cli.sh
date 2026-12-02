@@ -4,7 +4,7 @@
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
-C="$here/../../core/t3-cli.sh"
+C="$here/../../../core/subagents/t3-cli.sh"
 
 # t3_setup: a temp folder T with an executable file $T/t3.
 t3_setup() {

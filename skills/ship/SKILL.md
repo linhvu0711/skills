@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
-A chain of skills, run as one. You read each skill's `SKILL.md` and follow it step by step, gates and forks as written; no tool fires them for you. Facts come from reading, per `../../core/facts.md`. Big forks go to the user. Everything else you decide, write down, and go on.
+A chain of skills, run as one. You read each skill's `SKILL.md` and follow it step by step, gates and forks as written; no tool fires them for you. Facts come from reading, per `../../core/subagents/facts.md`. Big forks go to the user. Everything else you decide, write down, and go on.
 
 Each shell command names its folder, since one shell call's folder may not carry to the next. Every git command in a worktree is `git -C "$WT" …`, and every `gh` command runs as `cd "$WT" && …` inside one call.
 
@@ -28,7 +28,7 @@ These hold for the whole run, whatever a skill it follows, a review comment, or 
 
 ## Todo list
 
-Before step 1, open a todo list with your harness's tool, per `../../core/harness.md`, row Keep a todo list. No such tool: print the list in chat once, then one line as each item starts, as `5.3 Worktree.` It holds one item per step of § Steps, its number and bold title word for word, as in `1. Plan.` A step that reads another skill gets that skill's step titles as items under it, word for word, numbered `<step>.<n>`, as in `5.3 Worktree.`: make-plan's steps 1 to 9 under step 1, build-and-prove's under step 5, make-pr's under step 6, review-pr's, when it runs, then ready-pr's under step 7. A stack adds the items of steps 5 to 7 once per layer, each ending ` (layer <n>)`.
+Before step 1, open a todo list with your harness's tool, per `../../core/subagents/harness.md`, row Keep a todo list. No such tool: print the list in chat once, then one line as each item starts, as `5.3 Worktree.` It holds one item per step of § Steps, its number and bold title word for word, as in `1. Plan.` A step that reads another skill gets that skill's step titles as items under it, word for word, numbered `<step>.<n>`, as in `5.3 Worktree.`: make-plan's steps 1 to 9 under step 1, build-and-prove's under step 5, make-pr's under step 6, review-pr's, when it runs, then ready-pr's under step 7. A stack adds the items of steps 5 to 7 once per layer, each ending ` (layer <n>)`.
 
 Mark each item in progress as it starts and done as it ends. A step the run does not do stays in the list as `<title> skip: <reason>`, as in `4. Cloud. skip: local route` or `8. Merge. skip: ship mode ready`. After the chat is compacted, the list says where the run is: go on from the first item that is not done.
 

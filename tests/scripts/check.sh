@@ -433,11 +433,11 @@ t_flags_unknown_tier() {
   has stderr "skills/demo/agents/helper.md:5: unknown tier: 5" "$err"
 }
 
-# tier_line <n> <line>: line <n> of core/model-tiers.md replaced by <line>,
+# tier_line <n> <line>: line <n> of core/subagents/model-tiers.md replaced by <line>,
 # its `\t` read as tabs, and committed; then run check.sh.
 tier_line() {
-  awk -v n="$1" -v l="$(printf '%b' "$2")" 'NR == n { print l; next } { print }' core/model-tiers.md > core/model-tiers.md.new
-  mv core/model-tiers.md.new core/model-tiers.md; git add -A; git commit -qm tiers
+  awk -v n="$1" -v l="$(printf '%b' "$2")" 'NR == n { print l; next } { print }' core/subagents/model-tiers.md > core/subagents/model-tiers.md.new
+  mv core/subagents/model-tiers.md.new core/subagents/model-tiers.md; git add -A; git commit -qm tiers
   run bash scripts/check.sh
 }
 
@@ -448,7 +448,7 @@ t_flags_tier_row_bad_format() {
   tier_line 42 '2\tclaude-sonnet-5-5 high\tgpt-6.1-terra high\tgemini-4-neon low'
   # Then
   eq exit 1 "$code"
-  has stderr "core/model-tiers.md:42: row has 4 cells, its header has 5" "$err"
+  has stderr "core/subagents/model-tiers.md:42: row has 4 cells, its header has 5" "$err"
 }
 
 t_flags_try_cell_no_model_at_tier() {
@@ -458,7 +458,7 @@ t_flags_try_cell_no_model_at_tier() {
   tier_line 60 '4 yes\tdevin, claude\tclaude, codex\tclaude, antigravity'
   # Then
   eq exit 1 "$code"
-  has stderr "core/model-tiers.md:60: 4 yes for claude: devin has no model at tier 4" "$err"
+  has stderr "core/subagents/model-tiers.md:60: 4 yes for claude: devin has no model at tier 4" "$err"
 }
 
 t_flags_claude_try_list_ending_elsewhere() {
@@ -468,7 +468,7 @@ t_flags_claude_try_list_ending_elsewhere() {
   tier_line 55 '2 no\tclaude, devin\tdevin, codex\tdevin, antigravity'
   # Then
   eq exit 1 "$code"
-  has stderr "core/model-tiers.md:55: 2 no for claude: the last try is devin, not claude" "$err"
+  has stderr "core/subagents/model-tiers.md:55: 2 no for claude: the last try is devin, not claude" "$err"
 }
 
 t_flags_try_order_row_odd_key() {
@@ -478,18 +478,18 @@ t_flags_try_order_row_odd_key() {
   tier_line 55 '2  no\tdevin, claude\tdevin, codex\tdevin, antigravity'
   # Then
   eq exit 1 "$code"
-  has stderr "core/model-tiers.md:55: row 2  no is not <tier> <yes|no>" "$err"
+  has stderr "core/subagents/model-tiers.md:55: row 2  no is not <tier> <yes|no>" "$err"
 }
 
 t_flags_missing_try_order_row() {
   # Given: a good agent, and the try-order row 2 no taken out
   agent_md "$full_agent"
-  sed 55d core/model-tiers.md > core/model-tiers.md.new; mv core/model-tiers.md.new core/model-tiers.md; git add -A; git commit -qm tiers
+  sed 55d core/subagents/model-tiers.md > core/subagents/model-tiers.md.new; mv core/subagents/model-tiers.md.new core/subagents/model-tiers.md; git add -A; git commit -qm tiers
   # When
   run bash scripts/check.sh
   # Then
   eq exit 1 "$code"
-  has stderr "core/model-tiers.md:52: no try order row 2 no" "$err"
+  has stderr "core/subagents/model-tiers.md:52: no try order row 2 no" "$err"
 }
 
 t_flags_null_description() {

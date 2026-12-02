@@ -41,7 +41,7 @@ Done when every find has an answer: its advice, the user's pick, or dropped.
 
 ## 2. Gap check
 
-Two or more finds are left, after the grill or with no grill: start `gap-checker` once, per `facts.md` § Skill agents. Its brief holds the report link as the source, each find's answer with its reason, each option the user turned down with why, the shape `<n> finds, not yet grouped into tickets`, the repo folder, and the full path of `facts.md`. Nothing else: no chat.
+Two or more finds are left, after the grill or with no grill: start `gap-checker` once, per `subagents/facts.md` § Skill agents. Its brief holds the report link as the source, each find's answer with its reason, each option the user turned down with why, the shape `<n> finds, not yet grouped into tickets`, the repo folder, and the full path of `subagents/facts.md`. Nothing else: no chat.
 
 Sort each finding. A Gap the chat already answered is `already settled`. A Wrong fact is never settled by the answer whose reason it disproves. Ask each other finding in chat, one question per message, in the format of `grilling.md`, its code proof on the `Seen:` line, and change the finds' answers by the replies.
 

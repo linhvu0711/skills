@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
-One plan, one branch, at most one proofbox Sandbox, one proof folder. Facts come from reading, per `../../core/facts.md`. Big forks go to the user; everything else you decide, write down, and go on. You never push and never open a PR: `/make-pr` does that with the proof folder.
+One plan, one branch, at most one proofbox Sandbox, one proof folder. Facts come from reading, per `../../core/subagents/facts.md`. Big forks go to the user; everything else you decide, write down, and go on. You never push and never open a PR: `/make-pr` does that with the proof folder.
 
 Each shell command names its folder, since one shell call's folder may not carry to the next. Every git command in the worktree is `git -C "$WT" …`.
 
@@ -44,7 +44,7 @@ One run of a plan with walks has one proofbox Sandbox. It starts after Coding an
 
 ## Todo list
 
-Before step 1, open a todo list with your harness's tool, per `../../core/harness.md`, row Keep a todo list. No such tool: print the list in chat once, then one line as each item starts, as `5. Coding.` It holds one item per step of § Steps, its number and bold title word for word, as in `5. Coding.` Run by `/ship`, open no list of your own: ship's list already holds these steps under its step 5, so mark those items.
+Before step 1, open a todo list with your harness's tool, per `../../core/subagents/harness.md`, row Keep a todo list. No such tool: print the list in chat once, then one line as each item starts, as `5. Coding.` It holds one item per step of § Steps, its number and bold title word for word, as in `5. Coding.` Run by `/ship`, open no list of your own: ship's list already holds these steps under its step 5, so mark those items.
 
 Mark each item in progress as it starts and done as it ends. A step the run does not do stays in the list as `<title> skip: <reason>`, as in `7. Before shots. skip: no Before steps`. After the chat is compacted, the list says where the run is: go on from the first item that is not done.
 

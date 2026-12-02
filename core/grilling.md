@@ -46,7 +46,7 @@ Each answer reshapes the tree. Settled decisions push the frontier outward and u
 
 Keep a running list of settled decisions to yourself, so the summary at the end is one paste. A message after an answer opens with one line, `Got it: <the pick, in a few words>`, then the next question with its picture, so the user sees their answer land before the next ask.
 
-Finding facts is your job; the decisions are the user's. `facts.md` in this folder says how to fetch facts and how a running fetch fits into the frontier.
+Finding facts is your job; the decisions are the user's. `subagents/facts.md` says how to fetch facts and how a running fetch fits into the frontier.
 
 ## Branches that are always in the tree
 

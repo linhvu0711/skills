@@ -24,7 +24,7 @@ The user comes back to a topic after some days. This skill finds the sessions of
 
    Exit 1: no session is on the topic, or the search failed. Show each `Could not read` line and the last line, `No sessions on <topic>.`, or the `stop:` line on stderr, and stop.
 
-3. **Render** each session's transcript for its brief writer, in summary mode, through its tool's adapter. `<tool>` is the line's first word. `<out>` is `<scratch>/recall-<id8>.md`, where `<scratch>` is the scratch folder that `../../core/harness.md` names for your harness.
+3. **Render** each session's transcript for its brief writer, in summary mode, through its tool's adapter. `<tool>` is the line's first word. `<out>` is `<scratch>/recall-<id8>.md`, where `<scratch>` is the scratch folder that `../../core/subagents/harness.md` names for your harness.
 
    ```bash
    python3 ../../core/sessions/<tool>/adapter.py extract <id> --summary --after-compact > <out>
@@ -32,7 +32,7 @@ The user comes back to a topic after some days. This skill finds the sessions of
 
    A tool with no compaction view renders the whole summary.
 
-4. **Brief writers.** One per session, all in one message. Build each prompt from `../../core/session-brief.md` § Dispatch, with its transcript path and its tool (`Claude Code`, `Codex CLI`, or `Antigravity`) filled in. Start one explorer per prompt, all in one message, per `../../core/facts.md` § Skill agents, and wait for every brief. Take each brief as `session-brief.md` § Return says. A writer that fails is left out, and the brief says so on a line `Left out: <id8> (brief writer failed)`.
+4. **Brief writers.** One per session, all in one message. Build each prompt from `../../core/session-brief.md` § Dispatch, with its transcript path and its tool (`Claude Code`, `Codex CLI`, or `Antigravity`) filled in. Start one explorer per prompt, all in one message, per `../../core/subagents/facts.md` § Skill agents, and wait for every brief. Take each brief as `session-brief.md` § Return says. A writer that fails is left out, and the brief says so on a line `Left out: <id8> (brief writer failed)`.
 
 5. **One brief.** Merge the briefs into this template, and nothing else:
 

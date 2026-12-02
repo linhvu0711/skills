@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
-The answer comes from the record, never from what the code looks like it might be for. Each reason carries one of the four evidence labels of `../../core/facts.md` (Seen, Inferred, Guess, Unknown), and a Guess or an Unknown names what was searched. You only read: nothing is written to the repo or to GitHub.
+The answer comes from the record, never from what the code looks like it might be for. Each reason carries one of the four evidence labels of `../../core/subagents/facts.md` (Seen, Inferred, Guess, Unknown), and a Guess or an Unknown names what was searched. You only read: nothing is written to the repo or to GitHub.
 
 ## Steps
 
@@ -47,7 +47,7 @@ The answer comes from the record, never from what the code looks like it might b
    python3 ../../core/sessions/find_all.py --root <top> --root <wt> --query "<words>"
    ```
 
-   From its `sessions` rows, drop a row with `unreadable`, a row whose `current` is true, or one whose `first_prompt` starts with `/explain-why` or `$explain-why`, then keep the first 3 of each tool, in the order `find_all.py` gives; `<tool>` is the row's `harness`. Render each one kept with `python3 ../../core/sessions/<tool>/adapter.py extract <path> --summary > <out>`. `<out>` is `<scratch>/why-<id8>.md`, where `<scratch>` is the scratch folder that `../../core/harness.md` names for your harness. Run `grep -n -i` on each `<out>` for the words and read the lines around each hit.
+   From its `sessions` rows, drop a row with `unreadable`, a row whose `current` is true, or one whose `first_prompt` starts with `/explain-why` or `$explain-why`, then keep the first 3 of each tool, in the order `find_all.py` gives; `<tool>` is the row's `harness`. Render each one kept with `python3 ../../core/sessions/<tool>/adapter.py extract <path> --summary > <out>`. `<out>` is `<scratch>/why-<id8>.md`, where `<scratch>` is the scratch folder that `../../core/subagents/harness.md` names for your harness. Run `grep -n -i` on each `<out>` for the words and read the lines around each hit.
 
 5. **Answer.** This template, and nothing else:
 

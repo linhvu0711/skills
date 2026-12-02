@@ -39,7 +39,7 @@ A service a probe starts (a container, a dev server) it stops. When the probes e
 
 ## How
 
-Probes fan out like readers: one runner per probe, all in one message, beside any reader round still open. An install probe (§ Where) goes to no runner: the lead runs it, with the same question, rule, time box, and cleanup as a brief. Each brief pastes the runner job's lines from `../../core/facts.md` § Reader and runner, and the temp folder they name is the probe's folder (§ Where).
+Probes fan out like readers: one runner per probe, all in one message, beside any reader round still open. An install probe (§ Where) goes to no runner: the lead runs it, with the same question, rule, time box, and cleanup as a brief. Each brief pastes the runner job's lines from `../../core/subagents/facts.md` § Reader and runner, and the temp folder they name is the probe's folder (§ Where).
 
 Each brief, inline, after the runner job's lines:
 

@@ -31,12 +31,12 @@ A `perf` ticket's body now carries a `Baseline:` line (the number, its median, s
 
 - `gh`, signed in, for seed issues.
 - `git`.
-- Readers for the code and for research, per the reader job in `../../core/facts.md`. Codex has none, so there it reads the files itself.
+- Readers for the code and for research, per the reader job in `../../core/subagents/facts.md`. Codex has none, so there it reads the files itself.
 - [file-issue](../file-issue/) and [file-epic](../file-epic/), to file the work with its doc text.
-- The `gap-checker` subagent, in `agents/`, for work filed as an epic. It starts per `../../core/facts.md` § Skill agents, on the try list its tier gives for your harness. [link.sh](../../scripts/link.sh) installs it into Claude Code and Codex.
+- The `gap-checker` subagent, in `agents/`, for work filed as an epic. It starts per `../../core/subagents/facts.md` § Skill agents, on the try list its tier gives for your harness. [link.sh](../../scripts/link.sh) installs it into Claude Code and Codex.
 - [make-pr](../make-pr/), for the docs PR when no work follows.
 - [unslop](../unslop/), run on the prose before the commit.
-- From the core: [grilling.md](../../core/grilling.md), [facts.md](../../core/facts.md), and [checkout.sh](../../core/git/checkout.sh).
+- From the core: [grilling.md](../../core/grilling.md), [facts.md](../../core/subagents/facts.md), and [checkout.sh](../../core/git/checkout.sh).
 
 ## Fits with
 

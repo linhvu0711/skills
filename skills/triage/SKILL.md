@@ -22,7 +22,7 @@ You are the brain. Delegate work whose output is long and whose judgment is smal
 | Read a long log and pull the matching lines | Write expected, actual, repro, cause |
 | Diff two envs, versions, or configs | |
 
-Reading goes to the explorer and running to the runner, per `../../core/facts.md` § Reader and runner. Both carry out a brief; they do not think for you.
+Reading goes to the explorer and running to the runner, per `../../core/subagents/facts.md` § Reader and runner. Both carry out a brief; they do not think for you.
 
 A runner brief pastes the runner job's lines, then holds four things, always:
 

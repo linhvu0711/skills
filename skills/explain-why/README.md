@@ -37,7 +37,7 @@ It only reads: no change to the repo, no comment on GitHub.
 - `gh`, signed in, for the PR, its reviews, and the issue of each commit: one call per commit. Without it, the answer comes from git, the docs, and the sessions, and says so.
 - `python3` (standard library only). Codex keeps older chats compressed (`.jsonl.zst`); reading those needs Python 3.14+ or the `zstd` command. Without either, they are listed as not read.
 - The session scripts in [`sessions/`](../../core/sessions/), for past sessions: `find_all.py` finds every tool's sessions in one call, and each tool's `adapter.py` reads that tool's sessions.
-- The evidence labels in [`facts.md`](../../core/facts.md).
+- The evidence labels in [`facts.md`](../../core/subagents/facts.md).
 - [`gh.py`](../../core/github/gh.py), which runs `gh` and reads its error.
 
 ## Fits with

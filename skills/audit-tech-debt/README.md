@@ -25,7 +25,7 @@ When it finds nothing, the page says so, and the skill asks nothing and writes n
 - `gh`, signed in, for the tickets and the Known check. Without it the run stops at the change list.
 - A browser (`open` on macOS, `xdg-open` on Linux), with `python3`, `curl`, and `lsof` for the local server. `python3` also runs `scripts/copies.py`, which finds repeated lines. Without a browser, the `to-artifact` skill (not in this repo) publishes the page instead.
 - An agent that can start subagents, for the helpers, one per kind, each reading about ten files at a time: comment-judge, unused-judge, copy-judge, and hack-judge.
-- The core: [clean-codebase](../../core/clean-codebase/) scans and builds the page, [health-flow.md](../../core/health-flow.md) runs the grill, the gap check, the change list, and the filing, [trail.py](../../core/trail.py) reads a hack's history, the same script [explain-why](../explain-why/) runs, and [facts.md](../../core/facts.md) says how facts are fetched.
+- The core: [clean-codebase](../../core/clean-codebase/) scans and builds the page, [health-flow.md](../../core/health-flow.md) runs the grill, the gap check, the change list, and the filing, [trail.py](../../core/trail.py) reads a hack's history, the same script [explain-why](../explain-why/) runs, and [facts.md](../../core/subagents/facts.md) says how facts are fetched.
 - [grill](../grill/) for the talk, and [file-epic](../file-epic/) and [file-issue](../file-issue/) for the tickets.
 
 ## Fits with

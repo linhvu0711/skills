@@ -21,7 +21,7 @@ This file is the Standard: the rules for how code is written in this repo. Read 
 - Do a job every session adapter needs (load a sibling module, skip injected context, keep the project's sessions of the last N days): a helper in `core/sessions/adapter_lib.py`. Old way: an adapter's own `load()` or its own injected-context check (#410).
 - Set up a git repo in a test: `repo` from `tests/lib.sh`. Old way: own setup code (#408).
 - Check a result in a test: `eq`, `has`, and `lacks` from `tests/lib.sh`. Old way: a bare `[ -e … ] || exit 1` check (#408).
-- Start another skill from skill text: "start the `<name>` skill"; `core/harness.md` names each harness's way.
+- Start another skill from skill text: "start the `<name>` skill"; `core/subagents/harness.md` names each harness's way.
 - Lay out Markdown: one line per paragraph, list item, or table row.
 
 ## Names
@@ -99,13 +99,13 @@ This file is the Standard: the rules for how code is written in this repo. Read 
 
 ### Agent skills
 
-- Skill text writes each step once, in words that fit every harness, and names no harness's tool; `core/harness.md` holds each harness's tool for the step.
+- Skill text writes each step once, in words that fit every harness, and names no harness's tool; `core/subagents/harness.md` holds each harness's tool for the step.
   Why: `docs/adr/0029-skills-never-name-a-harness.md`.
-- A skill asks a helper for a job in plain words, with the job's rules pasted from `core/facts.md`.
+- A skill asks a helper for a job in plain words, with the job's rules pasted from `core/subagents/facts.md`.
   Why: `docs/adr/0017-skills-ask-for-helper-jobs-in-plain-words.md` and `docs/adr/0027-the-explorer-and-the-runner-ship-in-the-repo.md`.
-- A skill starts a subagent per `core/facts.md` § Skill agents, on the try order that `core/model-tiers.md` gives its tier and checker line.
+- A skill starts a subagent per `core/subagents/facts.md` § Skill agents, on the try order that `core/subagents/model-tiers.md` gives its tier and checker line.
   Why: `docs/adr/0042-a-subagent-names-a-tier.md`.
-- A new subagent's tier and checker line come from the user: ask with your pick and its reason, per `core/model-tiers.md` § How to pick.
+- A new subagent's tier and checker line come from the user: ask with your pick and its reason, per `core/subagents/model-tiers.md` § How to pick.
   Why: `docs/adr/0042-a-subagent-names-a-tier.md`.
 - A skill description starts with a command verb, as "Find a past session…", and ends with a "Use when …" sentence (agentskills-descriptions).
 - `SKILL.md` says when to read each reference file, and a reference over 100 lines opens with a table of contents (anthropic-skill-best-practices).

@@ -17,7 +17,7 @@ A subagent that one skill owns. Its file is in `skills/<name>/agents/` and names
 _Avoid_: subagent config, custom agent, agent file
 
 **Tier**:
-How much a subagent's job needs from a model, from 1 to 4: 1 follows clear steps, 2 judges real code against a list, 3 reasons through unclear problems, 4 makes open design calls. `core/model-tiers.md` names each company's model at each tier.
+How much a subagent's job needs from a model, from 1 to 4: 1 follows clear steps, 2 judges real code against a list, 3 reasons through unclear problems, 4 makes open design calls. `core/subagents/model-tiers.md` names each company's model at each tier.
 _Avoid_: level, model size
 
 **Try order**:

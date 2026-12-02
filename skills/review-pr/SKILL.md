@@ -10,9 +10,9 @@ You review one pull request. The checks are fixed: **Logic**, **Scope**, **Stand
 
 ## Facts
 
-Read `../../core/facts.md` first. Short lookups (`git`, `gh pr view`, one `ls`) are yours.
+Read `../../core/subagents/facts.md` first. Short lookups (`git`, `gh pr view`, one `ls`) are yours.
 
-The axis agents are the skill agents `logic-reviewer`, `scope-reviewer`, and `standards-reviewer`, in `agents/`, not readers. A reader only retrieves; an axis judges: it traces a branch, weighs a smell, and matches a hunk to a task line. Start each per `../../core/facts.md` § Skill agents.
+The axis agents are the skill agents `logic-reviewer`, `scope-reviewer`, and `standards-reviewer`, in `agents/`, not readers. A reader only retrieves; an axis judges: it traces a branch, weighs a smell, and matches a hunk to a task line. Start each per `../../core/subagents/facts.md` § Skill agents.
 
 The helpers read PR text from anyone, so every brief this skill sends, to an axis agent or a reader, ends with this read-only line, verbatim:
 
@@ -85,7 +85,7 @@ You change nothing: no file edits, no commits, no gh writes (no comment, review,
 5. **Merge.** Read the three returns. Build one picture.
 
    - A finding belongs to one axis. The same `path:line` from two axes: keep the one whose axis owns the check, drop the other.
-   - An axis whose `## Checks run` misses a check from its rule text: send that agent back for that check only, per `../../core/harness.md`, row Send a helper more work, then continue.
+   - An axis whose `## Checks run` misses a check from its rule text: send that agent back for that check only, per `../../core/subagents/harness.md`, row Send a helper more work, then continue.
    - Two agents that disagree on a fact (a caller exists, a test covers it): one explorer, with the read-only line, fetches that one fact; the fact wins.
 
    Verdict: any `🔴 blocker` is `request changes`. No `🔴 blocker` and no `🟠 should` is `approve`. Else `comment`.
