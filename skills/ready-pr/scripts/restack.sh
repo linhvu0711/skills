@@ -39,7 +39,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 . "$here/../../../core/die.sh"
 
 usage='usage: restack.sh list <owner/repo> <branch> | move <checkout> <branch> <old-sha> <stack-file> [--own <n>[,<n>...]]'
-checkout="$here/../../../core/checkout.sh"
+checkout="$here/../../../core/git/checkout.sh"
 . "$here/../../../core/gh.sh"
 
 # children <branch>: the open PRs on <branch>, one line each, by number.

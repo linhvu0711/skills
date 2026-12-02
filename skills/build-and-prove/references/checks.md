@@ -21,12 +21,12 @@ A `missing tool:` line on stderr, for a tool the local machine lacks: say `<tool
 With a `PERF` block, after the Gates, with no other Gate running. Measure per `../../core/benchmark.md`. Put the base in a second worktree, from `origin/<BASE>` fetched just before; hold its `BASE_TREE`:
 
 ```bash
-bash ../../core/base-tree.sh "$WT" <BASE>
+bash ../../core/git/base-tree.sh "$WT" <BASE>
 ```
 
 Run the block's `Command` in turns, `cd <BASE_TREE> && <Command>` then `cd "$WT" && <Command>`, as many times each as the `Pass rule` says. Write one line to `checks.txt`: `<Command> · <short SHA> ·
 <metric>: <base median> → <head median> <unit>, median of <n> in
-turns, spread <low> to <high> (local machine)`. A base median outside the `Before` spread adds ` (issue Baseline: <Before>)` before `(local machine)`, per `../../core/pr-shape.md` § Proof. Then `bash ../../core/base-tree.sh --remove <BASE_TREE>`.
+turns, spread <low> to <high> (local machine)`. A base median outside the `Before` spread adds ` (issue Baseline: <Before>)` before `(local machine)`, per `../../core/pr-shape.md` § Proof. Then `bash ../../core/git/base-tree.sh --remove <BASE_TREE>`.
 
 ## Red
 

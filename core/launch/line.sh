@@ -71,7 +71,7 @@ done
 [ -z "$on_url" ] || [ "${#tickets[@]}" -eq 0 ] || die_usage "$usage" "on takes one issue"
 
 # The checkout resolver finds the main checkout; its stop line is ours.
-found="$(bash "$here/../checkout.sh" main "$slug")" || exit 1
+found="$(bash "$here/../git/checkout.sh" main "$slug")" || exit 1
 path="${found#* MAIN=}"
 
 # The thread runs in that checkout, and a skill reads a number as an issue

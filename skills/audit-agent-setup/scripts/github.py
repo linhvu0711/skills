@@ -40,7 +40,7 @@ import re
 import subprocess
 import sys
 
-CHECKOUT = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "core", "checkout.sh")
+CHECKOUT = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "core", "git", "checkout.sh")
 LOG_TAIL = 80  # the failing assert sits at the end of a failed log
 LIST_LIMIT = 200
 # Loaded by path: `python3 -I` leaves the script's folder off sys.path.
