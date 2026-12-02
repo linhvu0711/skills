@@ -37,7 +37,8 @@
 # named as a hook there, so an entry with an old path is replaced in its
 # place; it removes an owned entry that no hook line asks for, and leaves
 # every other key and hook. A file it cannot read as JSON stays as it is,
-# with a skip: line.
+# with a skip: line. A file it cannot write stays as it is too, with a
+# skip: line.
 #
 # Each folder under ${T3_ANTIGRAVITY_HOME:-$HOME/.t3/userdata/providers/antigravity},
 # a private Antigravity home T3 Code keeps, gets config/plugins, a link to
@@ -374,14 +375,19 @@ record() {
 }
 
 # write_file <to> <want> [<mode>]: put the want file's text at <to>, through a
-# link to its target, by a temp file in the same folder and a mv.
+# link to its target, by a temp file in the same folder and a mv. A file it
+# cannot write stays as it is, with a skip: line, and the run goes on; the
+# EXIT trap removes a temp file left behind.
 write_file() {
   local to="$1" t
   if [ -L "$to" ] && t="$(realpath "$to" 2>/dev/null)"; then to="$t"; fi
-  mkdir -p "$(dirname "$to")"
-  t="$(mktemp "$(dirname "$to")/.$(basename "$to").XXXXXX")"; tmps+=("$t"); cat "$2" > "$t"
-  [ -z "${3:-}" ] || chmod "$3" "$t"
-  mv "$t" "$to"; printf 'wrote %s\n' "$to"
+  if mkdir -p "$(dirname "$to")" 2>/dev/null \
+     && t="$(mktemp "$(dirname "$to")/.$(basename "$to").XXXXXX" 2>/dev/null)" && tmps+=("$t") \
+     && cat "$2" > "$t" && { [ -z "${3:-}" ] || chmod "$3" "$t"; } && mv "$t" "$to" 2>/dev/null; then
+    printf 'wrote %s\n' "$to"
+  else
+    printf 'skip: cannot write %s\n' "$to" >&2
+  fi
 }
 
 # fix: make the target the pass is on hold what the repo wants, or say on

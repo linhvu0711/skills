@@ -273,6 +273,18 @@ t_link_claude_prompt_entry_prints_reminder() {
   eq "stdout line 1" "Reminder from the user's rules (~/.agents/rules/shared.md) for your reply to them:" "$(printf '%s\n' "$out" | sed -n 1p)"
 }
 
+t_link_leaves_hook_file_it_cannot_write() {
+  # Given: the codex hooks file is a link into a folder no one may write
+  linked demo; hook demo 'codex Stop'
+  mkdir "$T/ro"; printf '{}' > "$T/ro/hooks.json"; ln -s "$T/ro/hooks.json" "$T/codex-hooks.json"; chmod 555 "$T/ro"
+  # When
+  link_sh
+  # Then
+  chmod 755 "$T/ro"
+  eq "exit, skip, file" "0|skip: cannot write $T/ro/hooks.json|{}" \
+    "$code|$(grep '^skip: cannot' <<<"$err")|$(cat "$T/ro/hooks.json")"
+}
+
 t_link_writes_through_linked_hook_file() {
   # Given: the settings path is a link to a file in a dotfiles folder
   linked demo; hook demo 'claude PreToolUse Bash'; mkdir -p "$T/dot"
@@ -486,6 +498,7 @@ cases=(
   "link removes an owned entry no hook line asks for|t_link_removes_unasked_owned_entry"
   "link leaves a settings file that is not JSON|t_link_leaves_settings_not_json"
   "link's claude prompt entry prints the plain-style reminder|t_link_claude_prompt_entry_prints_reminder"
+  "link leaves a hook file it cannot write|t_link_leaves_hook_file_it_cannot_write"
   "link writes through a linked hook file|t_link_writes_through_linked_hook_file"
   "link writes a tier-3 agent on each harness's own last try|t_link_writes_last_try"
   "link writes a shared agent's two forms|t_link_writes_shared_agent_forms"
