@@ -293,6 +293,25 @@ t_gate_t3_main_starts_through_t3() {
   eq stdout "" "$out"
 }
 
+t_gate_t3_blocks_explorer_write_antigravity() {
+  # Given: T3 started the explorer in Antigravity
+  fake_t3 subagent "$explorer_task"
+  # When: it writes a file
+  t3_gate antigravity '{"toolCall":{"name":"write_file","args":{"TargetFile":"/tmp/x","CodeContent":"b"}},"transcriptPath":"/tmp/t","cwd":"/tmp"}'
+  # Then
+  eq stdout "$(jq -cn --arg r "$(edit_rule explorer)" '{decision: "deny", reason: $r}')" "$out"
+}
+
+t_gate_t3_blocks_explorer_start_through_t3_antigravity() {
+  # Given: T3 started the explorer in Antigravity
+  fake_t3 subagent "$explorer_task"
+  # When: it starts the runner through T3
+  t3_gate antigravity "$(jq -cn --arg t $'Agent: runner\nRun the tests.' '{toolCall: {name: "mcp_t3-code_delegate_task",
+    args: {target: {providerInstanceId: "claudeAgent", model: "claude-haiku-5-5"}, task: $t}}, transcriptPath: "/tmp/t", cwd: "/tmp"}')"
+  # Then
+  eq stdout "$(jq -cn --arg r "$(start_rule explorer runner)" '{decision: "deny", reason: $r}')" "$out"
+}
+
 t_gate_claude_checker_starts_explorer() {
   # Given: plan-correctness-checker starts the explorer
   # When
@@ -424,4 +443,6 @@ cases=(
   "gate blocks a T3 explorer's start through T3|t_gate_t3_blocks_explorer_start_through_t3"
   "gate lets a T3 plan checker start the explorer through T3|t_gate_t3_checker_starts_explorer_through_t3"
   "gate lets the main T3 chat start any helper through T3|t_gate_t3_main_starts_through_t3"
+  "gate blocks a T3 explorer's write in Antigravity|t_gate_t3_blocks_explorer_write_antigravity"
+  "gate blocks a T3 explorer's start through T3 in Antigravity|t_gate_t3_blocks_explorer_start_through_t3_antigravity"
 )

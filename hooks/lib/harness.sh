@@ -47,6 +47,7 @@ tool_kind() {
   esac
   case "$HARNESS:$t" in
     *delegate_task) echo start_t3 ;;
+    antigravity:invoke_subagent) echo start_name ;;
     antigravity:*) if grep -qiE 'write|edit|replace|patch' <<<"$t"; then echo edit; else echo other; fi ;;
     codex:apply_patch|codex:Edit|codex:Write) echo edit ;;
     codex:spawn_agent|codex:Agent) echo start_name ;;
@@ -60,6 +61,8 @@ tool_kind() {
 # plain subagent.
 start_name_target() {
   case $HARNESS in
+    # Antigravity has no agent files, so its start names no agent.
+    antigravity) ;;
     codex) jq -r '.tool_input.agent_type // "default"' <<<"$INPUT" 2>/dev/null ;;
     *) jq -r '.tool_input.subagent_type // "general-purpose"' <<<"$INPUT" 2>/dev/null ;;
   esac

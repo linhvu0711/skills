@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # hook: claude PreToolUse Agent|Task|Edit|Write|MultiEdit|NotebookEdit|mcp__t3-code__delegate_task
 # hook: codex PreToolUse spawn_agent|Agent|apply_patch|Edit|Write
-# subagent-gate.sh: the subagent gate. Claude Code and Codex run it before a
-# tool call, with the call's hook payload on stdin.
+# hook: antigravity PreToolUse write.*|.*edit.*|.*replace.*|apply_patch|invoke_subagent|.*delegate_task
+# subagent-gate.sh: the subagent gate. Claude Code, Codex, and Antigravity run
+# it before a tool call, with the call's hook payload on stdin.
 #
-#   subagent-gate.sh <claude|codex> < payload
+#   subagent-gate.sh <claude|codex|antigravity> < payload
 #
 # The rules, read from the agent files through core/subagents/agents.sh tools, so
 # no second list of agent names exists here:
@@ -30,11 +31,11 @@
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 repo="$(dirname "$here")"
 . "$here/../core/die.sh"
-usage='usage: subagent-gate.sh <claude|codex>'
+usage='usage: subagent-gate.sh <claude|codex|antigravity>'
 
 harness="${1:-}"
 case "$harness" in
-  claude|codex) ;;
+  claude|codex|antigravity) ;;
   *) die_usage "$usage" ;;
 esac
 [ $# -eq 1 ] || die_usage "$usage"
