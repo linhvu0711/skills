@@ -37,7 +37,7 @@ problem: antigravity rules: ~/.t3/userdata/providers/antigravity/ac0a… has no 
 
 The check never makes T3's `GEMINI.md` link. T3 makes that link itself each time it starts an Antigravity chat, so one owner keeps it.
 
-It also checks each model a helper can try, from `shared/model-tiers.md`, for the companies its In use table marks `yes`. A Claude model must be in T3's Claude list, an Antigravity or Devin model in T3's list for that company, `~/.t3/caches/<provider>.json`, and a Codex model, once Codex is in use, in Codex's own list, `~/.codex/models_cache.json`. A model not in its list gets a line such as `problem: shared/model-tiers.md: T3 Devin does not offer swe-2-1-medium`, and a try order that reaches a company not in use gets `problem: shared/model-tiers.md: try order 2 no for claude reaches codex, which is not in use`. The check changes no file: you pick the new model. A company that is off in T3 gets `skip: Antigravity is off in T3, so its models are not checked`, and a skip line does not fail the run.
+It also checks each model a helper can try, from `core/model-tiers.md`, for the companies its In use table marks `yes`. A Claude model must be in T3's Claude list, an Antigravity or Devin model in T3's list for that company, `~/.t3/caches/<provider>.json`, and a Codex model, once Codex is in use, in Codex's own list, `~/.codex/models_cache.json`. A model not in its list gets a line such as `problem: core/model-tiers.md: T3 Devin does not offer swe-2-1-medium`, and a try order that reaches a company not in use gets `problem: core/model-tiers.md: try order 2 no for claude reaches codex, which is not in use`. The check changes no file: you pick the new model. A company that is off in T3 gets `skip: Antigravity is off in T3, so its models are not checked`, and a skip line does not fail the run.
 
 The Devin line comes from one live call to SWE-2.1 through Devin's CLI, for each model a helper tries first in Devin. A call takes about 4 seconds and costs nothing in Devin. When Devin is off in T3 or not set up there, or it refuses the model, the helpers whose first try is Devin move to their next try, and a `warn:` line names them:
 
@@ -57,5 +57,5 @@ A warning does not fail the run.
 ## Fits with
 
 - [link.sh](../../scripts/link.sh) makes every link the check counts.
-- The [subagent gate](../../shared/gate/) is one of the gates it counts.
+- The [subagent gate](../../hooks/subagent-gate.md) is one of the gates it counts.
 - [review-pr](../review-pr/) and [build-and-prove](../build-and-prove/) start the helpers whose files it counts.

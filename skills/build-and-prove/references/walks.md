@@ -28,7 +28,7 @@ A walk's `Setup` that sets the clock is how the app opens for that walk; the run
 
 ## 9b. Walker
 
-The skill agent `walker` (`agents/walker.md`, started per `../../shared/facts.md` § Skill agents). Its brief, whole:
+The skill agent `walker` (`agents/walker.md`, started per `../../core/facts.md` § Skill agents). Its brief, whole:
 - the mode, `before` or `after`, and the round;
 - the Sandbox id (`BOX_ID` in `$PROOF/box.env`), the OS, and the screen size (1440x900 on linux, 1280x800 on macos), and the page sizes that fit it (1432,795 and 390,664 on linux, 1200,580 and 390,580 on macos);
 - the full path of `scripts/box.sh`, this skill's real folder in front of it, for the walker's `box.sh open`, `box.sh fit`, and `box.sh close`;
@@ -37,7 +37,7 @@ The skill agent `walker` (`agents/walker.md`, started per `../../shared/facts.md
 - the folder to write in, `PROOF`;
 - the pace rules, so the walker cannot drop them: in a recording, each step is one call, its first action with `--mark 'step <k>: <the step>'` and `--screenshot`, at proofbox's default 700 ms settle, and no `--mark` outside a recording; a state under about 3 s shot by its action's own `--screenshot` with `--settle 300ms`; a timed run as one mark, one `proofbox exec` that holds every timed action as an `/opt/proofbox/pixel` line, and one look, then an empty mark for each further step of the run, so mark numbers stay step numbers (`agents/walker.md` § How you see and act).
 
-It does not get the code, the slices, or the diff. It returns one line per walk and writes `walk-report-<mode>-<round>.md` in `PROOF`: `walk-report-before-<round>.md` or `walk-report-after-<round>.md`, so neither overwrites the other. Its reply must end with its `WALKS` lines, its `BEFORE` lines, or `GONE <id>`. It does not: send it back once with § Report of `agents/walker.md` pasted whole (per `../../shared/harness.md`, row Send a helper more work). A second miss: `box.sh down`, then stop with `Walker report unreadable`. It ended with `GONE <id>`: the app died with its Sandbox, so stop nothing and go to 9c. Else stop the app (9a, Stop the app). The walker judged each console and request `Must not` from `video-<n>-browser.txt`, so the app's server log is not read for them.
+It does not get the code, the slices, or the diff. It returns one line per walk and writes `walk-report-<mode>-<round>.md` in `PROOF`: `walk-report-before-<round>.md` or `walk-report-after-<round>.md`, so neither overwrites the other. Its reply must end with its `WALKS` lines, its `BEFORE` lines, or `GONE <id>`. It does not: send it back once with § Report of `agents/walker.md` pasted whole (per `../../core/harness.md`, row Send a helper more work). A second miss: `box.sh down`, then stop with `Walker report unreadable`. It ended with `GONE <id>`: the app died with its Sandbox, so stop nothing and go to 9c. Else stop the app (9a, Stop the app). The walker judged each console and request `Must not` from `video-<n>-browser.txt`, so the app's server log is not read for them.
 
 **Video check.** After mode, when the walker did not end with `GONE`, before the sort: for each video under the plan's `Videos`, the `video-<n>.mp4` this round filmed; a video the walker reported as `proofbox made no video` has no file, so it has no sheet and no `videos.txt` line. Find its cuts on a strip sheet, then look only at the frames next to each cut. In a temp folder outside `PROOF`, take two frames a second, then tile the bottom sixth of each, where proofbox draws the `» <N> s later` label, 80 to a sheet:
 

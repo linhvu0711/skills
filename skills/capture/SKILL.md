@@ -16,16 +16,16 @@ Both are raw: neither is a typed ticket, and `[bug]` is not `[fix]`. The point i
 
 ## Hard rules
 
-- **Seed or bug, nothing else.** The nine real types (`feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `chore`, `spike`, `task`, per `../../shared/issue-rules.md` § Types), `improve`, and every other word mean "decided". A seed and a bug are not decided.
+- **Seed or bug, nothing else.** The nine real types (`feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `chore`, `spike`, `task`, per `../../core/issue-rules.md` § Types), `improve`, and every other word mean "decided". A seed and a bug are not decided.
 - **The kind comes from the words.** It is a bug when the text says something behaves wrong today: `bug:`, "broken", "wrong", "crashes", "fails", "shows X but should Y", a stack trace, a review finding that is true. Anything else is a seed. Not sure: seed.
 - **Priority is optional.** A priority the user stated (step 2) becomes the priority label. None stated: no priority label, no question, no guess.
 - **No diagnosis. No plan.** Do not root-cause, estimate, propose an approach, or write acceptance criteria. A cause the chat already proved by running something is a fact for Context; a cause it only suspects goes on one `Open:` line.
-- **No digging.** Use only what is already in the conversation: no code reads, no searches. The mechanical steps in `../../shared/issue-rules.md` § Written for a stranger (the commit lookup, the GitHub check, the upload) are not digging; run them.
-- **Written for a stranger.** The reader has neither this chat nor this machine. Follow `../../shared/issue-rules.md` § Written for a stranger: nothing local, no session words, code by permalink, evidence in the issue, environment when it matters, proven apart from guessed.
+- **No digging.** Use only what is already in the conversation: no code reads, no searches. The mechanical steps in `../../core/issue-rules.md` § Written for a stranger (the commit lookup, the GitHub check, the upload) are not digging; run them.
+- **Written for a stranger.** The reader has neither this chat nor this machine. Follow `../../core/issue-rules.md` § Written for a stranger: nothing local, no session words, code by permalink, evidence in the issue, environment when it matters, proven apart from guessed.
 - **One question at most:** "Which repo?", when it cannot be determined.
 - **Learn the repo convention once.** It is saved per repo. Do not re-read old issues on a repo that already has a saved entry.
 - **Labels:** the kind's label, `seed` or `bug`, plus one priority label only when the user gave a priority. Only ever create `seed`, `bug`, or a `p<N>` when the repo lacks it. A repo's own `seed`, `bug`, or `p1`, any case, is used as it is. Never any other label.
-- **Assignee: the user**, per `../../shared/issue-rules.md` § Assignee. No milestone, no project board.
+- **Assignee: the user**, per `../../core/issue-rules.md` § Assignee. No milestone, no project board.
 - **Never edit or close existing issues.**
 
 ## Steps
@@ -56,7 +56,7 @@ None of these: no priority. Continue with the kind's label only.
 ### 3. Load or learn the repo convention
 
 ```bash
-CONV="../../shared/issue_conventions.py"
+CONV="../../core/issue_conventions.py"
 python3 "$CONV" seed-get owner/repo
 ```
 
@@ -110,7 +110,7 @@ One search, 2 or 3 keywords from the idea:
 gh issue list --repo owner/repo --state open --search "<keywords>" --limit 10 --json number,title,url
 ```
 
-A result that is clearly the same thing: show it to the user and stop. Otherwise run the closed search of `../../shared/issue-rules.md` § Duplicates and seeds, on the same keywords. A clear closed match does not stop it: it goes in the body's Context as one `Related: #<n> (closed)` line.
+A result that is clearly the same thing: show it to the user and stop. Otherwise run the closed search of `../../core/issue-rules.md` § Duplicates and seeds, on the same keywords. A clear closed match does not stop it: it goes in the body's Context as one `Related: #<n> (closed)` line.
 
 ### 5. Write the title and body
 
@@ -171,7 +171,7 @@ f=$(mktemp) && cat > "$f" <<'EOF'
 <body>
 EOF
 gh issue create --repo owner/repo --title "<title>" --body-file "$f" --assignee @me --label '"<seed_label or bug_label>"' --label '"<priority_label>"'
-# Each label name goes in double quotes, per ../../shared/issue-rules.md § Labels.
+# Each label name goes in double quotes, per ../../core/issue-rules.md § Labels.
 # When the user gave no priority, drop the second --label and create with
 # the kind's label alone.
 ```
@@ -188,7 +188,7 @@ When the body references a screenshot or recording, first check that this `gh` c
   gh label create --repo owner/repo "p1"   --color D93F0B --description "Priority 1"
   ```
 
-  Colors: `p0` `B60205`, `p1` `D93F0B`, `p2` `FBCA04`, `p3` `FEF2C0`, a heat ramp. These names and colors are owned by `../../shared/issue-rules.md` § Labels and § Repo convention; change them there first.
+  Colors: `p0` `B60205`, `p1` `D93F0B`, `p2` `FBCA04`, `p3` `FEF2C0`, a heat ramp. These names and colors are owned by `../../core/issue-rules.md` § Labels and § Repo convention; change them there first.
 
 - The missing label is anything else (the repo renamed or deleted it): the saved convention is stale. Run `seed-forget`, redo step 3, retry.
 
@@ -199,7 +199,7 @@ If the retry also fails, show the error and stop.
 Copy the URL to the clipboard, then say one line:
 
 ```bash
-printf "%s" "<url>" | bash ../../shared/copy.sh
+printf "%s" "<url>" | bash ../../core/copy.sh
 ```
 
 > Captured: <url> (on your clipboard)

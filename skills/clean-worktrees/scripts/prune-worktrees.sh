@@ -56,9 +56,9 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-. "$here/../../../shared/die.sh"
-checkout="$here/../../../shared/checkout.sh"
-. "$here/../../../shared/gh.sh"
+. "$here/../../../core/die.sh"
+checkout="$here/../../../core/checkout.sh"
+. "$here/../../../core/gh.sh"
 # The .git directory a checkout or worktree belongs to, symlinks resolved.
 common_dir() {
   local d

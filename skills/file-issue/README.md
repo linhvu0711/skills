@@ -28,10 +28,10 @@ A `perf` ticket's body now carries a `Baseline:` line (the number, its median, s
 ## Needs
 
 - `gh`, signed in.
-- `python3`, for the shared core's [issue_conventions.py](../../shared/issue_conventions.py), which remembers each repo's title style and size labels.
-- Readers for the lookup round, per the reader job in `../../shared/facts.md` (Codex reads the files itself).
-- A clipboard tool, optional, for the URL, through [copy.sh](../../shared/copy.sh): macOS, Linux, or Windows. With none, it says the copy was skipped.
-- From the shared core: [issue-rules.md](../../shared/issue-rules.md) (gate, types, body template, labels) and [size.md](../../shared/size.md), the size ruler.
+- `python3`, for the core's [issue_conventions.py](../../core/issue_conventions.py), which remembers each repo's title style and size labels.
+- Readers for the lookup round, per the reader job in `../../core/facts.md` (Codex reads the files itself).
+- A clipboard tool, optional, for the URL, through [copy.sh](../../core/copy.sh): macOS, Linux, or Windows. With none, it says the copy was skipped.
+- From the core: [issue-rules.md](../../core/issue-rules.md) (gate, types, body template, labels) and [size.md](../../core/size.md), the size ruler.
 
 ## Fits with
 

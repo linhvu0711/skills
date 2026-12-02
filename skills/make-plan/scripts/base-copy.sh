@@ -19,9 +19,9 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-. "$here/../../../shared/die.sh"
+. "$here/../../../core/die.sh"
 usage='usage: base-copy.sh <base> | --remove <dir>'
-tree="$here/../../../shared/base-tree.sh"
+tree="$here/../../../core/base-tree.sh"
 
 case "${1:-}" in
   --remove)

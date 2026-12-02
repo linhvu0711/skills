@@ -31,7 +31,7 @@ Done when bucket, file count, authors, and the stack parts in use and planned ar
 
 The checklist for gaps and proposals. Each area gets one rule, or an on-purpose "left out".
 
-The areas are those of `../../shared/coding-standards/standard.md` § Shape from `Names` to `Stack-specific`, with what a rule in each settles.
+The areas are those of `../../core/coding-standards/standard.md` § Shape from `Names` to `Stack-specific`, with what a rule in each settles.
 
 ## Check the rules
 
@@ -66,7 +66,7 @@ Pick the span from the pace of the repo, as the run picks its span: `git log --s
 git log --since=<date> --no-merges -i -E --grep='^(fix|revert)' --format='@%h %ad %s' --date=short --name-only -- <scope> | awk '/^@/{c=substr($0,2);next} NF{n=split($0,p,"/"); f=(n>2?p[1]"/"p[2]:(n==2?p[1]:".")); if(!seen[c"\t"f]++) print f"\t"c}'
 ```
 
-Each line is `<folder>` and a tab, then `<short SHA> <date> <subject>`. `<scope>` is `.`, or the folder the user named, then one `':(exclude)<path>'` for each path the run leaves out (`../../shared/clean-codebase/run.md` § Scan), as `':(exclude)vendor'`, so a fix that regenerates a vendored file adds no line for its folder. Count per folder with `cut -f1 | sort | uniq -c | sort -rn | head -5`. Each folder whose count stands clear of the rest is a row, five at most, unless the Standard's By folder area already has a rule for it. No line, or no count that stands out: no row. A row's places are that folder's lines, so the count and the places agree; read their subjects to name what breaks there.
+Each line is `<folder>` and a tab, then `<short SHA> <date> <subject>`. `<scope>` is `.`, or the folder the user named, then one `':(exclude)<path>'` for each path the run leaves out (`../../core/clean-codebase/run.md` § Scan), as `':(exclude)vendor'`, so a fix that regenerates a vendored file adds no line for its folder. Count per folder with `cut -f1 | sort | uniq -c | sort -rn | head -5`. Each folder whose count stands clear of the rest is a row, five at most, unless the Standard's By folder area already has a rule for it. No line, or no count that stands out: no row. A row's places are that folder's lines, so the count and the places agree; read their subjects to name what breaks there.
 
 Done when the span phrase is held and each folder is a row or left out with why.
 

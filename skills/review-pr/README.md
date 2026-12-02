@@ -21,8 +21,8 @@ Each fact it states now carries an evidence label (Seen, Inferred, Guess, or Unk
 ## Needs
 
 - `git` and `gh`, signed in.
-- Subagents: the axis agents `logic-reviewer`, `scope-reviewer`, and `standards-reviewer`, in `agents/`, each started per `../../shared/facts.md` § Skill agents on the try list its tier gives for your harness, and explorers that read the Standard and the ADRs. The harness table, `../../shared/harness.md`, says how your harness starts them. [link.sh](../../scripts/link.sh) installs the agent files into Claude Code and Codex.
-- The shared core files `../../shared/facts.md`, `../../shared/review/general-rules.md`, `../../shared/repo-rules.md`, which says which files hold the repo rules, and `../../shared/coding-standards/standard.md`, which says which lines of the Standard are rules.
+- Subagents: the axis agents `logic-reviewer`, `scope-reviewer`, and `standards-reviewer`, in `agents/`, each started per `../../core/facts.md` § Skill agents on the try list its tier gives for your harness, and explorers that read the Standard and the ADRs. The harness table, `../../core/harness.md`, says how your harness starts them. [link.sh](../../scripts/link.sh) installs the agent files into Claude Code and Codex.
+- The core files `../../core/facts.md`, `../../core/review/general-rules.md`, `../../core/repo-rules.md`, which says which files hold the repo rules, and `../../core/coding-standards/standard.md`, which says which lines of the Standard are rules.
 
 ## Fits with
 

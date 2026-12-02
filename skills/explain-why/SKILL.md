@@ -8,13 +8,13 @@ disable-model-invocation: true
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
-The answer comes from the record, never from what the code looks like it might be for. Each reason carries one of the four evidence labels of `../../shared/facts.md` (Seen, Inferred, Guess, Unknown), and a Guess or an Unknown names what was searched. You only read: nothing is written to the repo or to GitHub.
+The answer comes from the record, never from what the code looks like it might be for. Each reason carries one of the four evidence labels of `../../core/facts.md` (Seen, Inferred, Guess, Unknown), and a Guess or an Unknown names what was searched. You only read: nothing is written to the repo or to GitHub.
 
 ## Steps
 
 1. **Code.** The words after the skill's command name the code:
    - `<file>:<line>` or `<file>:<start>-<end>`: that range.
-   - A file named alone, or a question about a whole file: the whole file, and step 2 runs `python3 ../../shared/trail.py <file>`.
+   - A file named alone, or a question about a whole file: the whole file, and step 2 runs `python3 ../../core/trail.py <file>`.
    - A symbol, or a line of code: `git grep -n -F '<it>'`. One hit: the range is the function or block around it, read from the file. Several: the one the question names, else the first, and say which.
    - A question in words: read the code it names and pick the range the same way.
 
@@ -24,7 +24,7 @@ The answer comes from the record, never from what the code looks like it might b
 2. **Trail.** From the repo's top folder, with `<file>` from there:
 
    ```bash
-   python3 ../../shared/trail.py <file>:<start>-<end>
+   python3 ../../core/trail.py <file>:<start>-<end>
    ```
 
    It prints each commit that changed the lines, newest first, with its body, its PR, the PR's reviews and comments on this file, and the issue the PR closes. More than 10 commits: the 9 newest and the oldest, which made the lines.
@@ -44,10 +44,10 @@ The answer comes from the record, never from what the code looks like it might b
 4. **Sessions.** `<top>` is the main checkout: the folder that holds the path `git rev-parse --path-format=absolute --git-common-dir` prints. `<wt>` is `${WORKTREES_ROOT:-$HOME/development/worktrees}/<owner>/<repo>`, with owner and repo from `git remote get-url origin`: the build of a merged PR often ran in a worktree there that is gone now. `<words>` are the file name without its extension and the symbol. Find every tool's sessions there in one call:
 
    ```bash
-   python3 ../../shared/sessions/find_all.py --root <top> --root <wt> --query "<words>"
+   python3 ../../core/sessions/find_all.py --root <top> --root <wt> --query "<words>"
    ```
 
-   From its `sessions` rows, drop a row with `unreadable`, a row whose `current` is true, or one whose `first_prompt` starts with `/explain-why` or `$explain-why`, then keep the first 3 of each tool, in the order `find_all.py` gives; `<tool>` is the row's `harness`. Render each one kept with `python3 ../../shared/sessions/<tool>/adapter.py extract <path> --summary > <out>`. `<out>` is `<scratch>/why-<id8>.md`, where `<scratch>` is the scratch folder that `../../shared/harness.md` names for your harness. Run `grep -n -i` on each `<out>` for the words and read the lines around each hit.
+   From its `sessions` rows, drop a row with `unreadable`, a row whose `current` is true, or one whose `first_prompt` starts with `/explain-why` or `$explain-why`, then keep the first 3 of each tool, in the order `find_all.py` gives; `<tool>` is the row's `harness`. Render each one kept with `python3 ../../core/sessions/<tool>/adapter.py extract <path> --summary > <out>`. `<out>` is `<scratch>/why-<id8>.md`, where `<scratch>` is the scratch folder that `../../core/harness.md` names for your harness. Run `grep -n -i` on each `<out>` for the words and read the lines around each hit.
 
 5. **Answer.** This template, and nothing else:
 

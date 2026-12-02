@@ -23,8 +23,8 @@
 # copy the page in as board.html, so one folder serves both.
 #
 # check reads every issue of the set from GitHub and the threads from T3,
-# asks the Router, shared/route/router.sh, for each issue's stage and step,
-# and the launcher, shared/launch/line.sh, for each thread's line, and
+# asks the Router, core/route/router.sh, for each issue's stage and step,
+# and the launcher, core/launch/line.sh, for each thread's line, and
 # prints the threads to start. Each start
 # is claimed in the state file before it is printed, so a second check never
 # starts it again. It launches nothing: the agent starts each thread with
@@ -63,7 +63,7 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-core="$here/../../../shared"
+core="$here/../../../core"
 . "$core/route/labels.sh"
 . "$core/gh.sh"
 . "$core/die.sh"

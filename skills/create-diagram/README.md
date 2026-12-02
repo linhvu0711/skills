@@ -22,7 +22,7 @@ Ask about a planned change and the page gets a switch between the current code, 
 - A browser, and `open` (macOS) or `xdg-open` (Linux).
 - `python3`, for the data check.
 - A way to serve a folder on `127.0.0.1`, such as `python3 -m http.server`.
-- Optional: a hidden browser the agent can drive, playwright-cli run by `npx @playwright/cli` or your harness's own, per `../../shared/harness.md`, so the agent can check the page itself. Ask to watch and it opens a window. Also the `impeccable` skill to match your design system.
+- Optional: a hidden browser the agent can drive, playwright-cli run by `npx @playwright/cli` or your harness's own, per `../../core/harness.md`, so the agent can check the page itself. Ask to watch and it opens a window. Also the `impeccable` skill to match your design system.
 - On a machine with no browser, the `to-artifact` skill, which publishes the page instead.
 
 ## Fits with

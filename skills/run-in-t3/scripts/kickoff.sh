@@ -11,13 +11,13 @@
 #        kickoff.sh label <owner/repo> <n> <word> [--size <size>]
 #
 # --pick is a step the user named for issue <n>, a word of pick_list in
-# shared/route/labels.sh; it wins over the labels.
+# core/route/labels.sh; it wins over the labels.
 # --answer is the user's answer to a Proposal for issue <n>, a word of
-# route_list in shared/route/labels.sh, and --size its size when the word is
+# route_list in core/route/labels.sh, and --size its size when the word is
 # ship. Each goes to the Router for that issue only; a label always wins.
 #
 # route: one JSON line per issue, in the order named: number, title,
-# parent, and the Router's line (shared/route/router.sh). An open epic's
+# parent, and the Router's line (core/route/router.sh). An open epic's
 # line is followed by one line per open sub-issue; one in another repo gets
 # no step. parent is null for a parent in another repo. It writes nothing.
 #
@@ -31,13 +31,13 @@
 # highest of its issues. --on <pr-n> makes one ticket a new layer on that
 # PR's stack; the PR must be open.
 # label: write the answer <word> to issue <n> as the label that fits
-# (answer_label in labels.sh), through shared/route/edit-labels.sh. One
+# (answer_label in labels.sh), through core/route/edit-labels.sh. One
 # line: `labeled #<n> <label>`, with ` (made the label)` when the repo
 # lacked it; `not labeled #<n>: <why>` when its labels already route it or
 # GitHub refused. An answer with no label prints nothing.
 #
 # The agent starts the thread from this line with T3's tools, per
-# shared/launch/launch-t3.md: `t3 thread start` takes no effort, and a
+# core/launch/launch-t3.md: `t3 thread start` takes no effort, and a
 # script cannot call T3's tools.
 #
 # Exit 1: a stop that is this target's (outside T3 Code, no such issue, a
@@ -47,7 +47,7 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-core="$here/../../../shared"
+core="$here/../../../core"
 . "$core/route/labels.sh"
 . "$core/gh.sh"
 . "$core/die.sh"

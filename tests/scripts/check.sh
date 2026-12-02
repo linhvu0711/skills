@@ -11,7 +11,7 @@ word="zebra""corn"; Word="Zebra""corn"
 # hooked [<word>...]: repo, with the pre-commit hook on and, when words are
 # given, a private word list (a comment and a blank line first) in .git/info.
 hooked() {
-  repo; git config core.hooksPath scripts/hooks
+  repo; git config core.hooksPath scripts/git-hooks
   [ $# -gt 0 ] || return 0
   printf '# test\n\n' > "$(git rev-parse --git-common-dir)/info/private-words"
   printf '%s\n' "$@" >> "$(git rev-parse --git-common-dir)/info/private-words"
@@ -72,6 +72,33 @@ t_hook_stops_test_in_skill_folder() {
   eq commits 1 "$(git rev-list --count HEAD)"
 }
 
+t_hook_stops_test_in_core() {
+  # Given: a test file in a core folder, staged
+  hooked; mkdir -p core/x/tests; printf 'echo hi\n' > core/x/tests/a.sh; git add core
+  # When
+  run git commit -m test
+  # Then
+  has stderr "core/x/tests/a.sh: test file in" "$err"
+}
+
+t_hook_stops_test_in_agents() {
+  # Given: a test file in the agents folder, staged
+  hooked; mkdir -p agents/tests; printf 'echo hi\n' > agents/tests/a.sh; git add agents
+  # When
+  run git commit -m test
+  # Then
+  has stderr "agents/tests/a.sh: test file in" "$err"
+}
+
+t_hook_stops_test_in_hooks() {
+  # Given: a test file in the hooks folder, staged
+  hooked; mkdir -p hooks/tests; printf 'echo hi\n' > hooks/tests/a.sh; git add hooks
+  # When
+  run git commit -m test
+  # Then
+  has stderr "hooks/tests/a.sh: test file in" "$err"
+}
+
 t_flags_private_word_in_path() {
   hooked skills/secretskill; mkdir -p skills/secretskill
   printf 'hi\n' > skills/secretskill/SKILL.md; git add skills
@@ -129,14 +156,14 @@ t_flags_harness_branch_in_skill() {
   has stderr "skills/demo/SKILL.md:6: harness branch: In Codex" "$err"
 }
 
-t_flags_harness_branch_in_shared() {
-  # Given: a shared core file that branches on one harness
-  repo; mkdir -p shared; printf 'Run it in Claude Code only.\n' > shared/notes.md; git add -A; git commit -qm files
+t_flags_harness_branch_in_core() {
+  # Given: a core file that branches on one harness
+  repo; mkdir -p core; printf 'Run it in Claude Code only.\n' > core/notes.md; git add -A; git commit -qm files
   # When
   run bash scripts/check.sh
   # Then
   eq exit 1 "$code"
-  has stderr "shared/notes.md:1: harness branch: in Claude Code" "$err"
+  has stderr "core/notes.md:1: harness branch: in Claude Code" "$err"
 }
 
 t_hook_stops_harness_branch() {
@@ -201,11 +228,11 @@ t_flags_copy_without_license() {
 }
 
 t_flags_core_row_without_license() {
-  repo; mkdir -p shared; printf 'hi\n' > shared/x.md
-  notices shared/x.md "heavy adaptation"; git add -A; git commit -qm files
+  repo; mkdir -p core; printf 'hi\n' > core/x.md
+  notices core/x.md "heavy adaptation"; git add -A; git commit -qm files
   run bash scripts/check.sh
   eq exit 1 "$code"
-  eq "stderr line 1" "THIRD_PARTY_NOTICES.md:5: missing license: shared/LICENSE-acme" "$(printf '%s\n' "$err" | sed -n 1p)"
+  eq "stderr line 1" "THIRD_PARTY_NOTICES.md:5: missing license: core/LICENSE-acme" "$(printf '%s\n' "$err" | sed -n 1p)"
 }
 
 t_hook_stops_row_without_license() {
@@ -369,14 +396,14 @@ t_flags_shared_agent_no_tier() {
   # Given: a good skill, and the shared explorer with every field but the tier line
   repo; with_tiers; readme "Use it when" "What you get" "Needs" "Fits with"
   printf -- '---\nname: demo\ndescription: A demo skill.\n---\n' > skills/demo/SKILL.md
-  mkdir -p shared/agents
-  printf -- '---\n%s\n---\n' "$(printf '%s\n' "${full_agent/name: helper/name: explorer}" | grep -v '^tier: 1$')" > shared/agents/explorer.md
+  mkdir -p agents
+  printf -- '---\n%s\n---\n' "$(printf '%s\n' "${full_agent/name: helper/name: explorer}" | grep -v '^tier: 1$')" > agents/explorer.md
   git add -A; git commit -qm files
   # When
   run bash scripts/check.sh
   # Then
   eq exit 1 "$code"
-  has stderr "shared/agents/explorer.md:6: no tier line" "$err"
+  has stderr "agents/explorer.md:6: no tier line" "$err"
 }
 
 t_flags_agent_no_tier() {
@@ -406,11 +433,11 @@ t_flags_unknown_tier() {
   has stderr "skills/demo/agents/helper.md:5: unknown tier: 5" "$err"
 }
 
-# tier_line <n> <line>: line <n> of shared/model-tiers.md replaced by <line>,
+# tier_line <n> <line>: line <n> of core/model-tiers.md replaced by <line>,
 # its `\t` read as tabs, and committed; then run check.sh.
 tier_line() {
-  awk -v n="$1" -v l="$(printf '%b' "$2")" 'NR == n { print l; next } { print }' shared/model-tiers.md > shared/model-tiers.md.new
-  mv shared/model-tiers.md.new shared/model-tiers.md; git add -A; git commit -qm tiers
+  awk -v n="$1" -v l="$(printf '%b' "$2")" 'NR == n { print l; next } { print }' core/model-tiers.md > core/model-tiers.md.new
+  mv core/model-tiers.md.new core/model-tiers.md; git add -A; git commit -qm tiers
   run bash scripts/check.sh
 }
 
@@ -421,7 +448,7 @@ t_flags_tier_row_bad_format() {
   tier_line 42 '2\tclaude-sonnet-5-5 high\tgpt-6.1-terra high\tgemini-4-neon low'
   # Then
   eq exit 1 "$code"
-  has stderr "shared/model-tiers.md:42: row has 4 cells, its header has 5" "$err"
+  has stderr "core/model-tiers.md:42: row has 4 cells, its header has 5" "$err"
 }
 
 t_flags_try_cell_no_model_at_tier() {
@@ -431,7 +458,7 @@ t_flags_try_cell_no_model_at_tier() {
   tier_line 60 '4 yes\tdevin, claude\tclaude, codex\tclaude, antigravity'
   # Then
   eq exit 1 "$code"
-  has stderr "shared/model-tiers.md:60: 4 yes for claude: devin has no model at tier 4" "$err"
+  has stderr "core/model-tiers.md:60: 4 yes for claude: devin has no model at tier 4" "$err"
 }
 
 t_flags_claude_try_list_ending_elsewhere() {
@@ -441,7 +468,7 @@ t_flags_claude_try_list_ending_elsewhere() {
   tier_line 55 '2 no\tclaude, devin\tdevin, codex\tdevin, antigravity'
   # Then
   eq exit 1 "$code"
-  has stderr "shared/model-tiers.md:55: 2 no for claude: the last try is devin, not claude" "$err"
+  has stderr "core/model-tiers.md:55: 2 no for claude: the last try is devin, not claude" "$err"
 }
 
 t_flags_try_order_row_odd_key() {
@@ -451,18 +478,18 @@ t_flags_try_order_row_odd_key() {
   tier_line 55 '2  no\tdevin, claude\tdevin, codex\tdevin, antigravity'
   # Then
   eq exit 1 "$code"
-  has stderr "shared/model-tiers.md:55: row 2  no is not <tier> <yes|no>" "$err"
+  has stderr "core/model-tiers.md:55: row 2  no is not <tier> <yes|no>" "$err"
 }
 
 t_flags_missing_try_order_row() {
   # Given: a good agent, and the try-order row 2 no taken out
   agent_md "$full_agent"
-  sed 55d shared/model-tiers.md > shared/model-tiers.md.new; mv shared/model-tiers.md.new shared/model-tiers.md; git add -A; git commit -qm tiers
+  sed 55d core/model-tiers.md > core/model-tiers.md.new; mv core/model-tiers.md.new core/model-tiers.md; git add -A; git commit -qm tiers
   # When
   run bash scripts/check.sh
   # Then
   eq exit 1 "$code"
-  has stderr "shared/model-tiers.md:52: no try order row 2 no" "$err"
+  has stderr "core/model-tiers.md:52: no try order row 2 no" "$err"
 }
 
 t_flags_null_description() {
@@ -602,25 +629,25 @@ t_subject_hook_stops_long_subject() {
   eq commits 1 "$(git rev-list --count HEAD)"
 }
 
-# core: a shared core with two top-level files, and a handoff/ folder whose
+# core: a core with two top-level files, and a handoff/ folder whose
 # rules.md includes ../size.md.
 core() {
-  mkdir -p shared/handoff
-  printf 'hi\n' > shared/x.md; printf 'hi\n' > shared/size.md
-  printf 'hi\n' > shared/handoff/render.sh
-  printf '<!-- include ../size.md -->\n' > shared/handoff/rules.md
+  mkdir -p core/handoff
+  printf 'hi\n' > core/x.md; printf 'hi\n' > core/size.md
+  printf 'hi\n' > core/handoff/render.sh
+  printf '<!-- include ../size.md -->\n' > core/handoff/rules.md
 }
 
-# bare_core_skill <text>: a hooked repo with core, shared/y.md holding <text>,
+# bare_core_skill <text>: a hooked repo with core, core/y.md holding <text>,
 # and skill demo reading y.md, committed.
 bare_core_skill() {
-  hooked; core; printf '%s\n' "$1" > shared/y.md; skill demo 'read `../../shared/y.md`'
+  hooked; core; printf '%s\n' "$1" > core/y.md; skill demo 'read `../../core/y.md`'
   git add -A; git commit -qm skill
 }
 
 t_readme_hook_asks_named_core() {
-  hooked; core; skill demo 'read `../../shared/x.md`'; git add -A; git commit -qm skill
-  printf 'more\n' >> shared/x.md; git add -A
+  hooked; core; skill demo 'read `../../core/x.md`'; git add -A; git commit -qm skill
+  printf 'more\n' >> core/x.md; git add -A
   run git commit -m test
   [ "$code" -ne 0 ] || eq exit "not 0" "$code"
   has stderr "$(readme_msg skills/demo)" "$err"
@@ -628,10 +655,10 @@ t_readme_hook_asks_named_core() {
 }
 
 t_readme_hook_asks_core_named_bare() {
-  # Given: skill demo reads shared/y.md, which names its sibling x.md bare
+  # Given: skill demo reads core/y.md, which names its sibling x.md bare
   bare_core_skill 'see x.md'
   # When
-  printf 'more\n' >> shared/x.md; git add -A
+  printf 'more\n' >> core/x.md; git add -A
   run git commit -m test
   # Then
   [ "$code" -ne 0 ] || eq exit "not 0" "$code"
@@ -643,7 +670,7 @@ t_readme_hook_asks_core_named_bare_at_end() {
   # Given: as above, with the bare name at the end of a sentence
   bare_core_skill 'see x.md.'
   # When
-  printf 'more\n' >> shared/x.md; git add -A
+  printf 'more\n' >> core/x.md; git add -A
   run git commit -m test
   # Then
   [ "$code" -ne 0 ] || eq exit "not 0" "$code"
@@ -652,10 +679,10 @@ t_readme_hook_asks_core_named_bare_at_end() {
 }
 
 t_readme_hook_asks_core_named_bare_deleted() {
-  # Given: skill demo reads shared/y.md, which names its sibling x.md bare
+  # Given: skill demo reads core/y.md, which names its sibling x.md bare
   bare_core_skill 'see x.md'
   # When: the commit deletes x.md
-  git rm -q shared/x.md
+  git rm -q core/x.md
   run git commit -m test
   # Then
   [ "$code" -ne 0 ] || eq exit "not 0" "$code"
@@ -664,11 +691,11 @@ t_readme_hook_asks_core_named_bare_deleted() {
 }
 
 t_readme_hook_asks_core_named_bare_staged_only() {
-  # Given: skill demo reads shared/y.md, which names new.md bare; HEAD has
-  # no shared/new.md
+  # Given: skill demo reads core/y.md, which names new.md bare; HEAD has
+  # no core/new.md
   bare_core_skill 'see new.md'
   # When: the commit adds new.md, and its working copy is removed
-  printf 'hi\n' > shared/new.md; git add -A; rm shared/new.md
+  printf 'hi\n' > core/new.md; git add -A; rm core/new.md
   run git commit -m test
   # Then
   [ "$code" -ne 0 ] || eq exit "not 0" "$code"
@@ -684,6 +711,9 @@ cases=(
   "hook stops a commit that adds a private word|t_hook_stops_private_word"
   "hook stops a commit that adds a home path|t_hook_stops_home_path"
   "hook stops a commit that adds a test in a skill folder|t_hook_stops_test_in_skill_folder"
+  "hook stops a commit that adds a test in core|t_hook_stops_test_in_core"
+  "hook stops a commit that adds a test in agents|t_hook_stops_test_in_agents"
+  "hook stops a commit that adds a test in hooks|t_hook_stops_test_in_hooks"
   "flags a private word in an added path|t_flags_private_word_in_path"
   "tree mode scans every tracked file|t_tree_scans_tracked_files"
   "scans a path given from a subfolder|t_scans_path_from_subfolder"
@@ -691,11 +721,11 @@ cases=(
   "flags a missing path to another skill|t_flags_missing_skill_path"
   "hook stops a commit that adds a missing path|t_hook_stops_missing_path"
   "flags a harness branch in a skill file|t_flags_harness_branch_in_skill"
-  "flags a harness branch in a shared core file|t_flags_harness_branch_in_shared"
+  "flags a harness branch in a core file|t_flags_harness_branch_in_core"
   "hook stops a commit that adds a harness branch|t_hook_stops_harness_branch"
   "flags a Skill tool name in a skill file|t_flags_skill_tool_in_skill"
   "flags a listed copy with no license|t_flags_copy_without_license"
-  "flags a shared core row with no owner license|t_flags_core_row_without_license"
+  "flags a core row with no owner license|t_flags_core_row_without_license"
   "hook stops a notices row with no license|t_hook_stops_row_without_license"
   "flags a skill with no README|t_flags_skill_without_readme"
   "flags a README with a missing heading|t_flags_missing_heading"

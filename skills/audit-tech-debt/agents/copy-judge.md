@@ -15,7 +15,7 @@ Your brief holds groups that span about ten files in all, or one bigger group al
 - Widen a copy you read to the whole function or block the copies share, and name it.
 - Date each copy over the range `copies.py` gave, read or not, with `git blame -L <start>,<end> --porcelain <file>`. It is `new` when any of its lines has a commit after the span start, or is not committed yet.
 - A find that the borders give to another skill is not a place.
-- Label each copy per the evidence labels of `shared/facts.md`: `Seen` when you read both copies, `Inferred` when it follows from what you read.
+- Label each copy per the evidence labels of `core/facts.md`: `Seen` when you read both copies, `Inferred` when it follows from what you read.
 - Leave every file, commit, and GitHub issue as you found it: you read and run read-only commands only.
 
 Your last message is the report and nothing else, one line per copy, the groups numbered from G1:

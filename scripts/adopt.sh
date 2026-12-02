@@ -15,7 +15,7 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-. "$here/../shared/die.sh"
+. "$here/../core/die.sh"
 usage='usage: adopt.sh <name>'
 
 [ $# -eq 1 ] && [ -n "$1" ] || die_usage "$usage"

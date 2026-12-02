@@ -11,9 +11,9 @@
 # and ${ANTIGRAVITY_SKILLS_HOME:-$HOME/.gemini/config/skills}, Antigravity's
 # global skills folder, where each skill links to its link in the first
 # folder. Each skill agent, skills/<name>/agents/<agent>.md, and each shared
-# agent, the explorer and the runner in shared/agents/<agent>.md, becomes a file per
+# agent, the explorer and the runner in agents/<agent>.md, becomes a file per
 # harness, on the last try of its try list for that harness, written by
-# scripts/agents.sh:
+# core/agents.sh:
 # ${CLAUDE_AGENTS_HOME:-$HOME/.claude/agents}/<agent>.md for Claude Code and
 # ${CODEX_AGENTS_HOME:-$HOME/.codex/agents}/<agent>.toml for Codex. Antigravity
 # gets no agent file: it runs only inside T3, which starts each helper on its
@@ -28,7 +28,7 @@
 # subagent-gate key of its hooks.json are removed; a file or key of the
 # user's own there stays.
 #
-# It also wires the subagent gate, shared/gate/subagent-gate.sh: one
+# It also wires the subagent gate, hooks/subagent-gate.sh: one
 # PreToolUse entry in ${CLAUDE_SETTINGS_FILE:-$HOME/.claude/settings.json} and
 # one in ${CODEX_HOOKS_FILE:-$HOME/.codex/hooks.json}. It replaces only an entry
 # that runs that script, in its place, and leaves every other key and hook. A
@@ -59,7 +59,7 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-. "$here/../shared/die.sh"
+. "$here/../core/die.sh"
 
 case "$#:${1:-}" in
   0:) visit=fix ;;
@@ -82,7 +82,7 @@ plugins="${ANTIGRAVITY_PLUGINS_HOME:-$HOME/.gemini/config/plugins}"
 t3="${T3_ANTIGRAVITY_HOME:-$HOME/.t3/userdata/providers/antigravity}"
 claude_settings="${CLAUDE_SETTINGS_FILE:-$HOME/.claude/settings.json}"
 codex_hooks="${CODEX_HOOKS_FILE:-$HOME/.codex/hooks.json}"
-gate="$repo/shared/gate/subagent-gate.sh"
+gate="$repo/hooks/subagent-gate.sh"
 scratch="$(mktemp -d)"; tmps=(); trap 'rm -rf "$scratch" ${tmps[@]+"${tmps[@]}"}' EXIT
 
 # unlink_dead <folder> <target>...: remove each link in the folder that points
@@ -223,7 +223,7 @@ gate_entry() {
 # other hooks loses only the gate's command.
 hook_state() {
   json_state "$1" '
-    def gate: (.command // "") | contains("shared/gate/subagent-gate.sh");
+    def gate: (.command // "") | contains("/subagent-gate.sh");
     def only_gate: (.hooks // []) | length > 0 and all(gate);
     (.hooks.PreToolUse // []) as $g
     | ([$g | to_entries[] | select(.value | only_gate) | .key] | first) as $i
@@ -259,14 +259,14 @@ each_target() {
   done
 
   kind=agent
-  for f in "$repo"/skills/*/agents/*.md "$repo"/shared/agents/*.md; do
+  for f in "$repo"/skills/*/agents/*.md "$repo"/agents/*.md; do
     [ -f "$f" ] || continue
     src="${f#"$repo"/}"; name="$(basename "$f" .md)"
     # Each harness renders on its own try list, so one may fail while the
     # other renders.
     for h in claude codex; do
       path="$(agent_path "$h" "$name")"; folder="$(agent_folder "$h")"; want="$scratch/$h-$name"
-      if err="$(bash "$repo/scripts/agents.sh" render "$h" "$(mark "$src")" < "$f" 2>&1 >"$want")"; then
+      if err="$(bash "$repo/core/agents.sh" render "$h" "$(mark "$src")" < "$f" 2>&1 >"$want")"; then
         put_state "$path" "$want"
       else
         want=""; why="$src:$err"

@@ -31,7 +31,7 @@ When it finds nothing, the page says so, and the skill asks nothing and writes n
 - A browser (`open` on macOS, `xdg-open` on Linux), with `python3`, `curl`, and `lsof` for the local server, and the network for Mermaid, which draws the diagrams. Without a browser, the `to-artifact` skill (not in this repo) publishes the page instead.
 - `git`, for the change counts.
 - An agent that can start subagents: the `design-judge` helper in `agents/`, one per batch of about ten files. [link.sh](../../scripts/link.sh) installs it into Claude Code and Codex.
-- The shared core: [clean-codebase](../../shared/clean-codebase/) scans and builds the page, [health-flow.md](../../shared/health-flow.md) runs the grill, the gap check, the change list, and the filing, [codebase-design.md](../../shared/codebase-design.md) holds the vocabulary and the deletion test, and [facts.md](../../shared/facts.md) says how facts are fetched.
+- The core: [clean-codebase](../../core/clean-codebase/) scans and builds the page, [health-flow.md](../../core/health-flow.md) runs the grill, the gap check, the change list, and the filing, [codebase-design.md](../../core/codebase-design.md) holds the vocabulary and the deletion test, and [facts.md](../../core/facts.md) says how facts are fetched.
 - [grill](../grill/) for the talk, and [file-epic](../file-epic/) and [file-issue](../file-issue/) for the tickets.
 
 ## Fits with
@@ -44,4 +44,4 @@ When it finds nothing, the page says so, and the skill asks nothing and writes n
 
 ## Credits
 
-Adapted from the `improve-codebase-architecture` and `codebase-design` skills in [mattpocock/skills](https://github.com/mattpocock/skills) (MIT). The structure and some sentences come from there, rewritten around this repo's skills. `codebase-design.md` and `references/deepening.md` are copied as they are, with only their links to each other changed; `codebase-design.md` lives in the shared core, so make-plan reads it too.
+Adapted from the `improve-codebase-architecture` and `codebase-design` skills in [mattpocock/skills](https://github.com/mattpocock/skills) (MIT). The structure and some sentences come from there, rewritten around this repo's skills. `codebase-design.md` and `references/deepening.md` are copied as they are, with only their links to each other changed; `codebase-design.md` lives in the core, so make-plan reads it too.
