@@ -37,7 +37,7 @@ A `perf` PR proves its speed line with one Proof row: the metric and unit, `befo
 - The skills it runs: [validate-pr-reviews](../validate-pr-reviews/) and [capture](../capture/).
 - The CI helper `ci-helper`, started per `../../core/subagents/facts.md` § Skill agents on the try list its tier gives for your harness, in `agents/`, which [link.sh](../../scripts/link.sh) installs into Claude Code and Codex.
 - The harness table, `../../core/subagents/harness.md`, for how your harness watches the checks line by line and starts helpers in the background.
-- The core files `../../core/subagents/facts.md`, `../../core/git/checkout.sh` (the checkout resolver), `../../core/github/gh.sh` (how it runs `gh` and reads its error), `../../core/git/fix-conflicts.md` (how it resolves a rebase that stops on conflicts), `../../core/grilling.md` (question format and how to pick), and `../../core/github/pr-shape.md`.
+- The core files `../../core/subagents/facts.md`, `../../core/git/checkout.sh` (the checkout resolver), `../../core/github/gh.sh` (how it runs `gh` and reads its error), `../../core/git/fix-conflicts.md` (how it resolves a rebase that stops on conflicts), `../../core/grill/grilling.md` (question format and how to pick), and `../../core/github/pr-shape.md`.
 - For a PR with no local checkout: a main checkout the checkout resolver can find, from the repo map at `~/.config/kickoff/repos.tsv`, the current folder, or a clone under `~/development`.
 
 ## Fits with

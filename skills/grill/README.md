@@ -36,7 +36,7 @@ A `perf` ticket's body now carries a `Baseline:` line (the number, its median, s
 - The `gap-checker` subagent, in `agents/`, for work filed as an epic. It starts per `../../core/subagents/facts.md` § Skill agents, on the try list its tier gives for your harness. [link.sh](../../scripts/link.sh) installs it into Claude Code and Codex.
 - [make-pr](../make-pr/), for the docs PR when no work follows.
 - [unslop](../unslop/), run on the prose before the commit.
-- From the core: [grilling.md](../../core/grilling.md), [facts.md](../../core/subagents/facts.md), and [checkout.sh](../../core/git/checkout.sh).
+- From the core: [grilling.md](../../core/grill/grilling.md), [facts.md](../../core/subagents/facts.md), and [checkout.sh](../../core/git/checkout.sh).
 
 ## Fits with
 
