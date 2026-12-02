@@ -10,7 +10,7 @@ Every issue a health run files is clear enough to build: a find whose fix stays 
 
 The skill that reads this file gives four things:
 
-- **Finds**: each find of its report, with its id (`R2`, `card 3`), its advice, its type (the leading word of an issue title, per `github/issue-rules.md` § Types), its size by `size.md`, and whether it is a **choice**: the right answer needs a fact only the user holds. A find that an open issue already covers is **known**: the skill says whether it gets no change or a comment on that issue.
+- **Finds**: each find of its report, with its id (`R2`, `card 3`), its advice, its type (the leading word of an issue title, per `github/issue-rules.md` § Types), its size by `sizing/size.md`, and whether it is a **choice**: the right answer needs a fact only the user holds. A find that an open issue already covers is **known**: the skill says whether it gets no change or a comment on that issue.
 - **Repos**: the repo each find files in: the one the run reads, unless the skill names another for a find.
 - **Talk**, when the skill has one: what a decision asks for its finds, and each step that runs during the grill when the user asks for it.
 - **Writes**: the local writes the skill makes after filing, in order, and the finds whose `#<n>` each write links. A skill that changes no file in its repo gives `none`.

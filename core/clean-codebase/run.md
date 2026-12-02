@@ -86,7 +86,7 @@ No rows and nothing in `changes`: the page says `I found nothing to change.`, an
 
 Read `../health-flow.md` and follow it whole, from its step 1. It asks for four things; this run gives them:
 
-- **Finds**: the rows. Each row's id, as `R2`, its advice, and its `choice` are the ones the rows file holds. Its type is the one the skill's § Apply names, else the leading word of an issue title per `../github/issue-rules.md` § Types, and its size is by `../size.md`. A Known row is a known find with no change. A Came back row is a find like any other. A row answered `fine` files nothing and writes nothing. Only the rows the skill's § Apply names as ticket rows go into tickets.
+- **Finds**: the rows. Each row's id, as `R2`, its advice, and its `choice` are the ones the rows file holds. Its type is the one the skill's § Apply names, else the leading word of an issue title per `../github/issue-rules.md` § Types, and its size is by `../sizing/size.md`. A Known row is a known find with no change. A Came back row is a find like any other. A row answered `fine` files nothing and writes nothing. Only the rows the skill's § Apply names as ticket rows go into tickets.
 - **Repos**: this repo.
 - **Talk**: the skill's § Talk, when it has one.
 - **Writes**: § Writes, with the rows whose `#<n>` each write links, as the skill's § Apply says.

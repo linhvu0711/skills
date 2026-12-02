@@ -64,7 +64,7 @@ A **proof folder** is what `/build-and-prove` leaves: `demo.md`, the finished `#
 
    Done when `gh pr view -R <repo> <n> --json title,body` shows what you wrote.
 
-10. **Label.** Find the repo's size labels per `../../core/github/issue-rules.md` § Repo convention, PR size label. Run `python3 ../../core/size.py origin/<base>` in the checkout, and label the PR per `../../core/github/pr-shape.md` § Label. Done when the PR has the one size label the script gives, the repo has no size labels, or the report says the label was not set.
+10. **Label.** Find the repo's size labels per `../../core/github/issue-rules.md` § Repo convention, PR size label. Run `python3 ../../core/sizing/size.py origin/<base>` in the checkout, and label the PR per `../../core/github/pr-shape.md` § Label. Done when the PR has the one size label the script gives, the repo has no size labels, or the report says the label was not set.
 
 11. **Report.** Chat gets this and nothing more:
 

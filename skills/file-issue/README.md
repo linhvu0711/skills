@@ -31,7 +31,7 @@ A `perf` ticket's body now carries a `Baseline:` line (the number, its median, s
 - `python3`, for the core's [issue_conventions.py](../../core/github/issue_conventions.py), which remembers each repo's title style and size labels.
 - Readers for the lookup round, per the reader job in `../../core/subagents/facts.md` (Codex reads the files itself).
 - A clipboard tool, optional, for the URL, through [copy.sh](../../core/copy.sh): macOS, Linux, or Windows. With none, it says the copy was skipped.
-- From the core: [issue-rules.md](../../core/github/issue-rules.md) (gate, types, body template, labels) and [size.md](../../core/size.md), the size ruler.
+- From the core: [issue-rules.md](../../core/github/issue-rules.md) (gate, types, body template, labels) and [size.md](../../core/sizing/size.md), the size ruler.
 
 ## Fits with
 

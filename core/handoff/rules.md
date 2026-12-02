@@ -219,12 +219,12 @@ A prompt with a `# Perf` block, or a layer with a `## Perf` block, measures afte
 
 ## Size
 
-<!-- include ../size.md -->
+<!-- include ../sizing/size.md -->
 
 The script `size.py`. Save it as `size.py` outside the repo and run `python3 <that file> origin/<base>` in the checkout:
 
 ```python
-<!-- include ../size.py -->
+<!-- include ../sizing/size.py -->
 ```
 
 ## After the PR opens

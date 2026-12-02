@@ -3,7 +3,7 @@
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
-size() { run python3 "$here/../../core/size.py" "$@"; }
+size() { run python3 "$here/../../../core/sizing/size.py" "$@"; }
 
 # lines <file> <n> <word>: write n lines, `<word> 1` to `<word> n`, making
 # the file's folder first.
