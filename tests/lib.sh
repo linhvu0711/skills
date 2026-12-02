@@ -8,8 +8,8 @@ while IFS= read -r v; do unset "$v"; done < <(git rev-parse --local-env-vars)
 
 # fake_home: new folders and files for link.sh, which a case's commit or
 # checkout with the hooks on runs: it links skills, skill agents, the
-# Antigravity plugins folder, and the subagent gate's hook entries into them,
-# so it keeps off the real ones. The runner calls it for each case, since
+# Antigravity plugins folder, the subagent gate's hook entries, and the
+# harness rules files into them, so it keeps off the real ones. The runner calls it for each case, since
 # cases run at the same time. The one T3 folder keeps its no-folder line quiet.
 fake_home() {
   local root; root="$(mktemp -d)"
@@ -21,8 +21,11 @@ fake_home() {
   T3_ANTIGRAVITY_HOME="$root/t3"; mkdir -p "$T3_ANTIGRAVITY_HOME/p1"
   CLAUDE_SETTINGS_FILE="$root/claude-settings.json"
   CODEX_HOOKS_FILE="$root/codex-hooks.json"
+  CLAUDE_RULES_FILE="$root/claude-home/CLAUDE.md"
+  CODEX_RULES_FILE="$root/codex-home/AGENTS.md"
+  ANTIGRAVITY_RULES_FILE="$root/gemini-home/GEMINI.md"
   export SKILLS_HOME CLAUDE_SKILLS_HOME CLAUDE_AGENTS_HOME CODEX_AGENTS_HOME ANTIGRAVITY_SKILLS_HOME ANTIGRAVITY_PLUGINS_HOME T3_ANTIGRAVITY_HOME \
-    CLAUDE_SETTINGS_FILE CODEX_HOOKS_FILE
+    CLAUDE_SETTINGS_FILE CODEX_HOOKS_FILE CLAUDE_RULES_FILE CODEX_RULES_FILE ANTIGRAVITY_RULES_FILE
 }
 
 # The repo's scripts/ folder, which repo copies into each case's repo. A
@@ -31,7 +34,8 @@ scripts_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd -P)"
 
 # repo: a fresh repo in a temp folder with scripts/ and core/die.sh,
 # core/subagents/agents.sh, and core/frontmatter.awk, which its scripts run,
-# committed; cd into it.
+# and rules/shared.md, which check.sh needs and link.sh writes the harness
+# rules files from, committed; cd into it.
 # Sets T (the temp folder) and R (the repo, a physical path).
 repo() {
   T="$(cd "$(mktemp -d)" && pwd -P)"; R="$T/repo"
@@ -41,7 +45,8 @@ repo() {
   git config commit.gpgsign false; git config core.hooksPath .no-hooks
   cp -R "$scripts_dir" "$R/scripts"
   mkdir -p "$R/core/subagents"; cp "$scripts_dir/../core/die.sh" "$scripts_dir/../core/frontmatter.awk" "$R/core/"; cp "$scripts_dir/../core/subagents/agents.sh" "$R/core/subagents/"
-  git add scripts core; git commit -qm init
+  mkdir -p "$R/rules"; printf 'Rule one.\n' > "$R/rules/shared.md"
+  git add scripts core rules; git commit -qm init
 }
 
 # run <cmd...>: run it, keep its exit code in `code`, stdout in `out`, stderr in `err`.

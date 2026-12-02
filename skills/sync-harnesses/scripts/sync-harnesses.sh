@@ -13,17 +13,12 @@
 # one `fixed:` line per link link.sh made, one `problem:` line per thing
 # still missing or a model no list offers, and one `skip:` line per check it
 # could not run. Exit 1 when a problem line printed, else 0. Every install
-# path comes from link.sh's status lines, so its env settings hold; the
-# rules files and the model lists come from HOME.
+# path comes from link.sh's status lines, so its env settings hold, the
+# rules files' too; the model lists come from HOME.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 root="$(cd "$here/../../.." && pwd -P)"
-
-shared_rules="$HOME/.agents/rules/shared.md"
-claude_md="$HOME/.claude/CLAUDE.md"
-codex_md="$HOME/.codex/AGENTS.md"
-gemini_md="$HOME/.gemini/GEMINI.md"
 
 problems=(); fixed=(); link_problems=()
 
@@ -72,10 +67,6 @@ count_targets() {
   got="$n/$total"
 }
 
-# imports_rules <file>: whether the shared rules file has text and a line of
-# the file starts with @ and names it.
-imports_rules() { [ -s "$shared_rules" ] && [ -f "$1" ] && grep -q '^@.*\.agents/rules/shared\.md' "$1"; }
-
 line() { printf '%-12s %s\n' "$1" "$2"; }
 
 # check_<harness>: set `got` to the harness's counts.
@@ -83,19 +74,16 @@ check_claude() {
   count_targets claude skill skill; s="$got"
   count_targets claude agent subagent; a="$got"
   count_targets claude hook hook; g="$got"
-  r=0
-  if imports_rules "$claude_md"; then r=1; else problem "claude rules: $claude_md does not import $shared_rules"; fi
-  got="skills $s · subagents $a · hooks $g · rules $r/1"
+  count_targets claude rules rules; r="$got"
+  got="skills $s · subagents $a · hooks $g · rules $r"
 }
 
 check_codex() {
   count_targets codex skill skill shared; s="$got"
   count_targets codex agent subagent; a="$got"
   count_targets codex hook hook; g="$got"
-  r=0
-  if [ -f "$codex_md" ] && [ -s "$shared_rules" ] && case "$(cat "$codex_md")" in *"$(cat "$shared_rules")"*) true ;; *) false ;; esac; then r=1
-  else problem "codex rules: $codex_md does not hold $shared_rules: start Codex once to rebuild it"; fi
-  got="skills $s · subagents $a · hooks $g · rules $r/1"
+  count_targets codex rules rules; r="$got"
+  got="skills $s · subagents $a · hooks $g · rules $r"
 }
 
 # Antigravity, and each private folder T3 runs it from. Antigravity reads the
@@ -103,18 +91,23 @@ check_codex() {
 # lines name each T3 folder. It has no subagents: it runs only in T3, which
 # starts each helper on its try list.
 check_antigravity() {
-  local t st kind h name
+  local t st kind h name path folder why gemini="" gemini_ok=""
   count_targets antigravity skill skill; s="$got"
   count_targets antigravity hook hook; g="$got"
-  r=0; rt=1
-  if imports_rules "$gemini_md"; then r=1; else problem "antigravity rules: $gemini_md does not include $shared_rules"; fi
+  count_targets antigravity rules rules; r="${got%/*}"; rt="${got#*/}"
+  # link.sh prints its rules line after the T3 plugins lines, so it is read first.
+  for t in ${targets[@]+"${targets[@]}"}; do
+    IFS=$'\t' read -r st kind h name path folder why <<< "$t"
+    [ "$kind" = rules ] && [ "$h" = antigravity ] || continue
+    gemini="$path"; [ "$st" != ok ] || gemini_ok=1
+  done
   for t in ${targets[@]+"${targets[@]}"}; do
     IFS=$'\t' read -r st kind h name path folder why <<< "$t"
     [ "$kind" = plugins ] || continue
     d="$folder"; rt=$((rt + 1))
     # A T3 link loads the rules only through GEMINI.md, whose problem is named above.
-    if [ -L "$d/GEMINI.md" ] && [ "$(readlink "$d/GEMINI.md")" = "$gemini_md" ]; then
-      if imports_rules "$gemini_md"; then r=$((r + 1)); fi
+    if [ -L "$d/GEMINI.md" ] && [ "$(readlink "$d/GEMINI.md")" = "$gemini" ]; then
+      if [ -n "$gemini_ok" ]; then r=$((r + 1)); fi
     else problem "antigravity rules: $d has no GEMINI.md link: T3 makes it at the next Antigravity chat"; fi
   done
   got="skills $s · hooks $g · rules $r/$rt"

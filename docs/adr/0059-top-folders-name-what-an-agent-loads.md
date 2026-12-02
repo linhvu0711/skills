@@ -1,0 +1,3 @@
+# Top folders name what an agent loads
+
+The repo has one top folder for each thing an agent loads: `skills/`, `agents/` for the helpers that many skills use, `hooks/`, and `rules/`. Beside them, `core/` holds the guides and scripts that skills read or run while they work, one folder per job, and `scripts/`, `tests/`, and `docs/` are for the repo itself. The owner's rules and hooks live here too, in a public repo, so git tracks each file an agent loads in one place, and one script installs all of them. We considered a `machine/` folder for the rules and hooks, but the subagent gate is a hook too, so hooks would be in two folders. We considered a second, private repo, but it needs a second link setup.
