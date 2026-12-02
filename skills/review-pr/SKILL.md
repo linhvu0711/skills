@@ -42,7 +42,7 @@ You change nothing: no file edits, no commits, no gh writes (no comment, review,
 
 3. **Rules.** Build the rule text for each axis.
 
-   The general block is always `../../core/review/general-rules.md`, read now. Split it into its three `##` sections. That is the general text per axis.
+   The general block is always `../../core/review/general-rules.md`, read now. Split it into its three `##` sections. That is the general text per axis. Then read `../../core/coding-standards/test-rules.md`, leave out its template line, and add the rest to the end of the Logic text, since Logic check 6 judges tests by it.
 
    Then the repo rules, per `../../core/coding-standards/repo-rules.md`, and the ADRs in `docs/adr/`. `git ls-tree -r --name-only origin/<base> -- CLAUDE.md AGENTS.md CODING_STANDARDS.md docs/adr` shows which exist on the base, as step 1 fetched it. One explorer for the repo rules and one for the ADRs, each when its files exist, both in one message, each brief with the repo root, `origin/<base>`, and the read-only line from § Facts. Each reads every file there, `git show origin/<base>:<path>`, the files they link to and the amending ADRs too, so a PR that edits a rule file does not grade itself:
 
