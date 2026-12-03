@@ -597,6 +597,21 @@ t_box_stop_gone_port_wait() {
   has stderr "Sandbox ns:us:abc is gone; nothing to stop" "$err"
 }
 
+t_box_stop_unreadable_pid() {
+  # Given: a folder where the app's pid file goes, which cat cannot read, as root too
+  fake_proofbox
+  state ns:us:abc
+  : > "$FAKE_PB/exec.1.run"
+  mkdir -p "$FAKE_PB/tmp/app.pid"
+  # When
+  box stop "$P"
+  # Then
+  eq exit 1 "$code"
+  last="$(printf '%s\n' "$err" | tail -n 1)"
+  has "last stderr line" "stop: " "$last"
+  has "last stderr line" "app.pid" "$last"
+}
+
 t_box_open_starter() {
   # Given
   fake_proofbox
@@ -782,6 +797,7 @@ cases=(
   "start stops the app's group when the app does not answer|t_box_start_no_answer_stops"
   "stop ends the app's group and waits for a free port|t_box_stop"
   "stop on a Sandbox gone during the port wait has nothing to stop|t_box_stop_gone_port_wait"
+  "stop shows the read error of a pid file it cannot read|t_box_stop_unreadable_pid"
   "open puts the browser starter on the command's PATH|t_box_open_starter"
   "close saves the browser log next to the video|t_box_close_out"
   "close writes none for an empty browser log|t_box_close_empty"

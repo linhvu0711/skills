@@ -297,9 +297,10 @@ group_argv() {
 # group_stop <pid file> <limit>: TERM the group whose id is in <pid file>, wait
 # up to <limit> s for it to end, then KILL it. No pid file: nothing to stop. A
 # group that already ended is no failure: kill says `No such process`, in dash
-# and bash alike. Any other kill error is shown on stderr and exits 1.
+# and bash alike. A pid file that cannot be read, or any other kill error, is
+# shown on stderr and sets rc 1; stop and close then stop with it.
 group_stop() {
-  bare sh -c 'g=$(cat "$1" 2>/dev/null) || exit 0; k() { e=$(kill "$1" -"$g" 2>&1) || case "$e" in *"No such process"*) ;; *) printf "%s\n" "$e" >&2; exit 1 ;; esac; }; k -TERM; i=0; while kill -0 -"$g" 2>/dev/null && [ $i -lt "$2" ]; do i=$((i+1)); sleep 1; done; kill -0 -"$g" 2>/dev/null || exit 0; k -KILL' sh "$1" "$2"
+  bare sh -c '[ -e "$1" ] || exit 0; g=$(cat "$1") || exit 1; k() { e=$(kill "$1" -"$g" 2>&1) || case "$e" in *"No such process"*) ;; *) printf "%s\n" "$e" >&2; exit 1 ;; esac; }; k -TERM; i=0; while kill -0 -"$g" 2>/dev/null && [ $i -lt "$2" ]; do i=$((i+1)); sleep 1; done; kill -0 -"$g" 2>/dev/null || exit 0; k -KILL' sh "$1" "$2"
 }
 
 case "$verb" in
@@ -369,7 +370,7 @@ case "$verb" in
     load
     group_stop /tmp/app.pid 30
     if [ -n "$gone" ]; then printf '%s; nothing to stop\n' "$gone" >&2; exit 0; fi
-    [ "$rc" -eq 0 ] || exit "$rc"
+    [ "$rc" -eq 0 ] || die "${why:-could not stop the app}"
     [ -n "$url" ] || exit 0
     bare sh -c 'for i in $(seq 30); do curl -s -o /dev/null "$1"; [ $? -eq 7 ] && exit 0; sleep 1; done; exit 1' sh "$url"
     if [ -n "$gone" ]; then printf '%s; nothing to stop\n' "$gone" >&2; exit 0; fi
@@ -393,7 +394,7 @@ case "$verb" in
     load
     group_stop /tmp/walk-open.pid 10
     [ -z "$gone" ] || exit "$rc"
-    stopped="$rc"
+    stopped="$rc"; stop_why="$why"
     if [ -n "$out" ]; then
       t="$(mktemp "$(dirname "$out")/.$(basename "$out").XXXXXX")"; tmps+=("$t")
       pb "$t" keep exec "$BOX_ID" -- cat "$walk_log"
@@ -413,7 +414,7 @@ case "$verb" in
     # The next video's browser starts a new log, so its file holds only its own lines.
     bare rm -f "$walk_log"
     [ -z "$gone" ] || exit "$rc"
-    exit "$stopped"
+    [ "$stopped" -eq 0 ] || die "${stop_why:-could not close the browser}"
     ;;
   fit)
     [ $# -eq 1 ] || { [ $# -eq 2 ] && [[ "$2" =~ ^[0-9]+,[0-9]+$ ]]; } || die_usage "$usage"
