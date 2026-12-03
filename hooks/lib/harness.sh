@@ -19,6 +19,23 @@ transcript_path() {
   esac
 }
 
+# session_log: this session's own log when the file exists, else nothing. A
+# Claude subagent's payload names its parent's log, and a subagent does not
+# see its parent's context, so it reads its own log, kept beside that one.
+session_log() {
+  local log agent session sub
+  case $HARNESS in
+    antigravity) log=$(field .transcriptPath) ;;
+    *) log=$(field .transcript_path) ;;
+  esac
+  agent=$(field .agent_id); session=$(field .session_id)
+  if [ "$HARNESS" = claude ] && [ -n "$agent" ] && [ -n "$session" ]; then
+    sub="$(dirname "$log")/$session/subagents/agent-$agent.jsonl"
+    [ -f "$sub" ] && log=$sub
+  fi
+  [ -f "$log" ] && printf '%s\n' "$log"
+}
+
 # The user's prompt this turn, or empty when this event is not the turn's start.
 turn_prompt() {
   case $HARNESS in

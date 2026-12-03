@@ -20,14 +20,8 @@ while IFS= read -r p; do
 done < <(written_paths)
 [[ -z "$doc" ]] && exit 0
 
-transcript=$(transcript_path)
-# A Claude subagent does not see its parent's context, so it checks its own log.
-agent_id=$(field .agent_id); session=$(field .session_id)
-if [[ $HARNESS == claude && -n "$agent_id" && -n "$session" ]]; then
-  sub="$(dirname "$transcript")/$session/subagents/agent-$agent_id.jsonl"
-  [[ -f "$sub" ]] && transcript=$sub
-fi
-[[ -f "$transcript" ]] || exit 0
+transcript=$(session_log)
+[ -n "$transcript" ] || exit 0
 skill_loaded "$transcript" write-for-agents && exit 0
 
 deny_tool "Before you write or edit $(basename "$doc"), load the write-for-agents skill (or read its SKILL.md if you have no skill tool). Then make this edit again."
