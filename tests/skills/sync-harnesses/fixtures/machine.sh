@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# machine.sh <dir>: a fake machine in <dir> for the sync-harnesses cases and walks.
+# machine.sh <dir>: a fake machine in <dir> for the sync-harnesses cases.
 #
 #   <dir>/repo   a fresh git repo with this checkout's scripts/, hooks/, the core files
 #                they run, and skills/sync-harnesses/, plus a skill `demo` with one
@@ -70,7 +70,6 @@ chmod 755 "$h/bin/devin"
 
 ln -s "$h/.gemini/GEMINI.md" "$h/.t3/userdata/providers/antigravity/p1/GEMINI.md"
 
-# One provider per line, so a walk can turn one off with sed.
 cat > "$h/.t3/userdata/settings.json" <<'T3'
 {"providerInstances": {
 "claudeAgent": {"driver": "claudeAgent"},

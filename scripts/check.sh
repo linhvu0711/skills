@@ -190,8 +190,7 @@ AWK
 
 # refs <file> <text> [<files>]: each relative path that <file> names, read from
 # the file <text>, as `<line>\t<path>\t<from>/<path>`, by the rules in the
-# header. Prints nothing for a file outside skills/ and core/, or not `.md`,
-# `.sh`, or `.py`. A bare file name is looked up in <files>, one path per line
+# header. A bare file name is looked up in <files>, one path per line
 # with a newline at each end, when given, else in the work tree.
 refs() {
   local f="$1" text="$2" files="${3:-}" base line tok p from nl=$'\n'
@@ -255,8 +254,6 @@ if [ -n "$msg" ]; then
   fi
   git -c core.quotePath=false diff --cached --name-only --no-renames > "$tmp/changed"
   awk -F/ '$1 == "skills" && NF >= 3 { print $1 "/" $2 }' "$tmp/changed" > "$tmp/asked"
-  # A changed core file asks each skill that reads it: one of the
-  # skill's files names it or its subfolder, or a core file the skill reads does.
   grep -E '^(core|agents|hooks)/' "$tmp/changed" > "$tmp/core" || true
   if [ -s "$tmp/core" ]; then
     # A bare name links to a file the commit holds, or one HEAD holds that the
@@ -400,7 +397,6 @@ if [ ${#paths[@]} -eq 0 ]; then
       problems+=("$skill: missing file: README.md"); continue
     fi
     headings=("Use it when" "What you get" "Needs" "Fits with")
-    # A row for the skill, or for a file inside it, asks for Credits.
     printf '%s\n' "$rows" | awk -F '\t' -v s="$skill" '$3 == s || index($3, s "/") == 1 { f = 1 } END { exit !f }' \
       && headings+=("Credits")
     readme="$(git show ":$skill/README.md")"
@@ -436,11 +432,6 @@ if [ ${#paths[@]} -eq 0 ]; then
     problems+=("$f: test file in a skill folder, core/, agents/, or hooks/; tests go in the top-level tests/ folder")
   done < <(git -c core.quotePath=false ls-files -- skills core agents hooks | awk -F/ '{ for (i = ($1 == "skills" ? 3 : 2); i < NF; i++) if ($i == "tests") { print; next } }')
 
-  # Each SKILL.md opens with a frontmatter whose `name` is the folder and whose
-  # `description` is not empty, inside Anthropic's limits; each skill agent, skills/<name>/agents/<agent>.md,
-  # and each shared agent, agents/<agent>.md,
-  # has one whose `name` is its file name, and the tier and checker lines
-  # agents.sh checks against the index copy of core/subagents/model-tiers.md.
   while IFS= read -r skill; do
     while IFS= read -r p; do problems+=("$skill/SKILL.md: $p"); done < <(git show ":$skill/SKILL.md" | frontmatter_problems --limits "${skill#skills/}" folder)
   done < <(skill_dirs)

@@ -136,7 +136,8 @@ pr_facts() {
   prot="$out"
   # A private repo on a free plan can have no rulesets: GitHub answers 403
   # "Upgrade to GitHub <plan> or make this repository public to enable this
-  # feature." there, not []. The plan name differs for a user and an org.
+  # feature." there, not []. The plan name differs for a user and an org,
+  # see docs/adr/0067-a-403-on-rulesets-means-no-rulesets.md
   if gh_out api "repos/$repo/rules/branches/$base" -q '[.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context]'; then
     rules="$out"
   elif [[ "$err" == *"make this repository public to enable this feature"* ]]; then
@@ -236,6 +237,7 @@ if [ -z "$me" ]; then gh_out api user -q .login || gh_failed "$err"; me="$out"; 
 
 if [ -n "$watch_sha" ]; then
   deadline=$((SECONDS + timeout))
+  # Wait for the checks to start, see docs/adr/0068-ready-pr-waits-before-it-reads-checks.md
   sleep "$settle"
   seen=""
   while :; do

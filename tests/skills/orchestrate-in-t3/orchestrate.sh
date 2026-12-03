@@ -1550,8 +1550,6 @@ t_fs_resume_copies_page() {
 t_fs_two_runs_two_pages() {
   # Given: a run of #42, stopped, then a second run of #42
   fs_setup; fs_issue 42 OPEN '["size/S"]'; fs_start 42; fs_go timer acme/app stop
-  # (both start in one second here, so the first run's folder moves back a
-  # year, and a resume names that folder in its page)
   local first="$T/orchestrate/acme-app/20200101T000000Z"; mv "$(fs_run)" "$first"
   fs_go resume acme/app --thread f1 --env e1; fs_go timer acme/app stop; fs_start 42
   # When

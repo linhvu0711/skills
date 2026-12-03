@@ -31,7 +31,8 @@ size_list='XS|S|M|L|XL'
 # The words a proposal and an answer name a step by.
 route_list='grill|triage|ship|ready-pr|task|close|xxl'
 
-# The analysis row: the model and effort the Router gives /grill and /triage.
+# The analysis row: the model the Router gives every step, and the effort it
+# gives /grill and /triage.
 analysis_model=opus
 analysis_effort=high
 
@@ -70,8 +71,8 @@ answer_label() {
 
 # label_spec <label>: the color, then the description, one per line, that
 # an answer label the repo lacks is made with, per ../github/issue-rules.md
-# § Repo convention and capture's seed and bug. A size label of any name
-# gets its size's row. Nothing for another label.
+# § Repo convention and capture's seed and bug. A size label of any name, XS
+# to XL, gets its size's row. Nothing for XXL or another label.
 label_spec() {
   case "$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')" in
     manual) printf '%s\n' 6E7781 "Work in a platform outside the repo; /complete-task drives it" ;;

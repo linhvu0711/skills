@@ -11,13 +11,13 @@
 #                                             agent's row, prints the command's
 #                                             output; a failed command gives the
 #                                             Mac back and writes no row
-#   mac.sh renew <agent> -- <command>      -> the agent's worker answers /healthz, or
-#                                             it has no Mac: runs the command (the
-#                                             send). A check that cannot run stops,
-#                                             with no note sent and no Mac rented.
-#                                             Else, the worker does not answer or
-#                                             Namespace no longer holds the Mac: gives
-#                                             the old Mac back, rents a new one under
+#   mac.sh renew <agent> -- <command>      -> the agent's worker answers /healthz:
+#                                             runs the command (the send). A check
+#                                             that cannot run stops, with no note
+#                                             sent and no Mac rented. Else, the
+#                                             worker does not answer, the agent has
+#                                             no Mac, or Namespace no longer holds
+#                                             the Mac: gives the old Mac back, rents a new one under
 #                                             the same worker name and ID, runs the
 #                                             command with MAC_NEW_BASE=<base>, and
 #                                             names the new Mac in the row only after
@@ -42,23 +42,10 @@
 # 127.0.0.1:47199 start --name <worker>` in it. It waits until the worker's
 # /readyz answers 200: Cursor's health server listens only once the worker
 # can take runs, and by then the worker's ID is saved.
-# Cursor sends an agent's runs to the worker ID it first ran on, not to the
-# name, and the CLI keeps that ID per name in ~/.cursor/agent-cli-state.json.
-# So rent keeps the worker's ID in the row, and renew writes it there
-# before the new worker starts: the new Mac takes the old worker's place.
-# Cursor's dashboard secrets never reach a worker, so the worker's own
-# environment carries GH_TOKEN, and git pushes with it. A Mac that fails to
-# come up is destroyed before mac.sh exits.
-# Proven 2026-11-02: a create call to a machine agent blocks until its run
-# ends; a run sent while no worker runs ends as ERROR in about 20 s, not
-# queued; a worker on a new Mac with the same name gets a new ID, and the
-# agent's runs fail, unless it starts with the old ID; the same worker ID
-# continues the agent, memory kept.
-# The rows, agent, worker, worker ID, repo, base, and Mac (`-` when none),
-# sit in ~/.config/build-in-cloud/cursor-macs.tsv; only mac.sh writes them. A row
-# names a new Mac only after the send works, and return reads the row before
-# it checks the run: so a return that sees an ended run never gives back a Mac
-# that a renew rented for the next run.
+# A Mac that fails to come up is destroyed before mac.sh exits. The rows,
+# agent, worker, worker ID, repo, base, and Mac (`-` when none), sit in
+# ~/.config/build-in-cloud/cursor-macs.tsv; only mac.sh writes them.
+# Why: see docs/adr/0063-a-rented-mac-takes-the-old-cursor-workers-id.md
 # A wrong command line: `stop: <why>` when there is one, then the usage on
 # stderr, exit 64. The command's own exit code passes through.
 set -euo pipefail
@@ -150,7 +137,7 @@ cmd_up() {
   { printf 'export CURSOR_API_KEY=%q\n' "$key"; printf 'export GH_TOKEN=%q\n' "$token"; } \
     | remote_in "$id" 'umask 077; cat > ~/.ho-env' >/dev/null \
     || { cmd_down "$id" >/dev/null || true; die "could not send the keys to $id"; }
-  # Cursor has no flag to pick the worker ID, so this writes Cursor's own state file, see #455
+  # Cursor has no flag to pick the worker ID, so this writes Cursor's own state file, see docs/adr/0065-workarounds-for-outside-tools-stay-until-fixed-or-broken.md
   [[ -n "$wid" ]] && state="mkdir -p ~/.cursor && printf '{\"version\":1,\"workerIdsByDisplayName\":{\"%s\":\"%s\"}}\n' $worker $wid > ~/.cursor/agent-cli-state.json"
   # git asks the helper for the token each time, so the token never sits in
   # .git/config; the image's keychain helper is dropped, as SSH cannot write
@@ -182,7 +169,8 @@ cmd_up() {
 # worker_state MAC -> "alive" or "dead"; stops when the check cannot run.
 # nsc's own failure exits 1 as a failed remote command can, so the remote
 # check prints a word, and only that word counts. A Mac Namespace no longer
-# holds is dead: nsc prints "Failed: <id>: does not exist.".
+# holds is dead: nsc prints "Failed: <id>: does not exist.", see
+# docs/adr/0065-workarounds-for-outside-tools-stay-until-fixed-or-broken.md
 worker_state() {
   local id="$1" out last
   if [[ "$id" == "-" ]]; then echo dead; return 0; fi
@@ -206,7 +194,8 @@ cmd_down() {
     echo "destroyed $id"; return 0
   fi
   # Proven 2026-11-12: nsc destroy of an ID Namespace does not hold exits 1
-  # with "Failed: <id>: does not exist.", so that Mac costs nothing.
+  # with "Failed: <id>: does not exist.", so that Mac costs nothing, see
+  # docs/adr/0065-workarounds-for-outside-tools-stay-until-fixed-or-broken.md
   if grep -q 'does not exist\.' "$log"; then
     echo "already gone $id"; return 0
   fi
