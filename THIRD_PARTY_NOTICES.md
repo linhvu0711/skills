@@ -87,6 +87,7 @@ SOFTWARE.
 - License: MIT
 - Commit: `321658273cb1d20b76026717d027d505790106d4` (best match of the first copies)
 - `skills/audit-agent-setup` came later, from commit `24fe0ef7737efae15c87225755e9f6f5965e4888`.
+- `skills/teach` came later, from commit `ad5400b930b297b0c0cb231ff1ffe42a7da666aa`.
 
 | Skill or file | Upstream path | Level |
 |---|---|---|
@@ -101,6 +102,7 @@ SOFTWARE.
 | `skills/file-epic` | `skills/engineering/to-tickets` | heavy adaptation |
 | `core/review/general-rules.md` | `skills/engineering/code-review` | heavy adaptation |
 | `skills/audit-agent-setup` | `skills/engineering/retro` | heavy adaptation |
+| `skills/teach` | `skills/productivity/teach` | copy |
 
 ### License text
 
