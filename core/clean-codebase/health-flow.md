@@ -51,7 +51,7 @@ Done when every finding is answered or already settled.
 
 ## 3. Change list
 
-First group the ticket finds of each repo into tickets. A ticket is one issue and one PR, so small work that belongs together is filed, planned, and reviewed once. Finds share a ticket when all three hold:
+First group the ticket finds of each repo into as few tickets as the work allows. A ticket is one issue and one PR, so work that belongs together is filed, planned, and reviewed once. Finds share a ticket when all three hold:
 
 - each find is XS or S, and the ticket stays M or smaller;
 - the finds have one type, as `refactor` or `fix`;
