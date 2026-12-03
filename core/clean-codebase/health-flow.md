@@ -51,13 +51,13 @@ Done when every finding is answered or already settled.
 
 ## 3. Change list
 
-First group the ticket finds of each repo into tickets. A ticket is one issue and one PR, so small work that belongs together is filed, planned, and reviewed once. Finds share a ticket when all three hold:
+First group the ticket finds of each repo into as few tickets as the work allows. A ticket is one issue and one PR, so work that belongs together is filed, planned, and reviewed once. Finds share a ticket when all three hold:
 
-- each find is XS or S, and the ticket stays M or smaller;
 - the finds have one type, as `refactor` or `fix`;
-- one PR would do them together, and a reviewer reads it as one change: they touch the same files or folder, they are the same kind of fix, or one answer in the grill settled them.
+- one PR would do them together, and a reviewer reads it as one change: they change the same files or the same module, they are the same kind of fix, or one answer in the grill settled them;
+- the ticket stays XL or smaller, the limit of an epic child, so it fits one fresh window and one PR.
 
-A find of size L gets a ticket of its own. Number the tickets in list order: `Ticket 1`, `Ticket 2`.
+A find that shares no file, module, or kind of fix with another gets a ticket of its own. Number the tickets in list order: `Ticket 1`, `Ticket 2`.
 
 Place each ADR the grill handed back:
 
