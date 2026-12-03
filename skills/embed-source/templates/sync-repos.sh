@@ -2,7 +2,7 @@
 # Fetch every library listed in repos/README.md into repos/<lib> at its pinned tag.
 # Safe to run twice: a folder already at the right tag is left alone.
 # When the repo cannot be reached, as without network, it warns and exits 0;
-# a missing tag or any other failure stops it.
+# a ref that still holds {version}, a missing tag, or any other failure stops it.
 # Set EMBED_SOURCE_SKIP=1 to skip (for example in CI that only lints and tests).
 #
 # This file also defines the manifest and the marker for the skill's status
@@ -41,10 +41,7 @@ while IFS='|' read -r lib _package repo ref _vfile; do
     dir="repos/$lib"
     marker="$dir/$EMBED_MARKER"
 
-    if [[ "$ref" == *"{version}"* ]]; then
-      echo "sync-repos: $lib has an unresolved ref '$ref' in $EMBED_MANIFEST, skipping"
-      continue
-    fi
+    [[ "$ref" != *"{version}"* ]] || die "$lib has an unresolved ref '$ref' in $EMBED_MANIFEST; fill {version} with the installed version, as embed-source's add step 3 does"
     if [[ -f "$marker" && "$(cat "$marker")" == "$ref" ]]; then
       echo "sync-repos: $lib already at $ref"
       continue

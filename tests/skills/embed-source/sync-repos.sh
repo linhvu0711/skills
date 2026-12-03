@@ -76,8 +76,20 @@ t_es_sync_keeps_unmarked() {
   [ ! -e "$P/repos/zod/.embed-source-ref" ] || eq marker "none" "written"
 }
 
+t_es_sync_unresolved_ref_stops() {
+  # Given: the zod row's ref still holds {version}
+  es_remote; es_sync_project 'v{version}'
+  # When
+  run bash "$P/scripts/sync-repos.sh"
+  # Then
+  eq exit 1 "$code"
+  has stderr "zod" "$err"
+  has stderr "v{version}" "$err"
+}
+
 cases=(
   "embed-source sync: a missing checkout is fetched at its ref|t_es_sync_fetches_missing"
   "embed-source sync: a moved ref is fetched again|t_es_sync_moved_ref"
   "embed-source sync: a checkout with no marker is kept|t_es_sync_keeps_unmarked"
+  "embed-source sync: a ref with {version} stops|t_es_sync_unresolved_ref_stops"
 )
