@@ -146,6 +146,19 @@ agent_files() {
 # hook_files: each hook, a top-level `hooks/*.sh`, in the index.
 hook_files() { git ls-files -- 'hooks/*.sh' | awk -F/ 'NF == 2'; }
 
+# place <path>: sort a path as the checks read it, into area, top, and base. A
+# file in a skill folder is area=skill, with top and base its skill's folder,
+# since its paths start there. A file in a loaded folder, core/, agents/, or
+# hooks/, or that folder alone, is area=loaded, with top that folder and base
+# the file's own folder, since its paths start there. Any other path: exit 1.
+place() {
+  case "$1" in
+    skills/*/*) top="${1#skills/}"; top="skills/${top%%/*}"; area=skill; base="$top" ;;
+    core|core/*|agents|agents/*|hooks|hooks/*) top="${1%%/*}"; area=loaded; base="${1%/*}" ;;
+    *) return 1 ;;
+  esac
+}
+
 # chars_awk: awk's chars(s), the characters of s. Under LC_ALL=C awk counts
 # bytes, so the UTF-8 continuation bytes come off.
 chars_awk='function chars(s,  t) { t = s; return length(s) - gsub(/[\200-\277]/, "", t) }'
@@ -189,12 +202,8 @@ AWK
 # header. A bare file name is looked up in <files>, one path per line
 # with a newline at each end, when given, else in the work tree.
 refs() {
-  local f="$1" text="$2" files="${3:-}" base line tok p from nl=$'\n'
-  case "$f" in
-    skills/*/*) base="${f#skills/}"; base="skills/${base%%/*}" ;;
-    core/*|agents/*|hooks/*) base="$(dirname "$f")" ;;
-    *) return 0 ;;
-  esac
+  local f="$1" text="$2" files="${3:-}" area top base line tok p from nl=$'\n'
+  place "$f" || return 0
   case "$f" in *.md|*.sh|*.py) ;; *) return 0 ;; esac
   while IFS=$'\t' read -r line tok; do
     while [ "${tok%.}" != "$tok" ]; do tok="${tok%.}"; done
@@ -223,13 +232,18 @@ refs() {
 # as refs takes it. A path inside a core subfolder becomes that subfolder, since
 # the files of one subfolder work as one unit.
 core_refs() {
-  local f
+  local f area top base
   while IFS= read -r f; do refs "$f" <(git show ":$f") "$1"; done | cut -f3 | awk -F/ '
     { n = 0; for (i = 1; i <= NF; i++) { if ($i == "" || $i == ".") continue
                                          if ($i == "..") { if (n) n--; continue }
                                          p[++n] = $i }
-      if (n == 0 || (p[1] != "core" && p[1] != "agents" && p[1] != "hooks")) next
-      print (n >= 2 ? p[1] "/" p[2] : p[1]) }' | sort -u
+      if (n == 0) next
+      s = p[1]; for (i = 2; i <= n; i++) s = s "/" p[i]
+      print s }' | while IFS= read -r f; do
+    if place "$f" && [ "$area" = loaded ]; then
+      if [ "$f" = "$top" ]; then printf '%s\n' "$top"; else f="${f#"$top"/}"; printf '%s\n' "$top/${f%%/*}"; fi
+    fi
+  done | sort -u
 }
 
 # under <reads> <paths>: print each line of the file <paths> that is a line of
@@ -249,8 +263,11 @@ if [ -n "$msg" ]; then
     report
   fi
   git -c core.quotePath=false diff --cached --name-only --no-renames > "$tmp/changed"
-  awk -F/ '$1 == "skills" && NF >= 3 { print $1 "/" $2 }' "$tmp/changed" > "$tmp/asked"
-  grep -E '^(core|agents|hooks)/' "$tmp/changed" > "$tmp/core" || true
+  : > "$tmp/asked"; : > "$tmp/core"
+  while IFS= read -r f; do
+    place "$f" || continue
+    if [ "$area" = skill ]; then printf '%s\n' "$top" >> "$tmp/asked"; else printf '%s\n' "$f" >> "$tmp/core"; fi
+  done < "$tmp/changed"
   if [ -s "$tmp/core" ]; then
     # A bare name links to a file the commit holds, or one HEAD holds that the
     # commit deletes, whatever the work tree has. A first commit has no HEAD yet.
@@ -261,7 +278,9 @@ if [ -n "$msg" ]; then
     files=$'\n'"$({ git -c core.quotePath=false ls-files; printf '%s\n' "$head_files"; } | sort -u)"$'\n'
     while IFS= read -r f; do
       printf '%s\n' "$f" | core_refs "$files" | awk -v f="$f" '{ print f "\t" $0 }'
-    done < <(git ls-files -- core agents hooks) > "$tmp/edges"
+    done < <(git -c core.quotePath=false ls-files | while IFS= read -r f; do
+      if place "$f" && [ "$area" = loaded ]; then printf '%s\n' "$f"; fi
+    done) > "$tmp/edges"
     while IFS= read -r skill; do
       git ls-files -- "$skill/" | core_refs "$files" > "$tmp/reads"
       while :; do
@@ -350,7 +369,7 @@ done
 # harness's tool. A README, for people, and a description: line, which names
 # each harness's command form, may name a harness.
 for f in ${files[@]+"${files[@]}"}; do
-  case "$f" in skills/*/*.md|core/*.md|agents/*.md|hooks/*.md) ;; *) continue ;; esac
+  case "$f" in *.md) place "$f" || continue ;; *) continue ;; esac
   [[ $f =~ ^skills/[^/]+/README\.md$ ]] && continue
   while IFS=$'\t' read -r line kind phrase; do
     problems+=("$f:$line: $kind: $phrase")
@@ -425,8 +444,9 @@ if [ ${#paths[@]} -eq 0 ]; then
   # Tests live in the top-level tests/ folder: link.sh links each skill
   # folder into every harness, so a test there ships with the skill.
   while IFS= read -r f; do
-    problems+=("$f: test file in a skill folder, core/, agents/, or hooks/; tests go in the top-level tests/ folder")
-  done < <(git -c core.quotePath=false ls-files -- skills core agents hooks | awk -F/ '{ for (i = ($1 == "skills" ? 3 : 2); i < NF; i++) if ($i == "tests") { print; next } }')
+    place "$f" || continue
+    case "/${f#"$top"/}" in */tests/*) problems+=("$f: test file in a skill folder, core/, agents/, or hooks/; tests go in the top-level tests/ folder") ;; esac
+  done < <(git -c core.quotePath=false ls-files)
 
   while IFS= read -r skill; do
     while IFS= read -r p; do problems+=("$skill/SKILL.md: $p"); done < <(git show ":$skill/SKILL.md" | frontmatter_problems "${skill#skills/}")
