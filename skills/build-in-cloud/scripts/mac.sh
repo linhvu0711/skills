@@ -34,8 +34,8 @@
 # Giving a Mac back deletes the keys and destroys it: "destroyed <id>", or
 # "already gone <id>"; when the Mac still runs, exit 1 with the hand command
 # on stderr.
-# rent and renew rent a Mac (macOS 26, Xcode 26) for at most
-# HANDOFF_MAC_HOURS hours (default 4), so a Mac no one destroys still ends. It sends the Cursor key and
+# rent and renew rent a Mac (macOS 26, Xcode 26) for at most 4 hours, so a
+# Mac no one destroys still ends. It sends the Cursor key and
 # the user's GitHub login (`gh auth token`) through stdin into a file only the
 # Mac's user reads, never on a command line, installs the Cursor CLI, clones
 # the repo at <base>, and starts `agent worker --management-addr
@@ -50,7 +50,6 @@
 # stderr, exit 64. The command's own exit code passes through.
 set -euo pipefail
 
-HOURS="${HANDOFF_MAC_HOURS:-4}"
 MAC_MGMT_ADDR=127.0.0.1:47199
 MACS="$HOME/.config/build-in-cloud/cursor-macs.tsv"
 
@@ -127,7 +126,7 @@ cmd_up() {
   dir=$(mktemp -d "$scratch/create.XXXXXX"); cid="$dir/cid"
   nsc create </dev/null --machine_type mac/silicon:6x14 \
     --selectors macos.version=26.x,image.with=xcode-26 \
-    --duration "${HOURS}h" --purpose "handoff $worker" \
+    --duration 4h --purpose "handoff $worker" \
     --cidfile "$cid" --wait_timeout 5m >"$dir/create.log" 2>&1 \
     || { tail -3 "$dir/create.log" >&2; die "nsc create failed"; }
   id=$(cat "$cid")

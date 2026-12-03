@@ -55,12 +55,10 @@ t_cursor_say() {
 
 # fake_mac: a fake mac.sh in $T, HANDOFF_MAC pointing there. It logs each
 # call's args to $T/mac.calls.
-# `rent <worker> <repo> <base> -- <command>` runs the command and prints its
-# output; `renew <agent> -- <command>` runs the command, with MAC_NEW_BASE from
-# $T/mac.new when that file exists.
+# `rent <worker> <repo> <base> -- <command>` and `renew <agent> -- <command>`
+# run the command and print its output.
 # `return <agent> -- <command>` runs the command and prints
-# `<agent>: destroyed mac-1` when it passes, `<agent>: mac-1 kept, its run has
-# not ended` when it exits 1, and else fails as mac.sh does.
+# `<agent>: destroyed mac-1` when it passes, and else fails as mac.sh does.
 fake_mac() {
   cat > "$T/mac.sh" <<'EOF'
 #!/usr/bin/env bash
@@ -68,12 +66,10 @@ d="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 printf '%s\n' "$*" >> "$d/mac.calls"
 case "$1" in
   rent) shift 5; "$@" ;;
-  renew) shift 3
-         if [ -f "$d/mac.new" ]; then MAC_NEW_BASE="$(cat "$d/mac.new")" "$@"; else "$@"; fi ;;
+  renew) shift 3; "$@" ;;
   return) a="$2"; shift 3; rc=0; "$@" || rc=$?
           case "$rc" in
             0) echo "$a: destroyed mac-1" ;;
-            1) echo "$a: mac-1 kept, its run has not ended" ;;
             *) echo "stop: could not check the run of $a, so mac-1 is kept" >&2; exit 1 ;;
           esac ;;
 esac
@@ -82,7 +78,7 @@ EOF
 }
 
 # cursor_mac <args>: cursor with the fake mac.sh and a crsr_ key.
-cursor_mac() { run env HOME="$T/home" CURSOR_API_URL=https://cursor.test CURSOR_API_KEY="${KEY:-crsr_k}" bash "$here/../../../skills/build-in-cloud/scripts/adapters/cursor.sh" "$@"; }
+cursor_mac() { run env HOME="$T/home" CURSOR_API_URL=https://cursor.test CURSOR_API_KEY=crsr_k bash "$here/../../../skills/build-in-cloud/scripts/adapters/cursor.sh" "$@"; }
 
 macs() { cat "$T/home/.config/build-in-cloud/cursor-macs.tsv"; }
 
