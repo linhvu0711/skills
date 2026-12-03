@@ -8,9 +8,9 @@ K="$here/../../../skills/run-in-t3/scripts/kickoff.sh"
 
 # kt_setup <project>: a fresh temp folder T, the fake gh, one checkout of
 # acme/app at $T/dev/app, and a fake t3 first on PATH. t3 logs each call as
-# one line in $T/t3.log. <project> is `found` (the checkout is a T3 project),
-# `missing` (it is one once `project add` ran), or `broken` (`project add`
-# fails with boom). GitHub holds the issues of kt_issues.
+# one line in $T/t3.log. <project> is `found` (the checkout is a T3 project)
+# or `missing` (it is one once `project add` ran). GitHub holds the issues of
+# kt_issues.
 kt_setup() {
   T="$(cd "$(mktemp -d)" && pwd -P)"
   fake_gh
@@ -26,12 +26,12 @@ set -euo pipefail
 printf '%s\n' "$*" >> "$FAKE_T3_DIR/t3.log"
 case "$1 $2" in
   "thread list") [ -e "$FAKE_T3_DIR/t3.project" ] || { echo "No T3 Code project matches '$4'." >&2; exit 1; }; echo '[]' ;;
-  "project add") [ "$FAKE_T3_MODE" != broken ] || { echo boom >&2; exit 1; }; touch "$FAKE_T3_DIR/t3.project" ;;
+  "project add") touch "$FAKE_T3_DIR/t3.project" ;;
   *) printf 'fake t3: no route for %s\n' "$*" >&2; exit 2 ;;
 esac
 EOF
   chmod +x "$T/bin/t3"
-  export FAKE_T3_DIR="$T" FAKE_T3_MODE="$1"
+  export FAKE_T3_DIR="$T"
 }
 
 # kt_issue <n> <title> <labels> [parent] [subs] [prs]: one issue as GitHub's

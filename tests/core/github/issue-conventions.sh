@@ -18,7 +18,7 @@ conv() {
   run env -u GH_ISSUE_STORE -u GH_PRIORITY_STORE -u CAPTURE_STORE HOME="$T/home" python3 "$here/../../../core/github/issue_conventions.py" "$@"
 }
 
-set_types() { conv set O/R --style colon --xs size/XS --s size/S --m size/M --l size/L --xl size/XL --xxl size/XXL --word fix=bug --sampled 12; }
+set_types() { conv set O/R --style colon --xs size/XS --s size/S --m size/M --l size/L --xl size/XL --xxl size/XXL --word fix=bug; }
 set_prio() { conv priority-set o/r --p0 p0 --p1 p1 --p2 p2 --p3 p3; }
 
 t_ic_get_miss() {
@@ -38,7 +38,7 @@ t_ic_set_get() {
   conv get o/r
   # Then
   eq exit 0 "$code"
-  eq entry '{"sampled":12,"size":{"L":"size/L","M":"size/M","S":"size/S","XL":"size/XL","XS":"size/XS","XXL":"size/XXL"},"style":"colon","words":{"fix":"bug"}}' \
+  eq entry '{"size":{"L":"size/L","M":"size/M","S":"size/S","XL":"size/XL","XS":"size/XS","XXL":"size/XXL"},"style":"colon","words":{"fix":"bug"}}' \
     "$(jq -c 'del(.learned_at)' <<<"$out")"
 }
 
@@ -50,7 +50,7 @@ t_ic_set_twice() {
   conv get o/r
   # Then
   eq exit 0 "$code"
-  eq entry '{"sampled":0,"size":{"L":"L","M":"M","S":"S","XL":"XL","XS":"XS","XXL":"XXL"},"style":"bracket","words":{}}' \
+  eq entry '{"size":{"L":"L","M":"M","S":"S","XL":"XL","XS":"XS","XXL":"XXL"},"style":"bracket","words":{}}' \
     "$(jq -c 'del(.learned_at)' <<<"$out")"
 }
 
