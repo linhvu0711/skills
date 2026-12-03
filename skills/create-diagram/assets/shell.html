@@ -367,7 +367,7 @@ const DATA = {};
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const linkify = (s) => esc(s).replace(/https?:\/\/[^\s<)]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 
-  const D = DATA || {};
+  const D = DATA;
   const isSeq = D.type === 'sequence';
   const L = Object.assign(
     isSeq
@@ -591,16 +591,17 @@ const DATA = {};
   }
 
   const groupBox = new Map();
-  function bboxOf(gr, seen) {
+  function bboxOf(gr, path) {
     if (groupBox.has(gr.id)) return groupBox.get(gr.id);
-    seen = seen || new Set(); seen.add(gr.id);
+    path = (path || []).concat(gr.id);
     let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
     (gr.members || []).forEach((id) => {
       let r = geo.get(id);
       if (!r) {
         const sub = (D.groups || []).find((g) => g.id === id);
         if (!sub) throw new Error(`DATA: group "${gr.id}" member "${id}" is not a node or group`);
-        if (!seen.has(id)) { const b = bboxOf(sub, seen); r = b && { x: b.x, y: b.y, w: b.w, h: b.h }; }
+        if (path.includes(id)) throw new Error(`DATA: groups ${path.concat(id).join(' > ')} nest in a cycle; run scripts/check_data.py on this page`);
+        const b = bboxOf(sub, path); r = b && { x: b.x, y: b.y, w: b.w, h: b.h };
       }
       if (!r) return;
       x1 = Math.min(x1, r.x); y1 = Math.min(y1, r.y); x2 = Math.max(x2, r.x + r.w); y2 = Math.max(y2, r.y + r.h);

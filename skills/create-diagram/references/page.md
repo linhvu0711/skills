@@ -62,7 +62,7 @@ groups: [{ id, label, sub, kind, members, pad, change }]
 
 **Group**
 
-- `members` lists node ids or other group ids. Nesting works. The box is fitted around the members.
+- `members` lists node ids or other group ids. Nesting works. A group may not hold itself, directly or through nested groups; `scripts/check_data.py` refuses that cycle. The box is fitted around the members.
 - `kind`: `boundary` (dashed: a system or trust boundary), `zone` (solid: a package, a deployment node), `lane` (soft band: a swimlane).
 - `sub` sits at the right of the group label, in mono type: a runtime, a host name.
 
