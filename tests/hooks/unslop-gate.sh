@@ -110,6 +110,16 @@ t_unslop_codex_escaped_quote_in_exec() {
   hook_check unslop-gate codex "$(stop_payload codex "$log")" block "$readme"
 }
 
+t_unslop_codex_backtick_in_exec() {
+  # Given: an exec call whose command is a JavaScript template literal, as
+  # Codex writes some, with a raw newline in it
+  new_log codex "$(exec_call 'tools.exec_command({cmd: `cat > README.md <<EOF
+new
+EOF`})')"
+  # When, Then
+  hook_check unslop-gate codex "$(stop_payload codex "$log")" block "$readme"
+}
+
 t_unslop_codex_unreadable_command() {
   # Given: a function_call whose arguments are not JSON
   new_log codex "$(jq -cn '{type: "response_item", payload: {type: "function_call", name: "exec_command", arguments: "{cmd: broken > README.md"}}')"
@@ -177,6 +187,7 @@ cases=(
   "unslop-gate blocks a codex quoted redirect|t_unslop_codex_quoted_redirect"
   "unslop-gate blocks a codex quoted redirect in exec|t_unslop_codex_quoted_redirect_in_exec"
   "unslop-gate reads a codex path that ends next to an escaped quote|t_unslop_codex_escaped_quote_in_exec"
+  "unslop-gate reads a codex command in backticks|t_unslop_codex_backtick_in_exec"
   "unslop-gate lets a stop through when a codex command cannot be read|t_unslop_codex_unreadable_command"
   "unslop-gate blocks a codex quoted tee|t_unslop_codex_quoted_tee"
   "unslop-gate blocks a codex quoted append|t_unslop_codex_quoted_append"

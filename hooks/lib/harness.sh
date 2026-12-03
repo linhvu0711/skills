@@ -152,15 +152,23 @@ tool_calls_text() {
 
 # codex_commands <log>: each command and patch the Codex log holds, decoded
 # once. A function_call's arguments are JSON text; an exec call's input is
-# JavaScript, whose double-quoted strings decode as JSON strings. One that
-# does not decode gives nothing.
+# JavaScript, whose strings, in double quotes, single quotes, or backticks,
+# are made JSON strings and decoded. One that does not decode, as one with
+# \x41, which JSON lacks, gives nothing.
 codex_commands() {
-  jq -r 'select(.type? == "response_item") | .payload
+  jq -r 'def js_string: .[1:-1]
+      | gsub("(?<e>\\\\.)|(?<q>\")|(?<c>[\u0001-\u001f])";
+          if .e then (if .e == "\\\u0027" or .e == "\\`" then .e[1:] else .e end)
+          elif .q then "\\\"" else (.c | tojson | .[1:-1]) end)
+      | "\"" + . + "\"" | fromjson;
+    select(.type? == "response_item") | .payload
     | if .type? == "function_call" then
         .arguments | try fromjson catch empty | objects
         | (.cmd // .command // .input // .patch) | if type == "array" then join(" ") else . end | strings
       elif .type? == "custom_tool_call" and .name? == "exec" then
-        .input | strings | scan("\"(?:[^\"\\\\]|\\\\.)*\"") | try fromjson catch empty
+        .input | strings
+        | scan("\"(?:[^\"\\\\]|\\\\.)*\"|\u0027(?:[^\u0027\\\\]|\\\\.)*\u0027|`(?:[^`\\\\]|\\\\.)*`")
+        | try js_string catch empty
       elif .type? == "custom_tool_call" then .input | strings
       else empty end' "$1" 2>/dev/null
 }
