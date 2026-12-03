@@ -641,7 +641,6 @@ const DATA = {};
     applyMode();
   }
 
-  const seqX = new Map();
   let seqTop = 0;
   function renderSequence() {
     viewport.innerHTML = '';
@@ -657,9 +656,9 @@ const DATA = {};
     const bottom = seqTop + steps.length * L.rowHeight + 20;
     parts.forEach((p, i) => {
       const cx = L.pad + i * L.colWidth + L.colWidth / 2;
-      seqX.set(p.id, cx);
       svgEl('line', { class: 'life', x1: cx, y1: L.pad + headH, x2: cx, y2: bottom }, ll);
       const w = p.w || L.nodeWidth, k = p.kind || 'box';
+      geo.set(p.id, { x: cx - w / 2, y: L.pad, w, h: headH, cx, cy: L.pad + headH / 2 });
       const el = svgEl('g', { class: `n ${k}${changeClass(p)}`, transform: `translate(${cx - w / 2},${L.pad})`, tabindex: 0, role: 'button', 'aria-label': p.label }, pl);
       if (k === 'actor') {
         svgEl('circle', { class: 'head', cx: w / 2, cy: 9, r: 7 }, el);
@@ -680,7 +679,7 @@ const DATA = {};
       nodeEls.set(p.id, el);
     });
     (D.frames || []).forEach((f) => {
-      const cols = (f.participants || parts.map((p) => p.id)).map((id) => known(seqX, id, 'frame participant'));
+      const cols = (f.participants || parts.map((p) => p.id)).map((id) => known(geo, id, 'frame participant').cx);
       const from = step(f.from, 'frame from'), to = step(f.to, 'frame to');
       if (!cols.length) return;
       const x1 = Math.min.apply(null, cols) - L.colWidth / 2 + 14, x2 = Math.max.apply(null, cols) + L.colWidth / 2 - 14;
@@ -694,7 +693,7 @@ const DATA = {};
     });
     steps.forEach((s, i) => {
       const y = seqTop + i * L.rowHeight;
-      const xa = known(seqX, s.from, 'step from'), xb = known(seqX, s.to, 'step to');
+      const xa = known(geo, s.from, 'step from').cx, xb = known(geo, s.to, 'step to').cx;
       const col = s.change && mode !== 'current' ? s.change : 'base';
       const kind = s.kind || 'sync';
       const cls = kind === 'return' ? 'dashed' : 'solid';
@@ -728,7 +727,7 @@ const DATA = {};
       edgeEls.set(s, el);
     });
     (D.notes || []).forEach((nt) => {
-      const x = known(seqX, nt.at, 'note at');
+      const x = known(geo, nt.at, 'note at').cx;
       const y = seqTop + (nt.after == null ? -1 : step(nt.after, 'note after')) * L.rowHeight + L.rowHeight * 0.45;
       const el = svgEl('g', { class: `snote${changeClass(nt)}` }, ml);
       const t = text(el, x + 18, y + 13, nt.text || '', {});
