@@ -232,10 +232,17 @@ else
   counted=("${nums[@]}")
 fi
 
-# rank <effort>: its place on the effort scale, so the highest wins.
-rank() { case "$1" in low) echo 1 ;; medium) echo 2 ;; high) echo 3 ;; xhigh) echo 4 ;; max) echo 5 ;; *) echo 0 ;; esac; }
+# rank <effort>: its place on effort_list, so the highest wins. An effort off
+# the list stops the run.
+rank() {
+  local i=0 e
+  for e in ${effort_list//|/ }; do
+    i=$((i+1)); [ "$e" != "$1" ] || { echo "$i"; return 0; }
+  done
+  die "the Router gave effort ${1:-nothing}; expected $(spelled "$effort_list")"
+}
 
-top=""; k=0; parents=()
+top=""; top_rank=0; k=0; parents=()
 for n in "${counted[@]}"; do
   i="$(issue_of "$issues" "$n")"
   r="$(route_one "$i")"
@@ -246,7 +253,8 @@ for n in "${counted[@]}"; do
   [ "$got" = "$step" ] || die "#$n goes to /$got, not /$step"
   k=$((k+1))
   parents+=("$(jq -r '.parent // "none"' <<<"$r")")
-  if [ -z "$top" ] || [ "$(rank "$(jq -r .effort <<<"$r")")" -gt "$(rank "$(jq -r .effort <<<"$top")")" ]; then top="$r"; fi
+  e="$(rank "$(jq -r .effort <<<"$r")")" || exit 1
+  if [ -z "$top" ] || [ "$e" -gt "$top_rank" ]; then top="$r"; top_rank="$e"; fi
 done
 [ "$k" -gt 0 ] || die "#${nums[0]} has no open ticket for /ship"
 check_given "${counted[@]}"
