@@ -378,7 +378,9 @@ rules_target() {
 # plugin this script writes whole, since Antigravity runs a plugin hook only
 # from inside the plugin. One state per hook for both visits, as hook_store
 # gives. want is the plugin's files in scratch, or empty when no hook line
-# asks for the plugin, so fix removes it.
+# asks for the plugin, so fix removes it. An unasked plugin whose hooks.json
+# names no hook, as when it is missing or not JSON, gets one skills-hooks
+# entry, so it is still removed.
 plugin_store() {
   local d="$plugins/skills-hooks" w ours="" same=1 f old note=""
   kind=hook; h=antigravity; path="$d/hooks.json"; folder="$plugins"; why=""
@@ -397,14 +399,15 @@ plugin_store() {
   fi
   old='{}'
   if [ -e "$d/hooks.json" ]; then old="$(jq -c . "$d/hooks.json" 2>/dev/null)" || { old='{}'; note="$d/hooks.json is not JSON"; }; fi
-  while IFS=$'\t' read -r st name; do [ -z "$note" ] || st=stale; "$1"; done < <(jq -rn --argjson old "$old" --slurpfile new "$scratch/skills-hooks/hooks.json" --argjson w "$w" --arg same "$same" '
+  while IFS=$'\t' read -r st name; do [ -z "$note" ] || st=stale; "$1"; done < <(jq -rn --argjson old "$old" --slurpfile new "$scratch/skills-hooks/hooks.json" --argjson w "$w" --arg same "$same" --arg ours "$ours" '
     def proj($n): [(.["skills-hooks"] // {}) | to_entries[] | .key as $ev | .value[]?
       | select((.command // .hooks[0].command) == "./run-hook.sh " + $n) | {ev: $ev, e: .}];
     def names: [(.["skills-hooks"] // {})[][]? | (.command // .hooks[0].command // "") | select(startswith("./run-hook.sh ")) | ltrimstr("./run-hook.sh ")];
     ([$w[].name] | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end)) as $wn
     | ($wn[] | . as $n | ($old | proj($n)) as $a | ($new[0] | proj($n)) as $b
         | [if $a == [] then "missing" elif $a == $b and $same == "1" then "ok" else "stale" end, $n]),
-      (($old | names | unique) - $wn | .[] | ["stale", .])
+      (($old | names | unique) - $wn | .[] | ["stale", .]),
+      (if $wn == [] and $ours == "1" and ($old | names) == [] then ["stale", "skills-hooks"] else empty end)
     | @tsv')
 }
 

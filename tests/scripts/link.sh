@@ -607,6 +607,30 @@ t_link_writes_plugin_hooks_not_json_again() {
     "$(grep -Fx "wrote $p/hooks.json" <<<"$out")|$(jq -c . "$p/hooks.json")"
 }
 
+t_link_status_names_unasked_plugin_hooks_not_json() {
+  # Given: the plugin written, its hooks.json then not JSON, and the hook's only line moved to claude
+  linked demo; hook demo 'antigravity Stop'; link_sh
+  local p="$HOME/.gemini/config/plugins/skills-hooks"; printf 'not json\n' > "$p/hooks.json"
+  hook demo 'claude Stop'
+  # When
+  link_sh scripts/link.sh --status
+  # Then
+  eq "plugin line" "$(printf 'stale\thook\tantigravity\tskills-hooks\t%s\t%s\t%s' "$p/hooks.json" "$HOME/.gemini/config/plugins" "$p/hooks.json is not JSON")" \
+    "$(awk -F '\t' '$2 == "hook" && $3 == "antigravity"' <<<"$out")"
+}
+
+t_link_removes_unasked_plugin_hooks_not_json() {
+  # Given: the plugin written, its hooks.json then not JSON, and the hook's only line moved to claude
+  linked demo; hook demo 'antigravity Stop'; link_sh
+  local p="$HOME/.gemini/config/plugins/skills-hooks"; printf 'not json\n' > "$p/hooks.json"
+  hook demo 'claude Stop'
+  # When
+  link_sh
+  # Then
+  eq "plugin gone, removed line" "gone|removed $p" \
+    "$([ -e "$p" ] && echo there || echo gone)|$(grep -Fx "removed $p" <<<"$out")"
+}
+
 t_link_status_writes_nothing() {
   # Given: everything linked, then Claude Code's skill link gone
   linked demo; agent demo helper; with_gate; link_sh
@@ -673,6 +697,8 @@ cases=(
   "link status names a missing hook entry|t_link_status_names_missing_hook_entry"
   "link status names a plugin hooks.json that is not JSON|t_link_status_names_plugin_hooks_not_json"
   "link writes a plugin hooks.json that is not JSON again|t_link_writes_plugin_hooks_not_json_again"
+  "link status names an unasked plugin whose hooks.json is not JSON|t_link_status_names_unasked_plugin_hooks_not_json"
+  "link removes an unasked plugin whose hooks.json is not JSON|t_link_removes_unasked_plugin_hooks_not_json"
   "link status writes nothing|t_link_status_writes_nothing"
   "link status names each file of an agent it cannot render|t_link_status_names_agent_it_cannot_render"
   "link status names a held Claude Code link under a held shared link|t_link_status_names_held_link_under_held_shared"
