@@ -50,6 +50,15 @@ lacks() { case "$3" in *"$2"*) printf '%s: [%s] in [%s]\n' "$1" "$2" "$3" >&2; e
 # agent file needs for its models.
 with_tiers() { mkdir -p core/subagents && cp "$scripts_dir/../core/subagents/model-tiers.md" core/subagents/; }
 
+# tier_row <key> [<row>]: the row of core/subagents/model-tiers.md whose first
+# cell is <key> replaced by <row>, its `\t` read as tabs, or taken out with no
+# <row>.
+tier_row() {
+  local f=core/subagents/model-tiers.md
+  awk -F '\t' -v k="$1" -v l="$(printf '%b' "${2:-}")" -v cut="$(($# < 2))" '$1 == k { if (!cut) print l; next } { print }' "$f" > "$f.new"
+  mv "$f.new" "$f"
+}
+
 # full_agent: the frontmatter lines of a skill agent `helper` with every field.
 full_agent='name: helper
 description: Reviews one "demo" diff.

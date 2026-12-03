@@ -451,11 +451,9 @@ t_flags_unknown_tier() {
   has stderr "skills/demo/agents/helper.md:5: unknown tier: 5" "$err"
 }
 
-# tier_line <n> <line>: line <n> of core/subagents/model-tiers.md replaced by <line>,
-# its `\t` read as tabs, and committed; then run check.sh.
+# tier_line <key> [<row>]: tier_row, then commit and run check.sh.
 tier_line() {
-  awk -v n="$1" -v l="$(printf '%b' "$2")" 'NR == n { print l; next } { print }' core/subagents/model-tiers.md > core/subagents/model-tiers.md.new
-  mv core/subagents/model-tiers.md.new core/subagents/model-tiers.md; git add -A; git commit -qm tiers
+  tier_row "$@"; git add -A; git commit -qm tiers
   run bash scripts/check.sh
 }
 
@@ -463,7 +461,7 @@ t_flags_tier_row_bad_format() {
   # Given: a good agent, and a tier-models row cut to three cells
   agent_md "$full_agent"
   # When
-  tier_line 42 '2\tclaude-sonnet-5-5 high\tgpt-6.1-terra high'
+  tier_line 2 '2\tclaude-sonnet-5-5 high\tgpt-6.1-terra high'
   # Then
   eq exit 1 "$code"
   has stderr "core/subagents/model-tiers.md:42: row has 3 cells, its header has 4" "$err"
@@ -473,7 +471,7 @@ t_flags_try_cell_no_model_at_tier() {
   # Given: a good agent, and a tier-1 Claude try cell that names Antigravity, which has no tier-1 model
   agent_md "$full_agent"
   # When
-  tier_line 53 '1 no\tantigravity, claude\tcodex\tclaude'
+  tier_line '1 no' '1 no\tantigravity, claude\tcodex\tclaude'
   # Then
   eq exit 1 "$code"
   has stderr "core/subagents/model-tiers.md:53: 1 no for claude: antigravity has no model at tier 1" "$err"
@@ -483,7 +481,7 @@ t_flags_claude_try_list_ending_elsewhere() {
   # Given: a good agent, and a Claude try cell whose last try is Antigravity
   agent_md "$full_agent"
   # When
-  tier_line 55 '2 no\tclaude, antigravity\tcodex\tantigravity'
+  tier_line '2 no' '2 no\tclaude, antigravity\tcodex\tantigravity'
   # Then
   eq exit 1 "$code"
   has stderr "core/subagents/model-tiers.md:55: 2 no for claude: the last try is antigravity, not claude" "$err"
@@ -493,7 +491,7 @@ t_flags_try_order_row_odd_key() {
   # Given: a good agent, and a try-order key with two spaces
   agent_md "$full_agent"
   # When
-  tier_line 55 '2  no\tclaude\tcodex\tantigravity'
+  tier_line '2 no' '2  no\tclaude\tcodex\tantigravity'
   # Then
   eq exit 1 "$code"
   has stderr "core/subagents/model-tiers.md:55: row 2  no is not <tier> <yes|no>" "$err"
@@ -502,9 +500,8 @@ t_flags_try_order_row_odd_key() {
 t_flags_missing_try_order_row() {
   # Given: a good agent, and the try-order row 2 no taken out
   agent_md "$full_agent"
-  sed 55d core/subagents/model-tiers.md > core/subagents/model-tiers.md.new; mv core/subagents/model-tiers.md.new core/subagents/model-tiers.md; git add -A; git commit -qm tiers
   # When
-  run bash scripts/check.sh
+  tier_line '2 no'
   # Then
   eq exit 1 "$code"
   has stderr "core/subagents/model-tiers.md:52: no try order row 2 no" "$err"
