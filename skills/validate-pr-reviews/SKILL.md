@@ -76,7 +76,7 @@ A risky finding may be fixed without asking, but it is never rejected or delayed
 
 ## From a caller
 
-A caller that watched the PR, as `/ready-pr` does, can hand over two things with the argument. Both are optional; with neither, the steps run as written.
+A caller that watched the PR, as `/ready-pr` does, can hand over three things with the argument. All are optional; with none, the steps run as written.
 
 - **Judge returns in hand**, from § One finding early, each keyed by its thread node id. Step 4 takes each one as it is, with its id changed to the finding's F id, and sends no judge for that finding.
 - **CI findings**, one per cause of a red check, each a line:
@@ -86,6 +86,7 @@ A caller that watched the PR, as `/ready-pr` does, can hand over two things with
   ```
 
   Step 2 adds each one as a finding of source `ci`, and it comes with a return in hand: True `yes`, Ours `ours`, Worth `blocker`, the cause and the log line as the proof. A red check blocks the merge, so a `ci` finding is never pushed back, put off, or dropped without asking: any verdict but `fix here` puts it under `## Unclear`, as a risky finding goes. It gets no reply: the push runs the check again.
+- **A text review file**, such as review-pr's report. Step 2 splits it into `text` findings, as it splits a pasted review, beside the findings from GitHub. Their replies are printed, not posted, per § Reply routing `text`.
 
 ## One finding early
 
