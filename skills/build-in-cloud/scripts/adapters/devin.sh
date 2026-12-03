@@ -101,7 +101,8 @@ summary() {
   local id="$1" res st pr url msg
   res=$(api GET "/sessions/$id")
   st=$(state <<<"$res")
-  pr=$(jq -r '[ .pull_requests[]?.pr_url // empty ] | if length == 0 then "-" else join(",") end' <<<"$res")
+  pr=$(jq -r 'if .pull_requests == null then empty else ([ .pull_requests[].pr_url // empty ] | if length == 0 then "-" else join(",") end) end' <<<"$res")
+  [ -n "$pr" ] || die "GET /sessions/$id answered with no pull_requests field"
   url=$(jq -r '.url // ("https://app.devin.ai/sessions/" + (.session_id | ltrimstr("devin-")))' <<<"$res")
   msg=$(last_devin "$id")
   printf '%s\t%s\t%s\t%s\n' "$st" "$pr" "$url" "$msg"
