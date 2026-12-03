@@ -37,9 +37,26 @@ fa_three() {
   agy_chat "$HOME/.gemini/antigravity-cli/conversations/a2.db" /p/app "tidy notes" "ok" 30
 }
 
-# fa_fake <finder body>: a copy of the sessions folder at $T/sessions with one
-# more harness, `fake`, whose finder is a Python script with this body.
+# fa_fake <find source>: a copy of the sessions folder at $T/sessions with one
+# more harness, `fake`, whose adapter defines `find(scope, query)` with this
+# source.
 fa_fake() {
+  cp -R "$here/../../core/sessions" "$T/sessions"; mkdir -p "$T/sessions/fake"
+  {
+    cat <<'EOF'
+import os, sys, time
+here = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(here))
+import adapter_lib as lib
+EOF
+    printf '%s\n' "$1"
+    printf '%s\n' 'HARNESS = lib.Harness(name="fake", label="Fake", data=[here], find=find, extractor="", extract_flags=())'
+  } > "$T/sessions/fake/adapter.py"
+}
+
+# fa_fake_finder <finder body>: as fa_fake, but the harness's finder is a
+# Python script with this body.
+fa_fake_finder() {
   cp -R "$here/../../core/sessions" "$T/sessions"; mkdir -p "$T/sessions/fake"
   cat > "$T/sessions/fake/adapter.py" <<'EOF'
 import os, sys
@@ -131,12 +148,12 @@ t_fa_names_no_adapter_harness() {
 }
 
 t_fa_finder_runs_once() {
-  # Given: a fake harness whose finder counts its runs
+  # Given: a fake harness whose find counts its runs
   fa_home
-  fa_fake 'import json, os, time
-here = os.path.dirname(os.path.abspath(__file__))
-open(os.path.join(here, "runs"), "a").write("run\n")
-print(json.dumps({"sessions": [{"id": "f1", "modified": time.time(), "cwd": "/p/app", "n_prompts": 1, "first_prompt": "hi", "age": "0m ago"}]}))'
+  fa_fake 'def find(scope, query):
+    open(os.path.join(here, "runs"), "a").write("run\n")
+    return [lib.session_row("fake", id="f1", cwd="/p/app", title="hi", first_prompt="hi", prompts=1, score=0,
+                            path=os.path.join(here, "f1"), size=0, subagents=[], active=time.time(), current=False)]'
   # When
   run python3 "$T/sessions/find_all.py" --root /p/app
   # Then
@@ -144,21 +161,20 @@ print(json.dumps({"sessions": [{"id": "f1", "modified": time.time(), "cwd": "/p/
 }
 
 t_fa_failed_harness() {
-  # Given: a fake harness whose finder fails, and a Claude session
+  # Given: a fake harness whose find fails, and a Claude session
   fa_home
-  fa_fake 'import sys
-print("boom", file=sys.stderr)
-sys.exit(1)'
+  fa_fake 'def find(scope, query):
+    raise RuntimeError("boom")'
   # When
   run python3 "$T/sessions/find_all.py" --root /p/app
   # Then
-  eq result '0 {"harness":"fake","label":"Fake","installed":true,"error":"fake finder failed: boom"} claude true s1' "$code $(printf '%s' "$out" | jq -c '.harnesses[] | select(.harness == "fake")') $(harnesses | grep '^claude ')"
+  eq result '0 {"harness":"fake","label":"Fake","installed":true,"error":"fake finder failed: RuntimeError: boom"} claude true s1' "$code $(printf '%s' "$out" | jq -c '.harnesses[] | select(.harness == "fake")') $(harnesses | grep '^claude ')"
 }
 
 t_fa_not_utf8() {
   # Given: a fake harness whose finder prints bytes that are not UTF-8, and a Claude session
   fa_home
-  fa_fake 'import sys
+  fa_fake_finder 'import sys
 sys.stdout.buffer.write(b"caf\xe9\n")'
   # When
   run python3 "$T/sessions/find_all.py" --root /p/app
