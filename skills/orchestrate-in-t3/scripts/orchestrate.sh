@@ -32,6 +32,8 @@
 # issues with no proposal yet; the agent proposes a route and a size for
 # each and records them with `proposed`. Each issue row, and the line, say
 # `changed` against what the last good check saw, so the timer can stay quiet.
+# Each row also carries mark and action, who acts next and the one action,
+# by the board's rule in next_jq, and link, the thread's link.
 # It also finds each open PR with conflicts whose thread finished its turn,
 # once per head; a watcher check claims it in the state file like a start and
 # sends that thread `/ready-pr <pr-url>` itself.
@@ -387,15 +389,14 @@ owner_jq='def owner_of($r): (.owners[$r] // []) as $o
 board_run_jq='def run_part($limit): {repo, name, status, timer: {fails: (.timer.fails // 0), why: .timer.why,
   checked_at: .timer.checked_at, every: .timer.every, must_act: ((.timer.fails // 0) >= $limit)}};'
 
-# board: a jq program on null, with the state as $S and the check's rows as
-# $rows, what only the board needs as $cards, keyed by ref, and T3's
-# threads as $ts, keyed by id: the board page's data. An epic is no card: its sub-issues are.
+# next_jq: the one rule for who acts next on an issue and the one action,
+# which the board's card and the check's row both show. Its defs read the
+# state as $S and T3's threads as $ts, keyed by id, so a program binds them
+# before it. owner names its rule's mark and action; next finds the issue's
+# last thread record and its thread first. An epic is no card, so only the
+# check's rows meet the epic rule.
 # shellcheck disable=SC2016 # the $ names are jq variables
-board='
-  def column: if .stage == "done" then "done"
-    elif any(.prs[]; .state == "OPEN") then "review"
-    elif (.stage == "ticket" or .stage == "task" or .stage == "waiting" or .stage == "pr") then "build"
-    else "shape" end;
+next_jq='
   def you($a): {mark: "you", action: $a};
   def agent($a): {mark: "agent", action: $a};
   def held($a): {mark: "blocked", action: $a};
@@ -408,6 +409,7 @@ board='
   def owner($rec; $t):
     (.prs | map(select(.state == "OPEN")) | first) as $pr
     | if .stage == "done" then {mark: "done", action: "closed"}
+      elif .stage == "epic" then held("done when its sub-issues close")
       elif .ask then you(.ask)
       elif .stage == "too-big" or (.stage == "unlabeled" and .answer == "xxl") then you("Cut it with /file-epic")
       elif .blocked_by != [] then held("blocked by " + (.blocked_by | map(ref_label($S.repo)) | join(" ")))
@@ -430,6 +432,18 @@ board='
       elif .stage == "unlabeled" and .answer == "skip" then held("skipped")
       elif $S.status == "paused" then held("paused: starts on resume")
       else held("starts at the next check") end;
+  def next: .ref as $r | ([$S.threads[] | select(.ref == $r)] | last) as $rec
+    | (if $rec.thread then $ts[$rec.thread] // {} else {} end) as $t | owner($rec; $t);'
+
+# board: a jq program on null, with the state as $S and the check's rows as
+# $rows, what only the board needs as $cards, keyed by ref, and T3's
+# threads as $ts, keyed by id: the board page's data. An epic is no card: its sub-issues are.
+# shellcheck disable=SC2016 # the $ names are jq variables
+board='
+  def column: if .stage == "done" then "done"
+    elif any(.prs[]; .state == "OPEN") then "review"
+    elif (.stage == "ticket" or .stage == "task" or .stage == "waiting" or .stage == "pr") then "build"
+    else "shape" end;
   def rank($xs): . as $x | $xs | index([$x]);
   ($S | run_part($limit)) + {checked_at: $S.timer.checked_at,
    issues: [$rows | to_entries[] | .key as $i | .value | select(.stage != "epic")
@@ -461,7 +475,7 @@ write_board() {
   if [ -n "${2:-}" ]; then
     # shellcheck disable=SC2016 # the $ names are jq variables
     put "$run/board.json" jq -n --argjson S "$1" --argjson o "$2" --argjson limit "$fail_limit" \
-      "$ship_mode_jq$board_run_jq$label_jq"'($o.rows + $o.gone_rows) as $rows | $o.cards as $cards | $o.statuses as $ts | '"$board"
+      "$ship_mode_jq$board_run_jq$label_jq"'($o.rows + $o.gone_rows) as $rows | $o.cards as $cards | $o.statuses as $ts | '"$next_jq$board"
   elif [ -f "$run/board.json" ]; then
     # shellcheck disable=SC2016 # the $ names are jq variables
     put "$run/board.json" jq --argjson S "$1" --argjson limit "$fail_limit" "$board_run_jq"'. + ($S | run_part($limit))' "$run/board.json"
@@ -586,7 +600,7 @@ observe() {
         '{ref: $r, number: ($r | split("#")[1] | tonumber), repo: ($r | split("#")[0]), label: $label, url: $url,
           title: $label, stage: "unread", free: false, blocked_by: [], skill: null,
           thread: $rec.thread, thread_status: (if $rec.thread then $ts[$rec.thread].status else null end),
-          claim: $rec.status, why: $rec.why, prs: [], proposal: null, answer: null, ask: $ask}')"
+          claim: $rec.status, why: $rec.why, prs: [], proposal: null, answer: null, link: $rec.link, ask: $ask}')"
       rows="$(jq -c --argjson r "$row" '. + [$r]' <<<"$rows")"
       continue
     fi
@@ -658,7 +672,7 @@ observe() {
              thread: $rec.thread, thread_status: (if $rec.thread then $ts[$rec.thread].status else null end),
              claim: $rec.status, why: $rec.why,
              prs: [$j.closedByPullRequestsReferences.nodes[] | {number, url, state}],
-             proposal: $prop.route, answer: $prop.answer}
+             proposal: $prop.route, answer: $prop.answer, link: $rec.link}
            + (if $wait == "" then {} else {wait: $wait} end) + (if $ask == "" then {} else {ask: $ask} end)')"
     if [ "$gone" = true ]; then gone_rows="$(jq -c --argjson r "$row" '. + [$r]' <<<"$gone_rows")"
     else rows="$(jq -c --argjson r "$row" '. + [$r]' <<<"$rows")"; fi
@@ -759,11 +773,12 @@ cmd_check() {
   # A start counts as a change even on a row that did not move, as after a
   # resume: the post must link the new thread. The conflicts are the
   # watcher's to send, so the line lists none.
-  jq -cn --arg run "$run" --argjson S "$S" --argjson o "$obs" --argjson seen "$seen" "$run_repos_jq"'
+  jq -cn --arg run "$run" --argjson S "$S" --argjson o "$obs" --argjson seen "$seen" "$run_repos_jq$label_jq"'
     $o.starts as $starts | $o.rows as $rows | $o.joined as $joined | $o.done as $done
-    | $o.propose as $propose | $o.settles as $settles
-    | ($rows | map(. as $r | . + {changed: (($starts | any(.ref == $r.ref))
-      or (($seen.issues // {})[$r.ref] != $r))})) as $marked
+    | $o.propose as $propose | $o.settles as $settles | $o.statuses as $ts
+    | '"$next_jq"'
+    ($rows | map(. as $r | . + {changed: (($starts | any(.ref == $r.ref))
+      or (($seen.issues // {})[$r.ref] != $r))} + next)) as $marked
     | {run: $run, status: $S.status, starts: $starts, settles: $settles, issues: $marked, joined: $joined, done: $done,
        propose: $propose}
     | . + {changed: (any($marked[]; .changed) or $joined != [] or .propose != [] or $settles != [] or $done or $seen.status != $S.status)}

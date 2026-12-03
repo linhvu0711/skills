@@ -1343,6 +1343,16 @@ t_fs_ready_to_build_ships() {
   eq chip refactor "$(fs_board -r '.issues[0].chip')"
 }
 
+t_fs_quiet_thread_restart_action() {
+  # Given: a run of #42 whose /ship thread t42 completed its turn on 2026-10-28 and has been quiet since
+  fs_setup; fs_issue 42 OPEN '["size/S"]'; fs_start 42; fs_record 42 ticket t42 ship
+  echo '[{"threadId":"t42","status":"completed","updatedAt":"2026-10-28T12:00:00.000Z"}]' > "$T/t3-threads.json"
+  # When
+  fs_go check acme/app
+  # Then
+  eq row '{"mark":"you","action":"No change: say restart #42"}' "$(jq -c '.issues[0] | {mark, action}' <<<"$out")"
+}
+
 t_fs_yes_writes_labels() {
   # Given: unlabeled #42 to #45, proposed grill, triage, ship at S, and task
   fs_setup; fs_issue 42 OPEN '["p1"]'; fs_issue 43 OPEN '[]'; fs_issue 44 OPEN '[]'; fs_issue 45 OPEN '[]'
@@ -1701,6 +1711,7 @@ cases=(
   "a grill answer starts grill|t_fs_grill_answer_starts"
   "a ship answer starts ship|t_fs_ship_answer_starts"
   "a ready-to-build ticket with no size ships|t_fs_ready_to_build_ships"
+  "a quiet thread's row says to restart it|t_fs_quiet_thread_restart_action"
   "a yes writes the label that fits|t_fs_yes_writes_labels"
   "close, skip, ready-pr, and xxl write no label|t_fs_no_label_answers"
   "a ship answer records its size and starts|t_fs_ship_answer_size_starts"
