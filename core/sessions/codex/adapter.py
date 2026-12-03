@@ -18,20 +18,19 @@ import adapter_lib as lib  # noqa: E402  # adapter_lib imports only after the sy
 rollout_io = lib.load("rollout_io", os.path.join(here, "rollout_io.py"))
 
 
-def flags(roots, days):
-    where = ["--all-projects"] if roots is None else [f for r in roots for f in ("--cwd", r)] + ["--include-subdirs"]
-    return where + ["--interactive"] + (["--active-days", str(days)] if days else []) + ["--json", "--limit", "0"]
+def find(scope, query):
+    # Loaded when a find runs: a broken finder is then this harness's find
+    # error, and extract never loads it.
+    finder = lib.load(f"{os.path.basename(here)}_find_session", os.path.join(here, "find_session.py"))
+    return finder.find(scope, query)
 
 
 HARNESS = lib.Harness(
     name=os.path.basename(here),
     label="Codex",
     data=rollout_io.data_folders(),
-    finder=os.path.join(here, "find_session.py"),
+    find=find,
     extractor=os.path.join(here, "extract_session.py"),
-    flags=flags,
-    title=lambda s: s.get("first_prompt") or "",
-    current="CODEX_THREAD_ID",
     extract_flags=("--summary", "--max-result-chars"),
 )
 

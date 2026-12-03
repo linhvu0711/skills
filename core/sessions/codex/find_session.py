@@ -1,5 +1,4 @@
-#!/usr/bin/env python3
-"""Find Codex sessions for a project that match a description.
+"""Find Codex sessions for ../adapter_lib.py.
 
 Codex stores every session as a rollout at
     ~/.codex/sessions/YYYY/MM/DD/rollout-<stamp>-<id>.jsonl
@@ -10,10 +9,10 @@ compressed as .jsonl.zst) starts with a ``session_meta`` record carrying the
 session id, cwd, and start time. The user's own prompts and the assistant's replies follow as
 ``response_item`` records.
 
-The script lists the sessions whose cwd is the target project, scores each one
-against the query (../rank.py), and prints the top candidates. It leaves the
-final call (which candidate the user meant) to the caller, and never touches
-the clipboard.
+find(scope, query) reads those rollouts, leaves out helper threads and
+headless `codex exec` runs, keeps the sessions in the scope by the rollout's
+mtime, scores them against the query with ../rank.py, and returns rows in the
+shared shape.
 
 Speed: a rollout never changes once its day is over, so parsed content is kept
 in an index (``~/.cache/skills-sessions/codex-index.json``, or
@@ -25,25 +24,14 @@ line each, never a full parse.
 
 Read-only: never modifies any rollout. A rollout this machine cannot read, as
 one it may not open, or a compressed one with no Python 3.14+ and no zstd, is
-listed under "unreadable".
-
-Usage:
-    find_session.py "rewrite the landing page hero"       # score + rank
-    find_session.py --all                                  # newest first
-    find_session.py "..." --cwd /path/to/proj              # other project
-    find_session.py "..." --cwd A --cwd B --include-subdirs # several roots and below
-    find_session.py --all-projects --active-days 3 --all   # every project, used in the last 3 days
-    find_session.py "..." --active-days 3                  # used in the last 3 days
-    find_session.py "..." --json                           # machine output
+an unreadable row.
 """
 
 from __future__ import annotations
 
-import argparse
 import datetime as dt
 import json
 import os
-import re
 import sys
 import tempfile
 
@@ -70,6 +58,7 @@ BLOB_LEN = 20_000
 # A word the user typed says what they steered toward; the agent's replies
 # still count, since a chat another skill started holds its topic only there.
 WEIGHTS = {"prompts": 2.0, "body": 1.0}
+NAME = os.path.basename(here)
 
 
 
@@ -103,7 +92,7 @@ def read_meta(path: str) -> dict | None:
 
 def parse_content(path: str) -> dict:
     """Full parse: user prompts and assistant text."""
-    first = last = None
+    first = None
     n_user = 0
     prompts, plen = [], 0
     body, blen = [], 0
@@ -124,7 +113,6 @@ def parse_content(path: str) -> dict:
                     n_user += 1
                     if first is None:
                         first = text
-                    last = text
                     if plen < PROMPTS_CAP:
                         prompts.append(text)
                         plen += len(text)
@@ -139,7 +127,6 @@ def parse_content(path: str) -> dict:
 
     return {
         "first_prompt": rank.cap(first),
-        "last_prompt": rank.cap(last),
         "n_prompts": n_user,
         "prompts": prompts,
         "body": "\n".join(body),
@@ -203,22 +190,22 @@ def start_day(path: str) -> dt.date | None:
         return None
 
 
-def collect(paths, scope, idx: dict,
-            interactive_only: bool = False, skipped: dict | None = None, keep=None) -> list[dict]:
-    """Return sessions for the target cwd, parsing only what the index lacks.
+def collect(paths, scope, idx: dict) -> tuple[list[dict], list[dict]]:
+    """Return the sessions in scope, parsing only what the index lacks, and
+    the unreadable rows of the rollouts in the window it could not read.
 
-    Subagent threads (spawned by another session) are skipped: the
-    user never typed into them, so they only add noise. With interactive_only,
-    headless `codex exec` runs are skipped too and counted in skipped["exec"].
-    keep(key, stat) picks the sessions returned; every path still feeds the
-    helper map, since a helper can sit in another day folder than its parent or
-    be older than a resumed parent. Each session row lists the rollouts of its
-    helper threads, and of their helpers, in "subagents"."""
+    Subagent threads (spawned by another session) are skipped: the user never
+    typed into them, so they only add noise. Headless `codex exec` runs are
+    skipped too. Every path still feeds the helper map, since a helper can sit
+    in another day folder than its parent or be older than a resumed parent.
+    Each session row lists the rollouts of its helper threads, and of their
+    helpers, in "subagents"."""
     files = idx["files"]
+    unreadable = []
 
-    def unread(key, st, e):
-        if skipped is not None and (not keep or keep(key, st)):
-            skipped.setdefault("unreadable", []).append({"path": key, "modified": st.st_mtime, "why": e.strerror or str(e)})
+    def unread(key, st, why):
+        if scope.in_window(st.st_mtime):
+            unreadable.append(adapter_lib.unreadable_row(NAME, key, st.st_mtime, why))
 
     out = []
     helpers = {}
@@ -237,7 +224,7 @@ def collect(paths, scope, idx: dict,
                 meta = read_meta(p)
             except OSError as e:
                 # Its cwd is inside the file, so only the window can filter it.
-                unread(key, st, e)
+                unread(key, st, e.strerror or str(e))
                 continue
             if not meta:
                 continue
@@ -246,22 +233,20 @@ def collect(paths, scope, idx: dict,
             dirty = True
         if ent.get("parent"):
             helpers.setdefault(ent["parent"], []).append(key)
-        if keep and not keep(key, st):
+        if not scope.in_window(st.st_mtime):
             continue
         if not scope.in_roots(ent.get("cwd")):
             continue
         if ent.get("subagent"):
             continue
-        if interactive_only and ent.get("source") == "exec":
-            if skipped is not None:
-                skipped["exec"] = skipped.get("exec", 0) + 1
+        if ent.get("source") == "exec":
             continue
         if "prompts" not in ent:
             try:
                 ent.update(parse_content(p))
             except OSError as e:
                 # Not cached, so the next run reads it again.
-                unread(key, st, e)
+                unread(key, st, e.strerror or str(e))
                 continue
             dirty = True
         out.append({"path": key, "modified": st.st_mtime, "size": st.st_size, **ent})
@@ -269,7 +254,7 @@ def collect(paths, scope, idx: dict,
         save_index(idx)
     for s in out:
         s["subagents"] = helper_paths(s.get("id"), helpers, files)
-    return out
+    return out, unreadable
 
 
 def helper_paths(sid, helpers: dict, files: dict) -> list[str]:
@@ -286,41 +271,15 @@ def helper_paths(sid, helpers: dict, files: dict) -> list[str]:
 
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser(description="Find Codex sessions for a project by description.")
-    ap.add_argument("query", nargs="?", default="", help="natural-language description to match")
-    ap.add_argument("--cwd", action="append", help="project working dir (default: cwd); repeat for several roots")
-    ap.add_argument("--all-projects", action="store_true", help="every project on this machine")
-    ap.add_argument("--include-subdirs", action="store_true", help="also match sessions started below --cwd")
-    ap.add_argument("--interactive", action="store_true", help="leave out headless `codex exec` runs")
-    ap.add_argument("--all", action="store_true", help="list every session newest first, no scoring")
-    ap.add_argument("--active-days", type=int,
-                    help="only sessions used in the last N days, wherever they started (by the rollout's mtime)")
-    # The caller judges the list by meaning, and judges well once the session is
-    # in it; 20 holds the right one far more often than 8 for a word search.
-    ap.add_argument("--limit", type=int, default=20, help="max candidates to show (default 20, 0 for all)")
-    ap.add_argument("--json", action="store_true", help="emit JSON instead of text")
-    args = ap.parse_args()
-
+def find(scope, query):
+    """The rows of the sessions in scope, scored against query. A resumed
+    rollout stays in its start-day folder, so the window goes by the file's
+    mtime instead of the folder."""
     idx = load_index()
-
-    folders = rollout_io.data_folders()
-    if not any(os.path.isdir(f) for f in folders):
-        print(f"No Codex sessions under {' or '.join(folders)}")
-        return 1
-    roots = [os.path.normpath(os.path.expanduser(c)) for c in (args.cwd or [os.getcwd()])]
-    target = "all projects" if args.all_projects else ", ".join(roots)
-    # A resumed rollout stays in its start-day folder, so --active-days goes by
-    # the file's mtime instead of the folder.
-    scope = adapter_lib.Scope.last_days(None if args.all_projects else roots, args.include_subdirs, args.active_days)
-
-    def keep(key, st):
-        return scope.in_window(st.st_mtime)
-
     # Helpers can sit outside the window (filed under a later day, or older than
     # a resumed parent), but a helper never starts before its parent. So read
     # every folder from the earliest day a picked session started; with no
-    # window, that is every folder.
+    # window start, that is every folder.
     paths = list(rollout_paths())
     if scope.since is not None:
         picked = []
@@ -329,55 +288,17 @@ def main() -> int:
                 st = os.stat(p)
             except OSError:
                 continue
-            if keep(str(p), st):
+            if scope.in_window(st.st_mtime):
                 picked.append(start_day(p))
         first = min((d for d in picked if d), default=None)
         paths = [p for p in paths if first and (start_day(p) or first) >= first]
 
-    skipped = {}
-    sessions = collect(paths, scope, idx,
-                       interactive_only=args.interactive, skipped=skipped, keep=keep)
-
+    sessions, unreadable = collect(paths, scope, idx)
     docs = [{"prompts": "\n".join(s["prompts"]), "body": s["body"]} for s in sessions]
-    ranked, use_query = rank.pick(sessions, docs, args.query, WEIGHTS, args.all)
-    for s in sessions:
-        s["snippet"] = rank.best_snippet(s, args.query if use_query else "")
-    shown = ranked[: args.limit] if args.limit > 0 else ranked
-
-    if args.json:
-        keys = ("id", "cwd", "timestamp", "source", "first_prompt", "last_prompt", "n_prompts", "score", "snippet", "path", "size", "modified", "subagents")
-        print(json.dumps({
-            "cwd": target, "query": args.query,
-            "total_sessions": len(sessions), "matched": len(ranked), "skipped_exec": skipped.get("exec", 0),
-            "unreadable": skipped.get("unreadable", []),
-            "sessions": [{k: s.get(k) for k in keys} | {"age": adapter_lib.age(s["modified"])} for s in shown],
-        }, indent=2, ensure_ascii=False))
-        return 0
-
-    print(f"Project: {target}{' (+subdirs)' if args.include_subdirs else ''}")
-    print(f"Sessions for this project: {len(sessions)}")
-    if use_query:
-        print(f'Query: "{args.query}"  →  {len(ranked)} with a search word (showing top {len(shown)})')
-    else:
-        print(f"Listing {len(shown)} most recent")
-    if not shown:
-        print("\nNo candidates. Try a broader description, --all, --include-subdirs, or another --cwd.")
-        return 1
-    print()
-    for i, s in enumerate(shown, 1):
-        score = f"  [score {s['score']}]" if use_query else ""
-        print(f"{i}. {s['id']}")
-        print(f"   {adapter_lib.age(s['modified'])} · {s['n_prompts']} prompts{score}")
-        if args.include_subdirs or args.all_projects or len(roots) > 1:
-            print(f"   cwd:    {s.get('cwd')}")
-        if s.get("first_prompt"):
-            fp = re.sub(r"\s+", " ", s["first_prompt"]).strip()
-            print(f"   opened: {fp[:160]}{'…' if len(fp) > 160 else ''}")
-        if s["snippet"] and s["snippet"] != (s.get("first_prompt") or ""):
-            print(f"   match:  {s['snippet']}")
-        print()
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+    ranked, _ = rank.pick(sessions, docs, query, WEIGHTS)
+    current = os.environ.get("CODEX_THREAD_ID", "")
+    return [adapter_lib.session_row(NAME, id=s.get("id"), cwd=s.get("cwd"), first_prompt=s.get("first_prompt"),
+                                    prompts=s.get("n_prompts"), score=s.get("score"), path=s["path"],
+                                    size=s["size"], subagents=s["subagents"], active=s["modified"],
+                                    current=bool(current) and s.get("id") == current)
+            for s in ranked] + unreadable
