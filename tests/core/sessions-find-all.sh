@@ -15,6 +15,28 @@ fa_home() {
   printf '{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"add the flag"}]}}\n' >> "$d/rollout-2026-10-01T10-00-00-c1.jsonl"
 }
 
+# fa_three: fa_home plus, for each harness, one session of /p/app changed
+# today whose prompt says "export" and one changed 30 days ago that does not.
+# The Claude s1 has its own title and the Antigravity a1 a stored one.
+fa_three() {
+  fa_home
+  local old; old="$(python3 -c 'import time; print(time.time()-30*86400)')"
+  printf '{"type":"ai-title","aiTitle":"Export fix"}\n' >> "$HOME/.claude/projects/-p-app/s1.jsonl"
+  local f="$HOME/.claude/projects/-p-app/s2.jsonl"
+  printf '{"type":"user","message":{"role":"user","content":"tidy the docs"},"timestamp":"2026-10-01T10:00:00Z","cwd":"/p/app","sessionId":"s2"}\n' > "$f"
+  python3 -c 'import os,sys; t=float(sys.argv[2]); os.utime(sys.argv[1],(t,t))' "$f" "$old"
+  f="$HOME/.codex/sessions/$(date +%Y/%m/%d)/rollout-2026-10-01T10-00-00-c1.jsonl"
+  printf '{"type":"session_meta","payload":{"id":"c1","cwd":"/p/app","timestamp":"2026-10-01T10:00:00Z","source":"cli"}}\n' > "$f"
+  printf '{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"add the export flag"}]}}\n' >> "$f"
+  local d="$HOME/.codex/sessions/$(days_ago 30 | tr - /)"; mkdir -p "$d"
+  f="$d/rollout-2026-09-01T10-00-00-c2.jsonl"
+  printf '{"type":"session_meta","payload":{"id":"c2","cwd":"/p/app","timestamp":"2026-09-01T10:00:00Z","source":"cli"}}\n' > "$f"
+  printf '{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"tidy the readme"}]}}\n' >> "$f"
+  python3 -c 'import os,sys; t=float(sys.argv[2]); os.utime(sys.argv[1],(t,t))' "$f" "$old"
+  agy_chat "$HOME/.gemini/antigravity-cli/conversations/a1.db" /p/app "export the orders" "done" 0 "Orders export"
+  agy_chat "$HOME/.gemini/antigravity-cli/conversations/a2.db" /p/app "tidy notes" "ok" 30
+}
+
 # fa_fake <finder body>: a copy of the sessions folder at $T/sessions with one
 # more harness, `fake`, whose finder is a Python script with this body.
 fa_fake() {
@@ -61,6 +83,42 @@ t_fa_window() {
   run python3 "$S" --root /p/app --since "$(days_ago 7)"
   # Then
   eq claude "claude true s1" "$(harnesses | grep '^claude ')"
+}
+
+t_fa_shared_shape() {
+  # Given: two sessions per harness; s1 and c1 are the sessions the command runs in
+  fa_three
+  # When
+  CLAUDE_CODE_SESSION_ID=s1 CODEX_THREAD_ID=c1 run python3 "$S" --root /p/app
+  # Then
+  eq rows "antigravity|a1|Orders export|false|1|export the orders|/p/app|0
+antigravity|a2|tidy notes|false|1|tidy notes|/p/app|0
+claude|s1|Export fix|true|1|fix the export|/p/app|0
+claude|s2|tidy the docs|false|1|tidy the docs|/p/app|0
+codex|c1|add the export flag|true|1|add the export flag|/p/app|0
+codex|c2|tidy the readme|false|1|tidy the readme|/p/app|0" "$(printf '%s' "$out" | jq -r '.sessions[] | [.harness, .id, .title, .current, .prompts, .first_prompt, .cwd, .score] | map(tostring) | join("|")')"
+}
+
+t_fa_until() {
+  # Given: per harness, one session changed today and one 30 days ago
+  fa_three
+  # When
+  run python3 "$S" --root /p/app --until "$(days_ago 7)"
+  # Then
+  eq harnesses "antigravity true a2
+claude true s2
+codex true c2" "$(harnesses)"
+}
+
+t_fa_query() {
+  # Given: per harness, one session whose prompt says "export" and one that does not
+  fa_three
+  # When
+  run python3 "$S" --root /p/app --query export
+  # Then
+  eq harnesses "antigravity true a1
+claude true s1
+codex true c1" "$(harnesses)"
 }
 
 t_fa_names_no_adapter_harness() {
@@ -175,6 +233,9 @@ cases=(
   "find-all lists an unreadable Codex rollout as an unreadable row|t_fa_unreadable_codex"
   "find-all lists every harness and its sessions|t_fa_lists_harnesses"
   "find-all keeps to the window|t_fa_window"
+  "find-all gives each harness's rows in the shared shape|t_fa_shared_shape"
+  "find-all keeps to an until date in every harness|t_fa_until"
+  "find-all keeps the rows a query matches in every harness|t_fa_query"
   "find-all names a harness with data and no adapter|t_fa_names_no_adapter_harness"
   "find-all runs each harness's finder once|t_fa_finder_runs_once"
   "find-all keeps a failed harness's error and lists the rest|t_fa_failed_harness"
