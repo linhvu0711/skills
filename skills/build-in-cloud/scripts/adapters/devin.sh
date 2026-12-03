@@ -31,6 +31,7 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 . "$here/../../../../core/die.sh"
+. "$here/../api.sh"
 scratch="$(mktemp -d)"; trap 'rm -rf "$scratch"' EXIT
 usage_text() { awk 'NR > 1 && !/^#/ { exit } NR > 1 { sub(/^# ?/, ""); print }' "$0"; }
 
@@ -57,23 +58,7 @@ sid() {
 }
 
 # api METHOD PATH [JSON]  -> body on stdout, dies on non-2xx
-api() {
-  local method="$1" path="$2" data="${3:-}" out code
-  out=$(mktemp "$scratch/out.XXXXXX")
-  if [[ -n "$data" ]]; then
-    code=$(curl -sS -o "$out" -w '%{http_code}' -X "$method" \
-      -H "Authorization: Bearer $(key)" -H 'Content-Type: application/json' \
-      -d "$data" "$(api_base)$path")
-  else
-    code=$(curl -sS -o "$out" -w '%{http_code}' -X "$method" \
-      -H "Authorization: Bearer $(key)" "$(api_base)$path")
-  fi
-  if [[ "$code" != 2* ]]; then
-    local why; why=$(jq -r '.detail // .message // .error // empty' "$out" 2>/dev/null || true)
-    die "HTTP $code on $method $path${why:+: $why}"
-  fi
-  cat "$out"
-}
+api() { api_call "$(api_base)" "$(key)" '.detail // .message // .error // empty' "$@"; }
 
 # state SESSION-JSON -> one word, the state poll prints:
 #   working | blocked | finished | error | suspended:<why> | new | claimed | resuming
@@ -94,7 +79,7 @@ state() {
 pages() {
   local after="" res
   while :; do
-    res=$(api GET "$1${after:+&after=$after}")
+    res=$(api GET "$1${after:+&after=$after}") || exit 1
     jq -c . <<<"$res"
     [ "$(jq -r '.has_next_page // false' <<<"$res")" = true ] || break
     after=$(jq -r '.end_cursor // empty' <<<"$res")
@@ -113,12 +98,13 @@ last_devin() {
 
 # summary ID -> "state<TAB>prs, comma joined<TAB>url<TAB>last devin message"
 summary() {
-  local id="$1" res st pr url
+  local id="$1" res st pr url msg
   res=$(api GET "/sessions/$id")
   st=$(state <<<"$res")
   pr=$(jq -r '[ .pull_requests[]?.pr_url // empty ] | if length == 0 then "-" else join(",") end' <<<"$res")
   url=$(jq -r '.url // ("https://app.devin.ai/sessions/" + (.session_id | ltrimstr("devin-")))' <<<"$res")
-  printf '%s\t%s\t%s\t%s\n' "$st" "$pr" "$url" "$(last_devin "$id")"
+  msg=$(last_devin "$id")
+  printf '%s\t%s\t%s\t%s\n' "$st" "$pr" "$url" "$msg"
 }
 
 # upload FILE -> attachment URL on stdout

@@ -181,9 +181,10 @@ EOF
 # The curl answers from fixture files in $FAKE_CURL, by route: the method and
 # the URL's path, query dropped, every / as _, as in
 # POST_v3_organizations_org1_sessions. It logs `<METHOD> <path>` to calls,
-# writes -d to <route>.data, writes <route>.json to the -o file, and with -w
-# prints <route>.code, or 200, as real curl prints nothing on stdout with -o
-# and no -w. A route with no fixture answers 404; a <route>.exit
+# writes -d to <route>.data, writes <route>.json to the -o file, or to stdout
+# when there is no -o, and with -w prints the format with %{http_code} filled
+# in from <route>.code, or 200, as real curl does. A route with no fixture
+# answers 404; a <route>.exit
 # fixture makes the call exit with that code instead. A call whose query has
 # after=<c> answers <route>.after-<c>.json when there is one, so a test can
 # serve each page of a paged answer.
@@ -216,12 +217,13 @@ printf '%s %s\n' "$method" "$path" >> "$FAKE_CURL/calls"
 page="$FAKE_CURL/$key.json"
 [ -z "$after" ] || [ ! -f "$FAKE_CURL/$key.after-$after.json" ] || page="$FAKE_CURL/$key.after-$after.json"
 if [ -f "$page" ]; then
-  cat "$page" > "$out"
-  [ -z "$w" ] || cat "$FAKE_CURL/$key.code" 2>/dev/null || printf 200
+  cat "$page" > "${out:-/dev/stdout}"
+  code="$(cat "$FAKE_CURL/$key.code" 2>/dev/null || printf 200)"
 else
-  printf '{"detail":"fake curl: no fixture %s"}\n' "$key" > "$out"
-  [ -z "$w" ] || printf 404
+  printf '{"detail":"fake curl: no fixture %s"}\n' "$key" > "${out:-/dev/stdout}"
+  code=404
 fi
+[ -z "$w" ] || printf '%b' "${w//'%{http_code}'/$code}"
 EOF
   chmod +x "$T/bin/curl"
   export PATH="$T/bin:$PATH" FAKE_CURL="$T/curl"

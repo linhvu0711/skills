@@ -106,6 +106,32 @@ t_devin_poll_whole_message() {
   eq message "$long Done" "$(printf '%s' "$out" | cut -f5)"
 }
 
+t_devin_poll_messages_fail() {
+  # Given: the session reads fine, and its messages page answers 500
+  fake_curl
+  printf '{"session_id":"devin-abc","status":"running","status_detail":"waiting_for_user","pull_requests":[{"pr_url":"https://github.com/o/r/pull/5"}],"url":"https://app.devin.ai/sessions/abc"}\n' \
+    > "$FAKE_CURL/GET_v3_organizations_org1_sessions_devin-abc.json"
+  printf '{"detail":"messages are down"}\n' > "$FAKE_CURL/GET_v3_organizations_org1_sessions_devin-abc_messages.json"
+  printf 500 > "$FAKE_CURL/GET_v3_organizations_org1_sessions_devin-abc_messages.code"
+  # When
+  devin poll abc
+  # Then
+  eq exit 1 "$code"
+  has stderr "stop: HTTP 500 on GET /sessions/devin-abc/messages?first=200: messages are down" "$err"
+}
+
+t_devin_poll_http_error() {
+  # Given: the session answers 404 with Devin's error text
+  fake_curl
+  printf '{"detail":"session not found"}\n' > "$FAKE_CURL/GET_v3_organizations_org1_sessions_devin-abc.json"
+  printf 404 > "$FAKE_CURL/GET_v3_organizations_org1_sessions_devin-abc.code"
+  # When
+  devin poll abc
+  # Then
+  eq exit 1 "$code"
+  has stderr "stop: HTTP 404 on GET /sessions/devin-abc: session not found" "$err"
+}
+
 cases=(
   "devin release holds nothing|t_devin_release"
   "devin start sends the brief and prints the session|t_devin_start"
@@ -115,4 +141,6 @@ cases=(
   "devin facts reads every page|t_devin_facts_pages"
   "devin poll keeps the last devin message across pages|t_devin_poll_pages"
   "devin poll gives the whole message|t_devin_poll_whole_message"
+  "devin poll stops on an error status with the service's text|t_devin_poll_http_error"
+  "devin poll stops when the messages page fails|t_devin_poll_messages_fail"
 )

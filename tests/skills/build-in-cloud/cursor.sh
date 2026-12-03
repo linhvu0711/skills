@@ -153,6 +153,18 @@ t_cursor_say_through_renew() {
   eq note "# Changed" "$(jq -r .prompt.text "$FAKE_CURL/POST_v1_agents_bc-1_runs.data")"
 }
 
+t_cursor_poll_http_error() {
+  # Given: the agent answers 409 with Cursor's error code and message
+  fake_curl
+  printf '{"error":{"code":"agent_busy","message":"Agent is busy"}}\n' > "$FAKE_CURL/GET_v1_agents_bc-1.json"
+  printf 409 > "$FAKE_CURL/GET_v1_agents_bc-1.code"
+  # When
+  cursor poll bc-1
+  # Then
+  eq exit 1 "$code"
+  has stderr "stop: HTTP 409 on GET /agents/bc-1: agent_busy (Agent is busy)" "$err"
+}
+
 cases=(
   "cursor say sends through mac.sh renew|t_cursor_say_through_renew"
   "cursor release hands the run check to mac.sh return|t_cursor_release"
@@ -163,4 +175,5 @@ cases=(
   "cursor say starts a new run|t_cursor_say"
   "cursor start on macos rents a Mac and targets its worker|t_cursor_start_macos"
   "cursor poll leaves the Mac when the run ended|t_cursor_poll_leaves_mac"
+  "cursor poll stops on an error status with the service's text|t_cursor_poll_http_error"
 )
