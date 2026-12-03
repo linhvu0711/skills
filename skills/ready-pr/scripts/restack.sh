@@ -1,32 +1,33 @@
 #!/usr/bin/env bash
-# restack.sh: keep the PRs stacked on a branch on its tip across a force push.
+# restack.sh: keep the PRs stacked on a branch on its tip after a force push.
 #
-#   restack.sh list <owner/repo> <branch>                       before the push
-#   restack.sh move <checkout> <branch> <old-sha> <stack-file> [--own <n>[,<n>...]]
-#                                                               after it
+#   restack.sh <owner/repo> <checkout> <branch> <old-sha> [--own <n>[,<n>...]]
 #
-# list: every open PR whose base is <branch>, then the PRs on each of their
-# heads, depth first, a parent before its children and siblings by number. A
-# fork PR's head is not walked, and a head already listed is not walked again.
-# More than 100 open PRs on one branch is a stop, not a short list.
-# Prints `STACK=<n>` first, then one line per PR:
-#   <number> <base> <head> <url> fork=<true|false>
+# Run after the push; <old-sha> is <branch>'s tip before it. It lists every
+# open PR whose base is <branch>, then the PRs on each of their heads, depth
+# first, a parent before its children and siblings by number. A fork PR's head
+# is not walked, and a head already listed is not walked again. More than 100
+# open PRs on one branch is a stop, not a short list.
 #
-# move: <stack-file> holds what list printed; <old-sha> is <branch>'s tip
-# before the push. Each PR, in order, is rebased in its own temp worktree of
+# Then each PR, in that order, is rebased in its own temp worktree of
 # origin/<head> onto origin/<base>, dropping the commits its base had before
 # (`--onto`, from the merge base with the base's old tip), and pushed with
 # `--force-with-lease` against its own old tip. A local branch of that name
 # follows: `branch -f`, or `reset --keep` in the clean worktree that holds it.
 # One line per PR: `MOVED <url> <old>..<new>`, or the stop and its reason:
 #   SKIP <url>: fork PR, not mine
+#   SKIP <url>: <base> was not moved
+#   SKIP <url>: cannot fetch <head>
 #   SKIP <url>: <head> has <n> commit(s) not on origin
 #   SKIP <url>: worktree <path> has uncommitted changes
+#   SKIP <url>: cannot check out <head>
+#   SKIP <url>: no commit in common with <base>
 #   SKIP <url>: <head> has merge commits; move it by hand
 #   CLASH <url>: <files>              (the rebase is aborted)
 #   SKIP <url>: push refused: <git's last line>
 # then `LEFT <url>` for each PR after a stop. Last line `RESTACK=moved <n>`
-# (exit 0) or `RESTACK=stopped` (exit 1). Nothing after a stop is pushed.
+# (exit 0) or `RESTACK=stopped` (exit 1). Nothing after a stop is pushed. No
+# PR on <branch>: `RESTACK=moved 0`.
 # A temp worktree git cannot remove prints `WARN <path>: <git's last line>` on
 # stderr, and the move goes on.
 # --own: the numbers of the PRs the caller owns. Each other PR, and each PR
@@ -38,7 +39,7 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 . "$here/../../../core/die.sh"
 
-usage='usage: restack.sh list <owner/repo> <branch> | move <checkout> <branch> <old-sha> <stack-file> [--own <n>[,<n>...]]'
+usage='usage: restack.sh <owner/repo> <checkout> <branch> <old-sha> [--own <n>[,<n>...]]'
 checkout="$here/../../../core/git/checkout.sh"
 . "$here/../../../core/github/gh.sh"
 
@@ -129,43 +130,29 @@ move_one() {
   result="MOVED $url ${child_old:0:7}..${new:0:7}"
 }
 
-cmd="${1:-}"; [ $# -gt 0 ] && shift
-case "$cmd" in
-  list)
-    [ $# -eq 2 ] || die_usage "$usage"
-    repo="$1"; seen=" $2 "; stack=()
-    walk "$2"
-    printf 'STACK=%s\n' "${#stack[@]}"
-    [ "${#stack[@]}" -eq 0 ] || printf '%s\n' "${stack[@]}"
-    ;;
-  move)
-    own=""
-    if [ $# -eq 6 ] && [ "$5" = --own ]; then own=",$6,"
-    elif [ $# -ne 4 ]; then die_usage "$usage"
-    fi
-    wt="$1"; olds_b=("$2"); olds_s=("$3"); left=" "
-    [ -f "$4" ] || die "no stack file $4"
-    lines=(); while IFS= read -r l; do lines+=("$l"); done < "$4"
-    # rmdir, not rm -rf: a worktree git could not remove stays where its WARN points.
-    tmp="$(mktemp -d)"; pwt=""; trap 'drop_tmp; rmdir "$tmp" 2>/dev/null || true' EXIT
-    moved=0; stopped=0
-    for line in ${lines[@]+"${lines[@]}"}; do
-      case "$line" in ''|STACK=*) continue ;; esac
-      read -r num base head url fork <<<"$line"
-      if [ "$stopped" -eq 1 ]; then printf 'LEFT %s\n' "$url"; continue; fi
-      mine=1
-      case "$left" in *" $base "*) mine=0 ;; esac
-      if [ -n "$own" ]; then case "$own" in *",$num,"*) ;; *) mine=0 ;; esac; fi
-      if [ "$mine" -eq 0 ]; then
-        # A fork's head names a branch in another repo, as in walk.
-        [ "$fork" != "fork=false" ] || left="$left$head "
-        printf 'LEFT %s\n' "$url"; continue
-      fi
-      if move_one; then moved=$((moved + 1)); else stopped=1; fi
-      printf '%s\n' "$result"
-    done
-    [ "$stopped" -eq 0 ] || { echo 'RESTACK=stopped'; exit 1; }
-    printf 'RESTACK=moved %s\n' "$moved"
-    ;;
-  *) die_usage "$usage" ;;
-esac
+own=""
+if [ $# -eq 6 ] && [ "$5" = --own ]; then own=",$6,"
+elif [ $# -ne 4 ]; then die_usage "$usage"
+fi
+repo="$1"; wt="$2"; seen=" $3 "; stack=()
+walk "$3"
+olds_b=("$3"); olds_s=("$4"); left=" "
+# rmdir, not rm -rf: a worktree git could not remove stays where its WARN points.
+tmp="$(mktemp -d)"; pwt=""; trap 'drop_tmp; rmdir "$tmp" 2>/dev/null || true' EXIT
+moved=0; stopped=0
+for line in ${stack[@]+"${stack[@]}"}; do
+  read -r num base head url fork <<<"$line"
+  if [ "$stopped" -eq 1 ]; then printf 'LEFT %s\n' "$url"; continue; fi
+  mine=1
+  case "$left" in *" $base "*) mine=0 ;; esac
+  if [ -n "$own" ]; then case "$own" in *",$num,"*) ;; *) mine=0 ;; esac; fi
+  if [ "$mine" -eq 0 ]; then
+    # A fork's head names a branch in another repo, as in walk.
+    [ "$fork" != "fork=false" ] || left="$left$head "
+    printf 'LEFT %s\n' "$url"; continue
+  fi
+  if move_one; then moved=$((moved + 1)); else stopped=1; fi
+  printf '%s\n' "$result"
+done
+[ "$stopped" -eq 0 ] || { echo 'RESTACK=stopped'; exit 1; }
+printf 'RESTACK=moved %s\n' "$moved"

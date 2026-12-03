@@ -11,45 +11,22 @@ pr() {
   printf '{"number":%s,"baseRefName":"%s","headRefName":"%s","url":"https://github.com/o/r/pull/%s","isCrossRepository":%s}' "$1" "$2" "$3" "$1" "$fork"
 }
 
-t_restack_lists_stack_in_order() {
-  fake_gh
-  printf '[%s,%s]\n' "$(pr 13 feat/a feat/d)" "$(pr 11 feat/a feat/b)" > "$FAKE_GH/pr-list.feat_a.json"
-  printf '[%s]\n' "$(pr 12 feat/b feat/c)" > "$FAKE_GH/pr-list.feat_b.json"
-  run bash "$restack" list o/r feat/a
-  eq exit 0 "$code"
-  eq stdout "STACK=3
-11 feat/a feat/b https://github.com/o/r/pull/11 fork=false
-12 feat/b feat/c https://github.com/o/r/pull/12 fork=false
-13 feat/a feat/d https://github.com/o/r/pull/13 fork=false" "$out"
-}
-
-t_restack_lists_child_behind_fork_of_same_name() {
-  fake_gh
-  printf '[%s,%s]\n' "$(pr 11 feat/a feat/b fork)" "$(pr 12 feat/a feat/b)" > "$FAKE_GH/pr-list.feat_a.json"
-  printf '[%s]\n' "$(pr 13 feat/b feat/c)" > "$FAKE_GH/pr-list.feat_b.json"
-  run bash "$restack" list o/r feat/a
-  eq exit 0 "$code"
-  eq stdout "STACK=3
-11 feat/a feat/b https://github.com/o/r/pull/11 fork=true
-12 feat/a feat/b https://github.com/o/r/pull/12 fork=false
-13 feat/b feat/c https://github.com/o/r/pull/13 fork=false" "$out"
-}
-
 t_restack_stops_past_100_prs() {
   fake_gh
   { printf '['; for n in $(seq 1 101); do [ "$n" = 1 ] || printf ','; pr "$n" feat/a "feat/x$n"; done; printf ']\n'; } > "$FAKE_GH/pr-list.feat_a.json"
-  run bash "$restack" list o/r feat/a
+  run bash "$restack" o/r "$T" feat/a 0000000
   eq exit 1 "$code"
   eq stderr "stop: more than 100 open PRs on feat/a; restack lists at most 100" "$err"
 }
 
-# stack [clash]: repo, with a bare origin.
+# stack [clash]: repo, with a bare origin and the fake gh.
 # main has f=a; feat/a adds p (a1); feat/b on it adds b (b1, which also sets
 # f=b with `clash`); feat/c on it adds c (c1); all pushed. Then main sets f=main,
 # and feat/a is rebased onto it and force-pushed, R left on it. A_OLD is feat/a's
-# tip before that; $T/stack holds `restack.sh list` lines for feat/b and feat/c.
+# tip before that. The fake gh lists PR 11 (feat/a to feat/b) and PR 12 (feat/b
+# to feat/c).
 stack() {
-  repo; git init -q --bare "$T/origin.git"; git remote add origin "$T/origin.git"
+  repo; fake_gh; git init -q --bare "$T/origin.git"; git remote add origin "$T/origin.git"
   echo a > f; git add f; git commit -qm base; git branch -M main; git push -q origin main
   git checkout -qb feat/a; echo p > p; git add p; git commit -qm a1
   git checkout -qb feat/b; echo b > b; if [ "${1:-}" = clash ]; then echo b > f; fi
@@ -59,17 +36,16 @@ stack() {
   git checkout -q main; echo main > f; git commit -qam "main edits f"; git push -q origin main
   A_OLD="$(git rev-parse origin/feat/a)"
   git checkout -q feat/a; git rebase -q main; git push -q --force-with-lease origin feat/a
-  printf '%s\n' "STACK=2" \
-    "11 feat/a feat/b https://github.com/o/r/pull/11 fork=false" \
-    "12 feat/b feat/c https://github.com/o/r/pull/12 fork=false" > "$T/stack"
+  printf '[%s]\n' "$(pr 11 feat/a feat/b)" > "$FAKE_GH/pr-list.feat_a.json"
+  printf '[%s]\n' "$(pr 12 feat/b feat/c)" > "$FAKE_GH/pr-list.feat_b.json"
 }
 
 # sibling: after `stack`, feat/d on feat/a's old tip adds d (d1), pushed, and
-# its line, PR 13, joins $T/stack after feat/c's, as `restack.sh list` orders it.
+# the fake gh lists its PR 13 on feat/a before PR 11, so a case sees the sort.
 sibling() {
   git checkout -q -b feat/d "$A_OLD"; echo d > d; git add d; git commit -qm d1
   git push -q origin feat/d; git checkout -q feat/a
-  printf '%s\n' "13 feat/a feat/d https://github.com/o/r/pull/13 fork=false" >> "$T/stack"
+  printf '[%s,%s]\n' "$(pr 13 feat/a feat/d)" "$(pr 11 feat/a feat/b)" > "$FAKE_GH/pr-list.feat_a.json"
 }
 
 # moved_stack: the checks of a move of the whole stack from `stack`: PRs 11 and 12
@@ -85,20 +61,20 @@ a1" "$(git log --format=%s origin/main..origin/feat/c)"
 }
 
 t_restack_moves_all_owned_stack() {
-  # Given: stack file lines 11 (feat/a to feat/b), 12 (feat/b to feat/c)
+  # Given: PR 11 (feat/a to feat/b), PR 12 (feat/b to feat/c)
   stack
   # When
-  run bash "$restack" move "$R" feat/a "$A_OLD" "$T/stack" --own 11,12
+  run bash "$restack" o/r "$R" feat/a "$A_OLD" --own 11,12
   # Then
   moved_stack
 }
 
 t_restack_leaves_foreign_pr_in_middle() {
-  # Given: stack file lines 11, 12, 13 (feat/a to feat/d); 12 is not owned
+  # Given: PRs 11, 12, 13 (feat/a to feat/d); 12 is not owned
   stack; sibling
   c="$(git rev-parse origin/feat/c)"
   # When
-  run bash "$restack" move "$R" feat/a "$A_OLD" "$T/stack" --own 11,13
+  run bash "$restack" o/r "$R" feat/a "$A_OLD" --own 11,13
   # Then
   eq exit 0 "$code"
   eq "line 1" "MOVED https://github.com/o/r/pull/11" "$(printf '%s\n' "$out" | sed -n 1p | cut -d' ' -f1-2)"
@@ -109,11 +85,11 @@ t_restack_leaves_foreign_pr_in_middle() {
 }
 
 t_restack_leaves_child_of_foreign_pr() {
-  # Given: stack file lines 11, 12, 13; 11 is not owned, 12 is on it
+  # Given: PRs 11, 12, 13; 11 is not owned, 12 is on it
   stack; sibling
   b="$(git rev-parse origin/feat/b)"; c="$(git rev-parse origin/feat/c)"
   # When
-  run bash "$restack" move "$R" feat/a "$A_OLD" "$T/stack" --own 12,13
+  run bash "$restack" o/r "$R" feat/a "$A_OLD" --own 12,13
   # Then
   eq exit 0 "$code"
   eq "line 1" "LEFT https://github.com/o/r/pull/11" "$(printf '%s\n' "$out" | sed -n 1p)"
@@ -127,12 +103,9 @@ t_restack_leaves_child_of_foreign_pr() {
 t_restack_moves_child_behind_left_fork_of_same_name() {
   # Given: fork PR 10 and PR 11 both have the head feat/b; 12 is on feat/b
   stack
-  printf '%s\n' "STACK=3" \
-    "10 feat/a feat/b https://github.com/o/r/pull/10 fork=true" \
-    "11 feat/a feat/b https://github.com/o/r/pull/11 fork=false" \
-    "12 feat/b feat/c https://github.com/o/r/pull/12 fork=false" > "$T/stack"
+  printf '[%s,%s]\n' "$(pr 11 feat/a feat/b)" "$(pr 10 feat/a feat/b fork)" > "$FAKE_GH/pr-list.feat_a.json"
   # When
-  run bash "$restack" move "$R" feat/a "$A_OLD" "$T/stack" --own 11,12
+  run bash "$restack" o/r "$R" feat/a "$A_OLD" --own 11,12
   # Then
   eq exit 0 "$code"
   eq "line 1" "LEFT https://github.com/o/r/pull/10" "$(printf '%s\n' "$out" | sed -n 1p)"
@@ -143,7 +116,7 @@ t_restack_moves_child_behind_left_fork_of_same_name() {
 
 t_restack_moves_children_bottom_first() {
   stack
-  run bash "$restack" move "$R" feat/a "$A_OLD" "$T/stack"
+  run bash "$restack" o/r "$R" feat/a "$A_OLD"
   moved_stack
   eq "feat/b's parent" "$(git rev-parse origin/feat/a)" "$(git rev-parse origin/feat/b~1)"
   eq "local feat/c" "$(git rev-parse origin/feat/c)" "$(git rev-parse feat/c)"
@@ -153,7 +126,7 @@ t_restack_moves_children_bottom_first() {
 t_restack_stops_on_clash() {
   stack clash
   b="$(git rev-parse origin/feat/b)"; c="$(git rev-parse origin/feat/c)"
-  run bash "$restack" move "$R" feat/a "$A_OLD" "$T/stack"
+  run bash "$restack" o/r "$R" feat/a "$A_OLD"
   eq exit 1 "$code"
   eq stdout "CLASH https://github.com/o/r/pull/11: f
 LEFT https://github.com/o/r/pull/12
@@ -168,7 +141,7 @@ t_restack_skips_unpushed_branch() {
   stack
   git checkout -q feat/b; git commit -q --allow-empty -m local; git checkout -q feat/a
   b="$(git rev-parse origin/feat/b)"
-  run bash "$restack" move "$R" feat/a "$A_OLD" "$T/stack"
+  run bash "$restack" o/r "$R" feat/a "$A_OLD"
   eq exit 1 "$code"
   eq stdout "SKIP https://github.com/o/r/pull/11: feat/b has 1 commit(s) not on origin
 LEFT https://github.com/o/r/pull/12
@@ -182,7 +155,7 @@ t_restack_skips_merge_commits() {
   git checkout -q feat/b; echo b2 >> b; git commit -qam b2; git merge -q --no-ff -m merge side
   git push -q origin feat/b; git checkout -q feat/a
   b="$(git rev-parse origin/feat/b)"
-  run bash "$restack" move "$R" feat/a "$A_OLD" "$T/stack"
+  run bash "$restack" o/r "$R" feat/a "$A_OLD"
   eq exit 1 "$code"
   eq stdout "SKIP https://github.com/o/r/pull/11: feat/b has merge commits; move it by hand
 LEFT https://github.com/o/r/pull/12
@@ -194,7 +167,7 @@ t_restack_skips_dirty_worktree() {
   stack
   git worktree add -q "$T/bwt" feat/b; echo x >> "$T/bwt/b"
   b="$(git rev-parse origin/feat/b)"
-  run bash "$restack" move "$R" feat/a "$A_OLD" "$T/stack"
+  run bash "$restack" o/r "$R" feat/a "$A_OLD"
   eq exit 1 "$code"
   eq stdout "SKIP https://github.com/o/r/pull/11: worktree $T/bwt has uncommitted changes
 LEFT https://github.com/o/r/pull/12
@@ -202,8 +175,17 @@ RESTACK=stopped" "$out"
   eq "origin/feat/b" "$b" "$(git rev-parse origin/feat/b)"
 }
 
+t_restack_moves_nothing_on_a_bare_branch() {
+  # Given: no PR on feat/a, so the fake gh answers []
+  repo; fake_gh
+  # When
+  run bash "$restack" o/r "$R" feat/a "$(git rev-parse HEAD)"
+  # Then
+  eq exit 0 "$code"
+  eq stdout "RESTACK=moved 0" "$out"
+}
+
 cases=(
-  "restack lists the stack in order|t_restack_lists_stack_in_order"
   "restack moves children bottom first|t_restack_moves_children_bottom_first"
   "restack moves an all-owned stack|t_restack_moves_all_owned_stack"
   "restack leaves a foreign PR in the middle|t_restack_leaves_foreign_pr_in_middle"
@@ -213,6 +195,6 @@ cases=(
   "restack skips an unpushed branch|t_restack_skips_unpushed_branch"
   "restack skips a dirty worktree|t_restack_skips_dirty_worktree"
   "restack skips a child with merge commits|t_restack_skips_merge_commits"
-  "restack lists a child behind a fork of the same name|t_restack_lists_child_behind_fork_of_same_name"
   "restack stops past 100 PRs on a branch|t_restack_stops_past_100_prs"
+  "restack moves nothing when no PR is on the branch|t_restack_moves_nothing_on_a_bare_branch"
 )
