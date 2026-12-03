@@ -41,7 +41,7 @@ The answer comes from the record, never from what the code looks like it might b
 
    Read the paragraph around each hit.
 
-4. **Sessions.** `<top>` is the main checkout: the folder that holds the path `git rev-parse --path-format=absolute --git-common-dir` prints. `<wt>` is `${WORKTREES_ROOT:-$HOME/development/worktrees}/<owner>/<repo>`, with owner and repo from `git remote get-url origin`: the build of a merged PR often ran in a worktree there that is gone now. `<words>` are the file name without its extension and the symbol. Find every tool's sessions there in one call:
+4. **Sessions.** `<top>` is the main checkout: the folder that holds the path `git rev-parse --path-format=absolute --git-common-dir` prints. `<wt>` is the folder `bash ../../core/git/checkout.sh folder <owner>/<repo>` prints, with `<owner>/<repo>` from `bash ../../core/git/checkout.sh slug <top>`: the build of a merged PR often ran in a worktree there that is gone now. `<words>` are the file name without its extension and the symbol. Find every tool's sessions there in one call:
 
    ```bash
    python3 ../../core/sessions/find_all.py --root <top> --root <wt> --query "<words>"

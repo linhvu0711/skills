@@ -106,6 +106,17 @@ t_ck_main_by_search() {
   eq stdout "FROM=search MAIN=$T/dev/app" "$out"
 }
 
+t_ck_folder_not_on_disk() {
+  # Given: nothing under the root
+  ck_setup
+  # When
+  resolve folder acme/app
+  # Then
+  eq exit 0 "$code"
+  eq stdout "$T/root/acme/app" "$out"
+  [ ! -e "$T/root/acme/app" ] || eq "$T/root/acme/app" "absent" "made"
+}
+
 t_ck_main_from_map() {
   ck_setup; ck acme/app "$T/dev/app"
   resolve main acme/app
@@ -242,4 +253,5 @@ cases=(
   "holder names nothing for a free branch|t_ck_holder_none"
   "main finds the one checkout by search|t_ck_main_by_search"
   "main reads the map it wrote|t_ck_main_from_map"
+  "folder prints a repo's folder that is not on disk|t_ck_folder_not_on_disk"
 )

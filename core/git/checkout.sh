@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # checkout.sh: find a repo's main checkout, make or reuse a worktree for a
-# branch, name a checkout's GitHub repo (`checkout.sh slug <dir>`), and name
-# the worktree that holds a branch (`checkout.sh holder <dir> <branch>`).
+# branch, name a checkout's GitHub repo (`checkout.sh slug <dir>`), print the
+# folder that holds a repo's worktrees (`checkout.sh folder <owner/repo>`), and
+# name the worktree that holds a branch (`checkout.sh holder <dir> <branch>`).
 #
 #   checkout.sh <owner/repo> <branch> [--base <ref>]
 #
@@ -11,8 +12,7 @@
 # of it under ${KICKOFF_DEV_ROOT:-$HOME/development}. A checkout found without
 # the map is added to it; a stale map line is dropped.
 #
-# A new worktree goes to
-# ${WORKTREES_ROOT:-$HOME/development/worktrees}/<owner>/<repo>/<branch>,
+# A new worktree goes to the repo's folder (the `folder` form), /<branch>,
 # with every `/` in the branch written as `-`. Shared by /ship, /ready-pr,
 # /run-in-t3, restack.sh, prune-worktrees.sh, orchestrate.sh,
 # and audit-agent-setup's github.py.
@@ -63,6 +63,12 @@
 # a detached HEAD and on the bare repo; PRUNABLE=1 is a worktree whose folder is gone. The path
 # comes last, so `read` keeps a space in it.
 #
+#   checkout.sh folder <owner/repo>
+#
+# Prints the folder that holds the repo's worktrees,
+# ${WORKTREES_ROOT:-$HOME/development/worktrees}/<owner>/<repo>, one line,
+# whether it is on disk or not.
+#
 #   checkout.sh holder <dir> <branch>
 #
 # Names the worktree of the repo <dir> is in that has <branch> checked out,
@@ -99,6 +105,11 @@ worktrees() {
         path="" ;;
     esac
   done < <(printf '%s\n\n' "$listed")
+}
+
+# repo_folder <owner/repo>: the folder that holds the repo's worktrees.
+repo_folder() {
+  printf '%s/%s' "${WORKTREES_ROOT:-$HOME/development/worktrees}" "$1"
 }
 
 map="${KICKOFF_REPO_MAP:-$HOME/.config/kickoff/repos.tsv}"
@@ -201,6 +212,9 @@ case "${1:-}" in
       if [ "$b" = "BRANCH=$3" ]; then printf '%s\n' "${w#WORKTREE=}"; break; fi
     done <<<"$listed"
     exit 0 ;;
+  folder)
+    [ $# -eq 2 ] && [[ "$2" =~ ^[^/]+/[^/]+$ ]] || die_usage "usage: checkout.sh folder <owner/repo>"
+    printf '%s\n' "$(repo_folder "$2")"; exit 0 ;;
   main)
     [ $# -eq 2 ] && [[ "$2" =~ ^[^/]+/[^/]+$ ]] || die_usage "usage: checkout.sh main <owner/repo>"
     find_main "$2"
@@ -225,8 +239,7 @@ git -C "$main" check-ref-format --branch "$branch" >/dev/null 2>&1 || die "not a
 
 default_branch "$slug" "$main"
 
-root="${WORKTREES_ROOT:-$HOME/development/worktrees}"
-dir="$root/$slug/$(printf '%s' "$branch" | tr '/' '-')"
+dir="$(repo_folder "$slug")/$(printf '%s' "$branch" | tr '/' '-')"
 
 # done_line <worktree> <state> <from>: the exit 0 line.
 done_line() {
