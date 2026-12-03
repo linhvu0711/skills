@@ -110,7 +110,7 @@ Mark each item in progress as it starts and done as it ends. A step the run does
 
 8. **Gates.** `UI: none`: read `references/checks.md` whole, since its four sections are one pass: run the Gates and the perf measure per that file, then go to step 9. The rest of this step is for a plan with walks.
 
-   Yourself, once, on the head commit: the full suite, typecheck, lint, and build under `Facts`, and every command the repo's `AGENTS.md` or `CLAUDE.md` names as a check, all in one call, each command in single quotes, a `none` line left out:
+   Yourself, once, on the head commit: the full suite, typecheck, lint, and build under `Facts`, every command the repo's `AGENTS.md` or `CLAUDE.md` names as a check, and every command a row of the plan's Proof table names as its proof, as `mycli status`, but not a `Perf:` command, all in one call, a command named twice once, each command in single quotes, a `none` line left out:
 
    ```bash
    bash scripts/box.sh gates "$PROOF" --ci "$WT" -- '<Test>' '<Typecheck>' '<Lint>' '<Build>' '<check>'

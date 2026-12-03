@@ -1,6 +1,6 @@
 # build-and-prove
 
-Builds a plan on your machine and proves it, the way a cloud agent would, without its cost. Coding, each slice's test, typecheck, and lint, runs on the local machine. Then, for a plan with UI walks, one proofbox Sandbox runs the app and the Gates (the full suite, lint, the build, and the repo's own checks) that the PR's CI does not run, and a walker films the walks like a test user. A plan with no UI starts no Sandbox and needs no proofbox: each Gate the PR's CI runs is left to CI, and your machine runs the rest, one at a time.
+Builds a plan on your machine and proves it, the way a cloud agent would, without its cost. Coding, each slice's test, typecheck, and lint, runs on the local machine. Then, for a plan with UI walks, one proofbox Sandbox runs the app and the Gates (the full suite, lint, the build, the repo's own checks, and each command a Proof row names, such as one run of a script a refactor moved) that the PR's CI does not run, and a walker films the walks like a test user. A plan with no UI starts no Sandbox and needs no proofbox: each Gate the PR's CI runs is left to CI, and your machine runs the rest, one at a time.
 
 ## Use it when
 

@@ -4,7 +4,7 @@ The Gates and the perf measure of a plan with `UI: none`, which starts no Sandbo
 
 ## Where each Gate runs
 
-The Gates are the full suite, typecheck, lint, and build under the plan's `Facts`, and every command the repo's `AGENTS.md` or `CLAUDE.md` names as a check, a `none` line left out. Run them all in one call, each command in single quotes:
+The Gates are the full suite, typecheck, lint, and build under the plan's `Facts`, every command the repo's `AGENTS.md` or `CLAUDE.md` names as a check, and every command a row of the plan's Proof table names as its proof, as `mycli status`, but not a `Perf:` command, a `none` line left out and a command named twice once. Step 10 of SKILL.md takes a Proof row's result from its line in `checks.txt`. Run them all in one call, each command in single quotes:
 
 ```bash
 bash scripts/box.sh gates "$PROOF" --local "$WT" -- '<Gate>' '<Gate>'
