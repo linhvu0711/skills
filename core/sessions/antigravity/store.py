@@ -10,8 +10,8 @@ format by hand and knows the field paths:
   when the step holds only thinking or tool calls. Other types are skipped.
 - `steps.metadata` fields 1, 6, 7, 8, 32 are Timestamps {1: seconds, 2: nanos}.
 
-`read`, `folders`, and `locate` are the whole interface; the finder and the
-extractor next to this file both use it.
+`read`, `roots`, `folders`, and `locate` are the whole interface; the adapter,
+the finder, and the extractor next to this file use it.
 """
 
 from __future__ import annotations
@@ -150,16 +150,23 @@ def read(path: str) -> Chat | None:
                 first=first, last=last, size=os.path.getsize(path), notes=notes)
 
 
+def roots() -> list[str]:
+    """Where agy keeps its data, read with no listing: the terminal's chats
+    folder, and the folder of the private homes T3 Code runs it in."""
+    return [os.path.expanduser("~/.gemini/antigravity-cli/conversations"),
+            os.path.expanduser("~/.t3/userdata/providers/antigravity")]
+
+
 def folders() -> list[str]:
     """Where agy keeps chats: the terminal's app data, then each private home
     T3 Code runs it in."""
-    t3 = os.path.expanduser("~/.t3/userdata/providers/antigravity")
+    terminal, t3 = roots()
     try:
         homes = sorted(os.listdir(t3))
     except FileNotFoundError:
         homes = []
     found = [os.path.join(t3, h, "antigravity-acp", "conversations") for h in homes]
-    return [os.path.expanduser("~/.gemini/antigravity-cli/conversations")] + [f for f in found if os.path.isdir(f)]
+    return [terminal] + [f for f in found if os.path.isdir(f)]
 
 
 def locate(arg: str) -> str | None:

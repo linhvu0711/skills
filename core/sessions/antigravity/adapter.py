@@ -26,7 +26,9 @@ def find(scope, query):
 HARNESS = lib.Harness(
     name=os.path.basename(here),
     label="Antigravity",
-    data=store.folders(),
+    # No listing here: find-all loads every adapter before any find, so a
+    # folder that cannot be listed must fail in find, as this harness's error.
+    data=store.roots(),
     find=find,
     extractor=os.path.join(here, "extract_session.py"),
     extract_flags=(),
