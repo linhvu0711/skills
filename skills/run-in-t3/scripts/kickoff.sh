@@ -30,11 +30,10 @@
 # done, as /ship's plan lists tasks itself. The thread's effort is the
 # highest of its issues. --on <pr-n> makes one ticket a new layer on that
 # PR's stack; the PR must be open.
-# label: write the answer <word> to issue <n> as the label that fits
-# (answer_label in labels.sh), through core/route/edit-labels.sh. One
-# line: `labeled #<n> <label>`, with ` (made the label)` when the repo
-# lacked it; `not labeled #<n>: <why>` when its labels already route it or
-# GitHub refused. An answer with no label prints nothing.
+# label: write the answer <word> to issue <n> through
+# core/route/answer-label.sh, the label writer, and print its line:
+# `labeled #<n> <label>`, with ` (made the label)` when the repo lacked it,
+# or `not labeled #<n>: <why>`. An answer with no label prints nothing.
 #
 # The agent starts the thread from this line with T3's tools, per
 # core/launch/launch-t3.md: `t3 thread start` takes no effort, and a
@@ -208,23 +207,8 @@ if [ "$cmd" = route ]; then
 fi
 
 if [ "$cmd" = label ]; then
-  n="${nums[0]}"
-  lab="$(answer_label "$slug" "$word" "$label_size")" || exit 1
-  [ -n "$lab" ] || exit 0
-  i="$(issue_of "$issues" "$n")"
-  if jq -e --arg l "$lab" 'any(.labels.nodes[]?; (.name | ascii_downcase) == ($l | ascii_downcase))' <<<"$i" >/dev/null; then
-    echo "labeled #$n $lab"; exit 0
-  fi
-  r="$(route_one "$i")"
-  if [ "$(jq -r .stage <<<"$r")" != unlabeled ]; then
-    echo "not labeled #$n: its labels route it: $(jq -r .reason <<<"$r")"; exit 0
-  fi
-  errf="$(mktemp)"; trap 'rm -f "$errf"' EXIT
-  if edited="$(bash "$core/route/edit-labels.sh" "$slug" "$n" --add "$lab" 2>"$errf")"; then
-    if [ "$edited" = made ]; then echo "labeled #$n $lab (made the label)"; else echo "labeled #$n $lab"; fi
-  else
-    e="$(tail -1 "$errf")"; echo "not labeled #$n: ${e#stop: }"
-  fi
+  i="$(issue_of "$issues" "${nums[0]}")"
+  bash "$core/route/answer-label.sh" "$slug" "$word" ${label_size:+--size "$label_size"} <<<"$i" | jq -r '.line // empty'
   exit 0
 fi
 

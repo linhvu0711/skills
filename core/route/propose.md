@@ -1,6 +1,6 @@
 # Propose a step
 
-How to read an issue no label routes, the Router's `"stage":"unlabeled"`, and guess the step its thread should run. A proposal starts nothing; the user's yes does, and the skill then writes the answer to the issue as a label, `answer_label` in `labels.sh`.
+How to read an issue no label routes, the Router's `"stage":"unlabeled"`, and guess the step its thread should run. A proposal starts nothing; the user's yes does, and the skill then writes the answer to the issue as a label through the label writer, `answer-label.sh`.
 
 ## Step
 

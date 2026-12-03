@@ -1,6 +1,7 @@
 # labels.sh: the label rule, the allow-lists, and the analysis row that the
-# Router, run-in-t3's kickoff.sh, and the orchestrator's script share. Source it; it
-# defines values and functions and runs nothing.
+# Router, the label writer answer-label.sh, run-in-t3's kickoff.sh, and the
+# orchestrator's script share. Source it; it defines values and functions and
+# runs nothing.
 
 route_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 . "$route_dir/../github/gh.sh"

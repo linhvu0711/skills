@@ -305,31 +305,14 @@ t_kt_pick_thread() {
   eq stdout "$(kt_thread triage high "you picked /triage" "/triage #44" "#44 Export orders" found)" "$out"
 }
 
-t_kt_label_once() {
-  # Given: #16 with no label; after the edit GitHub shows it labeled bug
+t_kt_label_writes() {
+  # Given: #16 "Old idea" with no label
   kt_setup found
-  rm "$FAKE_GH/graphql.app.json"
-  kt_issues > "$FAKE_GH/graphql.1.json"
-  jq -cn --argjson i "$(kt_issue 16 "Old idea" bug)" '{data: {repository: {i16: $i}}}' > "$FAKE_GH/graphql.2.json"
   : > "$FAKE_GH/issue-edit.json"
-  # When: the yes is written twice
-  kt_go label acme/app 16 triage; first="$out"
+  # When
   kt_go label acme/app 16 triage
   # Then
-  eq "run 1" "labeled #16 bug" "$first"
-  eq "run 2" "labeled #16 bug" "$out"
   eq "issue edit args" 'issue edit 16 --repo acme/app --add-label "bug"' "$(cat "$FAKE_GH/issue-edit.args")"
-}
-
-t_kt_label_routed() {
-  # Given: #42 already labeled bug
-  kt_setup found
-  # When
-  kt_go label acme/app 42 grill
-  # Then
-  eq exit 0 "$code"
-  eq stdout "not labeled #42: its labels route it: bug" "$out"
-  [ ! -e "$FAKE_GH/issue-edit.calls" ] || eq "issue edit calls" "" "$(cat "$FAKE_GH/issue-edit.calls")"
 }
 
 cases=(
@@ -350,8 +333,7 @@ cases=(
   "a stack on a merged PR stops|t_kt_stack_on_merged_pr"
   "a stack PR gh cannot read stops|t_kt_stack_pr_unreadable"
   "a picked step beats the size label|t_kt_pick_thread"
-  "a yes writes its label once|t_kt_label_once"
-  "a yes on a routed issue writes nothing|t_kt_label_routed"
+  "a yes writes its label through the writer|t_kt_label_writes"
   "a repo with no project is added once|t_kt_adds_project_once"
   "it runs the t3 that T3CODE_CLI_PATH names|t_kt_t3_off_path"
 )
