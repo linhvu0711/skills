@@ -3,19 +3,14 @@
 # file after lib.sh and runs its cases.
 
 # linked [<skill>...]: repo with skills/<skill>/SKILL.md for each, and empty
-# local skills folders at $T/agents, $T/claude, and $T/gskills (Antigravity),
-# and one T3 Antigravity folder, $T/t3/p1.
+# skills and agents folders under the case's HOME.
 linked() {
   repo; local n
   for n in "$@"; do mkdir -p "skills/$n"; printf -- '---\nname: %s\n---\n' "$n" > "skills/$n/SKILL.md"; done
-  mkdir -p "$T/agents" "$T/claude" "$T/cagents" "$T/codex" "$T/gskills" "$T/t3/p1"
+  mkdir -p "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.claude/agents" "$HOME/.codex/agents" "$HOME/.gemini/config/skills"
 }
 
-link_sh() { run env SKILLS_HOME="$T/agents" CLAUDE_SKILLS_HOME="$T/claude" CLAUDE_AGENTS_HOME="$T/cagents" CODEX_AGENTS_HOME="$T/codex" \
-  ANTIGRAVITY_SKILLS_HOME="$T/gskills" ANTIGRAVITY_PLUGINS_HOME="$T/gplugins" T3_ANTIGRAVITY_HOME="$T/t3" \
-  CLAUDE_SETTINGS_FILE="$T/claude-settings.json" CODEX_HOOKS_FILE="$T/codex-hooks.json" \
-  CLAUDE_RULES_FILE="$T/CLAUDE.md" CODEX_RULES_FILE="${codex_rules:-$T/AGENTS.md}" ANTIGRAVITY_RULES_FILE="$T/GEMINI.md" \
-  bash "${1:-scripts/link.sh}" "${@:2}"; }
+link_sh() { run bash "${1:-scripts/link.sh}" "${@:2}"; }
 
 # with_gate: this checkout's hooks/ in the repo, so link.sh wires its hooks.
 with_gate() { cp -R "$scripts_dir/../hooks" hooks; }
@@ -29,47 +24,47 @@ hook() {
 t_link_links_new_skill() {
   linked demo; link_sh
   eq exit 0 "$code"
-  eq stdout "$(printf 'linked %s\nlinked %s\nlinked %s\nlinked %s\nwrote %s\nwrote %s\nwrote %s' "$T/agents/demo" "$T/claude/demo" "$T/gskills/demo" "$T/t3/p1/config/plugins" \
-    "$T/CLAUDE.md" "$T/AGENTS.md" "$T/GEMINI.md")" "$out"
-  eq "agents link" "$R/skills/demo" "$(readlink "$T/agents/demo")"
-  eq "claude link" "$T/agents/demo" "$(readlink "$T/claude/demo")"
-  eq "antigravity link" "$T/agents/demo" "$(readlink "$T/gskills/demo")"
+  eq stdout "$(printf 'linked %s\nlinked %s\nlinked %s\nlinked %s\nwrote %s\nwrote %s\nwrote %s' "$HOME/.agents/skills/demo" "$HOME/.claude/skills/demo" "$HOME/.gemini/config/skills/demo" "$HOME/.t3/userdata/providers/antigravity/p1/config/plugins" \
+    "$HOME/.claude/CLAUDE.md" "$HOME/.codex/AGENTS.md" "$HOME/.gemini/GEMINI.md")" "$out"
+  eq "agents link" "$R/skills/demo" "$(readlink "$HOME/.agents/skills/demo")"
+  eq "claude link" "$HOME/.agents/skills/demo" "$(readlink "$HOME/.claude/skills/demo")"
+  eq "antigravity link" "$HOME/.agents/skills/demo" "$(readlink "$HOME/.gemini/config/skills/demo")"
   link_sh
   eq "second run" "" "$out$err"
 }
 
 t_link_follows_rename() {
   linked old; link_sh
-  rm "$T/claude/old"; ln -s ../../.agents/skills/old "$T/claude/old"
+  rm "$HOME/.claude/skills/old"; ln -s ../../.agents/skills/old "$HOME/.claude/skills/old"
   mv skills/old skills/new; link_sh
   eq exit 0 "$code"
-  has stdout "unlinked $T/agents/old" "$out"
-  has stdout "unlinked $T/claude/old" "$out"
-  has stdout "linked $T/claude/new" "$out"
-  has stdout "unlinked $T/gskills/old" "$out"
-  has stdout "linked $T/gskills/new" "$out"
-  eq "ls agents" new "$(ls "$T/agents")"
-  eq "ls claude" new "$(ls "$T/claude")"
-  eq "ls gskills" new "$(ls "$T/gskills")"
+  has stdout "unlinked $HOME/.agents/skills/old" "$out"
+  has stdout "unlinked $HOME/.claude/skills/old" "$out"
+  has stdout "linked $HOME/.claude/skills/new" "$out"
+  has stdout "unlinked $HOME/.gemini/config/skills/old" "$out"
+  has stdout "linked $HOME/.gemini/config/skills/new" "$out"
+  eq "ls agents" new "$(ls "$HOME/.agents/skills")"
+  eq "ls claude" new "$(ls "$HOME/.claude/skills")"
+  eq "ls gskills" new "$(ls "$HOME/.gemini/config/skills")"
 }
 
 t_link_leaves_other_names() {
-  linked demo gone; mkdir "$T/agents/demo"; ln -s "$T/elsewhere/gone" "$T/agents/gone"
+  linked demo gone; mkdir "$HOME/.agents/skills/demo"; ln -s "$T/elsewhere/gone" "$HOME/.agents/skills/gone"
   link_sh
   eq exit 0 "$code"
-  has stderr "skip: $T/agents/demo is not this repo's demo" "$err"
-  has stderr "skip: $T/agents/gone is a link to nothing, not made here" "$err"
-  [ -d "$T/agents/demo" ] && [ ! -L "$T/agents/demo" ] || eq "agents/demo" "a folder" "changed"
-  eq "gone link" "$T/elsewhere/gone" "$(readlink "$T/agents/gone")"
-  eq "ls claude" "" "$(ls "$T/claude")"
+  has stderr "skip: $HOME/.agents/skills/demo is not this repo's demo" "$err"
+  has stderr "skip: $HOME/.agents/skills/gone is a link to nothing, not made here" "$err"
+  [ -d "$HOME/.agents/skills/demo" ] && [ ! -L "$HOME/.agents/skills/demo" ] || eq "agents/demo" "a folder" "changed"
+  eq "gone link" "$T/elsewhere/gone" "$(readlink "$HOME/.agents/skills/gone")"
+  eq "ls claude" "" "$(ls "$HOME/.claude/skills")"
 }
 
 t_link_skips_worktree() {
   linked demo; git add skills; git commit -qm skill
-  git worktree add -q "$T/wt" -b wt; cd "$T/wt"; link_sh
+  git worktree add -q "$T/wt" -b wt; cp -R "$R/core/." "$T/wt/core/"; cd "$T/wt"; link_sh
   eq exit 0 "$code"
   eq output "" "$out$err"
-  eq "ls agents" "" "$(ls "$T/agents")"
+  eq "ls agents" "" "$(ls "$HOME/.agents/skills")"
 }
 
 t_link_writes_last_try() {
@@ -81,9 +76,9 @@ t_link_writes_last_try() {
   # Then
   eq exit 0 "$code"
   has "claude model" "model: claude-opus-5-5
-effort: high" "$(cat "$T/cagents/helper.md")"
+effort: high" "$(cat "$HOME/.claude/agents/helper.md")"
   has "codex model" 'model = "gpt-6.2-sol"
-model_reasoning_effort = "medium"' "$(cat "$T/codex/helper.toml")"
+model_reasoning_effort = "medium"' "$(cat "$HOME/.codex/agents/helper.toml")"
 }
 
 t_link_writes_claude_form() {
@@ -93,14 +88,14 @@ t_link_writes_claude_form() {
   link_sh
   # Then
   eq exit 0 "$code"
-  has stdout "wrote $T/cagents/helper.md" "$out"
-  [ ! -L "$T/cagents/helper.md" ] || eq "cagents/helper.md" "a file" "a link"
+  has stdout "wrote $HOME/.claude/agents/helper.md" "$out"
+  [ ! -L "$HOME/.claude/agents/helper.md" ] || eq "cagents/helper.md" "a file" "a link"
   eq "claude form" "$(printf '%s\n' '---' \
     '# Made by scripts/link.sh from skills/demo/agents/helper.md. Edit that file, not this one.' \
     'name: helper' 'description: Reviews one "demo" diff.' 'tools: Read, Grep, Glob, Bash' \
     'model: claude-haiku-5-5' 'effort: high' '---' 'Review the diff.' 'Match \d+ in "x".')" \
-    "$(cat "$T/cagents/helper.md")"
-  eq "ls cagents" helper.md "$(ls "$T/cagents")"
+    "$(cat "$HOME/.claude/agents/helper.md")"
+  eq "ls cagents" helper.md "$(ls "$HOME/.claude/agents")"
   link_sh
   eq "second run" "" "$out$err"
 }
@@ -112,60 +107,60 @@ t_link_writes_codex_form() {
   link_sh
   # Then
   eq exit 0 "$code"
-  has stdout "wrote $T/codex/helper.toml" "$out"
+  has stdout "wrote $HOME/.codex/agents/helper.toml" "$out"
   eq "codex form" "$(printf '%s\n' \
     '# Made by scripts/link.sh from skills/demo/agents/helper.md. Edit that file, not this one.' \
     'name = "helper"' 'description = "Reviews one \"demo\" diff."' 'model = "gpt-6.1-terra"' \
     'model_reasoning_effort = "low"' 'developer_instructions = """' 'Review the diff.' \
-    'Match \\d+ in "x".' '"""')" "$(cat "$T/codex/helper.toml")"
+    'Match \\d+ in "x".' '"""')" "$(cat "$HOME/.codex/agents/helper.toml")"
   link_sh
   eq "second run" "" "$out$err"
 }
 
 t_link_leaves_other_codex_agent() {
   # Given: a Codex agent file of the user's own holds the agent's name
-  linked demo; agent demo helper; printf 'name = "mine"\n' > "$T/codex/helper.toml"
+  linked demo; agent demo helper; printf 'name = "mine"\n' > "$HOME/.codex/agents/helper.toml"
   # When
   link_sh
   # Then
   eq exit 0 "$code"
-  has stderr "skip: $T/codex/helper.toml is not this repo's helper.toml" "$err"
-  eq "own file" 'name = "mine"' "$(cat "$T/codex/helper.toml")"
+  has stderr "skip: $HOME/.codex/agents/helper.toml is not this repo's helper.toml" "$err"
+  eq "own file" 'name = "mine"' "$(cat "$HOME/.codex/agents/helper.toml")"
 }
 
 t_link_keeps_agent_on_tier_model_none() {
   # Given: an agent linked, then its tier-1 Claude model set to none
   linked demo; agent demo helper; link_sh
-  awk -F '\t' -v OFS='\t' 'NR == 41 { $2 = "none" } { print }' core/subagents/model-tiers.md > core/subagents/model-tiers.md.new; mv core/subagents/model-tiers.md.new core/subagents/model-tiers.md
+  tier_row 1 '1\tnone\tgpt-6.1-terra low\tnone'
   # When
   link_sh
   # Then
   eq exit 0 "$code"
   has stderr "skip: skills/demo/agents/helper.md:5: tier 1 for claude: none is no model it can run" "$err"
-  has "cagents/helper.md" "model: claude-haiku-5-5" "$(cat "$T/cagents/helper.md")"
+  has "cagents/helper.md" "model: claude-haiku-5-5" "$(cat "$HOME/.claude/agents/helper.md")"
 }
 
 t_link_writes_codex_form_when_claude_try_fails() {
   # Given: an agent whose tier-1 Claude model is none and whose Codex model is good
   linked demo; agent demo helper
-  awk -F '\t' -v OFS='\t' 'NR == 41 { $2 = "none" } { print }' core/subagents/model-tiers.md > core/subagents/model-tiers.md.new; mv core/subagents/model-tiers.md.new core/subagents/model-tiers.md
+  tier_row 1 '1\tnone\tgpt-6.1-terra low\tnone'
   # When
   link_sh
   # Then
   eq exit 0 "$code"
-  has "codex/helper.toml" 'model = "gpt-6.1-terra"' "$(cat "$T/codex/helper.toml")"
-  [ ! -e "$T/cagents/helper.md" ] || eq "cagents/helper.md" "none" "written"
+  has "codex/helper.toml" 'model = "gpt-6.1-terra"' "$(cat "$HOME/.codex/agents/helper.toml")"
+  [ ! -e "$HOME/.claude/agents/helper.md" ] || eq "cagents/helper.md" "none" "written"
 }
 
 t_link_status_names_codex_form_it_cannot_render() {
   # Given: everything linked, then the tier-1 Codex model set to none
   linked demo; agent demo helper; with_gate; link_sh
-  awk -F '\t' -v OFS='\t' 'NR == 41 { $3 = "none" } { print }' core/subagents/model-tiers.md > core/subagents/model-tiers.md.new; mv core/subagents/model-tiers.md.new core/subagents/model-tiers.md
+  tier_row 1 '1\tclaude-haiku-5-5 high\tnone\tnone'
   # When
   link_sh scripts/link.sh --status
   # Then
-  eq "agent lines" "$(printf 'ok\tagent\tclaude\thelper\t%s\t%s\n' "$T/cagents/helper.md" "$T/cagents"
-    printf 'stale\tagent\tcodex\thelper\t%s\t%s\t%s\n' "$T/codex/helper.toml" "$T/codex" "skills/demo/agents/helper.md:5: tier 1 for codex: none is no model it can run")" \
+  eq "agent lines" "$(printf 'ok\tagent\tclaude\thelper\t%s\t%s\n' "$HOME/.claude/agents/helper.md" "$HOME/.claude/agents"
+    printf 'stale\tagent\tcodex\thelper\t%s\t%s\t%s\n' "$HOME/.codex/agents/helper.toml" "$HOME/.codex/agents" "skills/demo/agents/helper.md:5: tier 1 for codex: none is no model it can run")" \
     "$(awk -F '\t' '$2 == "agent"' <<<"$out")"
 }
 
@@ -177,37 +172,37 @@ t_link_removes_renamed_agent_forms() {
   rm skills/demo/agents/helper.md; link_sh
   # Then
   eq exit 0 "$code"
-  has stdout "removed $T/cagents/helper.md" "$out"
-  has stdout "removed $T/codex/helper.toml" "$out"
-  eq "ls cagents" aide.md "$(ls "$T/cagents")"
-  eq "ls codex" aide.toml "$(ls "$T/codex")"
+  has stdout "removed $HOME/.claude/agents/helper.md" "$out"
+  has stdout "removed $HOME/.codex/agents/helper.toml" "$out"
+  eq "ls cagents" aide.md "$(ls "$HOME/.claude/agents")"
+  eq "ls codex" aide.toml "$(ls "$HOME/.codex/agents")"
 }
 
 t_link_writes_shared_agent_forms() {
   # Given: the shared explorer file
-  linked demo; with_tiers; mkdir -p agents
+  linked demo; mkdir -p agents
   printf -- '---\n%s\n---\nFind the fact.\n' "${full_agent/name: helper/name: explorer}" > agents/explorer.md
   # When
   link_sh
   # Then
   eq exit 0 "$code"
-  has stdout "wrote $T/cagents/explorer.md" "$out"
-  has stdout "wrote $T/codex/explorer.toml" "$out"
+  has stdout "wrote $HOME/.claude/agents/explorer.md" "$out"
+  has stdout "wrote $HOME/.codex/agents/explorer.toml" "$out"
   eq "mark" "# Made by scripts/link.sh from agents/explorer.md. Edit that file, not this one." \
-    "$(sed -n 2p "$T/cagents/explorer.md")"
+    "$(sed -n 2p "$HOME/.claude/agents/explorer.md")"
   link_sh
   eq "second run" "" "$out$err"
 }
 
 t_link_leaves_other_agent() {
   # Given: a file of the user's own holds the agent's name
-  linked demo; agent demo helper; printf 'mine\n' > "$T/cagents/helper.md"
+  linked demo; agent demo helper; printf 'mine\n' > "$HOME/.claude/agents/helper.md"
   # When
   link_sh
   # Then
   eq exit 0 "$code"
-  has stderr "skip: $T/cagents/helper.md is not this repo's helper.md" "$err"
-  eq "own file" mine "$(cat "$T/cagents/helper.md")"
+  has stderr "skip: $HOME/.claude/agents/helper.md is not this repo's helper.md" "$err"
+  eq "own file" mine "$(cat "$HOME/.claude/agents/helper.md")"
 }
 
 t_link_writes_claude_rules() {
@@ -216,7 +211,7 @@ t_link_writes_claude_rules() {
   # When
   link_sh
   # Then
-  eq "CLAUDE.md" "$(printf '# Made by scripts/link.sh from rules. Edit that file, not this one.\n\n@%s\n@%s' "$R/rules/shared.md" "$R/rules/claude.md")" "$(cat "$T/CLAUDE.md")"
+  eq "CLAUDE.md" "$(printf '# Made by scripts/link.sh from rules. Edit that file, not this one.\n\n@%s\n@%s' "$R/rules/shared.md" "$R/rules/claude.md")" "$(cat "$HOME/.claude/CLAUDE.md")"
 }
 
 t_link_writes_codex_rules() {
@@ -225,7 +220,7 @@ t_link_writes_codex_rules() {
   # When
   link_sh; link_sh
   # Then
-  eq "AGENTS.md and second run" "$(printf '# Made by scripts/link.sh from rules. Edit that file, not this one.\n\nRule one.\n\nCodex rule.')|" "$(cat "$T/AGENTS.md")|$out$err"
+  eq "AGENTS.md and second run" "$(printf '# Made by scripts/link.sh from rules. Edit that file, not this one.\n\nRule one.\n\nCodex rule.')|" "$(cat "$HOME/.codex/AGENTS.md")|$out$err"
 }
 
 t_link_writes_antigravity_rules() {
@@ -234,52 +229,52 @@ t_link_writes_antigravity_rules() {
   # When
   link_sh
   # Then
-  eq "GEMINI.md" "$(printf '# Made by scripts/link.sh from rules. Edit that file, not this one.\n\n@[shared rules](%s)' "$R/rules/shared.md")" "$(cat "$T/GEMINI.md")"
+  eq "GEMINI.md" "$(printf '# Made by scripts/link.sh from rules. Edit that file, not this one.\n\n@[shared rules](%s)' "$R/rules/shared.md")" "$(cat "$HOME/.gemini/GEMINI.md")"
 }
 
 t_link_leaves_own_rules_file() {
   # Given: a CLAUDE.md of the user's own
-  linked demo; printf 'mine\n' > "$T/CLAUDE.md"
+  linked demo; printf 'mine\n' > "$HOME/.claude/CLAUDE.md"
   # When
   link_sh
   # Then
-  eq "exit, skip, file" "0|skip: $T/CLAUDE.md is not this repo's CLAUDE.md|mine" \
-    "$code|$(grep '^skip: .*CLAUDE' <<<"$err")|$(cat "$T/CLAUDE.md")"
+  eq "exit, skip, file" "0|skip: $HOME/.claude/CLAUDE.md is not this repo's CLAUDE.md|mine" \
+    "$code|$(grep '^skip: .*CLAUDE' <<<"$err")|$(cat "$HOME/.claude/CLAUDE.md")"
 }
 
 t_link_leaves_rules_file_it_cannot_write() {
   # Given: a marked Codex copy with old text, in a folder no one may write
-  linked demo; mkdir "$T/ro"
-  printf '# Made by scripts/link.sh from rules. Edit that file, not this one.\nold\n' > "$T/ro/AGENTS.md"; codex_rules="$T/ro/AGENTS.md"; chmod 555 "$T/ro"
+  linked demo
+  printf '# Made by scripts/link.sh from rules. Edit that file, not this one.\nold\n' > "$HOME/.codex/AGENTS.md"; chmod 555 "$HOME/.codex"
   # When
   link_sh
   # Then
-  chmod 755 "$T/ro"
-  eq "exit, skip, file" "0|skip: cannot write $T/ro/AGENTS.md|old" \
-    "$code|$(grep '^skip: cannot' <<<"$err")|$(sed -n 2p "$T/ro/AGENTS.md")"
+  chmod 755 "$HOME/.codex"
+  eq "exit, skip, file" "0|skip: cannot write $HOME/.codex/AGENTS.md|old" \
+    "$code|$(grep '^skip: cannot' <<<"$err")|$(sed -n 2p "$HOME/.codex/AGENTS.md")"
 }
 
 t_link_status_names_each_rules_file() {
   # Given: the rules files written, then the shared rules changed and GEMINI.md gone
   linked demo; link_sh
-  printf 'Rule two.\n' >> rules/shared.md; rm "$T/GEMINI.md"
+  printf 'Rule two.\n' >> rules/shared.md; rm "$HOME/.gemini/GEMINI.md"
   # When
   link_sh scripts/link.sh --status
   # Then
-  eq "rules lines" "$(status_lines "ok rules claude CLAUDE.md $T/CLAUDE.md $T" "stale rules codex AGENTS.md $T/AGENTS.md $T" \
-    "missing rules antigravity GEMINI.md $T/GEMINI.md $T")" "$(grep "$(printf '\trules\t')" <<<"$out")"
+  eq "rules lines" "$(status_lines "ok rules claude CLAUDE.md $HOME/.claude/CLAUDE.md $HOME/.claude" "stale rules codex AGENTS.md $HOME/.codex/AGENTS.md $HOME/.codex" \
+    "missing rules antigravity GEMINI.md $HOME/.gemini/GEMINI.md $HOME/.gemini")" "$(grep "$(printf '\trules\t')" <<<"$out")"
 }
 
 t_link_writes_claude_entry_per_hook_line() {
   # Given: a hook with two claude lines, and a settings file with a key and a
   # hook of the user's own
   linked demo; hook demo 'claude PreToolUse Bash timeout=10' 'claude Stop'
-  printf '%s' '{"model":"opus","hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"mine.sh"}]}]}}' > "$T/claude-settings.json"
+  printf '%s' '{"model":"opus","hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"mine.sh"}]}]}}' > "$HOME/.claude/settings.json"
   # When
   link_sh
   # Then
   eq settings '{"model":"opus","hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"mine.sh"}]},{"matcher":"Bash","hooks":[{"type":"command","command":"bash '"'$R/hooks/demo.sh'"' claude","timeout":10}]}],"Stop":[{"hooks":[{"type":"command","command":"bash '"'$R/hooks/demo.sh'"' claude","timeout":5}]}]}}' \
-    "$(jq -c . "$T/claude-settings.json")"
+    "$(jq -c . "$HOME/.claude/settings.json")"
 }
 
 t_link_writes_codex_hook_entries_once() {
@@ -289,47 +284,73 @@ t_link_writes_codex_hook_entries_once() {
   link_sh; link_sh
   # Then
   eq "hooks and second run" '{"hooks":{"UserPromptSubmit":[{"hooks":[{"type":"command","command":"bash '"'$R/hooks/demo.sh'"' codex","timeout":5}]}]}}|' \
-    "$(jq -c . "$T/codex-hooks.json")|$out$err"
+    "$(jq -c . "$HOME/.codex/hooks.json")|$out$err"
 }
 
 t_link_replaces_old_path_in_place() {
   # Given: the hook's entry from an old path, before a group of the user's own
   linked demo; hook demo 'claude PreToolUse Bash'
-  printf '%s' '{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"bash '"'/old/.agents/hooks/demo.sh'"' claude","timeout":10}]},{"matcher":"Bash","hooks":[{"type":"command","command":"mine.sh"}]}]}}' > "$T/claude-settings.json"
+  printf '%s' '{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"bash '"'/old/.agents/hooks/demo.sh'"' claude","timeout":10}]},{"matcher":"Bash","hooks":[{"type":"command","command":"mine.sh"}]}]}}' > "$HOME/.claude/settings.json"
   # When
   link_sh
   # Then
   eq settings '{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"bash '"'$R/hooks/demo.sh'"' claude","timeout":5}]},{"matcher":"Bash","hooks":[{"type":"command","command":"mine.sh"}]}]}}' \
-    "$(jq -c . "$T/claude-settings.json")"
+    "$(jq -c . "$HOME/.claude/settings.json")"
 }
 
 t_link_removes_unasked_owned_entry() {
   # Given: a gone hook's command beside one of the user's own, and an old
   # claude entry of a hook that has no claude line
   linked demo; hook demo 'codex Stop'
-  printf '%s' '{"hooks":{"PreToolUse":[{"matcher":"Agent","hooks":[{"type":"command","command":"bash '"'$R/hooks/gone.sh'"' claude"},{"type":"command","command":"audit.sh"}]}],"Stop":[{"hooks":[{"type":"command","command":"bash '"'/old/hooks/demo.sh'"' claude"}]}]}}' > "$T/claude-settings.json"
+  printf '%s' '{"hooks":{"PreToolUse":[{"matcher":"Agent","hooks":[{"type":"command","command":"bash '"'$R/hooks/gone.sh'"' claude"},{"type":"command","command":"audit.sh"}]}],"Stop":[{"hooks":[{"type":"command","command":"bash '"'/old/hooks/demo.sh'"' claude"}]}]}}' > "$HOME/.claude/settings.json"
   # When
   link_sh
   # Then
   eq settings '{"hooks":{"PreToolUse":[{"matcher":"Agent","hooks":[{"type":"command","command":"audit.sh"}]}]}}' \
-    "$(jq -c . "$T/claude-settings.json")"
+    "$(jq -c . "$HOME/.claude/settings.json")"
+}
+
+t_link_owns_command_with_spaced_path() {
+  # Given: the repo in a folder whose name holds a space, and a gone hook's
+  # command, its path quoted, beside one of the user's own
+  linked demo; hook demo 'codex Stop'
+  cd "$T"; mv repo "my repo"; R="$T/my repo"; cd "$R"
+  jq -n --arg c "bash '$R/hooks/gone.sh' claude" \
+    '{hooks: {PreToolUse: [{matcher: "Agent", hooks: [{type: "command", command: $c}, {type: "command", command: "audit.sh"}]}]}}' > "$HOME/.claude/settings.json"
+  # When
+  link_sh
+  # Then
+  eq settings '{"hooks":{"PreToolUse":[{"matcher":"Agent","hooks":[{"type":"command","command":"audit.sh"}]}]}}' \
+    "$(jq -c . "$HOME/.claude/settings.json")"
+}
+
+t_link_status_and_fix_agree_on_shared_group() {
+  # Given: the repo's hook command inside a group with one of the user's own
+  linked demo; hook demo 'claude PreToolUse Bash'
+  jq -n --arg c "bash '$R/hooks/demo.sh' claude" \
+    '{hooks: {PreToolUse: [{matcher: "Bash", hooks: [{type: "command", command: "mine.sh"}, {type: "command", command: $c, timeout: 5}]}]}}' > "$HOME/.claude/settings.json"
+  # When
+  link_sh scripts/link.sh --status; local st; st="$(awk -F '\t' '$2 == "hook" && $3 == "claude" { print $1 }' <<<"$out")"
+  link_sh
+  # Then
+  eq "status|fix" "stale|wrote $HOME/.claude/settings.json" "$st|$(grep -Fx "wrote $HOME/.claude/settings.json" <<<"$out")"
 }
 
 t_link_leaves_settings_not_json() {
   # Given: a hook with a claude line, and settings that are not JSON
   linked demo; hook demo 'claude Stop'
-  printf 'not json\n' > "$T/claude-settings.json"
+  printf 'not json\n' > "$HOME/.claude/settings.json"
   # When
   link_sh
   # Then
-  eq "exit, skip, file" "0|skip: $T/claude-settings.json is not JSON|not json" \
-    "$code|$(grep '^skip: .*JSON' <<<"$err")|$(cat "$T/claude-settings.json")"
+  eq "exit, skip, file" "0|skip: $HOME/.claude/settings.json is not JSON|not json" \
+    "$code|$(grep '^skip: .*JSON' <<<"$err")|$(cat "$HOME/.claude/settings.json")"
 }
 
 t_link_claude_prompt_entry_prints_reminder() {
   # Given: this checkout's hooks, linked
   linked demo; with_gate; link_sh
-  local cmd; cmd="$(jq -r '.hooks.UserPromptSubmit[].hooks[].command | select(contains("/plain-style.sh"))' "$T/claude-settings.json")"
+  local cmd; cmd="$(jq -r '.hooks.UserPromptSubmit[].hooks[].command | select(contains("/plain-style.sh"))' "$HOME/.claude/settings.json")"
   # When
   run bash -c "$cmd" <<<'{"prompt":"hi"}'
   # Then
@@ -339,7 +360,7 @@ t_link_claude_prompt_entry_prints_reminder() {
 t_link_leaves_hook_file_it_cannot_write() {
   # Given: the codex hooks file is a link into a folder no one may write
   linked demo; hook demo 'codex Stop'
-  mkdir "$T/ro"; printf '{}' > "$T/ro/hooks.json"; ln -s "$T/ro/hooks.json" "$T/codex-hooks.json"; chmod 555 "$T/ro"
+  mkdir "$T/ro"; printf '{}' > "$T/ro/hooks.json"; ln -s "$T/ro/hooks.json" "$HOME/.codex/hooks.json"; chmod 555 "$T/ro"
   # When
   link_sh
   # Then
@@ -351,12 +372,12 @@ t_link_leaves_hook_file_it_cannot_write() {
 t_link_writes_through_linked_hook_file() {
   # Given: the settings path is a link to a file in a dotfiles folder
   linked demo; hook demo 'claude PreToolUse Bash'; mkdir -p "$T/dot"
-  printf '%s' '{"model":"opus"}' > "$T/dot/settings.json"; ln -s "$T/dot/settings.json" "$T/claude-settings.json"
+  printf '%s' '{"model":"opus"}' > "$T/dot/settings.json"; ln -s "$T/dot/settings.json" "$HOME/.claude/settings.json"
   # When
   link_sh
   # Then
   eq exit 0 "$code"
-  eq link "$T/dot/settings.json" "$(readlink "$T/claude-settings.json")"
+  eq link "$T/dot/settings.json" "$(readlink "$HOME/.claude/settings.json")"
   eq model opus "$(jq -r .model "$T/dot/settings.json")"
   eq "gate in target" 1 "$(jq '.hooks.PreToolUse | length' "$T/dot/settings.json")"
 }
@@ -368,14 +389,14 @@ t_link_writes_antigravity_plugin_once() {
   link_sh; link_sh
   # Then
   eq "hooks and second run" '{"skills-hooks":{"PreToolUse":[{"matcher":"run_command","hooks":[{"command":"./run-hook.sh demo","timeout":10}]}],"Stop":[{"command":"./run-hook.sh demo","timeout":5}]}}|' \
-    "$(jq -c . "$T/gplugins/skills-hooks/hooks.json")|$out$err"
+    "$(jq -c . "$HOME/.gemini/config/plugins/skills-hooks/hooks.json")|$out$err"
 }
 
 t_link_antigravity_handoff_runs_hook() {
   # Given: a hook that prints its harness argument, linked
   linked demo; hook demo 'antigravity Stop'; printf '%s\n' 'printf "%s\n" "$1"' >> hooks/demo.sh; link_sh
   # When
-  run bash -c 'cd "$1" && ./run-hook.sh demo' _ "$T/gplugins/skills-hooks" <<<'{}'
+  run bash -c 'cd "$1" && ./run-hook.sh demo' _ "$HOME/.gemini/config/plugins/skills-hooks" <<<'{}'
   # Then
   eq stdout antigravity "$out"
 }
@@ -383,12 +404,12 @@ t_link_antigravity_handoff_runs_hook() {
 t_link_leaves_unmarked_antigravity_plugin() {
   # Given: a skills-hooks plugin of the user's own
   linked demo; hook demo 'antigravity Stop'
-  mkdir -p "$T/gplugins/skills-hooks"; printf '%s' '{"name":"skills-hooks"}' > "$T/gplugins/skills-hooks/plugin.json"
+  mkdir -p "$HOME/.gemini/config/plugins/skills-hooks"; printf '%s' '{"name":"skills-hooks"}' > "$HOME/.gemini/config/plugins/skills-hooks/plugin.json"
   # When
   link_sh
   # Then
-  eq "skip, files, plugin.json" "skip: $T/gplugins/skills-hooks is not this repo's skills-hooks plugin|plugin.json|{\"name\":\"skills-hooks\"}" \
-    "$(grep '^skip: .*skills-hooks' <<<"$err")|$(ls -A "$T/gplugins/skills-hooks")|$(cat "$T/gplugins/skills-hooks/plugin.json")"
+  eq "skip, files, plugin.json" "skip: $HOME/.gemini/config/plugins/skills-hooks is not this repo's skills-hooks plugin|plugin.json|{\"name\":\"skills-hooks\"}" \
+    "$(grep '^skip: .*skills-hooks' <<<"$err")|$(ls -A "$HOME/.gemini/config/plugins/skills-hooks")|$(cat "$HOME/.gemini/config/plugins/skills-hooks/plugin.json")"
 }
 
 t_link_removes_unasked_antigravity_plugin() {
@@ -397,19 +418,19 @@ t_link_removes_unasked_antigravity_plugin() {
   # When
   link_sh
   # Then
-  eq "plugin gone, removed line" "gone|removed $T/gplugins/skills-hooks" \
-    "$([ -e "$T/gplugins/skills-hooks" ] && echo there || echo gone)|$(grep '^removed .*skills-hooks' <<<"$out")"
+  eq "plugin gone, removed line" "gone|removed $HOME/.gemini/config/plugins/skills-hooks" \
+    "$([ -e "$HOME/.gemini/config/plugins/skills-hooks" ] && echo there || echo gone)|$(grep '^removed .*skills-hooks' <<<"$out")"
 }
 
 # old_plugin: the "skills" Antigravity plugin an earlier link.sh wrote, with
 # helper's agent file, the plugin.json, and the gate's hooks.json.
 old_plugin() {
-  mkdir -p "$T/gplugins/skills/agents"
+  mkdir -p "$HOME/.gemini/config/plugins/skills/agents"
   printf -- '---\n# Made by scripts/link.sh from skills/demo/agents/helper.md. Edit that file, not this one.\nname: helper\n---\n' \
-    > "$T/gplugins/skills/agents/helper.md"
+    > "$HOME/.gemini/config/plugins/skills/agents/helper.md"
   printf '%s\n' '{' '  "name": "skills",' \
-    '  "description": "The skill agents of the skills repo, written by its scripts/link.sh."' '}' > "$T/gplugins/skills/plugin.json"
-  printf '%s' '{"subagent-gate":{"PreToolUse":[]}}' > "$T/gplugins/skills/hooks.json"
+    '  "description": "The skill agents of the skills repo, written by its scripts/link.sh."' '}' > "$HOME/.gemini/config/plugins/skills/plugin.json"
+  printf '%s' '{"subagent-gate":{"PreToolUse":[]}}' > "$HOME/.gemini/config/plugins/skills/hooks.json"
 }
 
 t_link_writes_no_antigravity_plugin() {
@@ -418,7 +439,7 @@ t_link_writes_no_antigravity_plugin() {
   # When
   link_sh
   # Then
-  eq plugins "" "$(ls -A "$T/gplugins")"
+  eq plugins "" "$(ls -A "$HOME/.gemini/config/plugins")"
 }
 
 # no_jq: $T/nojq, a bin folder with every command on PATH but jq.
@@ -441,21 +462,21 @@ t_link_stops_without_jq() {
   # Then
   eq exit 1 "$code"
   has stderr jq "$err"
-  eq files "$T/gplugins/skills/agents/helper.md
-$T/gplugins/skills/hooks.json
-$T/gplugins/skills/plugin.json" "$(find "$T/gplugins/skills" -type f | sort)"
+  eq files "$HOME/.gemini/config/plugins/skills/agents/helper.md
+$HOME/.gemini/config/plugins/skills/hooks.json
+$HOME/.gemini/config/plugins/skills/plugin.json" "$(find "$HOME/.gemini/config/plugins/skills" -type f | sort)"
 }
 
 t_link_links_plugins_into_each_t3() {
   # Given: two T3 Antigravity folders and no plugins folder yet
-  linked demo; mkdir -p "$T/t3/p2/config"
+  linked demo; mkdir -p "$HOME/.t3/userdata/providers/antigravity/p2/config"
   # When
   link_sh
   # Then
   eq exit 0 "$code"
-  eq "p1 plugins" "$T/gplugins" "$(readlink "$T/t3/p1/config/plugins")"
-  eq "p2 plugins" "$T/gplugins" "$(readlink "$T/t3/p2/config/plugins")"
-  [ -d "$T/gplugins" ] || eq "gplugins" "a folder" "missing"
+  eq "p1 plugins" "$HOME/.gemini/config/plugins" "$(readlink "$HOME/.t3/userdata/providers/antigravity/p1/config/plugins")"
+  eq "p2 plugins" "$HOME/.gemini/config/plugins" "$(readlink "$HOME/.t3/userdata/providers/antigravity/p2/config/plugins")"
+  [ -d "$HOME/.gemini/config/plugins" ] || eq "gplugins" "a folder" "missing"
   link_sh
   eq "second run" "" "$out$err"
 }
@@ -471,24 +492,24 @@ t_link_status_names_every_target_ok() {
   # Then
   eq exit 0 "$code"
   eq stderr "" "$err"
-  eq stdout "$(status_lines "ok skill shared demo $T/agents/demo $T/agents" "ok skill claude demo $T/claude/demo $T/claude" \
-    "ok skill antigravity demo $T/gskills/demo $T/gskills" "ok agent claude helper $T/cagents/helper.md $T/cagents" \
-    "ok agent codex helper $T/codex/helper.toml $T/codex" "ok hook claude demo $T/claude-settings.json $T" \
-    "ok hook codex demo $T/codex-hooks.json $T" "ok hook antigravity demo $T/gplugins/skills-hooks/hooks.json $T/gplugins" "ok plugins antigravity plugins $T/t3/p1/config/plugins $T/t3/p1" \
-    "ok rules claude CLAUDE.md $T/CLAUDE.md $T" "ok rules codex AGENTS.md $T/AGENTS.md $T" "ok rules antigravity GEMINI.md $T/GEMINI.md $T")" "$out"
+  eq stdout "$(status_lines "ok skill shared demo $HOME/.agents/skills/demo $HOME/.agents/skills" "ok skill claude demo $HOME/.claude/skills/demo $HOME/.claude/skills" \
+    "ok skill antigravity demo $HOME/.gemini/config/skills/demo $HOME/.gemini/config/skills" "ok agent claude helper $HOME/.claude/agents/helper.md $HOME/.claude/agents" \
+    "ok agent codex helper $HOME/.codex/agents/helper.toml $HOME/.codex/agents" "ok hook claude demo $HOME/.claude/settings.json $HOME/.claude" \
+    "ok hook codex demo $HOME/.codex/hooks.json $HOME/.codex" "ok hook antigravity demo $HOME/.gemini/config/plugins/skills-hooks/hooks.json $HOME/.gemini/config/plugins" "ok plugins antigravity plugins $HOME/.t3/userdata/providers/antigravity/p1/config/plugins $HOME/.t3/userdata/providers/antigravity/p1" \
+    "ok rules claude CLAUDE.md $HOME/.claude/CLAUDE.md $HOME/.claude" "ok rules codex AGENTS.md $HOME/.codex/AGENTS.md $HOME/.codex" "ok rules antigravity GEMINI.md $HOME/.gemini/GEMINI.md $HOME/.gemini")" "$out"
 }
 
 t_link_status_names_missing_and_held() {
   # Given: everything linked, then Claude Code's skill link gone, a Codex
   # agent file of the user's own, and Claude Code settings that are not JSON
   linked demo; agent demo helper; hook demo 'claude PreToolUse Bash' 'codex Stop'; link_sh
-  rm "$T/claude/demo"; printf 'mine\n' > "$T/codex/helper.toml"; printf 'not json\n' > "$T/claude-settings.json"
+  rm "$HOME/.claude/skills/demo"; printf 'mine\n' > "$HOME/.codex/agents/helper.toml"; printf 'not json\n' > "$HOME/.claude/settings.json"
   # When
   link_sh scripts/link.sh --status
   # Then
-  eq "lines 2, 5, 6" "$(printf 'missing\tskill\tclaude\tdemo\t%s\t%s\n' "$T/claude/demo" "$T/claude"
-    printf 'stale\tagent\tcodex\thelper\t%s\t%s\t%s\n' "$T/codex/helper.toml" "$T/codex" "$T/codex/helper.toml is not this repo's helper.toml"
-    printf 'stale\thook\tclaude\tdemo\t%s\t%s\t%s\n' "$T/claude-settings.json" "$T" "$T/claude-settings.json is not JSON")" \
+  eq "lines 2, 5, 6" "$(printf 'missing\tskill\tclaude\tdemo\t%s\t%s\n' "$HOME/.claude/skills/demo" "$HOME/.claude/skills"
+    printf 'stale\tagent\tcodex\thelper\t%s\t%s\t%s\n' "$HOME/.codex/agents/helper.toml" "$HOME/.codex/agents" "$HOME/.codex/agents/helper.toml is not this repo's helper.toml"
+    printf 'stale\thook\tclaude\tdemo\t%s\t%s\t%s\n' "$HOME/.claude/settings.json" "$HOME/.claude" "$HOME/.claude/settings.json is not JSON")" \
     "$(sed -n '2p;5p;6p' <<<"$out")"
 }
 
@@ -499,7 +520,7 @@ t_link_status_names_agent_it_cannot_render() {
   # When
   link_sh scripts/link.sh --status
   # Then
-  eq "helper2 lines" "$(for l in "claude $T/cagents/helper2.md $T/cagents" "codex $T/codex/helper2.toml $T/codex"; do
+  eq "helper2 lines" "$(for l in "claude $HOME/.claude/agents/helper2.md $HOME/.claude/agents" "codex $HOME/.codex/agents/helper2.toml $HOME/.codex/agents"; do
       read -r h p f <<<"$l"; printf 'missing\tagent\t%s\thelper2\t%s\t%s\tskills/demo/agents/helper2.md:6: no tier line\n' "$h" "$p" "$f"; done)" \
     "$(grep helper2 <<<"$out")"
 }
@@ -508,11 +529,11 @@ t_link_status_names_held_link_under_held_shared() {
   # Given: everything linked, then folders of the user's own in place of the
   # shared skill link and of Claude Code's
   linked demo; link_sh
-  rm "$T/agents/demo" "$T/claude/demo"; mkdir "$T/agents/demo" "$T/claude/demo"
+  rm "$HOME/.agents/skills/demo" "$HOME/.claude/skills/demo"; mkdir "$HOME/.agents/skills/demo" "$HOME/.claude/skills/demo"
   # When
   link_sh scripts/link.sh --status
   # Then
-  eq claude "$(printf 'stale\tskill\tclaude\tdemo\t%s\t%s\t%s' "$T/claude/demo" "$T/claude" "$T/claude/demo is not this repo's demo")" \
+  eq claude "$(printf 'stale\tskill\tclaude\tdemo\t%s\t%s\t%s' "$HOME/.claude/skills/demo" "$HOME/.claude/skills" "$HOME/.claude/skills/demo is not this repo's demo")" \
     "$(awk -F '\t' '$2 == "skill" && $3 == "claude"' <<<"$out")"
 }
 
@@ -520,12 +541,12 @@ t_link_status_names_no_holder_for_own_dangling_link() {
   # Given: everything linked, then the shared skill link pointed at a folder
   # that is gone
   linked demo; link_sh
-  rm "$T/agents/demo"; ln -s "$T/gone/skills/demo" "$T/agents/demo"
+  rm "$HOME/.agents/skills/demo"; ln -s "$T/gone/skills/demo" "$HOME/.agents/skills/demo"
   # When
   link_sh scripts/link.sh --status
   # Then
-  eq "skill lines" "$(printf 'stale\tskill\tshared\tdemo\t%s\t%s\t%s\n' "$T/agents/demo" "$T/agents" "$T/agents/demo is a link to nothing, not made here"
-    status_lines "stale skill claude demo $T/claude/demo $T/claude" "stale skill antigravity demo $T/gskills/demo $T/gskills")" \
+  eq "skill lines" "$(printf 'stale\tskill\tshared\tdemo\t%s\t%s\t%s\n' "$HOME/.agents/skills/demo" "$HOME/.agents/skills" "$HOME/.agents/skills/demo is a link to nothing, not made here"
+    status_lines "stale skill claude demo $HOME/.claude/skills/demo $HOME/.claude/skills" "stale skill antigravity demo $HOME/.gemini/config/skills/demo $HOME/.gemini/config/skills")" \
     "$(awk -F '\t' '$2 == "skill"' <<<"$out")"
 }
 
@@ -533,56 +554,104 @@ t_link_status_names_no_holder_for_relative_dangling_link() {
   # Given: everything linked, then Claude Code's skill link in the relative
   # form, pointing to nothing
   linked demo; link_sh
-  rm "$T/claude/demo"; ln -s ../../.agents/skills/demo "$T/claude/demo"
+  rm "$HOME/.agents/skills/demo" "$HOME/.claude/skills/demo"; ln -s ../../.agents/skills/demo "$HOME/.claude/skills/demo"
   # When
   link_sh scripts/link.sh --status
   # Then
-  eq claude "$(status_lines "stale skill claude demo $T/claude/demo $T/claude")" \
+  eq claude "$(status_lines "stale skill claude demo $HOME/.claude/skills/demo $HOME/.claude/skills")" \
     "$(awk -F '\t' '$2 == "skill" && $3 == "claude"' <<<"$out")"
 }
 
 t_link_status_names_no_holder_for_dangling_t3_plugins_link() {
   # Given: everything linked, then the plugins folder gone
   linked demo; link_sh
-  rm -rf "$T/gplugins"
+  rm -rf "$HOME/.gemini/config/plugins"
   # When
   link_sh scripts/link.sh --status
   # Then
-  eq plugins "$(status_lines "stale plugins antigravity plugins $T/t3/p1/config/plugins $T/t3/p1")" \
+  eq plugins "$(status_lines "stale plugins antigravity plugins $HOME/.t3/userdata/providers/antigravity/p1/config/plugins $HOME/.t3/userdata/providers/antigravity/p1")" \
     "$(awk -F '\t' '$2 == "plugins"' <<<"$out")"
 }
 
 t_link_status_names_missing_hook_entry() {
-  # Given: a hook with a claude line, and no settings file
-  linked demo; hook demo 'claude Stop'
+  # Given: a hook with a claude and an antigravity line, and no settings file
+  # or plugin
+  linked demo; hook demo 'claude Stop' 'antigravity Stop'
   # When
   link_sh scripts/link.sh --status
   # Then
-  has stdout "$(printf 'missing\thook\tclaude\tdemo\t%s\t%s' "$T/claude-settings.json" "$T")" "$out"
+  eq "hook lines" "$(printf 'missing\thook\tclaude\tdemo\t%s\t%s\n' "$HOME/.claude/settings.json" "$HOME/.claude"
+    printf 'missing\thook\tantigravity\tdemo\t%s\t%s' "$HOME/.gemini/config/plugins/skills-hooks/hooks.json" "$HOME/.gemini/config/plugins")" \
+    "$(awk -F '\t' '$2 == "hook"' <<<"$out")"
+}
+
+t_link_status_names_plugin_hooks_not_json() {
+  # Given: everything linked, then the plugin's hooks.json not JSON
+  linked demo; hook demo 'antigravity Stop'; link_sh
+  local p="$HOME/.gemini/config/plugins/skills-hooks"; printf 'not json\n' > "$p/hooks.json"
+  # When
+  link_sh scripts/link.sh --status
+  # Then
+  eq "hook line" "$(printf 'stale\thook\tantigravity\tdemo\t%s\t%s\t%s' "$p/hooks.json" "$HOME/.gemini/config/plugins" "$p/hooks.json is not JSON")" \
+    "$(awk -F '\t' '$2 == "hook"' <<<"$out")"
+}
+
+t_link_writes_plugin_hooks_not_json_again() {
+  # Given: everything linked, then the plugin's hooks.json not JSON
+  linked demo; hook demo 'antigravity Stop'; link_sh
+  local p="$HOME/.gemini/config/plugins/skills-hooks"; printf 'not json\n' > "$p/hooks.json"
+  # When
+  link_sh
+  # Then
+  eq "wrote, hooks" "wrote $p/hooks.json|{\"skills-hooks\":{\"Stop\":[{\"command\":\"./run-hook.sh demo\",\"timeout\":5}]}}" \
+    "$(grep -Fx "wrote $p/hooks.json" <<<"$out")|$(jq -c . "$p/hooks.json")"
+}
+
+t_link_status_names_unasked_plugin_hooks_not_json() {
+  # Given: the plugin written, its hooks.json then not JSON, and the hook's only line moved to claude
+  linked demo; hook demo 'antigravity Stop'; link_sh
+  local p="$HOME/.gemini/config/plugins/skills-hooks"; printf 'not json\n' > "$p/hooks.json"
+  hook demo 'claude Stop'
+  # When
+  link_sh scripts/link.sh --status
+  # Then
+  eq "plugin line" "$(printf 'stale\thook\tantigravity\tskills-hooks\t%s\t%s\t%s' "$p/hooks.json" "$HOME/.gemini/config/plugins" "$p/hooks.json is not JSON")" \
+    "$(awk -F '\t' '$2 == "hook" && $3 == "antigravity"' <<<"$out")"
+}
+
+t_link_removes_unasked_plugin_hooks_not_json() {
+  # Given: the plugin written, its hooks.json then not JSON, and the hook's only line moved to claude
+  linked demo; hook demo 'antigravity Stop'; link_sh
+  local p="$HOME/.gemini/config/plugins/skills-hooks"; printf 'not json\n' > "$p/hooks.json"
+  hook demo 'claude Stop'
+  # When
+  link_sh
+  # Then
+  eq "plugin gone, removed line" "gone|removed $p" \
+    "$([ -e "$p" ] && echo there || echo gone)|$(grep -Fx "removed $p" <<<"$out")"
 }
 
 t_link_status_writes_nothing() {
   # Given: everything linked, then Claude Code's skill link gone
   linked demo; agent demo helper; with_gate; link_sh
-  rm "$T/claude/demo"
+  rm "$HOME/.claude/skills/demo"
   # When
   link_sh scripts/link.sh --status
   # Then
-  [ ! -e "$T/claude/demo" ] && [ ! -L "$T/claude/demo" ] || eq "claude/demo" "absent" "present"
+  [ ! -e "$HOME/.claude/skills/demo" ] && [ ! -L "$HOME/.claude/skills/demo" ] || eq "claude/demo" "absent" "present"
 }
 
 t_hooks_link_committed_skill() {
-  linked; git config core.hooksPath scripts/git-hooks; export SKILLS_HOME="$T/agents" CLAUDE_SKILLS_HOME="$T/claude" CLAUDE_AGENTS_HOME="$T/cagents" ANTIGRAVITY_SKILLS_HOME="$T/gskills" \
-    ANTIGRAVITY_PLUGINS_HOME="$T/gplugins" T3_ANTIGRAVITY_HOME="$T/t3"
+  linked; git config core.hooksPath scripts/git-hooks
   local main; main="$(git branch --show-current)"
   mkdir -p skills/demo; printf -- '---\nname: demo\ndescription: d\n---\n' > skills/demo/SKILL.md
   printf '# demo\n## Use it when\n## What you get\n## Needs\n## Fits with\n' > skills/demo/README.md
   git add skills; git commit -qm demo
-  eq "after commit" "$R/skills/demo" "$(readlink "$T/agents/demo")"
+  eq "after commit" "$R/skills/demo" "$(readlink "$HOME/.agents/skills/demo")"
   git checkout -q -b side HEAD~1
-  eq "after checkout" "" "$(ls "$T/agents")"
+  eq "after checkout" "" "$(ls "$HOME/.agents/skills")"
   git merge -q "$main"
-  eq "after merge" "$T/agents/demo" "$(readlink "$T/claude/demo")"
+  eq "after merge" "$HOME/.agents/skills/demo" "$(readlink "$HOME/.claude/skills/demo")"
 }
 
 cases=(
@@ -606,6 +675,8 @@ cases=(
   "link writes codex hook entries once|t_link_writes_codex_hook_entries_once"
   "link replaces a hook entry with an old path in its place|t_link_replaces_old_path_in_place"
   "link removes an owned entry no hook line asks for|t_link_removes_unasked_owned_entry"
+  "link owns a hook command whose quoted path holds a space|t_link_owns_command_with_spaced_path"
+  "link status and fix agree on a repo command in a user's group|t_link_status_and_fix_agree_on_shared_group"
   "link leaves a settings file that is not JSON|t_link_leaves_settings_not_json"
   "link's claude prompt entry prints the plain-style reminder|t_link_claude_prompt_entry_prints_reminder"
   "link leaves a hook file it cannot write|t_link_leaves_hook_file_it_cannot_write"
@@ -624,6 +695,10 @@ cases=(
   "link status names every target ok|t_link_status_names_every_target_ok"
   "link status names missing and held targets|t_link_status_names_missing_and_held"
   "link status names a missing hook entry|t_link_status_names_missing_hook_entry"
+  "link status names a plugin hooks.json that is not JSON|t_link_status_names_plugin_hooks_not_json"
+  "link writes a plugin hooks.json that is not JSON again|t_link_writes_plugin_hooks_not_json_again"
+  "link status names an unasked plugin whose hooks.json is not JSON|t_link_status_names_unasked_plugin_hooks_not_json"
+  "link removes an unasked plugin whose hooks.json is not JSON|t_link_removes_unasked_plugin_hooks_not_json"
   "link status writes nothing|t_link_status_writes_nothing"
   "link status names each file of an agent it cannot render|t_link_status_names_agent_it_cannot_render"
   "link status names a held Claude Code link under a held shared link|t_link_status_names_held_link_under_held_shared"

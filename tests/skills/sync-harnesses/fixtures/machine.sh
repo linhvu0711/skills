@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # machine.sh <dir>: a fake machine in <dir> for the sync-harnesses cases.
 #
-#   <dir>/repo   a fresh git repo with this checkout's scripts/, hooks/, the core files
-#                they run, and skills/sync-harnesses/, plus a skill `demo` with one
+#   <dir>/repo   a fresh git repo with this checkout's scripts/, hooks/, all of
+#                core/, and skills/sync-harnesses/, plus a skill `demo` with one
 #                agent `helper`, and a rules/ folder with shared and Codex rules,
 #                from which link.sh writes the home's rules files
 #   <dir>/home   a home where every harness is installed and wired, as the
@@ -20,11 +20,11 @@ rm -rf "$1"; mkdir -p "$1"
 dir="$(cd "$1" && pwd -P)"
 r="$dir/repo"; h="$dir/home"
 
-mkdir -p "$r/core/subagents" "$r/skills/demo/agents"
+mkdir -p "$r/skills/demo/agents"
 cp -R "$src/scripts" "$r/scripts"
 cp -R "$src/hooks" "$r/hooks"
-cp "$src/core/subagents/model-tiers.md" "$src/core/subagents/agents.sh" "$r/core/subagents/"
-cp "$src/core/die.sh" "$src/core/frontmatter.awk" "$r/core/"
+cp -R "$src/core" "$r/core"
+cp "$src/tests/fixtures/model-tiers.md" "$r/core/subagents/model-tiers.md"
 cp -R "$src/skills/sync-harnesses" "$r/skills/sync-harnesses"
 mkdir -p "$r/rules"; printf 'Rule one.\n' > "$r/rules/shared.md"; printf 'Codex rule.\n' > "$r/rules/codex.md"
 printf -- '---\nname: demo\ndescription: demo\n---\n' > "$r/skills/demo/SKILL.md"

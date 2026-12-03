@@ -74,7 +74,7 @@ t_hook_stops_test_in_skill_folder() {
 
 t_hook_stops_test_in_core() {
   # Given: a test file in a core folder, staged
-  hooked; mkdir -p core/x/tests; printf 'echo hi\n' > core/x/tests/a.sh; git add core
+  hooked; mkdir -p core/x/tests; printf 'echo hi\n' > core/x/tests/a.sh; git add -f core/x/tests/a.sh
   # When
   run git commit -m test
   # Then
@@ -158,7 +158,7 @@ t_flags_harness_branch_in_skill() {
 
 t_flags_harness_branch_in_core() {
   # Given: a core file that branches on one harness
-  repo; mkdir -p core; printf 'Run it in Claude Code only.\n' > core/notes.md; git add -A; git commit -qm files
+  repo; mkdir -p core; printf 'Run it in Claude Code only.\n' > core/notes.md; git add -f core/notes.md; git add -A; git commit -qm files
   # When
   run bash scripts/check.sh
   # Then
@@ -229,7 +229,7 @@ t_flags_copy_without_license() {
 
 t_flags_core_row_without_license() {
   repo; mkdir -p core; printf 'hi\n' > core/x.md
-  notices core/x.md "heavy adaptation"; git add -A; git commit -qm files
+  notices core/x.md "heavy adaptation"; git add -f core/x.md; git add -A; git commit -qm files
   run bash scripts/check.sh
   eq exit 1 "$code"
   eq "stderr line 1" "THIRD_PARTY_NOTICES.md:5: missing license: core/LICENSE-acme" "$(printf '%s\n' "$err" | sed -n 1p)"
@@ -371,7 +371,7 @@ t_flags_only_codex_locked() {
 # skills/demo/agents/helper.md of `---`, these lines, `---`, committed; then
 # run check.sh.
 agent_md() {
-  repo; with_tiers; readme "Use it when" "What you get" "Needs" "Fits with"
+  repo; readme "Use it when" "What you get" "Needs" "Fits with"
   printf -- '---\nname: demo\ndescription: A demo skill.\n---\n' > skills/demo/SKILL.md
   mkdir -p skills/demo/agents; printf -- '---\n%s\n---\n' "$1" > skills/demo/agents/helper.md
   git add -A; git commit -qm files
@@ -385,19 +385,19 @@ t_flags_agent_no_frontmatter() {
   run bash scripts/check.sh
   # Then
   eq exit 1 "$code"
-  has stderr "skills/demo/agents/helper.md: missing frontmatter" "$err"
+  has stderr "skills/demo/agents/helper.md:1: missing frontmatter" "$err"
 }
 
 t_flags_agent_name_not_file() {
   agent_md "$(printf 'name: other\ndescription: d\nmodel: sonnet\neffort: high')"
   eq exit 1 "$code"
-  has stderr "skills/demo/agents/helper.md: name does not match file: other" "$err"
+  has stderr "skills/demo/agents/helper.md:2: name does not match file: other" "$err"
 }
 
 t_flags_agent_empty_description() {
   agent_md "$(printf 'name: helper\ndescription: ""\nmodel: sonnet\neffort: high')"
   eq exit 1 "$code"
-  has stderr "skills/demo/agents/helper.md: empty description" "$err"
+  has stderr "skills/demo/agents/helper.md:3: empty description" "$err"
 }
 
 t_flags_agent_block_name() {
@@ -412,7 +412,7 @@ t_flags_agent_block_name() {
 
 t_flags_shared_agent_no_tier() {
   # Given: a good skill, and the shared explorer with every field but the tier line
-  repo; with_tiers; readme "Use it when" "What you get" "Needs" "Fits with"
+  repo; readme "Use it when" "What you get" "Needs" "Fits with"
   printf -- '---\nname: demo\ndescription: A demo skill.\n---\n' > skills/demo/SKILL.md
   mkdir -p agents
   printf -- '---\n%s\n---\n' "$(printf '%s\n' "${full_agent/name: helper/name: explorer}" | grep -v '^tier: 1$')" > agents/explorer.md
@@ -451,11 +451,9 @@ t_flags_unknown_tier() {
   has stderr "skills/demo/agents/helper.md:5: unknown tier: 5" "$err"
 }
 
-# tier_line <n> <line>: line <n> of core/subagents/model-tiers.md replaced by <line>,
-# its `\t` read as tabs, and committed; then run check.sh.
+# tier_line <key> [<row>]: tier_row, then commit and run check.sh.
 tier_line() {
-  awk -v n="$1" -v l="$(printf '%b' "$2")" 'NR == n { print l; next } { print }' core/subagents/model-tiers.md > core/subagents/model-tiers.md.new
-  mv core/subagents/model-tiers.md.new core/subagents/model-tiers.md; git add -A; git commit -qm tiers
+  tier_row "$@"; git add -A; git commit -qm tiers
   run bash scripts/check.sh
 }
 
@@ -463,51 +461,50 @@ t_flags_tier_row_bad_format() {
   # Given: a good agent, and a tier-models row cut to three cells
   agent_md "$full_agent"
   # When
-  tier_line 42 '2\tclaude-sonnet-5-5 high\tgpt-6.1-terra high'
+  tier_line 2 '2\tclaude-sonnet-5-5 high\tgpt-6.1-terra high'
   # Then
   eq exit 1 "$code"
-  has stderr "core/subagents/model-tiers.md:42: row has 3 cells, its header has 4" "$err"
+  has stderr "core/subagents/model-tiers.md:8: row has 3 cells, its header has 4" "$err"
 }
 
 t_flags_try_cell_no_model_at_tier() {
   # Given: a good agent, and a tier-1 Claude try cell that names Antigravity, which has no tier-1 model
   agent_md "$full_agent"
   # When
-  tier_line 53 '1 no\tantigravity, claude\tcodex\tclaude'
+  tier_line '1 no' '1 no\tantigravity, claude\tcodex\tclaude'
   # Then
   eq exit 1 "$code"
-  has stderr "core/subagents/model-tiers.md:53: 1 no for claude: antigravity has no model at tier 1" "$err"
+  has stderr "core/subagents/model-tiers.md:15: 1 no for claude: antigravity has no model at tier 1" "$err"
 }
 
 t_flags_claude_try_list_ending_elsewhere() {
   # Given: a good agent, and a Claude try cell whose last try is Antigravity
   agent_md "$full_agent"
   # When
-  tier_line 55 '2 no\tclaude, antigravity\tcodex\tantigravity'
+  tier_line '2 no' '2 no\tclaude, antigravity\tcodex\tantigravity'
   # Then
   eq exit 1 "$code"
-  has stderr "core/subagents/model-tiers.md:55: 2 no for claude: the last try is antigravity, not claude" "$err"
+  has stderr "core/subagents/model-tiers.md:17: 2 no for claude: the last try is antigravity, not claude" "$err"
 }
 
 t_flags_try_order_row_odd_key() {
   # Given: a good agent, and a try-order key with two spaces
   agent_md "$full_agent"
   # When
-  tier_line 55 '2  no\tclaude\tcodex\tantigravity'
+  tier_line '2 no' '2  no\tclaude\tcodex\tantigravity'
   # Then
   eq exit 1 "$code"
-  has stderr "core/subagents/model-tiers.md:55: row 2  no is not <tier> <yes|no>" "$err"
+  has stderr "core/subagents/model-tiers.md:17: row 2  no is not <tier> <yes|no>" "$err"
 }
 
 t_flags_missing_try_order_row() {
   # Given: a good agent, and the try-order row 2 no taken out
   agent_md "$full_agent"
-  sed 55d core/subagents/model-tiers.md > core/subagents/model-tiers.md.new; mv core/subagents/model-tiers.md.new core/subagents/model-tiers.md; git add -A; git commit -qm tiers
   # When
-  run bash scripts/check.sh
+  tier_line '2 no'
   # Then
   eq exit 1 "$code"
-  has stderr "core/subagents/model-tiers.md:52: no try order row 2 no" "$err"
+  has stderr "core/subagents/model-tiers.md:14: no try order row 2 no" "$err"
 }
 
 t_flags_null_description() {
@@ -689,13 +686,14 @@ core() {
   printf 'hi\n' > core/x.md; printf 'hi\n' > core/size.md
   printf 'hi\n' > core/handoff/render.sh
   printf '<!-- include ../size.md -->\n' > core/handoff/rules.md
+  git add -f core/x.md core/size.md core/handoff/render.sh core/handoff/rules.md
 }
 
 # bare_core_skill <text>: a hooked repo with core, core/y.md holding <text>,
 # and skill demo reading y.md, committed.
 bare_core_skill() {
   hooked; core; printf '%s\n' "$1" > core/y.md; skill demo 'read `../../core/y.md`'
-  git add -A; git commit -qm skill
+  git add -f core/y.md; git add -A; git commit -qm skill
 }
 
 t_readme_hook_asks_named_core() {
@@ -748,7 +746,7 @@ t_readme_hook_asks_core_named_bare_staged_only() {
   # no core/new.md
   bare_core_skill 'see new.md'
   # When: the commit adds new.md, and its working copy is removed
-  printf 'hi\n' > core/new.md; git add -A; rm core/new.md
+  printf 'hi\n' > core/new.md; git add -f core/new.md; rm core/new.md
   run git commit -m test
   # Then
   [ "$code" -ne 0 ] || eq exit "not 0" "$code"

@@ -6,36 +6,26 @@
 # and every temp repo below would write into the caller's repo instead.
 while IFS= read -r v; do unset "$v"; done < <(git rev-parse --local-env-vars)
 
-# fake_home: new folders and files for link.sh, which a case's commit or
-# checkout with the hooks on runs: it links skills, skill agents, the
-# Antigravity plugins folder, the subagent gate's hook entries, and the
-# harness rules files into them, so it keeps off the real ones. The runner calls it for each case, since
-# cases run at the same time. The one T3 folder keeps its no-folder line quiet.
+# fake_home: a fresh HOME for the case, which link.sh, adopt.sh, and every
+# harness path follow, so a commit or checkout with the hooks on writes there
+# and never into the real home. The runner calls it for each case, since cases
+# run at the same time. The one T3 folder keeps link.sh's no-folder line quiet.
 fake_home() {
-  local root; root="$(mktemp -d)"
-  SKILLS_HOME="$root/agents"; CLAUDE_SKILLS_HOME="$root/claude"
-  CLAUDE_AGENTS_HOME="$root/claude-agents"
-  CODEX_AGENTS_HOME="$root/codex-agents"
-  ANTIGRAVITY_SKILLS_HOME="$root/antigravity-skills"
-  ANTIGRAVITY_PLUGINS_HOME="$root/antigravity-plugins"
-  T3_ANTIGRAVITY_HOME="$root/t3"; mkdir -p "$T3_ANTIGRAVITY_HOME/p1"
-  CLAUDE_SETTINGS_FILE="$root/claude-settings.json"
-  CODEX_HOOKS_FILE="$root/codex-hooks.json"
-  CLAUDE_RULES_FILE="$root/claude-home/CLAUDE.md"
-  CODEX_RULES_FILE="$root/codex-home/AGENTS.md"
-  ANTIGRAVITY_RULES_FILE="$root/gemini-home/GEMINI.md"
-  export SKILLS_HOME CLAUDE_SKILLS_HOME CLAUDE_AGENTS_HOME CODEX_AGENTS_HOME ANTIGRAVITY_SKILLS_HOME ANTIGRAVITY_PLUGINS_HOME T3_ANTIGRAVITY_HOME \
-    CLAUDE_SETTINGS_FILE CODEX_HOOKS_FILE CLAUDE_RULES_FILE CODEX_RULES_FILE ANTIGRAVITY_RULES_FILE
+  HOME="$(mktemp -d)"; mkdir -p "$HOME/.t3/userdata/providers/antigravity/p1"; export HOME
 }
 
 # The repo's scripts/ folder, which repo copies into each case's repo. A
 # sourced test file sets its own `here`.
 scripts_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd -P)"
+# The tests/ folder, which holds the test tier file in fixtures/.
+tests_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
-# repo: a fresh repo in a temp folder with scripts/ and core/die.sh,
-# core/subagents/agents.sh, and core/frontmatter.awk, which its scripts run,
-# and rules/shared.md, which check.sh needs and link.sh writes the harness
-# rules files from, committed; cd into it.
+# repo: a fresh repo in a temp folder with scripts/; all of core/, which its
+# scripts run, kept out of git so check.sh reads none of its links to docs/;
+# the test tier file as core/subagents/model-tiers.md, the one core file git
+# holds; and rules/shared.md, which check.sh needs and link.sh writes the
+# harness rules files from, committed; cd into it. A case that commits a core
+# file of its own adds it with `git add -f`.
 # Sets T (the temp folder) and R (the repo, a physical path).
 repo() {
   T="$(cd "$(mktemp -d)" && pwd -P)"; R="$T/repo"
@@ -44,9 +34,10 @@ repo() {
   git config user.email t@example.invalid; git config user.name t
   git config commit.gpgsign false; git config core.hooksPath .no-hooks
   cp -R "$scripts_dir" "$R/scripts"
-  mkdir -p "$R/core/subagents"; cp "$scripts_dir/../core/die.sh" "$scripts_dir/../core/frontmatter.awk" "$R/core/"; cp "$scripts_dir/../core/subagents/agents.sh" "$R/core/subagents/"
+  cp -R "$scripts_dir/../core" "$R/core"; printf '/core/\n' >> .git/info/exclude
+  cp "$tests_dir/fixtures/model-tiers.md" "$R/core/subagents/model-tiers.md"
   mkdir -p "$R/rules"; printf 'Rule one.\n' > "$R/rules/shared.md"
-  git add scripts core rules; git commit -qm init
+  git add scripts rules; git add -f core/subagents/model-tiers.md; git commit -qm init
 }
 
 # run <cmd...>: run it, keep its exit code in `code`, stdout in `out`, stderr in `err`.
@@ -60,9 +51,14 @@ eq() { [ "$2" = "$3" ] || { printf '%s: expected [%s], got [%s]\n' "$1" "$2" "$3
 has() { case "$3" in *"$2"*) ;; *) printf '%s: [%s] not in [%s]\n' "$1" "$2" "$3" >&2; exit 1 ;; esac; }
 lacks() { case "$3" in *"$2"*) printf '%s: [%s] in [%s]\n' "$1" "$2" "$3" >&2; exit 1 ;; esac; }
 
-# with_tiers: this checkout's core/subagents/model-tiers.md in the repo, which every
-# agent file needs for its models.
-with_tiers() { mkdir -p core/subagents && cp "$scripts_dir/../core/subagents/model-tiers.md" core/subagents/; }
+# tier_row <key> [<row>]: the row of core/subagents/model-tiers.md whose first
+# cell is <key> replaced by <row>, its `\t` read as tabs, or taken out with no
+# <row>.
+tier_row() {
+  local f=core/subagents/model-tiers.md
+  awk -F '\t' -v k="$1" -v l="$(printf '%b' "${2:-}")" -v cut="$(($# < 2))" '$1 == k { if (!cut) print l; next } { print }' "$f" > "$f.new"
+  mv "$f.new" "$f"
+}
 
 # full_agent: the frontmatter lines of a skill agent `helper` with every field.
 full_agent='name: helper
@@ -74,7 +70,6 @@ checker: no'
 # agent <skill> <name>: a skill agent file skills/<skill>/agents/<name>.md,
 # full_agent under that name, with a two-line body.
 agent() {
-  [ -f core/subagents/model-tiers.md ] || with_tiers
   mkdir -p "skills/$1/agents"
   printf -- '---\n%s\n---\nReview the diff.\nMatch \\d+ in "x".\n' "${full_agent/name: helper/name: $2}" > "skills/$1/agents/$2.md"
 }
