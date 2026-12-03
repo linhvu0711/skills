@@ -6,7 +6,7 @@ All five skills now follow one shared 5-step post-report flow:
 
 1. Start `grill` immediately after writing the report with `Close out: text.` (skip `grill` only when zero choices are open).
 2. Run `gap-checker` once on the settled decisions whenever there are two or more findings, including zero-choice runs, and resolve any findings in chat.
-3. Build one consolidated Change list grouping small related findings into fewer tickets, alongside any open-issue comments, ADRs, rules, or local edits, and confirm it in chat.
+3. Build one consolidated Change list grouping related findings into fewer tickets, alongside any open-issue comments, ADRs, rules, or local edits, and confirm it in chat.
 4. File each repo with two or more tickets through `file-epic` (bypassing its one-ticket XL check while keeping its cutting and review step) and each repo with one ticket through `file-issue` with `No capture.` (listing missing details in chat instead of calling `capture`). `retrospect` keeps multi-repo filing and open-issue comments.
 5. Run local writes only after issues exist (including after resuming a failed epic with `continue`). For skills with no local code edits (`improve-ci`, `retrospect`), an already-true ADR rides on the first code ticket under `## Docs to write`, or opens a docs PR via `make-pr` when zero tickets are filed (or prints in chat when the ADR belongs to another repo).
 
