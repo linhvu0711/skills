@@ -20,6 +20,9 @@ Findings that one change fixes share a group, such as a red check and the commen
 
 Each fact it states now carries an evidence label (Seen, Inferred, Guess, or Unknown), and it tries to see a fact itself, by safe reads, searches, and runs, before it calls it a guess, per the shared `facts.md`.
 
+
+A caller such as ready-pr can hand over a text review file, such as review-pr's report, beside the PR. Its findings are judged in the same run as the PR's comments, so one message holds every question.
+
 ## Needs
 
 - `git` and `gh`, signed in (it reads review comments with `gh api` and resolves threads with `gh api graphql`).

@@ -187,6 +187,10 @@ _Avoid_: PR status, ready state
 
 ## Review
 
+**Review tool**:
+An app that reviews a PR and leaves findings, apart from CI and people. It shows its state on the PR in its own way: a check, a comment it edits, or an emoji.
+_Avoid_: review bot, reviewer
+
 **Risky finding**:
 A review finding about security, privacy, login or permissions, money, a migration or schema, data loss, a race, or a step that breaks when run twice. The agent may fix one on its own, but it never rejects or delays one without asking.
 _Avoid_: critical finding, sensitive finding

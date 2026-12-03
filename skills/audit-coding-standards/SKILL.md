@@ -57,7 +57,7 @@ A stack part the user names as planned during the grill is researched per `resea
 - **Edits.** After the run filed the tickets:
   - a scattered rule moved in leaves its old file, and so does one whose clash the user settled for the other rule; the rest of that file stays;
   - an Old or wrong rule answered drop loses its line;
-  - `REVIEW.md`, when every repo rule in it moved in: the change list has the line `REVIEW.md: delete, its rules are in the Standard`. On the go the file goes, with each line that points at it, which `rg -n 'REVIEW\.md'` finds: the line in `CLAUDE.md` and `AGENTS.md`, a review bot's pointer, a `Review rules are in REVIEW.md` line. The user keeps the file by taking the line out of the change list.
+  - `REVIEW.md`, when every repo rule in it moved in: the change list has the line `REVIEW.md: delete, its rules are in the Standard`. On the go the file goes, with each line that points at it, which `rg -n 'REVIEW\.md'` finds: the line in `CLAUDE.md` and `AGENTS.md`, a review tool's pointer, a `Review rules are in REVIEW.md` line. The user keeps the file by taking the line out of the change list.
   - `CLAUDE.md` and `AGENTS.md`, where they exist and lack it, get one line: `Read CODING_STANDARDS.md before you write or review code.`
   - `.editorconfig` is written or updated to match the Formatting rules;
   - the Sources table, per `standard.md` § Sources table: a row for every source a rule of this run cites and every source the research read, with its version and today's date. A stack part not researched keeps its rows, so the next run checks it again.

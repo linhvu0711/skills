@@ -39,11 +39,15 @@ required_json() {
     parameters: {required_status_checks: [$c[] | {context: .}]}}]' > "$FAKE_GH/rules.json"
 }
 
-# ready [<flag>...]: ready.sh on PR 7 as `author`, with no threads and no
-# required checks unless written.
+# ready [<flag>...]: ready.sh on PR 7 as `author`, with no threads, no
+# required checks, and no comments, reviews, or reactions unless written.
 ready() {
   [ -f "$FAKE_GH/graphql.json" ] || threads_json '[]'
   [ -f "$FAKE_GH/branch.json" ] || required_json '[]' '[]'
+  local k
+  for k in issue-comments reviews reactions; do
+    [ -f "$FAKE_GH/$k.json" ] || echo '[]' > "$FAKE_GH/$k.json"
+  done
   run bash "$here/../../../skills/ready-pr/scripts/ready.sh" acme/app 7 --me author "$@"
 }
 
@@ -415,6 +419,83 @@ t_ready_watch_red_when_threads_fail() {
   eq "line 3" "gh failed: HTTP 502: Bad Gateway; still failing when the watch's 2 s limit passed" "$(line 3)"
 }
 
+# A review tool's summary comment, as Codex posts one: Running at first,
+# then edited to Completed.
+codex_running='[{"id":9,"user":{"login":"chatgpt-codex-connector[bot]"},"updated_at":"2026-12-03T03:42:13Z","body":"<!-- state --><summary>Codex Review Summary: Running</summary>"}]'
+codex_done='[{"id":9,"user":{"login":"chatgpt-codex-connector[bot]"},"updated_at":"2026-12-03T03:45:48Z","body":"<!-- state --><summary>Codex Review Summary: ✅ Completed</summary>"}]'
+
+t_ready_watch_comment_edited() {
+  # Given: a check runs on the first poll while the comment says Running; then
+  # the check is green and the comment is edited to Completed
+  fake_gh
+  pr_json pr-view.1.json CLEAN MERGEABLE "" false "[$ci_pending]"
+  pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green]"
+  printf '%s\n' "$codex_running" > "$FAKE_GH/issue-comments.1.json"
+  printf '%s\n' "$codex_done" > "$FAKE_GH/issue-comments.json"
+  # When
+  ready --watch abc1234def5678 --poll-sec 1
+  # Then
+  eq exit 0 "$code"
+  has "new sign" "SIGN comment chatgpt-codex-connector[bot] · new · 9 · 2026-12-03T03:42:13Z :: Codex Review Summary: Running" "$out"
+  has "edited sign" "SIGN comment chatgpt-codex-connector[bot] · edited · 9 · 2026-12-03T03:45:48Z :: Codex Review Summary: ✅ Completed" "$out"
+}
+
+t_ready_watch_review_and_emoji() {
+  # Given: a green check, one review, and one emoji on the PR
+  fake_gh; pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green]"
+  printf '%s\n' '[{"id":5,"user":{"login":"devin-ai-integration[bot]"},"state":"COMMENTED","submitted_at":"2026-12-03T03:44:00Z","body":"Found 1 issue"}]' > "$FAKE_GH/reviews.json"
+  printf '%s\n' '[{"id":3,"user":{"login":"chatgpt-codex-connector[bot]"},"content":"+1","created_at":"2026-12-03T03:45:51Z"}]' > "$FAKE_GH/reactions.json"
+  # When
+  ready --watch abc1234def5678 --poll-sec 1
+  # Then
+  has "review sign" "SIGN review devin-ai-integration[bot] · COMMENTED · 5 · 2026-12-03T03:44:00Z :: Found 1 issue" "$out"
+  has "emoji sign" "SIGN reaction chatgpt-codex-connector[bot] · +1 · 2026-12-03T03:45:51Z" "$out"
+}
+
+t_ready_watch_skips_me() {
+  # Given: the comment case, with each comment written by the driver, author
+  fake_gh
+  pr_json pr-view.1.json CLEAN MERGEABLE "" false "[$ci_pending]"
+  pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green]"
+  printf '%s\n' "${codex_running//chatgpt-codex-connector\[bot\]/author}" > "$FAKE_GH/issue-comments.1.json"
+  printf '%s\n' "${codex_done//chatgpt-codex-connector\[bot\]/author}" > "$FAKE_GH/issue-comments.json"
+  # When
+  ready --watch abc1234def5678 --poll-sec 1
+  # Then
+  lacks "own comment" "SIGN comment" "$out"
+}
+
+t_ready_watch_seen_twice() {
+  # Given: a green check and the Completed comment
+  fake_gh; pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green]"
+  printf '%s\n' "$codex_done" > "$FAKE_GH/issue-comments.json"
+  # When: the same watch runs twice with one --seen file
+  ready --watch abc1234def5678 --poll-sec 1 --seen "$T/round.seen"
+  first="$out"
+  ready --watch abc1234def5678 --poll-sec 1 --seen "$T/round.seen"
+  # Then
+  has "first run" "SIGN comment chatgpt-codex-connector[bot] · new · 9" "$first"
+  lacks "second run" "SIGN comment" "$out"
+}
+
+t_ready_watch_until_sign() {
+  # Given: a green check; a first watch saw the comment at Running; the next
+  # poll still shows Running, the one after shows the edit, and a later poll
+  # adds another comment
+  fake_gh; pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green]"
+  printf '%s\n' "$codex_running" > "$FAKE_GH/issue-comments.1.json"
+  printf '%s\n' "$codex_running" > "$FAKE_GH/issue-comments.2.json"
+  printf '%s\n' "$codex_done" > "$FAKE_GH/issue-comments.3.json"
+  jq -c '. + [{"id":10,"user":{"login":"reviewer"},"updated_at":"2026-12-03T03:50:00Z","body":"later"}]' <<<"$codex_done" > "$FAKE_GH/issue-comments.json"
+  ready --watch abc1234def5678 --poll-sec 1 --seen "$T/round.seen"
+  # When
+  ready --watch abc1234def5678 --settle-sec 0 --poll-sec 1 --until-sign --seen "$T/round.seen"
+  # Then
+  has "edit" "SIGN comment chatgpt-codex-connector[bot] · edited · 9 · 2026-12-03T03:45:48Z :: Codex Review Summary: ✅ Completed" "$out"
+  lacks "old sign" "· new · 9 ·" "$out"
+  lacks "later sign" "· 10 ·" "$out"
+}
+
 cases=(
   "ready-pr: CLEAN reads READY|t_ready_clean"
   "ready-pr: a gh hint on stderr still reads READY|t_ready_gh_hint"
@@ -450,4 +531,9 @@ cases=(
   "ready-pr: --watch prints a new thread when it appears|t_ready_watch_new_thread"
   "ready-pr: --watch goes on past a red check until none is pending|t_ready_watch_past_red"
   "ready-pr: --watch prints a red check when the thread list fails|t_ready_watch_red_when_threads_fail"
+  "ready-pr: --watch prints a comment sign, then its edit|t_ready_watch_comment_edited"
+  "ready-pr: --watch prints review and emoji signs|t_ready_watch_review_and_emoji"
+  "ready-pr: --watch prints no sign of its own driver|t_ready_watch_skips_me"
+  "ready-pr: --watch with the same --seen file prints no sign twice|t_ready_watch_seen_twice"
+  "ready-pr: --watch started again ends at the next sign|t_ready_watch_until_sign"
 )
