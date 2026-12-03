@@ -4,78 +4,33 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
   :root {
-    --bg: #f4f6f8;
-    --surface: #ffffff;
-    --surface-2: #eaeef2;
-    --ink: #1a222d;
-    --muted: #525d6c;
-    --line: #cfd6df;
-    --line-soft: #e3e8ee;
-    --stroke: #3b4654;
-    --edge: #4d5867;
-    --accent: #0c6b76;
-    --accent-soft: #d7eef0;
-    --add: #1f8a4c;
-    --add-soft: #dff3e6;
-    --remove: #c43d36;
-    --remove-soft: #f9e1df;
-    --modify: #b06f0a;
-    --modify-soft: #f8ecd2;
-    --node: #ffffff;
-    --group: rgba(12, 107, 118, 0.05);
-    --lane: rgba(26, 34, 45, 0.035);
-    --shadow: 0 1px 2px rgba(20, 30, 40, 0.08), 0 4px 14px rgba(20, 30, 40, 0.06);
+    color-scheme: light dark;
+    --bg: light-dark(#f4f6f8, #0f141a);
+    --surface: light-dark(#ffffff, #161c24);
+    --surface-2: light-dark(#eaeef2, #232b35);
+    --ink: light-dark(#1a222d, #e4e9ef);
+    --muted: light-dark(#525d6c, #9fabbb);
+    --line: light-dark(#cfd6df, #2e3844);
+    --line-soft: light-dark(#e3e8ee, #252d38);
+    --stroke: light-dark(#3b4654, #8593a4);
+    --edge: light-dark(#4d5867, #8e9bab);
+    --accent: light-dark(#0c6b76, #5cc6ce);
+    --accent-soft: light-dark(#d7eef0, #163b40);
+    --add: light-dark(#1f8a4c, #4fc57d);
+    --add-soft: light-dark(#dff3e6, #173726);
+    --remove: light-dark(#c43d36, #f0736b);
+    --remove-soft: light-dark(#f9e1df, #47221f);
+    --modify: light-dark(#b06f0a, #e2a63b);
+    --modify-soft: light-dark(#f8ecd2, #3f2f12);
+    --node: light-dark(#ffffff, #1e2630);
+    --group: light-dark(rgba(12, 107, 118, 0.05), rgba(92, 198, 206, 0.07));
+    --lane: light-dark(rgba(26, 34, 45, 0.035), rgba(228, 233, 239, 0.04));
+    --shadow: 0 1px 2px light-dark(rgba(20, 30, 40, 0.08), rgba(0, 0, 0, 0.4)), 0 4px 14px light-dark(rgba(20, 30, 40, 0.06), rgba(0, 0, 0, 0.3));
     --font: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
     --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
   }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #0f141a;
-      --surface: #161c24;
-      --surface-2: #232b35;
-      --ink: #e4e9ef;
-      --muted: #9fabbb;
-      --line: #2e3844;
-      --line-soft: #252d38;
-      --stroke: #8593a4;
-      --edge: #8e9bab;
-      --accent: #5cc6ce;
-      --accent-soft: #163b40;
-      --add: #4fc57d;
-      --add-soft: #173726;
-      --remove: #f0736b;
-      --remove-soft: #47221f;
-      --modify: #e2a63b;
-      --modify-soft: #3f2f12;
-      --node: #1e2630;
-      --group: rgba(92, 198, 206, 0.07);
-      --lane: rgba(228, 233, 239, 0.04);
-      --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 14px rgba(0, 0, 0, 0.3);
-    }
-  }
-  :root[data-theme="dark"] {
-    --bg: #0f141a;
-    --surface: #161c24;
-    --surface-2: #232b35;
-    --ink: #e4e9ef;
-    --muted: #9fabbb;
-    --line: #2e3844;
-    --line-soft: #252d38;
-    --stroke: #8593a4;
-    --edge: #8e9bab;
-    --accent: #5cc6ce;
-    --accent-soft: #163b40;
-    --add: #4fc57d;
-    --add-soft: #173726;
-    --remove: #f0736b;
-    --remove-soft: #47221f;
-    --modify: #e2a63b;
-    --modify-soft: #3f2f12;
-    --node: #1e2630;
-    --group: rgba(92, 198, 206, 0.07);
-    --lane: rgba(228, 233, 239, 0.04);
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 14px rgba(0, 0, 0, 0.3);
-  }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
 
   * { box-sizing: border-box; }
   body {
