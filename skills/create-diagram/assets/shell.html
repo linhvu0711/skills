@@ -4,78 +4,33 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
   :root {
-    --bg: #f4f6f8;
-    --surface: #ffffff;
-    --surface-2: #eaeef2;
-    --ink: #1a222d;
-    --muted: #525d6c;
-    --line: #cfd6df;
-    --line-soft: #e3e8ee;
-    --stroke: #3b4654;
-    --edge: #4d5867;
-    --accent: #0c6b76;
-    --accent-soft: #d7eef0;
-    --add: #1f8a4c;
-    --add-soft: #dff3e6;
-    --remove: #c43d36;
-    --remove-soft: #f9e1df;
-    --modify: #b06f0a;
-    --modify-soft: #f8ecd2;
-    --node: #ffffff;
-    --group: rgba(12, 107, 118, 0.05);
-    --lane: rgba(26, 34, 45, 0.035);
-    --shadow: 0 1px 2px rgba(20, 30, 40, 0.08), 0 4px 14px rgba(20, 30, 40, 0.06);
+    color-scheme: light dark;
+    --bg: light-dark(#f4f6f8, #0f141a);
+    --surface: light-dark(#ffffff, #161c24);
+    --surface-2: light-dark(#eaeef2, #232b35);
+    --ink: light-dark(#1a222d, #e4e9ef);
+    --muted: light-dark(#525d6c, #9fabbb);
+    --line: light-dark(#cfd6df, #2e3844);
+    --line-soft: light-dark(#e3e8ee, #252d38);
+    --stroke: light-dark(#3b4654, #8593a4);
+    --edge: light-dark(#4d5867, #8e9bab);
+    --accent: light-dark(#0c6b76, #5cc6ce);
+    --accent-soft: light-dark(#d7eef0, #163b40);
+    --add: light-dark(#1f8a4c, #4fc57d);
+    --add-soft: light-dark(#dff3e6, #173726);
+    --remove: light-dark(#c43d36, #f0736b);
+    --remove-soft: light-dark(#f9e1df, #47221f);
+    --modify: light-dark(#b06f0a, #e2a63b);
+    --modify-soft: light-dark(#f8ecd2, #3f2f12);
+    --node: light-dark(#ffffff, #1e2630);
+    --group: light-dark(rgba(12, 107, 118, 0.05), rgba(92, 198, 206, 0.07));
+    --lane: light-dark(rgba(26, 34, 45, 0.035), rgba(228, 233, 239, 0.04));
+    --shadow: 0 1px 2px light-dark(rgba(20, 30, 40, 0.08), rgba(0, 0, 0, 0.4)), 0 4px 14px light-dark(rgba(20, 30, 40, 0.06), rgba(0, 0, 0, 0.3));
     --font: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
     --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
   }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #0f141a;
-      --surface: #161c24;
-      --surface-2: #232b35;
-      --ink: #e4e9ef;
-      --muted: #9fabbb;
-      --line: #2e3844;
-      --line-soft: #252d38;
-      --stroke: #8593a4;
-      --edge: #8e9bab;
-      --accent: #5cc6ce;
-      --accent-soft: #163b40;
-      --add: #4fc57d;
-      --add-soft: #173726;
-      --remove: #f0736b;
-      --remove-soft: #47221f;
-      --modify: #e2a63b;
-      --modify-soft: #3f2f12;
-      --node: #1e2630;
-      --group: rgba(92, 198, 206, 0.07);
-      --lane: rgba(228, 233, 239, 0.04);
-      --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 14px rgba(0, 0, 0, 0.3);
-    }
-  }
-  :root[data-theme="dark"] {
-    --bg: #0f141a;
-    --surface: #161c24;
-    --surface-2: #232b35;
-    --ink: #e4e9ef;
-    --muted: #9fabbb;
-    --line: #2e3844;
-    --line-soft: #252d38;
-    --stroke: #8593a4;
-    --edge: #8e9bab;
-    --accent: #5cc6ce;
-    --accent-soft: #163b40;
-    --add: #4fc57d;
-    --add-soft: #173726;
-    --remove: #f0736b;
-    --remove-soft: #47221f;
-    --modify: #e2a63b;
-    --modify-soft: #3f2f12;
-    --node: #1e2630;
-    --group: rgba(92, 198, 206, 0.07);
-    --lane: rgba(228, 233, 239, 0.04);
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 14px rgba(0, 0, 0, 0.3);
-  }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
 
   * { box-sizing: border-box; }
   body {
@@ -367,7 +322,7 @@ const DATA = {};
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const linkify = (s) => esc(s).replace(/https?:\/\/[^\s<)]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 
-  const D = DATA || {};
+  const D = DATA;
   const isSeq = D.type === 'sequence';
   const L = Object.assign(
     isSeq
@@ -591,16 +546,17 @@ const DATA = {};
   }
 
   const groupBox = new Map();
-  function bboxOf(gr, seen) {
+  function bboxOf(gr, path) {
     if (groupBox.has(gr.id)) return groupBox.get(gr.id);
-    seen = seen || new Set(); seen.add(gr.id);
+    path = (path || []).concat(gr.id);
     let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
     (gr.members || []).forEach((id) => {
       let r = geo.get(id);
       if (!r) {
         const sub = (D.groups || []).find((g) => g.id === id);
         if (!sub) throw new Error(`DATA: group "${gr.id}" member "${id}" is not a node or group`);
-        if (!seen.has(id)) { const b = bboxOf(sub, seen); r = b && { x: b.x, y: b.y, w: b.w, h: b.h }; }
+        if (path.includes(id)) throw new Error(`DATA: groups ${path.concat(id).join(' > ')} nest in a cycle; run scripts/check_data.py on this page`);
+        const b = bboxOf(sub, path); r = b && { x: b.x, y: b.y, w: b.w, h: b.h };
       }
       if (!r) return;
       x1 = Math.min(x1, r.x); y1 = Math.min(y1, r.y); x2 = Math.max(x2, r.x + r.w); y2 = Math.max(y2, r.y + r.h);
@@ -640,7 +596,6 @@ const DATA = {};
     applyMode();
   }
 
-  const seqX = new Map();
   let seqTop = 0;
   function renderSequence() {
     viewport.innerHTML = '';
@@ -656,9 +611,9 @@ const DATA = {};
     const bottom = seqTop + steps.length * L.rowHeight + 20;
     parts.forEach((p, i) => {
       const cx = L.pad + i * L.colWidth + L.colWidth / 2;
-      seqX.set(p.id, cx);
       svgEl('line', { class: 'life', x1: cx, y1: L.pad + headH, x2: cx, y2: bottom }, ll);
       const w = p.w || L.nodeWidth, k = p.kind || 'box';
+      geo.set(p.id, { x: cx - w / 2, y: L.pad, w, h: headH, cx, cy: L.pad + headH / 2 });
       const el = svgEl('g', { class: `n ${k}${changeClass(p)}`, transform: `translate(${cx - w / 2},${L.pad})`, tabindex: 0, role: 'button', 'aria-label': p.label }, pl);
       if (k === 'actor') {
         svgEl('circle', { class: 'head', cx: w / 2, cy: 9, r: 7 }, el);
@@ -679,7 +634,7 @@ const DATA = {};
       nodeEls.set(p.id, el);
     });
     (D.frames || []).forEach((f) => {
-      const cols = (f.participants || parts.map((p) => p.id)).map((id) => known(seqX, id, 'frame participant'));
+      const cols = (f.participants || parts.map((p) => p.id)).map((id) => known(geo, id, 'frame participant').cx);
       const from = step(f.from, 'frame from'), to = step(f.to, 'frame to');
       if (!cols.length) return;
       const x1 = Math.min.apply(null, cols) - L.colWidth / 2 + 14, x2 = Math.max.apply(null, cols) + L.colWidth / 2 - 14;
@@ -693,7 +648,7 @@ const DATA = {};
     });
     steps.forEach((s, i) => {
       const y = seqTop + i * L.rowHeight;
-      const xa = known(seqX, s.from, 'step from'), xb = known(seqX, s.to, 'step to');
+      const xa = known(geo, s.from, 'step from').cx, xb = known(geo, s.to, 'step to').cx;
       const col = s.change && mode !== 'current' ? s.change : 'base';
       const kind = s.kind || 'sync';
       const cls = kind === 'return' ? 'dashed' : 'solid';
@@ -727,7 +682,7 @@ const DATA = {};
       edgeEls.set(s, el);
     });
     (D.notes || []).forEach((nt) => {
-      const x = known(seqX, nt.at, 'note at');
+      const x = known(geo, nt.at, 'note at').cx;
       const y = seqTop + (nt.after == null ? -1 : step(nt.after, 'note after')) * L.rowHeight + L.rowHeight * 0.45;
       const el = svgEl('g', { class: `snote${changeClass(nt)}` }, ml);
       const t = text(el, x + 18, y + 13, nt.text || '', {});
@@ -901,8 +856,9 @@ const DATA = {};
     viewport.classList.add('live');
     zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top);
   }, { passive: false });
-  let drag = null;
+  let drag = null, dragged = false;
   canvas.addEventListener('pointerdown', (e) => {
+    dragged = false;
     if (e.button !== 0) return;
     drag = { x: e.clientX, y: e.clientY, tx, ty, moved: false, id: e.pointerId };
     viewport.classList.add('live');
@@ -919,9 +875,11 @@ const DATA = {};
   });
   const endDrag = (e) => {
     if (!drag) return;
-    if (drag.moved) { const stop = (ev) => { ev.stopPropagation(); canvas.removeEventListener('click', stop, true); }; canvas.addEventListener('click', stop, true); }
+    dragged = drag.moved;
     drag = null; canvas.classList.remove('dragging');
   };
+  // A drag can end with no click (pointercancel), so the flag waits for the next pointerdown, not for a click.
+  canvas.addEventListener('click', (ev) => { if (dragged) { dragged = false; ev.stopPropagation(); } }, true);
   canvas.addEventListener('pointerup', endDrag);
   canvas.addEventListener('pointercancel', endDrag);
   $('#zin').addEventListener('click', () => { viewport.classList.remove('live'); zoomAt(1.25, canvas.clientWidth / 2, canvas.clientHeight / 2); });

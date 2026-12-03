@@ -45,6 +45,11 @@ def problems(report):
             yield f'rows file: no "{key}"'
     if any(key not in report for key in KEYS):
         return
+    lists = [key for key in ("kinds", "changes", "rows") if not isinstance(report[key], list)]
+    for key in lists:
+        yield f'rows file: "{key}" is not a list'
+    if lists:
+        return
     view = report.get("view", "rows")
     if view not in VIEWS:
         yield f'view "{view}" is not rows or cards'

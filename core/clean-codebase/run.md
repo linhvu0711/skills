@@ -59,7 +59,7 @@ A failed search: the rows stay as they are, and `not_checked` gets the line `Kno
 
 ## Report
 
-1. Write the rows file to `$HOME/.agents/artifacts/codebase/clean-<skill>-<owner>-<repo>.json`. `<owner>` and `<repo>` come from the `origin` remote URL; a repo with no `origin` uses `local` and its folder name. Create the folder when needed. The file never goes into the repo it reads. `changes` lists what the change list will hold, one line per part with its count, as `Comment edits: 251 in 40 files` or `Tickets: 2`. `not_checked` lists each check the run could not do, one line each with why, as `Old API use, no web access`; the page shows each as `Not checked: <line>`. Leave it out when every check ran.
+1. Write the rows file to `$HOME/.agents/artifacts/codebase/clean-<skill>-<owner>-<repo>.json`. `<owner>` and `<repo>` come from the `origin` remote URL; a repo with no `origin` uses `local` and its folder name. Create the folder when needed. The file never goes into the repo it reads. `changes` lists what the change list will hold, one line per part with its count, as `Comment edits: 251 in 40 files` or `Tickets: 2`. `kinds`, `changes`, and `rows` are lists, written even when empty as `[]`; the builder stops on one that is missing or not a list. `not_checked` lists each check the run could not do, one line each with why, as `Old API use, no web access`; the page shows each as `Not checked: <line>`. Leave it out when every check ran.
 2. Build the page:
 
    ```bash

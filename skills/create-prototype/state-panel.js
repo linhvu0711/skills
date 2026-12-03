@@ -85,12 +85,12 @@ window.StatePanel = (function () {
     pill.textContent = collapsed ? '\u25B8' : '\u25BE'
   }
 
-  function set(id, value, silent) {
+  function set(id, value) {
     if (!Object.prototype.hasOwnProperty.call(state, id)) throw new Error('StatePanel.set: unknown row id "' + id + '"');
     if (state[id] === value) return;
     state[id] = value
     renderRows()
-    if (!silent) onChange(get(), id)
+    onChange(get(), id);
   }
 
   function get() { var out = {}; for (var k in state) out[k] = state[k]; return out }
@@ -170,5 +170,5 @@ window.StatePanel = (function () {
     onChange(get(), null)
   }
 
-  return { init: init, set: set, get: get, reset: reset }
+  return { init: init, set: set, get: get };
 })()

@@ -470,7 +470,7 @@ const DATA = {};
     const rows = layers.map((L, i) => el('tr', {},
       el('td', { class: 'num' }, i + 1),
       el('td', {}, el('a', { href: L.issue?.url, target: '_blank' }, `#${L.issue?.number ?? ''}`), ' ', L.title || ''),
-      el('td', {}, R(L.targets ? code(L.targets) : (i === 0 ? code(d.facts?.base || '') : `layer ${i}`))),
+      el('td', {}, R(code(L.targets))),
       el('td', {}, L.issue?.size || ''),
       el('td', { class: 'num' }, L.points ?? '')));
     return el('div', {},
@@ -553,10 +553,10 @@ const DATA = {};
   }
 
   function gatesView(L) {
-    const g = L.gates || {};
+    const g = L.gates;
     return el('div', {},
-      el('div', { class: 'note' }, el('b', {}, 'Slice done'), R(g.slice || 'its test green, typecheck green.')),
-      el('div', { class: 'note' }, el('b', {}, 'Task done'), R(g.task || 'every Proof row has its artifact, full suite green, lint green, build green.')));
+      el('div', { class: 'note' }, el('b', {}, 'Slice done'), R(g.slice)),
+      el('div', { class: 'note' }, el('b', {}, 'Task done'), R(g.task)));
   }
 
   function decidedView(L) {

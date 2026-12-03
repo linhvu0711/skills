@@ -6,8 +6,9 @@
 Prints `ok: <type>, <counts>` and exits 0 when DATA is sound. Prints each
 problem on stderr and exits 1 when it is not: a type the catalog does not list, an
 id that points at nothing, an id used twice or left out, a step number
-that is not a step, a label left out, or more than the type's node budget,
-read from references/catalog.md.
+that is not a step, a label left out, a group that holds itself through
+nested groups, or more than the type's node budget, read from
+references/catalog.md.
 """
 import argparse
 import json
@@ -85,6 +86,27 @@ def graph_problems(data):
         for member in group.get("members", []):
             if member not in nodes | groups:
                 yield f'group "{group.get("id")}": member "{member}" is not a node or group'
+    yield from cycle_problems(data.get("groups", []))
+
+
+def cycle_problems(groups):
+    held = {g["id"]: g.get("members", []) for g in groups if "id" in g}
+    done = set()
+
+    def walk(path):
+        for member in held[path[-1]]:
+            if member not in held:
+                continue
+            if member in path:
+                cycle = path[path.index(member):] + [member]
+                yield f'group "{member}": nested groups form a cycle: {" > ".join(cycle)}'
+            elif member not in done:
+                yield from walk(path + [member])
+        done.add(path[-1])
+
+    for gid in held:
+        if gid not in done:
+            yield from walk([gid])
 
 
 def sequence_problems(data):
