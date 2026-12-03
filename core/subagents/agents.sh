@@ -27,7 +27,6 @@
 #   claude       claude-<family>-<n>-<n>     low medium high xhigh max
 #   codex        gpt-<n>[.<n>]-<name>        low medium high xhigh max ultra
 #   antigravity  gemini-<n>[.<n>]-<name>     low medium high xhigh
-#   devin        a T3 Devin id, as swe-2-high  none low medium high xhigh max
 #
 # A try-order cell lists companies joined by `, `, each with a model at the
 # row's tier, and a claude or codex cell ends on that harness, since outside
@@ -124,7 +123,7 @@ LC_ALL=C awk -v mode="$mode" -v harness="$harness" -v marker="$marker" -v tiers=
     if (place == "claude") return m ~ /^claude-[a-z]+-[0-9]+-[0-9]+$/
     if (place == "codex") return m ~ /^gpt-[0-9]+(\.[0-9]+)?-[a-z]+$/
     if (place == "antigravity") return m ~ /^gemini-[0-9]+(\.[0-9]+)?-[a-z]+$/
-    return m ~ /^[a-z0-9][a-z0-9.-]*$/ }
+    return 0 }
   function effort_ok(place, e) { return index(" " efforts[place] " ", " " e " ") > 0 }
   # tier_problems: the problems of the tier file, each at its row's line.
   # A row with the wrong cell count gets no other check.
@@ -202,8 +201,7 @@ LC_ALL=C awk -v mode="$mode" -v harness="$harness" -v marker="$marker" -v tiers=
     return out }
   BEGIN { efforts["claude"] = "low medium high xhigh max"
           efforts["codex"] = "low medium high xhigh max ultra"
-          efforts["antigravity"] = "low medium high xhigh"
-          efforts["devin"] = "none low medium high xhigh max" }
+          efforts["antigravity"] = "low medium high xhigh" }
   END {
     if (mode == "orders" || mode == "in-use" || mode == "tiers") { read_tiers()
       if (mode == "tiers") { tier_problems(); for (i = 1; i <= np; i++) print probs[i]; exit 0 }

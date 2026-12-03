@@ -2,17 +2,15 @@
 # sync-harnesses.sh: check that Claude Code, Codex, and Antigravity on this
 # machine have the repo's skills, subagents, and hooks and the owner's rules,
 # that each model the try orders of core/subagents/model-tiers.md reach is offered,
-# for the companies it marks in use, and that Devin in T3 answers on the
-# models helpers try first.
+# for the companies it marks in use.
 #
 #   sync-harnesses.sh
 #
 # First it runs the repo's link.sh, which remakes every missing link, then
 # `link.sh --status`, which names each link and file and where it is. Then
-# it prints one line per harness with its counts, one line for Devin in T3,
-# one `fixed:` line per link link.sh made, one `problem:` line per thing
-# still missing or a model no list offers, and one `skip:` line per check it
-# could not run. Exit 1 when a problem line printed, else 0. Every install
+# it prints one line per harness with its counts, one `fixed:` line per link
+# link.sh made, one `problem:` line per thing still missing or a model no list
+# offers, and one `skip:` line per check it could not run. Exit 1 when a problem line printed, else 0. Every install
 # path comes from link.sh's status lines, so its env settings hold, the
 # rules files' too; the model lists come from HOME.
 set -euo pipefail
@@ -27,11 +25,6 @@ problems=(); fixed=(); link_problems=()
 tilde() { local t='~/'; printf '%s' "${1//"$HOME"\//$t}"; }
 
 problem() { problems+=("problem: $(tilde "$1")"); }
-
-agents=()
-for f in "$root"/skills/*/agents/*.md "$root"/agents/*.md; do
-  [ -f "$f" ] && agents+=("${f#"$root"/}")
-done
 
 # link.sh is the one writer of links, and the one that knows where each
 # goes. Its stdout names each change; --status names each target's state.
@@ -157,7 +150,6 @@ t3_id() {
     claude) id=claudeAgent; name=Claude ;;
     codex) id=codex; name=Codex ;;
     antigravity) id=antigravity; name=Antigravity ;;
-    devin) id=acpRegistry_devin; name=Devin ;;
     *) id=""; name="" ;;
   esac
 }
@@ -180,8 +172,8 @@ used() { case "$in_use" in *" $1 "*) return 0 ;; esac; return 1; }
 
 # Models: each company and model a try order of a main harness in use
 # reaches, checked once. Claude's against T3's Claude list, Codex's against
-# Codex's own list, Antigravity's and Devin's against T3's list for them
-# while T3 has them on.
+# Codex's own list, Antigravity's against T3's list for it while T3 has it
+# on.
 checked=" "
 for h in claude codex antigravity; do
   used "$h" || continue
@@ -203,62 +195,8 @@ for h in claude codex antigravity; do
   done < <(bash "$root/core/subagents/agents.sh" orders "$h")
 done
 
-# The agents whose first try, under a main harness in use, is Devin, one
-# `<agent> <model>` line each. An agent file agents.sh cannot read gives no
-# line: link.sh --status names it already.
-devin_first=()
-for a in ${agents[@]+"${agents[@]}"}; do
-  for h in claude codex antigravity; do
-    used "$h" || continue
-    first="$(bash "$root/core/subagents/agents.sh" tries "$h" < "$root/$a" 2>/dev/null | sed -n 1p)" || true
-    read -r company model _ <<< "$first"
-    [ "$company" = devin ] && devin_first+=("$(basename "$a" .md) $model")
-  done
-done
-
-# on_devin [model]: those agents, on the model when one is named, sorted,
-# joined by ", ".
-on_devin() {
-  printf '%s\n' ${devin_first[@]+"${devin_first[@]}"} | awk -v m="${1:-}" 'NF && (m == "" || $2 == m) { print $1 }' \
-    | sort -u | paste -sd, - | sed 's/,/, /g'
-}
-
-# devin_warn <cause> [model]: a warning for the agents a Devin failure
-# moves on. A try list always has a try after Devin.
-devin_warn() {
-  local n
-  n="$(on_devin "${2:-}")"
-  [ -z "$n" ] || warns+=("warn: $1, so these move to their next try: $n")
-}
-
-# Devin: one live call per model a first try starts on in Devin.
-warns=()
-t3_id devin
-if ! t3_on "$id"; then
-  devin="off"
-  devin_warn "Devin is off in T3"
-else
-  devin="on"
-  while IFS= read -r m; do
-    if ! command -v devin >/dev/null 2>&1; then
-      reply="devin not installed"; ok=1
-    else
-      ok=0
-      # The loop's lines are on stdin, so devin gets none.
-      reply="$(cd "$root" && perl -e 'alarm 60; exec @ARGV' devin --model "$m" --print "Reply with exactly the word: ok" 2>&1 </dev/null)" || ok=1
-    fi
-    if [ "$ok" -eq 0 ]; then
-      devin="$devin · $m answers"
-    else
-      devin="$devin · $m refused"
-      devin_warn "$m refused ($(printf '%s\n' "$reply" | head -n 1))" "$m"
-    fi
-  done < <(printf '%s\n' ${devin_first[@]+"${devin_first[@]}"} | awk 'NF { print $2 }' | sort -u)
-fi
-
 printf '%s\n' "${report[@]}"
-line "devin in T3" "$devin"
-for p in ${fixed[@]+"${fixed[@]}"} ${problems[@]+"${problems[@]}"} ${link_problems[@]+"${link_problems[@]}"} ${notes[@]+"${notes[@]}"} ${warns[@]+"${warns[@]}"}; do
+for p in ${fixed[@]+"${fixed[@]}"} ${problems[@]+"${problems[@]}"} ${link_problems[@]+"${link_problems[@]}"} ${notes[@]+"${notes[@]}"}; do
   printf '%s\n' "$p"
 done
 [ ${#problems[@]} -eq 0 ] && [ ${#link_problems[@]} -eq 0 ]

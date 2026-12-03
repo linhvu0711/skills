@@ -5,7 +5,7 @@ Agent skills for Claude Code, Codex, and Antigravity.
 ## Skills
 
 **Harness**:
-The app that runs an agent: Claude Code, Codex, or Antigravity. T3 Code is not a harness. It is the app that starts harnesses, and it can start a subagent in any of them, or in Devin, which we use only for its models.
+The app that runs an agent: Claude Code, Codex, or Antigravity. T3 Code is not a harness. It is the app that starts harnesses, and it can start a subagent in any of them.
 _Avoid_: provider, runtime, tool
 
 **Core**:

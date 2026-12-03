@@ -58,15 +58,6 @@ for t in bash jq git; do
   chmod 755 "$h/bin/$t"
 done
 for t in claude codex agy; do printf '#!/bin/sh\nexit 0\n' > "$h/bin/$t"; chmod 755 "$h/bin/$t"; done
-cat > "$h/bin/devin" <<DEVIN
-#!/bin/sh
-printf '%s\n' "\$*" >> '$dir/devin.calls'
-m=""; prev=""
-for a in "\$@"; do [ "\$prev" != --model ] || m="\$a"; prev="\$a"; done
-if [ "\$m" = swe-2-1-medium ] && [ ! -e '$h/.devin-refuse' ]; then echo ok; exit 0; fi
-echo "Error: Unknown model: '\$m'"; exit 1
-DEVIN
-chmod 755 "$h/bin/devin"
 
 ln -s "$h/.gemini/GEMINI.md" "$h/.t3/userdata/providers/antigravity/p1/GEMINI.md"
 
@@ -74,14 +65,12 @@ cat > "$h/.t3/userdata/settings.json" <<'T3'
 {"providerInstances": {
 "claudeAgent": {"driver": "claudeAgent"},
 "codex": {"driver": "codex", "enabled": true},
-"antigravity": {"driver": "antigravity", "displayName": "Antigravity", "enabled": true},
-"acpRegistry_devin": {"driver": "acpRegistry", "displayName": "Devin", "enabled": true}
+"antigravity": {"driver": "antigravity", "displayName": "Antigravity", "enabled": true}
 }}
 T3
 printf '{"models":[{"slug":"claude-haiku-5-5"},{"slug":"claude-sonnet-5-5"},{"slug":"claude-opus-5-5"},{"slug":"claude-fable-5-2"}]}\n' > "$h/.t3/caches/claudeAgent.json"
 printf '{"models":[]}\n' > "$h/.t3/caches/codex.json"
 printf '{"models":[{"slug":"gemini-4-neon"}]}\n' > "$h/.t3/caches/antigravity.json"
-printf '{"models":[{"slug":"swe-2-1-medium"}]}\n' > "$h/.t3/caches/acpRegistry_devin.json"
 printf '{"models":[{"slug":"gpt-6-luna"}]}\n' > "$h/.codex/models_cache.json"
 
 env -i HOME="$h" PATH="$h/bin:/usr/bin:/bin" bash "$r/scripts/link.sh" >/dev/null

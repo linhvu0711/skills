@@ -86,42 +86,42 @@ home_rule() {
   printf 'Blocked by the subagent gate: in T3, start %s on its first try, %s, through T3'"'"'s delegate_task, per core/subagents/facts.md § Skill agents. When no try can run, start it by name again: it then runs on its last try.' "$1" "$2"
 }
 
-t_gate_claude_refuses_main_first_t3_walker() {
+t_gate_claude_refuses_main_first_t3_logic_reviewer() {
   # Given: T3 is on, and no note exists
   # When
-  t3_gate claude "$(claude_main_start walker)"
+  t3_gate claude "$(claude_main_start logic-reviewer)"
   # Then
   eq exit 0 "$code"
-  eq stdout '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"'"$(home_rule walker 'devin swe-2-1-medium high')"'"}}' "$out"
+  eq stdout '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"'"$(home_rule logic-reviewer 'antigravity gemini-4-neon medium')"'"}}' "$out"
 }
 
-t_gate_t3_second_walker_start_goes_through() {
-  # Given: T3 is on; the walker's first start in chat s1 was refused
-  NOTES="$(mktemp -d)"; t3_gate claude "$(claude_main_start walker)"
+t_gate_t3_second_logic_reviewer_start_goes_through() {
+  # Given: T3 is on; the logic reviewer's first start in chat s1 was refused
+  NOTES="$(mktemp -d)"; t3_gate claude "$(claude_main_start logic-reviewer)"
   # When
-  t3_gate claude "$(claude_main_start walker)"
+  t3_gate claude "$(claude_main_start logic-reviewer)"
   # Then
   eq exit 0 "$code"
   eq stdout "" "$out"
-  [ -d "$NOTES/subagent-gate-$(id -u)/s1/walker" ] || { echo "no note at $NOTES/subagent-gate-$(id -u)/s1/walker" >&2; exit 1; }
+  [ -d "$NOTES/subagent-gate-$(id -u)/s1/logic-reviewer" ] || { echo "no note at $NOTES/subagent-gate-$(id -u)/s1/logic-reviewer" >&2; exit 1; }
 }
 
-t_gate_t3_refuses_scope_reviewer_after_walker() {
-  # Given: T3 is on; the walker's first start in chat s1 was refused
-  NOTES="$(mktemp -d)"; t3_gate claude "$(claude_main_start walker)"
+t_gate_t3_refuses_design_checker_after_logic_reviewer() {
+  # Given: T3 is on; the logic reviewer's first start in chat s1 was refused
+  NOTES="$(mktemp -d)"; t3_gate claude "$(claude_main_start logic-reviewer)"
   # When
-  t3_gate claude "$(claude_main_start scope-reviewer)"
+  t3_gate claude "$(claude_main_start plan-design-checker)"
   # Then
   eq exit 0 "$code"
-  has stdout '"permissionDecisionReason":"'"$(home_rule scope-reviewer 'devin swe-2-1-medium high')"'"' "$out"
+  has stdout '"permissionDecisionReason":"'"$(home_rule plan-design-checker 'antigravity gemini-4-neon high')"'"' "$out"
 }
 
 # codex_log_start <originator>: outside T3's env, a Codex main agent starts
-# the walker in a chat whose log was opened by that app.
+# the logic reviewer in a chat whose log was opened by that app.
 codex_log_start() {
   local log; log="$(mktemp)"
   printf '{"type":"session_meta","payload":{"id":"s1","originator":"%s"}}\n' "$1" > "$log"
-  gate codex '{"session_id":"s1","transcript_path":"'"$log"'","hook_event_name":"PreToolUse","tool_name":"spawn_agent","tool_input":{"agent_type":"walker","message":"x"}}'
+  gate codex '{"session_id":"s1","transcript_path":"'"$log"'","hook_event_name":"PreToolUse","tool_name":"spawn_agent","tool_input":{"agent_type":"logic-reviewer","message":"x"}}'
 }
 
 t_gate_codex_refuses_main_in_t3_log() {
@@ -130,7 +130,7 @@ t_gate_codex_refuses_main_in_t3_log() {
   codex_log_start 'T3 Code'
   # Then
   eq exit 0 "$code"
-  has stdout '"permissionDecisionReason":"'"$(home_rule walker 'devin swe-2-1-medium high')"'"' "$out"
+  has stdout '"permissionDecisionReason":"'"$(home_rule logic-reviewer 'claude claude-opus-5-5 high')"'"' "$out"
 }
 
 t_gate_codex_main_outside_t3_log() {
@@ -151,10 +151,10 @@ t_gate_claude_main_t3_explorer() {
   eq stdout "" "$out"
 }
 
-t_gate_claude_main_walker_outside_t3() {
+t_gate_claude_main_logic_reviewer_outside_t3() {
   # Given: T3CODE_THREAD_ID is unset
   # When
-  gate claude "$(claude_main_start walker)"
+  gate claude "$(claude_main_start logic-reviewer)"
   # Then
   eq exit 0 "$code"
   eq stdout "" "$out"
@@ -434,15 +434,15 @@ cases=(
   "gate blocks a codex scope reviewer's start|t_gate_codex_blocks_scope_reviewer_start"
   "gate blocks a codex explorer's start|t_gate_codex_blocks_explorer_start"
   "gate blocks a codex explorer's edit|t_gate_codex_blocks_explorer_edit"
-  "gate refuses a claude main agent's first T3 start of the walker|t_gate_claude_refuses_main_first_t3_walker"
+  "gate refuses a claude main agent's first T3 start of the logic reviewer|t_gate_claude_refuses_main_first_t3_logic_reviewer"
   "gate lets a claude main agent start the explorer in T3|t_gate_claude_main_t3_explorer"
-  "gate lets a claude main agent start the walker outside T3|t_gate_claude_main_walker_outside_t3"
+  "gate lets a claude main agent start the logic reviewer outside T3|t_gate_claude_main_logic_reviewer_outside_t3"
   "gate lets an unreadable T3 payload through|t_gate_t3_unreadable_payload"
   "gate lets a T3 start of an agent with no file through|t_gate_t3_agent_without_file"
-  "gate lets a second T3 start of the walker through|t_gate_t3_second_walker_start_goes_through"
-  "gate refuses the scope reviewer after it refused the walker|t_gate_t3_refuses_scope_reviewer_after_walker"
-  "gate refuses a codex main agent's first start of the walker in a T3 chat log|t_gate_codex_refuses_main_in_t3_log"
-  "gate lets a codex main agent start the walker outside T3|t_gate_codex_main_outside_t3_log"
+  "gate lets a second T3 start of the logic reviewer through|t_gate_t3_second_logic_reviewer_start_goes_through"
+  "gate refuses the design checker after it refused the logic reviewer|t_gate_t3_refuses_design_checker_after_logic_reviewer"
+  "gate refuses a codex main agent's first start of the logic reviewer in a T3 chat log|t_gate_codex_refuses_main_in_t3_log"
+  "gate lets a codex main agent start the logic reviewer outside T3|t_gate_codex_main_outside_t3_log"
   "gate blocks a T3 explorer's edit|t_gate_t3_blocks_explorer_edit"
   "gate blocks a T3 explorer's edit with no role line|t_gate_t3_blocks_explorer_edit_no_role"
   "gate blocks a T3 explorer's start by name|t_gate_t3_blocks_explorer_start_by_name"

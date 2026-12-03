@@ -180,7 +180,7 @@ Optional, only for the skills that name them:
 
 - T3 Code and its `t3` command: [run-in-t3](skills/run-in-t3/), [orchestrate-in-t3](skills/orchestrate-in-t3/).
 - proofbox: [build-and-prove](skills/build-and-prove/), and [ship](skills/ship/) on its local route, for a plan with UI walks.
-- Devin: [build-in-cloud](skills/build-in-cloud/), and [ship](skills/ship/) when you name it, and Devin Review, or another review tool, for [ready-pr](skills/ready-pr/), and [sync-harnesses](skills/sync-harnesses/), which asks Devin's CLI for one SWE-2.1 answer.
+- Devin: [build-in-cloud](skills/build-in-cloud/), and [ship](skills/ship/) when you name it, and Devin Review, or another review tool, for [ready-pr](skills/ready-pr/).
 - Cursor: [build-in-cloud](skills/build-in-cloud/).
 - macOS and `agent-desktop`: [use-mac](skills/use-mac/) and [complete-task](skills/complete-task/).
 - Xcode's iOS simulator and AXe: [use-mac](skills/use-mac/), to check a web page on an iPhone.

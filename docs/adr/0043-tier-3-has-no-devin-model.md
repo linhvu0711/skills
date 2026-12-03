@@ -1,5 +1,5 @@
 ---
-status: amends ADR-0042
+status: amends ADR-0042; superseded by ADR-0069
 ---
 
 # Tier 3 has no Devin model
