@@ -1,128 +1,153 @@
 # unslop-gate.sh: the cases for hooks/unslop-gate.sh and
-# hooks/unslop-commit-gate.sh on Codex session logs. tests/run.sh sources
-# this file after lib.sh and runs its cases.
+# hooks/unslop-commit-gate.sh on the session logs of each harness. tests/run.sh
+# sources this file after lib.sh and runs its cases.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 # The repo root holds a real README.md outside temp folders, which
 # prose_files skips.
 repo_root="$(cd "$here/../.." && pwd -P)"
+readme="$repo_root/README.md"
 
-# gate <name> <payload>: run hooks/<name>.sh for Codex on the payload, in a
-# fresh temp folder T that is also its TMPDIR.
-gate() {
-  printf '%s' "$2" > "$T/payload.json"
-  run env TMPDIR="$T" bash "$here/../../hooks/$1.sh" codex < "$T/payload.json"
-}
-
-# codex_log <payload json>: write the Codex log `log` in a fresh temp folder
-# T: a session_meta whose cwd is the repo root, then one response_item with
-# the payload.
-codex_log() {
+# new_log <harness> <line>...: a fresh temp folder T and in it the session
+# log `log` of those lines, its cwd the repo root.
+new_log() {
   T="$(cd "$(mktemp -d)" && pwd -P)"
   log="$T/log.jsonl"
-  jq -cn --arg c "$repo_root" '{type:"session_meta",payload:{cwd:$c}}' > "$log"
-  jq -cn --argjson p "$1" '{type:"response_item",payload:$p}' >> "$log"
+  hook_log "$log" "$1" "$repo_root" "${@:2}"
 }
 
-# shell_call <cmd>: a function_call payload whose arguments are JSON text, so
-# a quote in the command is \" in the log, as Codex writes it.
+# readme_log <harness> [load]: new_log of a README.md write, and then an
+# unslop load when asked.
+readme_log() {
+  if [ "${2:-}" = load ]; then
+    new_log "$1" "$(hook_call "$1" write "$readme")" "$(hook_call "$1" load unslop)"
+  else
+    new_log "$1" "$(hook_call "$1" write "$readme")"
+  fi
+}
+
+# stop_payload <harness> <log>: the Stop payload that names that log.
+stop_payload() {
+  case "$1" in
+    antigravity) jq -cn --arg t "$2" '{transcriptPath: $t}' ;;
+    *) jq -cn --arg t "$2" '{transcript_path: $t}' ;;
+  esac
+}
+
+# commit_payload <harness> <log>: the payload of a `git commit` shell call.
+commit_payload() {
+  case "$1" in
+    claude) jq -cn --arg t "$2" '{transcript_path: $t, tool_name: "Bash", tool_input: {command: "git commit -m x"}}' ;;
+    codex) jq -cn --arg t "$2" '{transcript_path: $t, tool_name: "exec_command", tool_input: {cmd: "git commit -m x"}}' ;;
+    antigravity) jq -cn --arg t "$2" '{transcriptPath: $t, toolCall: {name: "run_command", args: {CommandLine: "git commit -m x"}}}' ;;
+  esac
+}
+
+# shell_call <cmd>: a Codex function_call line whose arguments are JSON text,
+# so a quote in the command is \" in the log, as Codex writes it.
 shell_call() {
-  jq -cn --arg c "$1" '{type:"function_call",name:"exec_command",arguments:({cmd:$c}|tojson)}'
+  jq -cn --arg c "$1" '{type: "response_item", payload: {type: "function_call", name: "exec_command", arguments: ({cmd: $c} | tojson)}}'
 }
 
-# stop_gate <log>: run unslop-gate on a Stop payload for that log.
-stop_gate() { gate unslop-gate "$(jq -cn --arg t "$1" '{transcript_path:$t}')"; }
+# exec_call <input>: a Codex custom_tool_call line named exec with that input.
+exec_call() {
+  jq -cn --arg i "$1" '{type: "response_item", payload: {type: "custom_tool_call", name: "exec", input: $i}}'
+}
 
 heredoc_to() { printf 'cat > %s <<'"'"'EOF'"'"'\nnew\nEOF' "$1"; }
 
+# Given: a log that writes README.md, with no unslop load
+# When: a stop / a commit; Then: the gate blocks or denies, naming README.md
+stop_after_write() { readme_log "$1"; hook_check unslop-gate "$1" "$(stop_payload "$1" "$log")" "$2" "$readme"; }
+commit_after_write() { readme_log "$1"; hook_check unslop-commit-gate "$1" "$(commit_payload "$1" "$log")" deny "$readme"; }
+# Given: the same log with an unslop load after the write
+# When: a stop / a commit; Then: the gate lets it through
+stop_after_load() { readme_log "$1" load; hook_check unslop-gate "$1" "$(stop_payload "$1" "$log")" ""; }
+commit_after_load() { readme_log "$1" load; hook_check unslop-commit-gate "$1" "$(commit_payload "$1" "$log")" ""; }
+
+t_unslop_claude_blocks() { stop_after_write claude block; }
+t_unslop_codex_blocks() { stop_after_write codex block; }
+t_unslop_antigravity_blocks() { stop_after_write antigravity continue; }
+t_unslop_claude_after_load() { stop_after_load claude; }
+t_unslop_codex_after_load() { stop_after_load codex; }
+t_unslop_antigravity_after_load() { stop_after_load antigravity; }
+t_unslop_commit_claude_denies() { commit_after_write claude; }
+t_unslop_commit_codex_denies() { commit_after_write codex; }
+t_unslop_commit_antigravity_denies() { commit_after_write antigravity; }
+t_unslop_commit_claude_after_load() { commit_after_load claude; }
+t_unslop_commit_codex_after_load() { commit_after_load codex; }
+t_unslop_commit_antigravity_after_load() { commit_after_load antigravity; }
+
 t_unslop_codex_quoted_redirect() {
   # Given: a Codex log that writes README.md through cat > "README.md"
-  codex_log "$(shell_call "$(heredoc_to '"README.md"')")"
-  # When
-  stop_gate "$log"
-  # Then
-  eq exit 0 "$code"
-  has stdout '"decision": "block"' "$out"
-  has stdout "$repo_root/README.md" "$out"
+  new_log codex "$(shell_call "$(heredoc_to '"README.md"')")"
+  # When, Then
+  hook_check unslop-gate codex "$(stop_payload codex "$log")" block "$readme"
 }
 
 t_unslop_codex_quoted_redirect_in_exec() {
   # Given: the same write inside a custom_tool_call named exec
-  codex_log "$(jq -cn --arg i 'tools.exec_command({cmd:"cat > \"README.md\" <<'"'"'EOF'"'"'\nnew\nEOF"})' '{type:"custom_tool_call",name:"exec",input:$i}')"
-  # When
-  stop_gate "$log"
-  # Then
-  eq exit 0 "$code"
-  has stdout '"decision": "block"' "$out"
-  has stdout "$repo_root/README.md" "$out"
+  new_log codex "$(exec_call 'tools.exec_command({cmd:"cat > \"README.md\" <<'"'"'EOF'"'"'\nnew\nEOF"})')"
+  # When, Then
+  hook_check unslop-gate codex "$(stop_payload codex "$log")" block "$readme"
 }
 
 t_unslop_codex_quoted_tee() {
   # Given: a Codex log that writes README.md through tee "README.md"
-  codex_log "$(shell_call 'echo x | tee "README.md"')"
-  # When
-  stop_gate "$log"
-  # Then
-  eq exit 0 "$code"
-  has stdout '"decision": "block"' "$out"
-  has stdout "$repo_root/README.md" "$out"
+  new_log codex "$(shell_call 'echo x | tee "README.md"')"
+  # When, Then
+  hook_check unslop-gate codex "$(stop_payload codex "$log")" block "$readme"
 }
 
 t_unslop_codex_quoted_append() {
   # Given: a Codex log that writes README.md through >> "README.md"
-  codex_log "$(shell_call 'echo x >> "README.md"')"
-  # When
-  stop_gate "$log"
-  # Then
-  eq exit 0 "$code"
-  has stdout '"decision": "block"' "$out"
-  has stdout "$repo_root/README.md" "$out"
+  new_log codex "$(shell_call 'echo x >> "README.md"')"
+  # When, Then
+  hook_check unslop-gate codex "$(stop_payload codex "$log")" block "$readme"
 }
 
 t_unslop_commit_codex_quoted_redirect() {
   # Given: the log of the quoted redirect case
-  codex_log "$(shell_call "$(heredoc_to '"README.md"')")"
-  # When
-  gate unslop-commit-gate "$(jq -cn --arg t "$log" '{transcript_path:$t,tool_name:"exec_command",tool_input:{cmd:"git commit -m x"}}')"
-  # Then
-  eq exit 0 "$code"
-  has stdout '"permissionDecision":"deny"' "$out"
+  new_log codex "$(shell_call "$(heredoc_to '"README.md"')")"
+  # When, Then
+  hook_check unslop-commit-gate codex "$(commit_payload codex "$log")" deny
 }
 
 t_unslop_codex_unquoted_redirect() {
   # Given: a Codex log that writes README.md through cat > README.md
-  codex_log "$(shell_call "$(heredoc_to 'README.md')")"
-  # When
-  stop_gate "$log"
-  # Then
-  eq exit 0 "$code"
-  has stdout '"decision": "block"' "$out"
-  has stdout "$repo_root/README.md" "$out"
+  new_log codex "$(shell_call "$(heredoc_to 'README.md')")"
+  # When, Then
+  hook_check unslop-gate codex "$(stop_payload codex "$log")" block "$readme"
 }
 
 t_unslop_codex_single_quoted_redirect() {
   # Given: a Codex log that writes README.md through cat > 'README.md'
-  codex_log "$(shell_call "$(heredoc_to "'README.md'")")"
-  # When
-  stop_gate "$log"
-  # Then
-  eq exit 0 "$code"
-  has stdout '"decision": "block"' "$out"
-  has stdout "$repo_root/README.md" "$out"
+  new_log codex "$(shell_call "$(heredoc_to "'README.md'")")"
+  # When, Then
+  hook_check unslop-gate codex "$(stop_payload codex "$log")" block "$readme"
 }
 
 t_unslop_codex_quoted_non_prose() {
   # Given: the quoted redirect log, its target LICENSE, which exists and is
   # not prose
-  codex_log "$(shell_call "$(heredoc_to '"LICENSE"')")"
-  # When
-  stop_gate "$log"
-  # Then
-  eq exit 0 "$code"
-  eq stdout "" "$out"
+  new_log codex "$(shell_call "$(heredoc_to '"LICENSE"')")"
+  # When, Then
+  hook_check unslop-gate codex "$(stop_payload codex "$log")" ""
 }
 
 cases=(
+  "unslop-gate blocks a claude stop after a README write|t_unslop_claude_blocks"
+  "unslop-gate blocks a codex stop after a README write|t_unslop_codex_blocks"
+  "unslop-gate blocks an antigravity stop after a README write|t_unslop_antigravity_blocks"
+  "unslop-gate lets a claude stop through after an unslop load|t_unslop_claude_after_load"
+  "unslop-gate lets a codex stop through after an unslop load|t_unslop_codex_after_load"
+  "unslop-gate lets an antigravity stop through after an unslop load|t_unslop_antigravity_after_load"
+  "unslop-commit-gate denies a claude commit after a README write|t_unslop_commit_claude_denies"
+  "unslop-commit-gate denies a codex commit after a README write|t_unslop_commit_codex_denies"
+  "unslop-commit-gate denies an antigravity commit after a README write|t_unslop_commit_antigravity_denies"
+  "unslop-commit-gate lets a claude commit through after an unslop load|t_unslop_commit_claude_after_load"
+  "unslop-commit-gate lets a codex commit through after an unslop load|t_unslop_commit_codex_after_load"
+  "unslop-commit-gate lets an antigravity commit through after an unslop load|t_unslop_commit_antigravity_after_load"
   "unslop-gate blocks a codex quoted redirect|t_unslop_codex_quoted_redirect"
   "unslop-gate blocks a codex quoted redirect in exec|t_unslop_codex_quoted_redirect_in_exec"
   "unslop-gate blocks a codex quoted tee|t_unslop_codex_quoted_tee"

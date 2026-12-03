@@ -301,3 +301,43 @@ if title:
     summary.commit()
 EOF
 }
+
+# hook_call <harness> write <path> | hook_call <harness> load <skill>: one
+# session-log line in that harness's shape, in which the session writes the
+# file with its file tool or loads the skill. Shared, since the tests of
+# each gate hook build session logs.
+hook_call() {
+  case "$1:$2" in
+    claude:write) jq -cn --arg p "$3" '{type: "assistant", message: {content: [{type: "tool_use", name: "Write", input: {file_path: $p, content: "new"}}]}}' ;;
+    claude:load) jq -cn --arg s "$3" '{type: "assistant", message: {content: [{type: "tool_use", name: "Skill", input: {skill: $s}}]}}' ;;
+    codex:write) jq -cn --arg p "$3" '{type: "response_item", payload: {type: "custom_tool_call", name: "apply_patch", input: ("*** Begin Patch\n*** Add File: " + $p + "\n+new\n*** End Patch")}}' ;;
+    codex:load) jq -cn --arg c "cat /skills/$3/SKILL.md" '{type: "response_item", payload: {type: "function_call", name: "exec_command", arguments: ({cmd: $c} | tojson)}}' ;;
+    antigravity:write) jq -cn --arg p "$3" '{type: "PLANNER_RESPONSE", tool_calls: [{name: "write_to_file", args: {TargetFile: $p}}]}' ;;
+    antigravity:load) jq -cn --arg p "/skills/$3/SKILL.md" '{type: "PLANNER_RESPONSE", tool_calls: [{name: "view_file", args: {AbsolutePath: $p}}]}' ;;
+  esac
+}
+
+# hook_log <file> <harness> <cwd> <line>...: a session log of those lines. A
+# Codex log opens with its session_meta, which names the cwd its relative
+# paths start from.
+hook_log() {
+  local f="$1" h="$2" cwd="$3"
+  shift 3
+  : > "$f"
+  [ "$h" != codex ] || jq -cn --arg c "$cwd" '{type: "session_meta", payload: {cwd: $c}}' >> "$f"
+  printf '%s\n' "$@" >> "$f"
+}
+
+# hook_check <gate> <harness> <payload> <decision> [<text>]: run
+# hooks/<gate>.sh for that harness with the payload on stdin and TMPDIR T,
+# then check it exits 0 with that decision: block, continue, or deny, or ""
+# when it prints nothing and lets the call through; and, when given, that the
+# text is in its output.
+hook_check() {
+  printf '%s' "$3" > "$T/payload.json"
+  run env TMPDIR="$T" bash "$scripts_dir/../hooks/$1.sh" "$2" < "$T/payload.json"
+  eq exit 0 "$code"
+  eq decision "$4" "$(jq -r '.decision // .hookSpecificOutput.permissionDecision // empty' <<<"$out")"
+  [ -n "$4" ] || eq stdout "" "$out"
+  [ -z "${5:-}" ] || has stdout "$5" "$out"
+}
