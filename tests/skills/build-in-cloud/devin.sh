@@ -91,6 +91,21 @@ t_devin_poll_pages() {
   eq stdout "blocked	blocked|Second	https://github.com/o/r/pull/5	https://app.devin.ai/sessions/abc	Second" "$out"
 }
 
+t_devin_poll_whole_message() {
+  # Given: a Devin message of 700 a's, a newline, then Done
+  fake_curl
+  long="$(printf 'a%.0s' $(seq 700))"
+  printf '{"session_id":"devin-abc","status":"running","status_detail":"waiting_for_user","pull_requests":[],"url":"https://app.devin.ai/sessions/abc"}\n' \
+    > "$FAKE_CURL/GET_v3_organizations_org1_sessions_devin-abc.json"
+  jq -nc --arg m "$long"$'\n'"Done" '{items: [{source: "devin", message: $m}], has_next_page: false}' \
+    > "$FAKE_CURL/GET_v3_organizations_org1_sessions_devin-abc_messages.json"
+  # When
+  devin poll abc
+  # Then
+  eq exit 0 "$code"
+  eq message "$long Done" "$(printf '%s' "$out" | cut -f5)"
+}
+
 cases=(
   "devin release holds nothing|t_devin_release"
   "devin start sends the brief and prints the session|t_devin_start"
@@ -99,4 +114,5 @@ cases=(
   "devin say sends the note|t_devin_say"
   "devin facts reads every page|t_devin_facts_pages"
   "devin poll keeps the last devin message across pages|t_devin_poll_pages"
+  "devin poll gives the whole message|t_devin_poll_whole_message"
 )

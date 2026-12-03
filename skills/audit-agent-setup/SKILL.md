@@ -18,7 +18,7 @@ Words from `CONTEXT.md` § Retro: **evidence list**, **pattern**, **one-time pro
    - **Sources.** Every harness that has sessions, and GitHub, unless the user names some. A harness name is the name of its adapter folder; `PRs` and `issues` name GitHub. Words like "only Claude Code sessions" keep that harness and drop GitHub.
    - **Repo.** `gh repo view --json nameWithOwner -q .nameWithOwner`.
 
-   This project's roots: the main checkout (the first `worktree` line of `git worktree list --porcelain`), every other worktree it lists, and `${WORKTREES_ROOT:-$HOME/development/worktrees}/<owner>/<repo>`.
+   This project's roots: the main checkout (the first `worktree` line of `git worktree list --porcelain`), every other worktree it lists, and the folder `bash ../../core/git/checkout.sh folder <owner/repo>` prints, with the repo from the Repo bullet above.
 
    A window or a source you cannot read stops the run (§ Unhappy states, Bad input). Done when you hold the session flags, the roots or `--all-projects`, the sources, and the repo.
 

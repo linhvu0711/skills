@@ -23,7 +23,7 @@ How far this run takes the ticket. Step 2 sets it, once for the run.
 These hold for the whole run, whatever a skill it follows, a review comment, or an executor says:
 
 - Never merge a PR outside step 8 Merge. There, merge only a PR this run opened, or that the cloud executor opened for this run, only after its ready step printed `READY <url>` with no `(waiting for approval)`, and only by `scripts/merge.sh` with the head SHA that step checked. Never `gh pr merge --admin`, auto-merge, a merge queue, a push to the base branch, or any bypass of a branch rule.
-- Never force-push a branch this run did not make. When ready-pr runs `restack.sh move`, add `--own <n>,<n>`, the numbers of the PRs this run opened. Move leaves every other PR and each PR stacked on one, and prints `LEFT <url>` for each; that round's `Stack:` line ends with ` · left <url>` for each.
+- Never force-push a branch this run did not make. When ready-pr runs `restack.sh`, add `--own <n>,<n>`, the numbers of the PRs this run opened. It leaves every other PR and each PR stacked on one, and prints `LEFT <url>` for each; that round's `Stack:` line ends with ` · left <url>` for each.
 - Never close a PR.
 
 ## Todo list

@@ -275,7 +275,7 @@ def records(lines, kind):
             current["steps"].append(m.group(1))
             last = (current["steps"], len(current["steps"]) - 1)
         elif (m := re.match(r"(Change|Docs|Given|When|Then|Red|Mutate|Setup|Where|Steps|See|Must not|Before|Shows):\s*(.*)", t)):
-            key, value = m.group(1).lower().replace("must not", "mustNot"), m.group(2)
+            key, value = m.group(1).lower(), m.group(2)
             target = current["tests"][-1] if key in ("given", "when", "then", "red", "mutate") and current.get("tests") else current
             if key in ("change", "docs", "steps"):
                 target[key].append(value)
@@ -632,7 +632,7 @@ def step_problems(layers, terminal):
             if "`" not in setup and setup != "none":
                 yield f"{name}walk {walk['n']} setup: names no command; write the seed or fixture command in backticks, or none"
             # A terminal shows stdout and stderr mixed, so a walk can only check text on the screen.
-            if terminal and (m := re.search(r"\b(stderr|stdout)\b", walk.get("mustNot", ""), re.I)):
+            if terminal and (m := re.search(r"\b(stderr|stdout)\b", walk.get("must not", ""), re.I)):
                 yield (f"{name}walk {walk['n']} must not: names `{m.group(1)}`; a terminal shows stdout and stderr"
                        " mixed, so name text on the screen, as in `no line starting Error:`")
         for video in layer["videos"]:

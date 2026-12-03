@@ -12,7 +12,7 @@ You start it; the walker never does:
 bash scripts/box.sh start "$PROOF" --url <url> -- '<Run line>'
 ```
 
-`--url` only when the `Open` line is a URL. `start` runs the app and every process it starts in one process group, so the stop reaches them all. It prints `TREE=base` or `TREE=branch`, the tree the app runs, then waits up to 120 s for the URL to answer.
+`--url` only when the `Open` line is a URL. `start` runs the app and every process it starts in one process group, so the stop reaches them all. It prints `TREE=base` or `TREE=branch`, the tree the app runs, and `SANDBOX=<id>`, the Sandbox it runs in, then waits up to 120 s for the URL to answer.
 
 It does not answer: `start` prints the app log's last 50 lines, stops the app, then prints its `stop:` line. A missing tool or package is the setup script's: fix it, `box.sh down`, then step 6 again. A crash in the code is the builder's: a follow-up (step 9c). Still down after that: `box.sh down`, then stop with the log's last line.
 
@@ -30,7 +30,7 @@ A walk's `Setup` that sets the clock is how the app opens for that walk; the run
 
 The skill agent `walker` (`agents/walker.md`, started per `../../core/subagents/facts.md` § Skill agents). Its brief, whole:
 - the mode, `before` or `after`, and the round;
-- the Sandbox id (`BOX_ID` in `$PROOF/box.env`), the OS, and the screen size (1440x900 on linux, 1280x800 on macos), and the page sizes that fit it (1432,795 and 390,664 on linux, 1200,580 and 390,580 on macos);
+- the Sandbox id, from the `SANDBOX=` line of the last `box.sh start` (step 9a), the OS, and the screen size (1440x900 on linux, 1280x800 on macos), and the page sizes that fit it (1432,795 and 390,664 on linux, 1200,580 and 390,580 on macos);
 - the full path of `scripts/box.sh`, this skill's real folder in front of it, for the walker's `box.sh open`, `box.sh fit`, and `box.sh close`;
 - how to open the app: the `Open` line, as a command it runs with `box.sh open`. A web walk's browser is the browser starter, `walk-browser <url> --viewport-size=1432,795` on linux or `--viewport-size=1200,580` on macos, which `box.sh open` puts in the Sandbox. It opens Playwright's Chromium on a new, empty profile at that size, with `--storage <file>` for a saved login and `--clock <time>` for a fixed clock, and logs the page's errors and failed requests for `box.sh close --out`. Not `playwright open`, which logs neither. A new profile for each video means no history from the Sandbox image shows in the address bar. The starter passes `--no-sandbox`, because Chromium's own sandbox cannot start in a proofbox Sandbox: without it Chromium stops with `No usable sandbox!`;
 - the plan's `UI walks` and `Videos` blocks, verbatim, as text pasted in the brief itself. Never a `$(cat <file>)` line or a path in their place, since no shell runs a brief, so the walker gets that line, not the file. In mode after, a later round or a follow-up gets only the videos 9c films again and their walks, so the walker never overwrites a kept video. Mode before gets the walks step 7 names. A round run again after `GONE`, in either mode, gets the same videos or walks as the round it repeats, so a shot the dead round left unchecked is taken again;
