@@ -45,6 +45,7 @@ SELF="$here/$(basename "${BASH_SOURCE[0]}")"
 
 . "$here/../../../../core/github/gh.sh"
 . "$here/../../../../core/die.sh"
+. "$here/../api.sh"
 scratch="$(mktemp -d)"; trap 'rm -rf "$scratch"' EXIT
 
 usage_text() {
@@ -77,24 +78,7 @@ aid() {
 }
 
 # api METHOD PATH [JSON]  -> body on stdout, dies on non-2xx
-api() {
-  local method="$1" path="$2" data="${3:-}" out code
-  out=$(mktemp "$scratch/out.XXXXXX")
-  if [[ -n "$data" ]]; then
-    code=$(curl -sS -o "$out" -w '%{http_code}' -X "$method" \
-      -H "Authorization: Bearer $(key)" -H 'Content-Type: application/json' \
-      -d "$data" "$API$path")
-  else
-    code=$(curl -sS -o "$out" -w '%{http_code}' -X "$method" \
-      -H "Authorization: Bearer $(key)" "$API$path")
-  fi
-  if [[ "$code" != 2* ]]; then
-    local why; why=$(jq -r '.error.code // empty' "$out" 2>/dev/null || true)
-    local msg; msg=$(jq -r '.error.message // empty' "$out" 2>/dev/null || true)
-    die "HTTP $code on $method $path${why:+: $why}${msg:+ ($msg)}"
-  fi
-  cat "$out"
-}
+api() { api_call "$API" "$(key)" '.error | objects | .code + (if .message then " (" + .message + ")" else "" end)' "$@"; }
 
 # summary AGENT_JSON RUN_JSON -> "agent<TAB>run<TAB>run_id<TAB>prs<TAB>url<TAB>last message (one line)"
 summary() {
@@ -103,7 +87,7 @@ summary() {
       ($r.status // "none"),
       ($r.id // "-"),
       ( [ $r.git.branches[]? | .prUrl // empty ] | if length == 0 then "-" else join(",") end ),
-      ($a.url // ("https://cursor.com/agents/" + ($a.id // ""))),
+      $a.url,
       ( ($r.result // "-") | gsub("[\r\n]+"; " ") )
     ] | @tsv'
 }
@@ -111,9 +95,10 @@ summary() {
 # fetch AGENT_ID -> summary line for the agent and its latest run
 fetch() {
   local id="$1" a rid r='{}'
-  a=$(api GET "/agents/$id")
+  a=$(api GET "/agents/$id") || exit 1
+  [ -n "$(jq -r '.url // empty' <<<"$a")" ] || die "GET /agents/$id answered with no url"
   rid=$(jq -r '.latestRunId // empty' <<<"$a")
-  [[ -n "$rid" ]] && r=$(api GET "/agents/$id/runs/$rid")
+  if [[ -n "$rid" ]]; then r=$(api GET "/agents/$id/runs/$rid") || exit 1; fi
   summary "$a" "$r"
 }
 
@@ -153,7 +138,7 @@ agent_line() {
   local id url
   id=$(jq -r '.agent.id' <<<"$1")
   url=$(jq -r '.agent.url // empty' <<<"$1")
-  [[ -z "$url" ]] && url="https://cursor.com/agents/$id"
+  [ -n "$url" ] || die "POST /agents answered with no agent.url"
   printf '%s\t%s\n' "$id" "$url"
 }
 

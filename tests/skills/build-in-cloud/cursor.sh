@@ -30,6 +30,32 @@ t_cursor_poll() {
   eq stdout "finished	run-2|FINISHED	https://github.com/o/r/pull/9	https://cursor.com/agents/bc-1	Opened the PR" "$out"
 }
 
+t_cursor_poll_no_url() {
+  # Given: the agent of t_cursor_poll, with no url field
+  fake_curl
+  printf '{"id":"bc-1","status":"RUNNING","latestRunId":"run-2"}\n' > "$FAKE_CURL/GET_v1_agents_bc-1.json"
+  printf '{"id":"run-2","status":"FINISHED","result":"Opened the PR","git":{"branches":[{"prUrl":"https://github.com/o/r/pull/9"}]}}\n' \
+    > "$FAKE_CURL/GET_v1_agents_bc-1_runs_run-2.json"
+  # When
+  cursor poll bc-1
+  # Then
+  eq exit 1 "$code"
+  has stderr "stop: GET /agents/bc-1 answered with no url" "$err"
+}
+
+t_cursor_start_no_url() {
+  # Given: the start of t_cursor_start, with no agent.url in the answer
+  fake_curl
+  printf '{"items":[{"url":"https://github.com/o/r"}]}\n' > "$FAKE_CURL/GET_v1_repositories.json"
+  printf '{"agent":{"id":"bc-1"}}\n' > "$FAKE_CURL/POST_v1_agents.json"
+  printf '# Brief\n' > p.md
+  # When
+  cursor start p.md --repo o/r --title "#12 Export"
+  # Then
+  eq exit 1 "$code"
+  has stderr "stop: POST /agents answered with no agent.url" "$err"
+}
+
 t_cursor_poll_gh_fails() {
   # Given
   fake_curl; fake_gh
@@ -55,12 +81,10 @@ t_cursor_say() {
 
 # fake_mac: a fake mac.sh in $T, HANDOFF_MAC pointing there. It logs each
 # call's args to $T/mac.calls.
-# `rent <worker> <repo> <base> -- <command>` runs the command and prints its
-# output; `renew <agent> -- <command>` runs the command, with MAC_NEW_BASE from
-# $T/mac.new when that file exists.
+# `rent <worker> <repo> <base> -- <command>` and `renew <agent> -- <command>`
+# run the command and print its output.
 # `return <agent> -- <command>` runs the command and prints
-# `<agent>: destroyed mac-1` when it passes, `<agent>: mac-1 kept, its run has
-# not ended` when it exits 1, and else fails as mac.sh does.
+# `<agent>: destroyed mac-1` when it passes, and else fails as mac.sh does.
 fake_mac() {
   cat > "$T/mac.sh" <<'EOF'
 #!/usr/bin/env bash
@@ -68,12 +92,10 @@ d="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 printf '%s\n' "$*" >> "$d/mac.calls"
 case "$1" in
   rent) shift 5; "$@" ;;
-  renew) shift 3
-         if [ -f "$d/mac.new" ]; then MAC_NEW_BASE="$(cat "$d/mac.new")" "$@"; else "$@"; fi ;;
+  renew) shift 3; "$@" ;;
   return) a="$2"; shift 3; rc=0; "$@" || rc=$?
           case "$rc" in
             0) echo "$a: destroyed mac-1" ;;
-            1) echo "$a: mac-1 kept, its run has not ended" ;;
             *) echo "stop: could not check the run of $a, so mac-1 is kept" >&2; exit 1 ;;
           esac ;;
 esac
@@ -82,7 +104,7 @@ EOF
 }
 
 # cursor_mac <args>: cursor with the fake mac.sh and a crsr_ key.
-cursor_mac() { run env HOME="$T/home" CURSOR_API_URL=https://cursor.test CURSOR_API_KEY="${KEY:-crsr_k}" bash "$here/../../../skills/build-in-cloud/scripts/adapters/cursor.sh" "$@"; }
+cursor_mac() { run env HOME="$T/home" CURSOR_API_URL=https://cursor.test CURSOR_API_KEY=crsr_k bash "$here/../../../skills/build-in-cloud/scripts/adapters/cursor.sh" "$@"; }
 
 macs() { cat "$T/home/.config/build-in-cloud/cursor-macs.tsv"; }
 
@@ -157,6 +179,18 @@ t_cursor_say_through_renew() {
   eq note "# Changed" "$(jq -r .prompt.text "$FAKE_CURL/POST_v1_agents_bc-1_runs.data")"
 }
 
+t_cursor_poll_http_error() {
+  # Given: the agent answers 409 with Cursor's error code and message
+  fake_curl
+  printf '{"error":{"code":"agent_busy","message":"Agent is busy"}}\n' > "$FAKE_CURL/GET_v1_agents_bc-1.json"
+  printf 409 > "$FAKE_CURL/GET_v1_agents_bc-1.code"
+  # When
+  cursor poll bc-1
+  # Then
+  eq exit 1 "$code"
+  has stderr "stop: HTTP 409 on GET /agents/bc-1: agent_busy (Agent is busy)" "$err"
+}
+
 cases=(
   "cursor say sends through mac.sh renew|t_cursor_say_through_renew"
   "cursor release hands the run check to mac.sh return|t_cursor_release"
@@ -167,4 +201,7 @@ cases=(
   "cursor say starts a new run|t_cursor_say"
   "cursor start on macos rents a Mac and targets its worker|t_cursor_start_macos"
   "cursor poll leaves the Mac when the run ended|t_cursor_poll_leaves_mac"
+  "cursor poll stops on an error status with the service's text|t_cursor_poll_http_error"
+  "cursor poll stops when the agent has no url|t_cursor_poll_no_url"
+  "cursor start stops when the agent has no url|t_cursor_start_no_url"
 )

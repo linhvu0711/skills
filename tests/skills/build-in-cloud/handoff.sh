@@ -10,8 +10,8 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 # files in $FAKE_AD, by route <name>.<verb>: each route counts its calls in
 # <route>.calls and logs the args after the verb in <route>.args, one line per
 # call. Call n prints <route>.<n>.fail or <route>.fail to stderr and fails when
-# one exists, else prints <route>.<n>.err to stderr when it exists, then
-# <route>.<n>.out or <route>.out, or nothing when neither exists.
+# one exists, else prints <route>.<n>.out or <route>.out, or nothing when
+# neither exists.
 fake_adapters() {
   [ -n "${T:-}" ] || T="$(cd "$(mktemp -d)" && pwd -P)"
   mkdir -p "$T/adapters" "$T/ad" "$T/home"
@@ -25,7 +25,6 @@ printf '%s\n' "$*" >> "$FAKE_AD/$key.args"
 for f in "$FAKE_AD/$key.$n.fail" "$FAKE_AD/$key.fail"; do
   if [ -f "$f" ]; then cat "$f" >&2; exit 1; fi
 done
-[ ! -f "$FAKE_AD/$key.$n.err" ] || cat "$FAKE_AD/$key.$n.err" >&2
 f="$FAKE_AD/$key.$n.out"; [ -f "$f" ] || f="$FAKE_AD/$key.out"
 [ ! -f "$f" ] || cat "$f"
 EOF
