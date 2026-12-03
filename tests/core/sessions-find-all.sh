@@ -54,22 +54,6 @@ EOF
   } > "$T/sessions/fake/adapter.py"
 }
 
-# fa_fake_finder <finder body>: as fa_fake, but the harness's finder is a
-# Python script with this body.
-fa_fake_finder() {
-  cp -R "$here/../../core/sessions" "$T/sessions"; mkdir -p "$T/sessions/fake"
-  cat > "$T/sessions/fake/adapter.py" <<'EOF'
-import os, sys
-here = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.dirname(here))
-import adapter_lib as lib
-HARNESS = lib.Harness(name="fake", label="Fake", data=[here], finder=os.path.join(here, "finder.py"),
-                      extractor="", flags=lambda roots, days: [], title=lambda s: s.get("first_prompt") or "",
-                      current="", extract_flags=())
-EOF
-  printf '%s\n' "$1" > "$T/sessions/fake/finder.py"
-}
-
 # days_ago <n>: the local date n days back, YYYY-MM-DD.
 days_ago() { python3 -c 'import datetime as d,sys; print(d.date.today()-d.timedelta(days=int(sys.argv[1])))' "$1"; }
 
@@ -171,17 +155,6 @@ t_fa_failed_harness() {
   eq result '0 {"harness":"fake","label":"Fake","installed":true,"error":"fake finder failed: RuntimeError: boom"} claude true s1' "$code $(printf '%s' "$out" | jq -c '.harnesses[] | select(.harness == "fake")') $(harnesses | grep '^claude ')"
 }
 
-t_fa_not_utf8() {
-  # Given: a fake harness whose finder prints bytes that are not UTF-8, and a Claude session
-  fa_home
-  fa_fake_finder 'import sys
-sys.stdout.buffer.write(b"caf\xe9\n")'
-  # When
-  run python3 "$T/sessions/find_all.py" --root /p/app
-  # Then
-  eq result '0 {"harness":"fake","label":"Fake","installed":true,"error":"fake finder failed: output is not UTF-8"} claude true s1' "$code $(printf '%s' "$out" | jq -c '.harnesses[] | select(.harness == "fake")') $(harnesses | grep '^claude ')"
-}
-
 t_fa_other_io_encoding() {
   # Given: a Claude session whose prompt has an é and an emoji, a Codex rollout, and a Latin-1 PYTHONIOENCODING
   fa_home
@@ -255,6 +228,5 @@ cases=(
   "find-all names a harness with data and no adapter|t_fa_names_no_adapter_harness"
   "find-all runs each harness's finder once|t_fa_finder_runs_once"
   "find-all keeps a failed harness's error and lists the rest|t_fa_failed_harness"
-  "find-all fails only the harness whose finder output is not UTF-8|t_fa_not_utf8"
   "find-all reads and writes every character under a Latin-1 PYTHONIOENCODING|t_fa_other_io_encoding"
 )

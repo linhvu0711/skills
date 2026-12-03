@@ -18,7 +18,7 @@ This file is the Standard: the rules for how code is written in this repo. Read 
 - Parse command-line arguments: `argparse` in Python, `util.parseArgs` in Node. Old way: `sys.argv` or `process.argv` read by hand (#410).
 - Work with file paths in Python: `os.path`. Old way: `pathlib` (#410).
 - Limit a CI workflow: `timeout-minutes` on each job, a `concurrency` group that cancels the older run of the same ref, and `push` on `main` only (github-actions-workflow-syntax, github-actions-events).
-- Do a job every session adapter needs (load a sibling module, skip injected context, keep the project's sessions of the last N days): a helper in `core/sessions/adapter_lib.py`. Old way: an adapter's own `load()` or its own injected-context check (#410).
+- Do a job every session adapter needs (load a sibling module, skip injected context, keep the project's sessions in a find's scope, build a find row): a helper in `core/sessions/adapter_lib.py`. Old way: an adapter's own `load()` or its own injected-context check (#410).
 - Set up a git repo in a test: `repo` from `tests/lib.sh`. Old way: own setup code (#408).
 - Check a result in a test: `eq`, `has`, and `lacks` from `tests/lib.sh`. Old way: a bare `[ -e … ] || exit 1` check (#408).
 - Start another skill from skill text: "start the `<name>` skill"; `core/subagents/harness.md` names each harness's way.
@@ -42,7 +42,7 @@ This file is the Standard: the rules for how code is written in this repo. Read 
   Why: `docs/adr/0057-tests-outside-skills.md`.
 - A skill copied or adapted from another repo keeps its upstream's `LICENSE` in its folder, and each copied or adapted file has a row in `THIRD_PARTY_NOTICES.md`.
 - Each harness has one session adapter in `core/sessions/<harness>/` with `find` and `extract`, and `core/sessions/find_all.py` runs each installed adapter's `find`.
-  Why: `docs/adr/0016-retro-finds-harnesses-through-adapters.md`, as `docs/adr/0037-one-find-all-call-finds-every-harness.md` amends it.
+  Why: `docs/adr/0016-retro-finds-harnesses-through-adapters.md`, as `docs/adr/0037-one-find-all-call-finds-every-harness.md` and `docs/adr/0072-a-session-finder-has-no-command-line-of-its-own.md` amend it.
 
 ## Errors
 
