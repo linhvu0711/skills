@@ -82,7 +82,7 @@ labels="$(jq -r '(.labels.nodes // [])[].name | ascii_downcase' <<<"$issue")"
 has() { grep -qxF "$1" <<<"$labels"; }
 read -r kind label_size <<<"$(issue_kind "$issue")"
 prs="$(jq -r '(.closedByPullRequestsReferences.nodes // [])[] | select(.state == "OPEN") | .url' <<<"$issue")"
-pr_count="$(grep -c . <<<"$prs" || true)"
+pr_count="$(jq '[(.closedByPullRequestsReferences.nodes // [])[] | select(.state == "OPEN")] | length' <<<"$issue")"
 
 # effort_of <step> <size> <ready>: the effort row for a step.
 effort_of() {
