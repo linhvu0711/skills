@@ -609,6 +609,18 @@ t_fs_other_repo_adds_project() {
   eq ref acme/lib#5 "$(jq -r '.starts[0].ref' <<<"$out")"
 }
 
+t_fs_no_checkout_asks() {
+  # Given: epic acme/app#70, whose open sub-issue acme/lib#5 has no checkout on this machine
+  fs_setup
+  fs_issue 70 OPEN '[]' '[]' '[]' '[{"number":5,"state":"OPEN","repository":{"nameWithOwner":"acme/lib"}}]' "Order export"
+  FS_REPO=lib fs_issue 5 OPEN '["size/S"]' '[]' '[]' '[]' "Shared parser"
+  fs_start 70
+  # When
+  fs_go check acme/app
+  # Then
+  eq row '{"ask":true,"wait":false}' "$(jq -c '.issues[] | select(.ref == "acme/lib#5") | {ask: has("ask"), wait: has("wait")}' <<<"$out")"
+}
+
 # fs_lib_run [thread] [started_at]: a live run of acme/lib#5 that started
 # 2026-11-01, or at the given time, with a started thread for #5 when the
 # thread is not "".
@@ -1060,6 +1072,15 @@ t_fs_watch_syncs() {
   fs_go watch acme/app --once
   # Then
   eq main "$(git -C "$T/other" rev-parse main)" "$(git -C "$T/dev/app" rev-parse main)"
+}
+
+t_fs_watch_up_to_date_quiet() {
+  # Given: a run of #42; origin's main is the checkout's main
+  fs_setup; fs_issue 42 OPEN '["size/S"]'; fs_start 42; fs_remote
+  # When
+  fs_go watch acme/app --once
+  # Then
+  eq stderr "" "$err"
 }
 
 t_fs_watch_claims_nothing() {
@@ -1637,6 +1658,7 @@ cases=(
   "a follow-up in a PR body joins|t_fs_followup_joins"
   "an epic part in another repo starts there|t_fs_other_repo_part_starts"
   "a repo folder with no T3 project is added|t_fs_other_repo_adds_project"
+  "a part with no checkout here asks the user|t_fs_no_checkout_asks"
   "an issue another live run owns waits with its link|t_fs_owned_by_other_run"
   "two runs that hold one issue start it once|t_fs_two_runs_one_start"
   "two runs started in the same second have one owner|t_fs_same_second_runs_one_owner"
@@ -1668,6 +1690,7 @@ cases=(
   "a paused run starts nothing|t_fs_paused_starts_nothing"
   "a quiet watcher check sends nothing|t_fs_watch_quiet"
   "a watcher check fast-forwards the default branch|t_fs_watch_syncs"
+  "a watcher check of a branch up to date says nothing|t_fs_watch_up_to_date_quiet"
   "a watcher check claims nothing and records the time|t_fs_watch_claims_nothing"
   "a thread to start wakes the orchestrator|t_fs_watch_wakes_start"
   "a running orchestrator is not woken|t_fs_watch_running_not_woken"
