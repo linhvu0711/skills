@@ -20,10 +20,12 @@ scripts_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd -P)"
 # The tests/ folder, which holds the test tier file in fixtures/.
 tests_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
-# repo: a fresh repo in a temp folder with scripts/ and core/die.sh,
-# core/subagents/agents.sh, and core/frontmatter.awk, which its scripts run,
-# and rules/shared.md, which check.sh needs and link.sh writes the harness
-# rules files from, committed; cd into it.
+# repo: a fresh repo in a temp folder with scripts/; all of core/, which its
+# scripts run, kept out of git so check.sh reads none of its links to docs/;
+# the test tier file as core/subagents/model-tiers.md, the one core file git
+# holds; and rules/shared.md, which check.sh needs and link.sh writes the
+# harness rules files from, committed; cd into it. A case that commits a core
+# file of its own adds it with `git add -f`.
 # Sets T (the temp folder) and R (the repo, a physical path).
 repo() {
   T="$(cd "$(mktemp -d)" && pwd -P)"; R="$T/repo"
@@ -32,9 +34,10 @@ repo() {
   git config user.email t@example.invalid; git config user.name t
   git config commit.gpgsign false; git config core.hooksPath .no-hooks
   cp -R "$scripts_dir" "$R/scripts"
-  mkdir -p "$R/core/subagents"; cp "$scripts_dir/../core/die.sh" "$scripts_dir/../core/frontmatter.awk" "$R/core/"; cp "$scripts_dir/../core/subagents/agents.sh" "$R/core/subagents/"
+  cp -R "$scripts_dir/../core" "$R/core"; printf '/core/\n' >> .git/info/exclude
+  cp "$tests_dir/fixtures/model-tiers.md" "$R/core/subagents/model-tiers.md"
   mkdir -p "$R/rules"; printf 'Rule one.\n' > "$R/rules/shared.md"
-  git add scripts core rules; git commit -qm init
+  git add scripts rules; git add -f core/subagents/model-tiers.md; git commit -qm init
 }
 
 # run <cmd...>: run it, keep its exit code in `code`, stdout in `out`, stderr in `err`.
@@ -47,10 +50,6 @@ run() {
 eq() { [ "$2" = "$3" ] || { printf '%s: expected [%s], got [%s]\n' "$1" "$2" "$3" >&2; exit 1; }; }
 has() { case "$3" in *"$2"*) ;; *) printf '%s: [%s] not in [%s]\n' "$1" "$2" "$3" >&2; exit 1 ;; esac; }
 lacks() { case "$3" in *"$2"*) printf '%s: [%s] in [%s]\n' "$1" "$2" "$3" >&2; exit 1 ;; esac; }
-
-# with_tiers: the test tier file in the repo as core/subagents/model-tiers.md,
-# which every agent file needs for its models.
-with_tiers() { mkdir -p core/subagents && cp "$tests_dir/fixtures/model-tiers.md" core/subagents/model-tiers.md; }
 
 # tier_row <key> [<row>]: the row of core/subagents/model-tiers.md whose first
 # cell is <key> replaced by <row>, its `\t` read as tabs, or taken out with no
@@ -71,7 +70,6 @@ checker: no'
 # agent <skill> <name>: a skill agent file skills/<skill>/agents/<name>.md,
 # full_agent under that name, with a two-line body.
 agent() {
-  [ -f core/subagents/model-tiers.md ] || with_tiers
   mkdir -p "skills/$1/agents"
   printf -- '---\n%s\n---\nReview the diff.\nMatch \\d+ in "x".\n' "${full_agent/name: helper/name: $2}" > "skills/$1/agents/$2.md"
 }

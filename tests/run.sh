@@ -92,7 +92,8 @@ run_cases() {
     read -r -u 9 _
     (
       root="$(mktemp -d)"
-      set +e; ( set -e; export TMPDIR="$root" PATH="$case_bin:$PATH"; cd "$(mktemp -d)"; export GIT_CEILING_DIRECTORIES="$(dirname "$PWD")"; fake_home; "$fn" ) >"$run_dir/$started.log" 2>&1; rc=$?
+      # No case writes a Python cache, since many cases copy core/ while others run its Python.
+      set +e; ( set -e; export TMPDIR="$root" PATH="$case_bin:$PATH" PYTHONDONTWRITEBYTECODE=1; cd "$(mktemp -d)"; export GIT_CEILING_DIRECTORIES="$(dirname "$PWD")"; fake_home; "$fn" ) >"$run_dir/$started.log" 2>&1; rc=$?
       rm -rf "$root"
       printf '%s' "$rc" > "$run_dir/$started.rc.tmp"; mv "$run_dir/$started.rc.tmp" "$run_dir/$started.rc"
       printf '\n' >&9

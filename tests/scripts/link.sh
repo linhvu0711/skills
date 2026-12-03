@@ -61,7 +61,7 @@ t_link_leaves_other_names() {
 
 t_link_skips_worktree() {
   linked demo; git add skills; git commit -qm skill
-  git worktree add -q "$T/wt" -b wt; cd "$T/wt"; link_sh
+  git worktree add -q "$T/wt" -b wt; cp -R "$R/core/." "$T/wt/core/"; cd "$T/wt"; link_sh
   eq exit 0 "$code"
   eq output "" "$out$err"
   eq "ls agents" "" "$(ls "$HOME/.agents/skills")"
@@ -180,7 +180,7 @@ t_link_removes_renamed_agent_forms() {
 
 t_link_writes_shared_agent_forms() {
   # Given: the shared explorer file
-  linked demo; with_tiers; mkdir -p agents
+  linked demo; mkdir -p agents
   printf -- '---\n%s\n---\nFind the fact.\n' "${full_agent/name: helper/name: explorer}" > agents/explorer.md
   # When
   link_sh

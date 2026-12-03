@@ -74,7 +74,7 @@ t_hook_stops_test_in_skill_folder() {
 
 t_hook_stops_test_in_core() {
   # Given: a test file in a core folder, staged
-  hooked; mkdir -p core/x/tests; printf 'echo hi\n' > core/x/tests/a.sh; git add core
+  hooked; mkdir -p core/x/tests; printf 'echo hi\n' > core/x/tests/a.sh; git add -f core/x/tests/a.sh
   # When
   run git commit -m test
   # Then
@@ -158,7 +158,7 @@ t_flags_harness_branch_in_skill() {
 
 t_flags_harness_branch_in_core() {
   # Given: a core file that branches on one harness
-  repo; mkdir -p core; printf 'Run it in Claude Code only.\n' > core/notes.md; git add -A; git commit -qm files
+  repo; mkdir -p core; printf 'Run it in Claude Code only.\n' > core/notes.md; git add -f core/notes.md; git add -A; git commit -qm files
   # When
   run bash scripts/check.sh
   # Then
@@ -229,7 +229,7 @@ t_flags_copy_without_license() {
 
 t_flags_core_row_without_license() {
   repo; mkdir -p core; printf 'hi\n' > core/x.md
-  notices core/x.md "heavy adaptation"; git add -A; git commit -qm files
+  notices core/x.md "heavy adaptation"; git add -f core/x.md; git add -A; git commit -qm files
   run bash scripts/check.sh
   eq exit 1 "$code"
   eq "stderr line 1" "THIRD_PARTY_NOTICES.md:5: missing license: core/LICENSE-acme" "$(printf '%s\n' "$err" | sed -n 1p)"
@@ -371,7 +371,7 @@ t_flags_only_codex_locked() {
 # skills/demo/agents/helper.md of `---`, these lines, `---`, committed; then
 # run check.sh.
 agent_md() {
-  repo; with_tiers; readme "Use it when" "What you get" "Needs" "Fits with"
+  repo; readme "Use it when" "What you get" "Needs" "Fits with"
   printf -- '---\nname: demo\ndescription: A demo skill.\n---\n' > skills/demo/SKILL.md
   mkdir -p skills/demo/agents; printf -- '---\n%s\n---\n' "$1" > skills/demo/agents/helper.md
   git add -A; git commit -qm files
@@ -412,7 +412,7 @@ t_flags_agent_block_name() {
 
 t_flags_shared_agent_no_tier() {
   # Given: a good skill, and the shared explorer with every field but the tier line
-  repo; with_tiers; readme "Use it when" "What you get" "Needs" "Fits with"
+  repo; readme "Use it when" "What you get" "Needs" "Fits with"
   printf -- '---\nname: demo\ndescription: A demo skill.\n---\n' > skills/demo/SKILL.md
   mkdir -p agents
   printf -- '---\n%s\n---\n' "$(printf '%s\n' "${full_agent/name: helper/name: explorer}" | grep -v '^tier: 1$')" > agents/explorer.md
@@ -686,13 +686,14 @@ core() {
   printf 'hi\n' > core/x.md; printf 'hi\n' > core/size.md
   printf 'hi\n' > core/handoff/render.sh
   printf '<!-- include ../size.md -->\n' > core/handoff/rules.md
+  git add -f core/x.md core/size.md core/handoff/render.sh core/handoff/rules.md
 }
 
 # bare_core_skill <text>: a hooked repo with core, core/y.md holding <text>,
 # and skill demo reading y.md, committed.
 bare_core_skill() {
   hooked; core; printf '%s\n' "$1" > core/y.md; skill demo 'read `../../core/y.md`'
-  git add -A; git commit -qm skill
+  git add -f core/y.md; git add -A; git commit -qm skill
 }
 
 t_readme_hook_asks_named_core() {
@@ -745,7 +746,7 @@ t_readme_hook_asks_core_named_bare_staged_only() {
   # no core/new.md
   bare_core_skill 'see new.md'
   # When: the commit adds new.md, and its working copy is removed
-  printf 'hi\n' > core/new.md; git add -A; rm core/new.md
+  printf 'hi\n' > core/new.md; git add -f core/new.md; rm core/new.md
   run git commit -m test
   # Then
   [ "$code" -ne 0 ] || eq exit "not 0" "$code"
