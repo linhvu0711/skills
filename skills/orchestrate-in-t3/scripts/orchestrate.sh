@@ -36,7 +36,9 @@
 # by the board's rule in next_jq, and link, the thread's link.
 # It also finds each open PR with conflicts whose thread finished its turn,
 # once per head; a watcher check claims it in the state file like a start and
-# sends that thread `/ready-pr <pr-url>` itself.
+# sends that thread `/ready-pr <pr-url>` itself. A send that fails keeps its
+# claim and saves its error line as the conflict's failed, which the card
+# shows.
 # And it lists each /grill or /triage thread that finished or failed, is not
 # settled, and whose issue moved to a new stage; the agent settles or keeps it
 # and records that with `settled`.
@@ -391,8 +393,8 @@ board_run_jq='def run_part($limit): {repo, name, status, timer: {fails: (.timer.
 
 # next_jq: the one rule for who acts next on an issue and the one action,
 # which the board's card and the check's row both show. Its defs read the
-# state as $S and T3's threads as $ts, keyed by id, so a program binds them
-# before it. owner names its rule's mark and action; next finds the issue's
+# state as $S, T3's threads as $ts, keyed by id, and the cards as $cards,
+# keyed by ref, so a program binds them before it. owner names its rule's mark and action; next finds the issue's
 # last thread record and its thread first. An epic is no card, so only the
 # check's rows meet the epic rule.
 # shellcheck disable=SC2016 # the $ names are jq variables
@@ -408,6 +410,8 @@ next_jq='
   # The first rule that holds names who has the ball and the one action.
   def owner($rec; $t):
     (.prs | map(select(.state == "OPEN")) | first) as $pr
+    | . as $i | (($S.conflicts // []) | map(select(.ref == $i.ref and .pr == $pr.number
+        and .head == $cards[$i.ref].head and .failed != null)) | last) as $sf
     | if .stage == "done" then {mark: "done", action: "closed"}
       elif .stage == "epic" then held("done when its sub-issues close")
       elif .ask then you(.ask)
@@ -418,6 +422,7 @@ next_jq='
       elif $t.status == "waiting" then you("Answer the thread")
       elif $t.status == "failed" then you("Thread failed: open it, or say restart \(.label)")
       elif $t.status == "interrupted" then you("Thread interrupted: open it, or say restart \(.label)")
+      elif $sf and $t.status != "running" then you("/ready-pr send failed: \($sf.failed)")
       elif .wait then held("waits: \(.wait)")
       elif $pr and $t.status != "running" then you("Merge PR #\($pr.number)")
       elif .stage == "waiting" then you("Waits outside: say resume \(.label)")
@@ -662,7 +667,10 @@ observe() {
       sent="$(jq -c --argjson c "$conf" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
         '. + [$c[] | {ref, pr, head, thread, at: $at}]' <<<"$sent")"
     fi
-    cards="$(jq -c --arg r "$r" --arg chip "$(chip "$j")" '.[$r] = {chip: $chip}' <<<"$cards")"
+    # The head goes in the card, not the row: a row change posts a chat line,
+    # and a push to a PR must not.
+    cards="$(jq -c --arg r "$r" --arg chip "$(chip "$j")" --argjson j "$j" \
+      '.[$r] = {chip: $chip, head: ([$j.closedByPullRequestsReferences.nodes[] | select(.state == "OPEN")] | first | .headRefOid // null)}' <<<"$cards")"
     row="$(jq -cn --argjson j "$j" --arg st "$st" --arg sk "$sk" --argjson free "$free" --argjson b "$blocked" \
       --argjson rec "$rec" --argjson ts "$statuses" --arg wait "$wait" --arg ask "$ask" --argjson prop "$prop" \
       --arg r "$r" --arg label "$(label_of "$r")" --arg url "$(issue_url "$r")" \
@@ -775,7 +783,7 @@ cmd_check() {
   # watcher's to send, so the line lists none.
   jq -cn --arg run "$run" --argjson S "$S" --argjson o "$obs" --argjson seen "$seen" "$run_repos_jq$label_jq"'
     $o.starts as $starts | $o.rows as $rows | $o.joined as $joined | $o.done as $done
-    | $o.propose as $propose | $o.settles as $settles | $o.statuses as $ts
+    | $o.propose as $propose | $o.settles as $settles | $o.statuses as $ts | $o.cards as $cards
     | '"$next_jq"'
     ($rows | map(. as $r | . + {changed: (($starts | any(.ref == $r.ref))
       or (($seen.issues // {})[$r.ref] != $r))} + next)) as $marked
@@ -1311,16 +1319,27 @@ cmd_watch() {
   at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   view="$(jq -c --arg at "$at" "$good_check_jq"'.state | good_check($at)' <<<"$obs")"
   # A conflict is claimed before it is sent, so a failed send is never tried
-  # again. The task turn keeps only its holders: a watcher claims no start,
-  # but a task that closed frees the turn for the other runs now.
+  # again; its error line goes on the conflict as failed, for the board. The
+  # task turn keeps only its holders: a watcher claims no start, but a task
+  # that closed frees the turn for the other runs now.
   S="$(jq -c --arg at "$at" --argjson o "$obs" \
     "$good_check_jq$turn_jq"'.conflicts = ((.conflicts // []) + $o.sent) | take_turn($o.holders) | good_check($at)' <<<"$S")"
   save "$view" "$obs"
-  local c
+  local c failed='[]'
   while IFS= read -r c; do
-    "$t3" thread send "$(jq -r .thread <<<"$c")" "$(jq -r .message <<<"$c")" >/dev/null 2>"$errf" \
-      || printf 'ready-pr send failed: %s PR #%s: %s\n' "$(jq -r .label <<<"$c")" "$(jq -r .pr <<<"$c")" "$(tail -1 "$errf")" >&2
+    "$t3" thread send "$(jq -r .thread <<<"$c")" "$(jq -r .message <<<"$c")" >/dev/null 2>"$errf" && continue
+    printf 'ready-pr send failed: %s PR #%s: %s\n' "$(jq -r .label <<<"$c")" "$(jq -r .pr <<<"$c")" "$(tail -1 "$errf")" >&2
+    failed="$(jq -c --argjson c "$c" --arg e "$(tail -1 "$errf")" '. + [{ref: $c.ref, pr: $c.pr, head: $c.head, failed: $e}]' <<<"$failed")"
   done < <(jq -c '.sends[]' <<<"$obs")
+  # Still under the run lock read_run took, so no check writes the state
+  # between the send and this save.
+  if [ "$failed" != "[]" ]; then
+    S="$(jq -c --argjson f "$failed" '.conflicts |= map(. as $c
+      | ($f | map(select(.ref == $c.ref and .pr == $c.pr and .head == $c.head)) | last) as $x
+      | if $x then .failed = $x.failed else . end)' <<<"$S")"
+    view="$(jq -c --argjson S "$S" '.conflicts = $S.conflicts' <<<"$view")"
+    save "$view" "$obs"
+  fi
   reasons="$(jq -c --arg h "$slug" "$label_jq"'
     [.starts[] | "start \(.label)"] + [.propose[] | "propose \(ref_label($h))"] + [.settles[] | "settle \(.label)"] + (if .done then ["done"] else [] end)' <<<"$obs")"
   [ "$reasons" = "[]" ] || woke="$(wake "$(jq -c .statuses <<<"$obs")")"

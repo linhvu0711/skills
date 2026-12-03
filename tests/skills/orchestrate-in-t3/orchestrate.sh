@@ -303,6 +303,26 @@ t_fs_conflict_once_per_head() {
   eq sends "thread send t42 /ready-pr https://github.com/acme/app/pull/43" "$(fs_sends)"
 }
 
+t_fs_conflict_send_failed() {
+  # Given: #42's PR 43 conflicts at aaa111 and its thread t42 finished; T3 refuses the send
+  fs_conflict_run; echo "thread t42 is gone" > "$T/t3-send.fail"
+  # When
+  fs_go watch acme/app --once
+  # Then
+  eq card '{"mark":"you","action":"/ready-pr send failed: thread t42 is gone"}' "$(fs_board '.issues[0] | {mark, action}')"
+}
+
+t_fs_conflict_failed_once() {
+  # Given: a watcher check whose /ready-pr send failed; T3 takes sends again
+  fs_conflict_run; echo "thread t42 is gone" > "$T/t3-send.fail"
+  fs_go watch acme/app --once
+  rm "$T/t3-send.fail"
+  # When
+  fs_go watch acme/app --once
+  # Then
+  eq sends none "$(fs_sends)"
+}
+
 t_fs_conflict_new_head() {
   # Given: the conflict at aaa111 sent, then PR 43 conflicts again at bbb222
   fs_conflict_run; fs_go watch acme/app --once
@@ -1735,6 +1755,8 @@ cases=(
   "two runs get two different pages|t_fs_two_runs_two_pages"
   "a conflicting PR of a finished thread gets /ready-pr|t_fs_conflict_listed"
   "a conflict is sent once per head|t_fs_conflict_once_per_head"
+  "a failed /ready-pr send shows on the board|t_fs_conflict_send_failed"
+  "a failed /ready-pr send is not sent again|t_fs_conflict_failed_once"
   "a new head that conflicts again is sent again|t_fs_conflict_new_head"
   "a PR with no conflict is not sent|t_fs_conflict_none"
   "one PR of two issues is sent once|t_fs_conflict_shared_pr"
