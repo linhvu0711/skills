@@ -109,6 +109,13 @@ fs_push() {
 # fs_short <dir> <rev>: the 7-character SHA of the rev.
 fs_short() { git -C "$1" rev-parse --short=7 "$2"; }
 
+# fs_fast_forwarded <was>: sync exited 0 and moved app's main from <was> to
+# the tip of $T/other's main.
+fs_fast_forwarded() {
+  eq exit 0 "$code"
+  eq stdout "app: main fast-forwarded $1..$(fs_short "$T/other" main)" "$out"
+}
+
 # fs_two_prs <created-at>: a run of #42 started 2026-10-28T12:00:00Z, with two
 # open PRs: #43 from 2026-10-27T09:00:00Z and #44 from <created-at>.
 fs_two_prs() {
@@ -301,6 +308,26 @@ t_fs_conflict_once_per_head() {
   eq line '[]' "$(jq -c .sent <<<"$out")"
   eq state 1 "$(fs_state '.conflicts | length')"
   eq sends "thread send t42 /ready-pr https://github.com/acme/app/pull/43" "$(fs_sends)"
+}
+
+t_fs_conflict_send_failed() {
+  # Given: #42's PR 43 conflicts at aaa111 and its thread t42 finished; T3 refuses the send
+  fs_conflict_run; echo "thread t42 is gone" > "$T/t3-send.fail"
+  # When
+  fs_go watch acme/app --once
+  # Then
+  eq card '{"mark":"you","action":"/ready-pr send failed: thread t42 is gone"}' "$(fs_board '.issues[0] | {mark, action}')"
+}
+
+t_fs_conflict_failed_once() {
+  # Given: a watcher check whose /ready-pr send failed; T3 takes sends again
+  fs_conflict_run; echo "thread t42 is gone" > "$T/t3-send.fail"
+  fs_go watch acme/app --once
+  rm "$T/t3-send.fail"
+  # When
+  fs_go watch acme/app --once
+  # Then
+  eq sends none "$(fs_sends)"
 }
 
 t_fs_conflict_new_head() {
@@ -609,6 +636,18 @@ t_fs_other_repo_adds_project() {
   eq ref acme/lib#5 "$(jq -r '.starts[0].ref' <<<"$out")"
 }
 
+t_fs_no_checkout_asks() {
+  # Given: epic acme/app#70, whose open sub-issue acme/lib#5 has no checkout on this machine
+  fs_setup
+  fs_issue 70 OPEN '[]' '[]' '[]' '[{"number":5,"state":"OPEN","repository":{"nameWithOwner":"acme/lib"}}]' "Order export"
+  FS_REPO=lib fs_issue 5 OPEN '["size/S"]' '[]' '[]' '[]' "Shared parser"
+  fs_start 70
+  # When
+  fs_go check acme/app
+  # Then
+  eq row '{"ask":true,"wait":false}' "$(jq -c '.issues[] | select(.ref == "acme/lib#5") | {ask: has("ask"), wait: has("wait")}' <<<"$out")"
+}
+
 # fs_lib_run [thread] [started_at]: a live run of acme/lib#5 that started
 # 2026-11-01, or at the given time, with a started thread for #5 when the
 # thread is not "".
@@ -824,8 +863,7 @@ t_fs_sync_fast_forwards() {
   # When
   fs_go sync acme/app
   # Then
-  eq exit 0 "$code"
-  eq stdout "app: main fast-forwarded $was..$(fs_short "$T/other" main)" "$out"
+  fs_fast_forwarded "$was"
   eq main "$(git -C "$T/other" rev-parse main)" "$(git -C "$T/dev/app" rev-parse main)"
 }
 
@@ -920,8 +958,7 @@ t_fs_sync_narrow_fetch_refspec() {
   # When
   fs_go sync acme/app
   # Then
-  eq exit 0 "$code"
-  eq stdout "app: main fast-forwarded $was..$(fs_short "$T/other" main)" "$out"
+  fs_fast_forwarded "$was"
 }
 
 t_fs_sync_other_branch() {
@@ -932,8 +969,7 @@ t_fs_sync_other_branch() {
   # When
   fs_go sync acme/app
   # Then
-  eq exit 0 "$code"
-  eq stdout "app: main fast-forwarded $was..$(fs_short "$T/other" main)" "$out"
+  fs_fast_forwarded "$was"
   eq branch feat/x "$(git -C "$T/dev/app" branch --show-current)"
   eq main "$(git -C "$T/other" rev-parse main)" "$(git -C "$T/dev/app" rev-parse main)"
 }
@@ -1060,6 +1096,15 @@ t_fs_watch_syncs() {
   fs_go watch acme/app --once
   # Then
   eq main "$(git -C "$T/other" rev-parse main)" "$(git -C "$T/dev/app" rev-parse main)"
+}
+
+t_fs_watch_up_to_date_quiet() {
+  # Given: a run of #42; origin's main is the checkout's main
+  fs_setup; fs_issue 42 OPEN '["size/S"]'; fs_start 42; fs_remote
+  # When
+  fs_go watch acme/app --once
+  # Then
+  eq stderr "" "$err"
 }
 
 t_fs_watch_claims_nothing() {
@@ -1310,8 +1355,8 @@ t_fs_ship_answer_starts() {
 }
 
 t_fs_ready_to_build_ships() {
-  # Given: a run of #42, open, ready-to-build with no size label
-  fs_setup; fs_issue 42 OPEN '["ready-to-build"]'; fs_start 42
+  # Given: a run of #42 "[refactor] Tidy the board", open, ready-to-build with no size label
+  fs_setup; fs_issue 42 OPEN '["ready-to-build"]' '[]' '[]' '[]' "[refactor] Tidy the board"; fs_start 42
   # When
   fs_go check acme/app
   # Then
@@ -1319,6 +1364,17 @@ t_fs_ready_to_build_ships() {
   has stdout '"message":"/ship #42"' "$out"
   has stdout '"effort":"medium"' "$out"
   has stdout '"stage":"ticket"' "$out"
+  eq chip refactor "$(fs_board -r '.issues[0].chip')"
+}
+
+t_fs_quiet_thread_restart_action() {
+  # Given: a run of #42 whose /ship thread t42 completed its turn on 2026-10-28 and has been quiet since
+  fs_setup; fs_issue 42 OPEN '["size/S"]'; fs_start 42; fs_record 42 ticket t42 ship
+  echo '[{"threadId":"t42","status":"completed","updatedAt":"2026-10-28T12:00:00.000Z"}]' > "$T/t3-threads.json"
+  # When
+  fs_go check acme/app
+  # Then
+  eq row '{"mark":"you","action":"No change: say restart #42"}' "$(jq -c '.issues[0] | {mark, action}' <<<"$out")"
 }
 
 t_fs_yes_writes_labels() {
@@ -1367,18 +1423,6 @@ t_fs_ship_answer_size_starts() {
   has stdout '"effort":"high"' "$out"
 }
 
-t_fs_routed_issue_not_labeled() {
-  # Given: unlabeled #42 proposed grill; then a teammate labels it size/M
-  fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42; fs_go proposed acme/app 42 grill
-  fs_issue 42 OPEN '["size/M"]'
-  # When
-  fs_go change acme/app answer all yes
-  # Then
-  eq exit 0 "$code"
-  eq stdout "not labeled #42: its labels route it: size M" "$out"
-  eq "edit calls" no "$([ -e "$FAKE_GH/issue-edit.calls" ] && echo yes || echo no)"
-}
-
 t_fs_changed_answer_swaps_label() {
   # Given: unlabeled #42 answered grill, so GitHub gave it seed
   fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42; fs_go proposed acme/app 42 grill; fs_go change acme/app answer 42 yes
@@ -1399,7 +1443,6 @@ t_fs_teammate_label_stays() {
   fs_go change acme/app answer 42 ship --size M
   # Then
   eq exit 0 "$code"
-  eq stdout "not labeled #42: its labels route it: seed" "$out"
   eq "edit calls" no "$([ -e "$FAKE_GH/issue-edit.calls" ] && echo yes || echo no)"
 }
 
@@ -1413,7 +1456,6 @@ t_fs_removed_label_not_owned() {
   fs_go change acme/app answer 42 triage
   # Then
   eq exit 0 "$code"
-  eq stdout "not labeled #42: its labels route it: seed" "$out"
   eq "edit calls" 1 "$(cat "$FAKE_GH/issue-edit.calls")"
 }
 
@@ -1637,6 +1679,7 @@ cases=(
   "a follow-up in a PR body joins|t_fs_followup_joins"
   "an epic part in another repo starts there|t_fs_other_repo_part_starts"
   "a repo folder with no T3 project is added|t_fs_other_repo_adds_project"
+  "a part with no checkout here asks the user|t_fs_no_checkout_asks"
   "an issue another live run owns waits with its link|t_fs_owned_by_other_run"
   "two runs that hold one issue start it once|t_fs_two_runs_one_start"
   "two runs started in the same second have one owner|t_fs_same_second_runs_one_owner"
@@ -1668,6 +1711,7 @@ cases=(
   "a paused run starts nothing|t_fs_paused_starts_nothing"
   "a quiet watcher check sends nothing|t_fs_watch_quiet"
   "a watcher check fast-forwards the default branch|t_fs_watch_syncs"
+  "a watcher check of a branch up to date says nothing|t_fs_watch_up_to_date_quiet"
   "a watcher check claims nothing and records the time|t_fs_watch_claims_nothing"
   "a thread to start wakes the orchestrator|t_fs_watch_wakes_start"
   "a running orchestrator is not woken|t_fs_watch_running_not_woken"
@@ -1691,10 +1735,10 @@ cases=(
   "a grill answer starts grill|t_fs_grill_answer_starts"
   "a ship answer starts ship|t_fs_ship_answer_starts"
   "a ready-to-build ticket with no size ships|t_fs_ready_to_build_ships"
+  "a quiet thread's row says to restart it|t_fs_quiet_thread_restart_action"
   "a yes writes the label that fits|t_fs_yes_writes_labels"
   "close, skip, ready-pr, and xxl write no label|t_fs_no_label_answers"
   "a ship answer records its size and starts|t_fs_ship_answer_size_starts"
-  "an issue its labels route gets no label|t_fs_routed_issue_not_labeled"
   "a changed answer swaps the label|t_fs_changed_answer_swaps_label"
   "a missing label is made, then added|t_fs_missing_label_made"
   "a teammate's label stays when the answer changes|t_fs_teammate_label_stays"
@@ -1715,6 +1759,8 @@ cases=(
   "two runs get two different pages|t_fs_two_runs_two_pages"
   "a conflicting PR of a finished thread gets /ready-pr|t_fs_conflict_listed"
   "a conflict is sent once per head|t_fs_conflict_once_per_head"
+  "a failed /ready-pr send shows on the board|t_fs_conflict_send_failed"
+  "a failed /ready-pr send is not sent again|t_fs_conflict_failed_once"
   "a new head that conflicts again is sent again|t_fs_conflict_new_head"
   "a PR with no conflict is not sent|t_fs_conflict_none"
   "one PR of two issues is sent once|t_fs_conflict_shared_pr"

@@ -62,10 +62,10 @@ Then post, by what ran the check:
 One line per issue, set order. An issue's `ref` is `owner/repo#n`; its label is `#n` in this repo and `repo#n` in another, as each issue's `label` reads:
 
 ```
-<label> <title> · <stage> · <what happens>
+<label> <title> · <stage> · <action>
 ```
 
-`<what happens>` is the started thread's link and `/<skill>`, the issue's `ask` (only the user can settle it: a repo not read, or not on this machine), its `wait`, `blocked by` and the label of each `blocked_by` ref, its thread's link and `thread_status`, `launch failed: <why>; say restart <label>` when `claim` is `failed`, or `done`. A `task` thread's line reads `/complete-task --ready`, and the thread waits for the user's `go`. A `waiting` issue reads `waits outside; say resume <label>`. A `too-big` issue reads `Cut it with /file-epic`, and so does an `unlabeled` one answered `xxl`. An `unlabeled` issue goes by its `answer`: none, `waits: your answer`, plus ` (proposed /<skill>)` when `proposal` names a skill; `skip`, `skipped`; `task`, `yours`; `close`, `yours to close`; a skill, as any other stage. The `ship` skill reads `/ship`, plus `--review`, `--ready`, or `--merge` when the user set that ship mode for the issue or for all; with none, the `/ship` thread picks the ship mode from its own plan. Lead with `Joined:` and the label of each `joined` ref when `joined` is not empty, and with `Paused.` when `status` is `paused`. `"done": true`: § Done. `propose` not empty: § Propose, after these lines. `settles` not empty: one line per item, after the issue lines, per § Settle.
+`<action>` is the issue's `action`: the words its board card shows, from the one rule for who acts next. Add ` · ` and the thread's link when the issue has a thread: its `link`, or the link you recorded with `started` this turn. Add ` · ` and the issue's `why` when its `claim` is `failed`. A start you recorded `--failed` this turn reads `Launch failed: say restart <label> · <why>`. Lead with `Joined:` and the label of each `joined` ref when `joined` is not empty, and with `Paused.` when `status` is `paused`. `"done": true`: § Done. `propose` not empty: § Propose, after these lines. `settles` not empty: one line per item, after the issue lines, per § Settle.
 
 ## Settle
 

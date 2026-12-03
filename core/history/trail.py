@@ -7,7 +7,9 @@ Run it from the repo's top folder, so a path matches GitHub's. It asks `git log 
 changed the lines, newest first, or `git log --follow` for a whole file,
 which follows its renames, and GitHub for the PR of each commit. More than
 10 commits: it keeps the 9 newest and the oldest, which made the lines, with
-a line `skipped <k> commits` between them. One block per commit:
+a line `skipped <k> commits` between them. It reads each list of a PR to its
+last page: closing issues, reviews, each review's comments, and comments.
+One block per commit:
 
     commit <sha7> <date> <author>: <subject>
       <each line of the commit body>
@@ -49,22 +51,27 @@ _spec.loader.exec_module(GH)
 
 CUT = 400
 KEEP = 10
-QUERY = """query($owner: String!, $name: String!, $oid: GitObjectID!) {
-  repository(owner: $owner, name: $name) {
-    object(oid: $oid) {
-      ... on Commit {
-        associatedPullRequests(first: 1) {
-          nodes {
-            number title url body
-            closingIssuesReferences(first: 5) { nodes { number title url body } }
-            reviews(first: 20) { nodes { author { login } state body comments(first: 20) { nodes { path body } } } }
-            comments(first: 20) { nodes { author { login } body } }
-          }
-        }
-      }
-    }
-  }
-}"""
+PAGE = "pageInfo { hasNextPage endCursor }"
+ISSUE = "number title url body"
+COMMENT = "author { login } body"
+REVIEW_COMMENT = "path body"
+REVIEW = f"id author {{ login }} state body comments(first: 100) {{ nodes {{ {REVIEW_COMMENT} }} {PAGE} }}"
+QUERY = f"""query($owner: String!, $name: String!, $oid: GitObjectID!) {{
+  repository(owner: $owner, name: $name) {{
+    object(oid: $oid) {{
+      ... on Commit {{
+        associatedPullRequests(first: 1) {{
+          nodes {{
+            id number title url body
+            closingIssuesReferences(first: 100) {{ nodes {{ {ISSUE} }} {PAGE} }}
+            reviews(first: 100) {{ nodes {{ {REVIEW} }} {PAGE} }}
+            comments(first: 100) {{ nodes {{ {COMMENT} }} {PAGE} }}
+          }}
+        }}
+      }}
+    }}
+  }}
+}}"""
 
 
 def git(*args):
@@ -165,13 +172,33 @@ def pr_lines(pr, path):
     return lines
 
 
+def rest(conn, node_id, kind, field, fields):
+    """Add the pages after the first to the list conn, field of the node
+    node_id, a kind such as PullRequest, asked for by the node's id."""
+    while conn["pageInfo"]["hasNextPage"]:
+        q = (f"query($id: ID!, $after: String!) {{ node(id: $id) {{ ... on {kind} {{ "
+             f"{field}(first: 100, after: $after) {{ nodes {{ {fields} }} {PAGE} }} }} }} }}")
+        page = json.loads(GH.run("api", "graphql", "-f", f"id={node_id}",
+                                 "-f", f"after={conn['pageInfo']['endCursor']}", "-f", f"query={q}"))["data"]["node"][field]
+        conn["nodes"] += page["nodes"]
+        conn["pageInfo"] = page["pageInfo"]
+
+
 def pr_of(owner, name, sha):
-    """The PR GitHub ties to the commit, or None."""
+    """The PR GitHub ties to the commit, with each list read to its end, or None."""
     data = json.loads(GH.run("api", "graphql", "-F", f"owner={owner}", "-F", f"name={name}",
                             "-F", f"oid={sha}", "-f", f"query={QUERY}"))["data"]
     obj = (data.get("repository") or {}).get("object") or {}
     nodes = (obj.get("associatedPullRequests") or {}).get("nodes") or []
-    return nodes[0] if nodes else None
+    if not nodes:
+        return None
+    pr = nodes[0]
+    rest(pr["closingIssuesReferences"], pr["id"], "PullRequest", "closingIssuesReferences", ISSUE)
+    rest(pr["reviews"], pr["id"], "PullRequest", "reviews", REVIEW)
+    rest(pr["comments"], pr["id"], "PullRequest", "comments", COMMENT)
+    for review in pr["reviews"]["nodes"]:
+        rest(review["comments"], review["id"], "PullRequestReview", "comments", REVIEW_COMMENT)
+    return pr
 
 
 def parse(target):

@@ -9,7 +9,7 @@ Three stores, one per kind of fact. An env var moves each one.
         "words": {"fix": "bug"},             # type word the repo uses when it differs from ours
         "size":  {"XS": "size/XS", "S": "size/S", "M": "size/M", "L": "size/L",
                   "XL": "size/XL", "XXL": "size/XXL"},
-        "sampled": N, "learned_at": "YYYY-MM-DD" } }
+        "learned_at": "YYYY-MM-DD" } }
 
   Priority: $GH_PRIORITY_STORE or ~/.config/gh-issues/priority-labels.json
     { "owner/repo": {"p0": "...", "p1": "...", "p2": "...", "p3": "..."} }
@@ -27,7 +27,7 @@ Usage:
       size map has no XL or XXL, saved before those were sizes, is a MISS too,
       so the caller learns the repo again.
   issue_conventions.py set <owner/repo> --style bracket|colon
-      --xs L --s L --m L --l L --xl L --xxl L [--word fix=bug ...] [--sampled N]
+      --xs L --s L --m L --l L --xl L --xxl L [--word fix=bug ...]
   issue_conventions.py forget <owner/repo>
       Remove the issue type entry only.
   issue_conventions.py priority-get <owner/repo>
@@ -131,7 +131,6 @@ def main():
         s.add_argument(f"--{size}", required=True, help=f"label name for {size.upper()}")
     s.add_argument("--word", action="append", default=[],
                    help="type=repo_word, e.g. fix=bug. Repeatable.")
-    s.add_argument("--sampled", type=int, default=0)
 
     sub.add_parser("forget").add_argument("repo")
 
@@ -175,7 +174,6 @@ def main():
             "style": a.style,
             "words": words,
             "size": {"XS": a.xs, "S": a.s, "M": a.m, "L": a.l, "XL": a.xl, "XXL": a.xxl},
-            "sampled": a.sampled,
             "learned_at": time.strftime("%Y-%m-%d"),
         }
         save(STORE, data)

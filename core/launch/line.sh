@@ -19,8 +19,9 @@
 # --ready, as `/ship --merge`; message is slash_command, a space, and the
 # target, as `/ship --merge #42` or `/ship #70 #12 #14`. The target is a number when gh in the
 # checkout names the issue's repo, else the URL.
-# Exit 1: no checkout of the repo, or a CLI it needs is not installed, its
-# reason the last `stop:` line on stderr. Exit 64: a wrong command line, with the usage after the reason.
+# Exit 1: a CLI it needs is not installed. Exit 3: no checkout of the repo on
+# this machine. Each has its reason as the last `stop:` line on stderr. Exit
+# 64: a wrong command line, with the usage after the reason.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -74,7 +75,7 @@ done
 [ -z "$on_url" ] || [ "${#tickets[@]}" -eq 0 ] || die_usage "$usage" "on takes one issue"
 
 # The checkout resolver finds the main checkout; its stop line is ours.
-found="$(bash "$here/../git/checkout.sh" main "$slug")" || exit 1
+found="$(bash "$here/../git/checkout.sh" main "$slug")" || exit
 path="${found#* MAIN=}"
 
 # The thread runs in that checkout, and a skill reads a number as an issue

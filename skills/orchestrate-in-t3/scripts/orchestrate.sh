@@ -32,9 +32,13 @@
 # issues with no proposal yet; the agent proposes a route and a size for
 # each and records them with `proposed`. Each issue row, and the line, say
 # `changed` against what the last good check saw, so the timer can stay quiet.
+# Each row also carries mark and action, who acts next and the one action,
+# by the board's rule in next_jq, and link, the thread's link.
 # It also finds each open PR with conflicts whose thread finished its turn,
 # once per head; a watcher check claims it in the state file like a start and
-# sends that thread `/ready-pr <pr-url>` itself.
+# sends that thread `/ready-pr <pr-url>` itself. A send that fails keeps its
+# claim and saves its error line as the conflict's failed, which the card
+# shows.
 # And it lists each /grill or /triage thread that finished or failed, is not
 # settled, and whose issue moved to a new stage; the agent settles or keeps it
 # and records that with `settled`.
@@ -236,38 +240,16 @@ read_issues() {
 # launch_for write their stderr to errf.
 errf="$(mktemp)"; obsf="$(mktemp)"; locked=(); tmps=(); trap 'rm -f "$errf" "$obsf" ${tmps[@]+"${tmps[@]}"}; [ ${#locked[@]} -eq 0 ] || rm -rf "${locked[@]}"' EXIT
 
-# size_label <issue json>: the issue's size, from its first size label.
-size_label() {
-  local lab s
-  while IFS= read -r lab; do
-    s="$(size_of "$lab")"; [ -z "$s" ] || { echo "$s"; return; }
-  done < <(jq -r '.labels.nodes[].name' <<<"$1")
-}
-
-# label_kind <issue json>: the issue's kind, from its labels in one order:
-# task (manual), bug, seed, sized (a size label), or unlabeled.
-label_kind() {
-  local labels
-  labels="$(jq -r '.labels.nodes[].name | ascii_downcase' <<<"$1")"
-  if grep -qx manual <<<"$labels"; then echo task
-  elif grep -qx bug <<<"$labels"; then echo bug
-  elif grep -qx seed <<<"$labels"; then echo seed
-  elif [ -n "$(size_label "$1")" ]; then echo sized
-  else echo unlabeled; fi
-}
-
-# chip <issue json>: the card's chip, the issue's kind, and for a sized
-# issue its type and size. A ticket's type is its title's leading word,
-# `[fix] x` or `fix(scope): x`, as issue-rules.md § Title writes it.
+# chip <issue json>: the card's chip: the issue's kind, by issue_kind in
+# labels.sh, and for a ticket its type, then ` · <size>` when it has a size
+# label. A ticket's type is its title's leading word, `[fix] x` or
+# `fix(scope): x`, as issue-rules.md § Title writes it.
 chip() {
-  local kind type
-  kind="$(label_kind "$1")"
-  case "$kind" in
-    sized)
-      type="$(jq -r '.title | (capture("^\\[(?<t>[A-Za-z]+)\\]") // capture("^(?<t>[A-Za-z]+)(\\([^)]*\\))?!?:") // {t: "ticket"}).t | ascii_downcase' <<<"$1")"
-      echo "$type · $(size_label "$1")" ;;
-    *) echo "$kind" ;;
-  esac
+  local kind size type
+  read -r kind size <<<"$(issue_kind "$1")"
+  if [ "$kind" != ticket ]; then echo "$kind"; return; fi
+  type="$(jq -r '.title | (capture("^\\[(?<t>[A-Za-z]+)\\]") // capture("^(?<t>[A-Za-z]+)(\\([^)]*\\))?!?:") // {t: "ticket"}).t | ascii_downcase' <<<"$1")"
+  echo "$type${size:+ · $size}"
 }
 
 # The ship mode the user set for issue $n, or "" when the /ship thread picks it.
@@ -409,15 +391,14 @@ owner_jq='def owner_of($r): (.owners[$r] // []) as $o
 board_run_jq='def run_part($limit): {repo, name, status, timer: {fails: (.timer.fails // 0), why: .timer.why,
   checked_at: .timer.checked_at, every: .timer.every, must_act: ((.timer.fails // 0) >= $limit)}};'
 
-# board: a jq program on null, with the state as $S and the check's rows as
-# $rows, what only the board needs as $cards, keyed by ref, and T3's
-# threads as $ts, keyed by id: the board page's data. An epic is no card: its sub-issues are.
+# next_jq: the one rule for who acts next on an issue and the one action,
+# which the board's card and the check's row both show. Its defs read the
+# state as $S, T3's threads as $ts, keyed by id, and the cards as $cards,
+# keyed by ref, so a program binds them before it. owner names its rule's mark and action; next finds the issue's
+# last thread record and its thread first. An epic is no card, so only the
+# check's rows meet the epic rule.
 # shellcheck disable=SC2016 # the $ names are jq variables
-board='
-  def column: if .stage == "done" then "done"
-    elif any(.prs[]; .state == "OPEN") then "review"
-    elif (.stage == "ticket" or .stage == "task" or .stage == "waiting" or .stage == "pr") then "build"
-    else "shape" end;
+next_jq='
   def you($a): {mark: "you", action: $a};
   def agent($a): {mark: "agent", action: $a};
   def held($a): {mark: "blocked", action: $a};
@@ -429,7 +410,10 @@ board='
   # The first rule that holds names who has the ball and the one action.
   def owner($rec; $t):
     (.prs | map(select(.state == "OPEN")) | first) as $pr
+    | . as $i | (($S.conflicts // []) | map(select(.ref == $i.ref and .pr == $pr.number
+        and .head == $cards[$i.ref].head and .failed != null)) | last) as $sf
     | if .stage == "done" then {mark: "done", action: "closed"}
+      elif .stage == "epic" then held("done when its sub-issues close")
       elif .ask then you(.ask)
       elif .stage == "too-big" or (.stage == "unlabeled" and .answer == "xxl") then you("Cut it with /file-epic")
       elif .blocked_by != [] then held("blocked by " + (.blocked_by | map(ref_label($S.repo)) | join(" ")))
@@ -438,6 +422,7 @@ board='
       elif $t.status == "waiting" then you("Answer the thread")
       elif $t.status == "failed" then you("Thread failed: open it, or say restart \(.label)")
       elif $t.status == "interrupted" then you("Thread interrupted: open it, or say restart \(.label)")
+      elif $sf and $t.status != "running" then you("/ready-pr send failed: \($sf.failed)")
       elif .wait then held("waits: \(.wait)")
       elif $pr and $t.status != "running" then you("Merge PR #\($pr.number)")
       elif .stage == "waiting" then you("Waits outside: say resume \(.label)")
@@ -452,6 +437,18 @@ board='
       elif .stage == "unlabeled" and .answer == "skip" then held("skipped")
       elif $S.status == "paused" then held("paused: starts on resume")
       else held("starts at the next check") end;
+  def next: .ref as $r | ([$S.threads[] | select(.ref == $r)] | last) as $rec
+    | (if $rec.thread then $ts[$rec.thread] // {} else {} end) as $t | owner($rec; $t);'
+
+# board: a jq program on null, with the state as $S and the check's rows as
+# $rows, what only the board needs as $cards, keyed by ref, and T3's
+# threads as $ts, keyed by id: the board page's data. An epic is no card: its sub-issues are.
+# shellcheck disable=SC2016 # the $ names are jq variables
+board='
+  def column: if .stage == "done" then "done"
+    elif any(.prs[]; .state == "OPEN") then "review"
+    elif (.stage == "ticket" or .stage == "task" or .stage == "waiting" or .stage == "pr") then "build"
+    else "shape" end;
   def rank($xs): . as $x | $xs | index([$x]);
   ($S | run_part($limit)) + {checked_at: $S.timer.checked_at,
    issues: [$rows | to_entries[] | .key as $i | .value | select(.stage != "epic")
@@ -483,7 +480,7 @@ write_board() {
   if [ -n "${2:-}" ]; then
     # shellcheck disable=SC2016 # the $ names are jq variables
     put "$run/board.json" jq -n --argjson S "$1" --argjson o "$2" --argjson limit "$fail_limit" \
-      "$ship_mode_jq$board_run_jq$label_jq"'($o.rows + $o.gone_rows) as $rows | $o.cards as $cards | $o.statuses as $ts | '"$board"
+      "$ship_mode_jq$board_run_jq$label_jq"'($o.rows + $o.gone_rows) as $rows | $o.cards as $cards | $o.statuses as $ts | '"$next_jq$board"
   elif [ -f "$run/board.json" ]; then
     # shellcheck disable=SC2016 # the $ names are jq variables
     put "$run/board.json" jq --argjson S "$1" --argjson limit "$fail_limit" "$board_run_jq"'. + ($S | run_part($limit))' "$run/board.json"
@@ -567,7 +564,7 @@ observe() {
   done < <(jq -r "$run_repos_jq"'run_repos[].path' <<<"$S")
   statuses="$(jq -c 'map({key: .threadId, value: {status, createdAt, updatedAt, settled, run: .latestRunId}}) | from_entries' <<<"$t3list")"
 
-  local r j st sk free blocked rec prop line wait ask own gone row conf owners others stages turn route routes item
+  local r j st sk free blocked rec prop line wait ask own gone row conf owners others stages turn route routes item rc
   local starts rows claims cards gone_rows sends sent holders task_turn done propose settles
   starts="[]"; rows="[]"; claims="[]"; cards="{}"; gone_rows="[]"; sends="[]"; sent="[]"
   stages="{}"; routes="{}"
@@ -608,7 +605,7 @@ observe() {
         '{ref: $r, number: ($r | split("#")[1] | tonumber), repo: ($r | split("#")[0]), label: $label, url: $url,
           title: $label, stage: "unread", free: false, blocked_by: [], skill: null,
           thread: $rec.thread, thread_status: (if $rec.thread then $ts[$rec.thread].status else null end),
-          claim: $rec.status, why: $rec.why, prs: [], proposal: null, answer: null, ask: $ask}')"
+          claim: $rec.status, why: $rec.why, prs: [], proposal: null, answer: null, link: $rec.link, ask: $ask}')"
       rows="$(jq -c --argjson r "$row" '. + [$r]' <<<"$rows")"
       continue
     fi
@@ -632,10 +629,11 @@ observe() {
         wait="waits for the task turn: $turn"
       else
         # A stop is this issue's alone, and it waits.
-        if ! line="$(launch_for "$r" "$route")"; then
+        rc=0; line="$(launch_for "$r" "$route")" || rc=$?
+        if [ "$rc" -ne 0 ]; then
           wait="$(sed -n 's/^stop: //p' "$errf" | tail -1)"; line=""
           # The repo is not on this machine: only the user can clone it.
-          case "$wait" in "no checkout of "*) ask="$wait"; wait="" ;; esac
+          [ "$rc" -ne 3 ] || { ask="$wait"; wait=""; }
         elif [ "$st" = task ]; then
           turn="$r"; task_turn="$(jq -c --arg r "$r" '. + [$r]' <<<"$task_turn")"
         fi
@@ -670,7 +668,10 @@ observe() {
       sent="$(jq -c --argjson c "$conf" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
         '. + [$c[] | {ref, pr, head, thread, at: $at}]' <<<"$sent")"
     fi
-    cards="$(jq -c --arg r "$r" --arg chip "$(chip "$j")" '.[$r] = {chip: $chip}' <<<"$cards")"
+    # The head goes in the card, not the row: a row change posts a chat line,
+    # and a push to a PR must not.
+    cards="$(jq -c --arg r "$r" --arg chip "$(chip "$j")" --argjson j "$j" \
+      '.[$r] = {chip: $chip, head: ([$j.closedByPullRequestsReferences.nodes[] | select(.state == "OPEN")] | first | .headRefOid // null)}' <<<"$cards")"
     row="$(jq -cn --argjson j "$j" --arg st "$st" --arg sk "$sk" --argjson free "$free" --argjson b "$blocked" \
       --argjson rec "$rec" --argjson ts "$statuses" --arg wait "$wait" --arg ask "$ask" --argjson prop "$prop" \
       --arg r "$r" --arg label "$(label_of "$r")" --arg url "$(issue_url "$r")" \
@@ -680,7 +681,7 @@ observe() {
              thread: $rec.thread, thread_status: (if $rec.thread then $ts[$rec.thread].status else null end),
              claim: $rec.status, why: $rec.why,
              prs: [$j.closedByPullRequestsReferences.nodes[] | {number, url, state}],
-             proposal: $prop.route, answer: $prop.answer}
+             proposal: $prop.route, answer: $prop.answer, link: $rec.link}
            + (if $wait == "" then {} else {wait: $wait} end) + (if $ask == "" then {} else {ask: $ask} end)')"
     if [ "$gone" = true ]; then gone_rows="$(jq -c --argjson r "$row" '. + [$r]' <<<"$gone_rows")"
     else rows="$(jq -c --argjson r "$row" '. + [$r]' <<<"$rows")"; fi
@@ -781,11 +782,12 @@ cmd_check() {
   # A start counts as a change even on a row that did not move, as after a
   # resume: the post must link the new thread. The conflicts are the
   # watcher's to send, so the line lists none.
-  jq -cn --arg run "$run" --argjson S "$S" --argjson o "$obs" --argjson seen "$seen" "$run_repos_jq"'
+  jq -cn --arg run "$run" --argjson S "$S" --argjson o "$obs" --argjson seen "$seen" "$run_repos_jq$label_jq"'
     $o.starts as $starts | $o.rows as $rows | $o.joined as $joined | $o.done as $done
-    | $o.propose as $propose | $o.settles as $settles
-    | ($rows | map(. as $r | . + {changed: (($starts | any(.ref == $r.ref))
-      or (($seen.issues // {})[$r.ref] != $r))})) as $marked
+    | $o.propose as $propose | $o.settles as $settles | $o.statuses as $ts | $o.cards as $cards
+    | '"$next_jq"'
+    ($rows | map(. as $r | . + {changed: (($starts | any(.ref == $r.ref))
+      or (($seen.issues // {})[$r.ref] != $r))} + next)) as $marked
     | {run: $run, status: $S.status, starts: $starts, settles: $settles, issues: $marked, joined: $joined, done: $done,
        propose: $propose}
     | . + {changed: (any($marked[]; .changed) or $joined != [] or .propose != [] or $settles != [] or $done or $seen.status != $S.status)}
@@ -884,32 +886,25 @@ cmd_proposed() {
 }
 
 # label_answers <proposals before> <refs>: write each ref's answer to its
-# issue as its label, per answer_label, after a read of the issue, and keep
-# it as the proposal's `labeled`. That label comes off in the same edit when
-# the answer changes, so a changed answer leaves one label. An issue another label, or its state, already routes
-# gets none: the Router reads that one first. The shared label writer,
-# route/edit-labels.sh, makes a label the repo lacks. Prints one line per ref whose
-# answer has or had a label; the thread starts either way.
+# issue through the label writer, route/answer-label.sh, after one read of
+# the issues, and keep the label it wrote as the proposal's `labeled`. The
+# writer takes off the label this run wrote for the old answer, so a changed
+# answer leaves one label; a label a teammate added stays. Prints the
+# writer's line for each ref, and `not labeled <label>: <why>` for an issue
+# the read did not give; the thread starts either way.
 label_answers() {
-  local refs=() r got j new old edit=() routed made edited ok err
+  local refs=() r got j old answer size flags out
   while IFS= read -r r; do refs+=("$r"); done <<<"$2"
   if ! got="$(read_issues "${refs[@]}")"; then
     for r in "${refs[@]}"; do echo "not labeled $(label_of "$r"): $(tail -1 "$errf")"; done
     return
   fi
   for r in "${refs[@]}"; do
-    if ! new="$(answer_label "${r%#*}" "$(jq -r --arg r "$r" '.proposals[$r].answer' <<<"$S")" \
-      "$(jq -r --arg r "$r" '.proposals[$r].size // empty' <<<"$S")" 2>"$errf")"; then
-      # The answer is saved already, so a batch that stopped here would never label the rest.
-      err="$(tail -1 "$errf")"; echo "not labeled $(label_of "$r"): ${err#stop: }"
-      continue
-    fi
     # Only the label this run wrote comes off: one a teammate added stays.
     old="$(jq -r --arg r "$r" '.[$r].labeled // empty' <<<"$1")"
-    [ "$old" != "$new" ] || old=""
     j="$(jq -c --arg r "$r" '.[$r]' <<<"$got")"
     if [ "$j" = null ] || jq -e .error <<<"$j" >/dev/null; then
-      [ -z "$new$old" ] || echo "not labeled $(label_of "$r"): $(jq -r '.error // "not found"' <<<"$j")"
+      echo "not labeled $(label_of "$r"): $(jq -r '.error // "not found"' <<<"$j")"
       continue
     fi
     # A label the run wrote that is gone from the issue is no longer the
@@ -918,31 +913,18 @@ label_answers() {
       old=""
       S="$(jq -c --arg r "$r" '.proposals[$r] |= del(.labeled)' <<<"$S")"; save
     fi
-    # The old answer's label is ours to replace, so it does not count.
-    j="$(jq -c --arg o "$old" '.labels.nodes |= map(select((.name | ascii_downcase) != ($o | ascii_downcase)))' <<<"$j")"
-    routed="$(run_prs "$j" | bash "$core/route/router.sh")"
-    if [ "$(jq -r .stage <<<"$routed")" != unlabeled ]; then
-      [ -z "$new$old" ] || echo "not labeled $(label_of "$r"): its labels route it: $(jq -r .reason <<<"$routed")"
-      continue
-    fi
-    edit=()
-    [ -z "$new" ] || edit+=(--add "$new")
-    [ -z "$old" ] || edit+=(--remove "$old")
-    [ ${#edit[@]} -gt 0 ] || continue
-    made=""; ok=true
-    if edited="$(bash "$core/route/edit-labels.sh" "${r%#*}" "${r##*#}" "${edit[@]}" 2>"$errf")"; then
-      [ "$edited" != made ] || made=" (made the label)"
-    else
-      ok=false; err="$(tail -1 "$errf")"; err="${err#stop: }"
-    fi
-    if [ "$ok" = true ]; then
+    answer="$(jq -r --arg r "$r" '.proposals[$r].answer' <<<"$S")"
+    size="$(jq -r --arg r "$r" '.proposals[$r].size // empty' <<<"$S")"
+    # A proposal keeps its size after a later answer that is not ship.
+    flags=()
+    [ "$answer" != ship ] || flags+=(--size "$size")
+    [ -z "$old" ] || flags+=(--remove "$old")
+    out="$(run_prs "$j" | bash "$core/route/answer-label.sh" "${r%#*}" "$answer" ${flags[@]+"${flags[@]}"} --name "$(label_of "$r")")" || exit 1
+    if [ "$(jq -r .wrote <<<"$out")" = true ]; then
       # Saved before the next issue, so a batch cut short keeps it.
-      S="$(jq -c --arg r "$r" --arg n "$new" '.proposals[$r] |= (if $n == "" then del(.labeled) else .labeled = $n end)' <<<"$S")"; save
-      if [ -z "$new" ]; then echo "took $old off $(label_of "$r")"
-      else echo "labeled $(label_of "$r") $new${old:+, took off $old}$made"; fi
-    else
-      echo "not labeled $(label_of "$r"): $(tail -1 <<<"$err")"
+      S="$(jq -c --arg r "$r" --argjson o "$out" '.proposals[$r] |= (if $o.label == null then del(.labeled) else .labeled = $o.label end)' <<<"$S")"; save
     fi
+    jq -r '.line // empty' <<<"$out"
   done
 }
 
@@ -1115,16 +1097,17 @@ cmd_resume() {
 cmd_sync() {
   [ $# -eq 0 ] || die_usage "usage: orchestrate.sh sync <owner/repo>"
   newest_run
-  local rr p
+  local rr p state text
   while IFS=$'\t' read -r rr p; do
-    printf '%s: %s\n' "${rr#*/}" "$(sync_one "$rr" "$p")"
+    IFS=$'\t' read -r state text <<<"$(sync_one "$rr" "$p")"
+    printf '%s: %s\n' "${rr#*/}" "$text"
   done < <(jq -r "$run_repos_jq"'run_repos[] | [.repo, .path] | @tsv' <<<"$S")
 }
 
-# sync_one <owner/repo> <path>: sync's line for one repo.
+# sync_one <owner/repo> <path>: sync's state, a tab, and its line for one repo.
 sync_one() {
   local def
-  def="$(sync_fetch "$1" "$2")" || { printf '%s\n' "$def"; return 0; }
+  def="$(sync_fetch "$1" "$2")" || { printf 'kept\t%s\n' "$def"; return 0; }
   sync_move "$2" "$def"
 }
 
@@ -1144,28 +1127,29 @@ sync_fetch() {
 }
 
 # sync_move <path> <branch>: the branch fast-forwarded to its fetched origin
-# tracking ref; sync's line for it.
+# tracking ref. Prints its state, moved, same, or kept, a tab, and sync's
+# line for it.
 sync_move() {
   local path="$1" def="$2" new old where
   new="$(git -C "$path" rev-parse --verify --quiet "refs/remotes/origin/$def")"
   old="$(git -C "$path" rev-parse --verify --quiet "refs/heads/$def")" \
-    || { printf '%s not updated: no local %s branch\n' "$def" "$def"; return 0; }
+    || { printf 'kept\t%s not updated: no local %s branch\n' "$def" "$def"; return 0; }
   [ "$old" != "$new" ] \
-    || { printf '%s up to date at %s\n' "$def" "$(git -C "$path" rev-parse --short=7 "$new")"; return 0; }
+    || { printf 'same\t%s up to date at %s\n' "$def" "$(git -C "$path" rev-parse --short=7 "$new")"; return 0; }
   git -C "$path" merge-base --is-ancestor "$old" "$new" \
-    || { printf '%s not updated: it has commits origin/%s lacks\n' "$def" "$def"; return 0; }
+    || { printf 'kept\t%s not updated: it has commits origin/%s lacks\n' "$def" "$def"; return 0; }
   where="$(bash "$core/git/checkout.sh" holder "$path" "$def")"
   if [ -n "$where" ]; then
     # Git's defaults overwrite an ignored file in the way, and a user's
     # merge.autoStash carries edits across the move into a conflict.
     git -C "$where" merge --ff-only --no-autostash --no-overwrite-ignore --quiet "$new" 2>"$errf" \
-      || { printf '%s not updated: %s\n' "$def" "$(head -1 "$errf")"; return 0; }
+      || { printf 'kept\t%s not updated: %s\n' "$def" "$(head -1 "$errf")"; return 0; }
   else
     # The old value makes git refuse a ref that moved since it was read.
     git -C "$path" update-ref "refs/heads/$def" "$new" "$old" 2>"$errf" \
-      || { printf '%s not updated: %s\n' "$def" "$(head -1 "$errf")"; return 0; }
+      || { printf 'kept\t%s not updated: %s\n' "$def" "$(head -1 "$errf")"; return 0; }
   fi
-  printf '%s fast-forwarded %s..%s\n' "$def" "$(git -C "$path" rev-parse --short=7 "$old")" "$(git -C "$path" rev-parse --short=7 "$new")"
+  printf 'moved\t%s fast-forwarded %s..%s\n' "$def" "$(git -C "$path" rev-parse --short=7 "$old")" "$(git -C "$path" rev-parse --short=7 "$new")"
 }
 
 # The last check's rows hold each open epic at stage epic; a closed one is at done.
@@ -1294,7 +1278,7 @@ watch_start() {
 # watcher's, so a pause or stop that returned moves nothing. Each line that
 # is not `up to date` goes to stderr, the watcher's log.
 watch_sync() {
-  local token="$1" rr p def f line fetched=()
+  local token="$1" rr p def f state line fetched=()
   unlock
   while IFS=$'\t' read -r rr p; do
     if def="$(sync_fetch "$rr" "$p")"; then fetched+=("$rr"$'\t'"$p"$'\t'"$def")
@@ -1305,8 +1289,8 @@ watch_sync() {
   jq -e --arg t "$token" '.status == "running" and ($t == "" or .timer.watcher.token == $t)' "$run/state.json" >/dev/null || return 0
   for f in "${fetched[@]}"; do
     IFS=$'\t' read -r rr p def <<<"$f"
-    line="$(sync_move "$p" "$def")"
-    [[ "$line" == *" up to date at "* ]] || printf '%s: %s\n' "${rr#*/}" "$line" >&2
+    IFS=$'\t' read -r state line <<<"$(sync_move "$p" "$def")"
+    [ "$state" = same ] || printf '%s: %s\n' "${rr#*/}" "$line" >&2
   done
 }
 
@@ -1338,16 +1322,27 @@ cmd_watch() {
   at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   view="$(jq -c --arg at "$at" "$good_check_jq"'.state | good_check($at)' <<<"$obs")"
   # A conflict is claimed before it is sent, so a failed send is never tried
-  # again. The task turn keeps only its holders: a watcher claims no start,
-  # but a task that closed frees the turn for the other runs now.
+  # again; its error line goes on the conflict as failed, for the board. The
+  # task turn keeps only its holders: a watcher claims no start, but a task
+  # that closed frees the turn for the other runs now.
   S="$(jq -c --arg at "$at" --argjson o "$obs" \
     "$good_check_jq$turn_jq"'.conflicts = ((.conflicts // []) + $o.sent) | take_turn($o.holders) | good_check($at)' <<<"$S")"
   save "$view" "$obs"
-  local c
+  local c failed='[]'
   while IFS= read -r c; do
-    "$t3" thread send "$(jq -r .thread <<<"$c")" "$(jq -r .message <<<"$c")" >/dev/null 2>"$errf" \
-      || printf 'ready-pr send failed: %s PR #%s: %s\n' "$(jq -r .label <<<"$c")" "$(jq -r .pr <<<"$c")" "$(tail -1 "$errf")" >&2
+    "$t3" thread send "$(jq -r .thread <<<"$c")" "$(jq -r .message <<<"$c")" >/dev/null 2>"$errf" && continue
+    printf 'ready-pr send failed: %s PR #%s: %s\n' "$(jq -r .label <<<"$c")" "$(jq -r .pr <<<"$c")" "$(tail -1 "$errf")" >&2
+    failed="$(jq -c --argjson c "$c" --arg e "$(tail -1 "$errf")" '. + [{ref: $c.ref, pr: $c.pr, head: $c.head, failed: $e}]' <<<"$failed")"
   done < <(jq -c '.sends[]' <<<"$obs")
+  # Still under the run lock read_run took, so no check writes the state
+  # between the send and this save.
+  if [ "$failed" != "[]" ]; then
+    S="$(jq -c --argjson f "$failed" '.conflicts |= map(. as $c
+      | ($f | map(select(.ref == $c.ref and .pr == $c.pr and .head == $c.head)) | last) as $x
+      | if $x then .failed = $x.failed else . end)' <<<"$S")"
+    view="$(jq -c --argjson S "$S" '.conflicts = $S.conflicts' <<<"$view")"
+    save "$view" "$obs"
+  fi
   reasons="$(jq -c --arg h "$slug" "$label_jq"'
     [.starts[] | "start \(.label)"] + [.propose[] | "propose \(ref_label($h))"] + [.settles[] | "settle \(.label)"] + (if .done then ["done"] else [] end)' <<<"$obs")"
   [ "$reasons" = "[]" ] || woke="$(wake "$(jq -c .statuses <<<"$obs")")"

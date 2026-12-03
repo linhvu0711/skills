@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # edit-labels.sh: add a label to an issue, take one off, or both in one
-# edit, and make an added label the repo lacks. run-in-t3 and the
-# orchestrator write an answer to a Proposal this way.
+# edit, and make an added label the repo lacks. The label writer,
+# answer-label.sh, writes an answer to a Proposal this way.
 #
 # Usage: edit-labels.sh <owner/repo> <n> [--add <label>] [--remove <label>]
 #

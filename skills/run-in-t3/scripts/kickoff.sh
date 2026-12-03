@@ -30,20 +30,20 @@
 # done, as /ship's plan lists tasks itself. The thread's effort is the
 # highest of its issues. --on <pr-n> makes one ticket a new layer on that
 # PR's stack; the PR must be open.
-# label: write the answer <word> to issue <n> as the label that fits
-# (answer_label in labels.sh), through core/route/edit-labels.sh. One
-# line: `labeled #<n> <label>`, with ` (made the label)` when the repo
-# lacked it; `not labeled #<n>: <why>` when its labels already route it or
-# GitHub refused. An answer with no label prints nothing.
+# label: write the answer <word> to issue <n> through
+# core/route/answer-label.sh, the label writer, and print its line:
+# `labeled #<n> <label>`, with ` (made the label)` when the repo lacked it,
+# or `not labeled #<n>: <why>`. An answer with no label prints nothing.
 #
 # The agent starts the thread from this line with T3's tools, per
 # core/launch/launch-t3.md: `t3 thread start` takes no effort, and a
 # script cannot call T3's tools.
 #
 # Exit 1: a stop that is this target's (outside T3 Code, no such issue, a
-# step that does not fit, no checkout, no project), its reason the last
-# `stop:` line on stderr. Exit 2: gh could not read GitHub. Exit 64: a wrong
-# command line, with the usage after the reason. Nothing launches here.
+# step that does not fit, no project), its reason the last `stop:` line on
+# stderr. Exit 2: gh could not read GitHub. Exit 3: no checkout of the repo
+# on this machine, with its `stop:` line. Exit 64: a wrong command line, with
+# the usage after the reason. Nothing launches here.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -208,23 +208,8 @@ if [ "$cmd" = route ]; then
 fi
 
 if [ "$cmd" = label ]; then
-  n="${nums[0]}"
-  lab="$(answer_label "$slug" "$word" "$label_size")" || exit 1
-  [ -n "$lab" ] || exit 0
-  i="$(issue_of "$issues" "$n")"
-  if jq -e --arg l "$lab" 'any(.labels.nodes[]?; (.name | ascii_downcase) == ($l | ascii_downcase))' <<<"$i" >/dev/null; then
-    echo "labeled #$n $lab"; exit 0
-  fi
-  r="$(route_one "$i")"
-  if [ "$(jq -r .stage <<<"$r")" != unlabeled ]; then
-    echo "not labeled #$n: its labels route it: $(jq -r .reason <<<"$r")"; exit 0
-  fi
-  errf="$(mktemp)"; trap 'rm -f "$errf"' EXIT
-  if edited="$(bash "$core/route/edit-labels.sh" "$slug" "$n" --add "$lab" 2>"$errf")"; then
-    if [ "$edited" = made ]; then echo "labeled #$n $lab (made the label)"; else echo "labeled #$n $lab"; fi
-  else
-    e="$(tail -1 "$errf")"; echo "not labeled #$n: ${e#stop: }"
-  fi
+  i="$(issue_of "$issues" "${nums[0]}")"
+  bash "$core/route/answer-label.sh" "$slug" "$word" ${label_size:+--size "$label_size"} <<<"$i" | jq -r '.line // empty'
   exit 0
 fi
 
@@ -247,10 +232,17 @@ else
   counted=("${nums[@]}")
 fi
 
-# rank <effort>: its place on the effort scale, so the highest wins.
-rank() { case "$1" in low) echo 1 ;; medium) echo 2 ;; high) echo 3 ;; xhigh) echo 4 ;; max) echo 5 ;; *) echo 0 ;; esac; }
+# rank <effort>: its place on effort_list, so the highest wins. An effort off
+# the list stops the run.
+rank() {
+  local i=0 e
+  for e in ${effort_list//|/ }; do
+    i=$((i+1)); [ "$e" != "$1" ] || { echo "$i"; return 0; }
+  done
+  die "the Router gave effort ${1:-nothing}; expected $(spelled "$effort_list")"
+}
 
-top=""; k=0; parents=()
+top=""; top_rank=0; k=0; parents=()
 for n in "${counted[@]}"; do
   i="$(issue_of "$issues" "$n")"
   r="$(route_one "$i")"
@@ -261,7 +253,8 @@ for n in "${counted[@]}"; do
   [ "$got" = "$step" ] || die "#$n goes to /$got, not /$step"
   k=$((k+1))
   parents+=("$(jq -r '.parent // "none"' <<<"$r")")
-  if [ -z "$top" ] || [ "$(rank "$(jq -r .effort <<<"$r")")" -gt "$(rank "$(jq -r .effort <<<"$top")")" ]; then top="$r"; fi
+  e="$(rank "$(jq -r .effort <<<"$r")")" || exit 1
+  if [ -z "$top" ] || [ "$e" -gt "$top_rank" ]; then top="$r"; top_rank="$e"; fi
 done
 [ "$k" -gt 0 ] || die "#${nums[0]} has no open ticket for /ship"
 check_given "${counted[@]}"
