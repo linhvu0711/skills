@@ -50,7 +50,8 @@
 # upload and one remake as run: the Run line runs as `sh -c`, with its output in
 # /tmp/app.log, in its own process group, whose id goes in /tmp/app.pid, so
 # stop reaches every process it starts. It prints TREE=base or TREE=branch,
-# the tree it runs. With --url it then waits up to 120 s for the URL to
+# the tree it runs, then SANDBOX=<id>, the Sandbox it runs in, a new one after
+# a remake. With --url it then waits up to 120 s for the URL to
 # answer, one try every 2 s; it does not: the log's last 50 lines on stderr,
 # the app's group stopped as stop does, then a stop.
 #
@@ -341,7 +342,7 @@ case "$verb" in
     group_argv /tmp/app.pid /tmp/app.log "$*"
     in_box "$from" "" "${gcmd[@]}"
     [ "$rc" -eq 0 ] || die "the app did not start: exit $rc"
-    printf 'TREE=%s\n' "$BOX_TREE"
+    printf 'TREE=%s\nSANDBOX=%s\n' "$BOX_TREE" "$BOX_ID"
     [ -n "$url" ] || exit 0
     bare sh -c 'for i in $(seq 60); do curl -fsS -o /dev/null "$1" && exit 0; sleep 2; done; exit 1' sh "$url"
     [ "$rc" -ne 0 ] || exit 0

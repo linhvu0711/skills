@@ -505,7 +505,8 @@ t_box_start_linux() {
   box start "$P" --url http://localhost:3000/ -- pnpm dev
   # Then
   eq exit 0 "$code"
-  eq stdout "TREE=branch" "$out"
+  eq stdout "TREE=branch
+SANDBOX=ns:us:abc" "$out"
   eq "log line 1" "upload ns:us:abc $R" "$(line 1 "$(cat "$FAKE_PB/log")")"
   eq "log line 2" 'exec ns:us:abc -- setsid -w sh -c sh -c "$1" >/tmp/app.log 2>&1 & echo $$ >/tmp/app.pid sh pnpm dev' "$(line 2 "$(cat "$FAKE_PB/log")")"
   has "log line 3" 'exec ns:us:abc -- sh -c for i in $(seq 60)' "$(line 3 "$(cat "$FAKE_PB/log")")"
@@ -525,6 +526,20 @@ t_box_start_macos() {
 exec ns:us:abc -- sh -c set -m; sh -c "$1" >/tmp/app.log 2>&1 & echo $! >/tmp/app.pid sh pnpm dev' "$(cat "$FAKE_PB/log")"
 }
 
+t_box_start_remade() {
+  # Given: the Sandbox is gone at the upload, and its remake is ns:us:def
+  fake_proofbox
+  state ns:us:abc
+  echo "Sandbox ns:us:abc is gone" > "$FAKE_PB/upload.1.fail"
+  echo ns:us:def > "$FAKE_PB/create.out"
+  # When
+  box start "$P" -- pnpm dev
+  # Then
+  eq exit 0 "$code"
+  eq stdout "TREE=branch
+SANDBOX=ns:us:def" "$out"
+}
+
 t_box_start_from_base() {
   # Given
   fake_proofbox
@@ -534,7 +549,8 @@ t_box_start_from_base() {
   box start "$P" --from "$T/base" -- pnpm dev
   # Then
   eq exit 0 "$code"
-  eq stdout "TREE=base" "$out"
+  eq stdout "TREE=base
+SANDBOX=ns:us:abc" "$out"
   eq "log line 1" "upload ns:us:abc $T/base" "$(line 1 "$(cat "$FAKE_PB/log")")"
   has state "BOX_TREE=base" "$(cat "$P/box.env")"
 }
@@ -755,6 +771,7 @@ cases=(
   "start runs the Run line in its own group on linux and waits for the URL|t_box_start_linux"
   "start runs the Run line in its own group on macos|t_box_start_macos"
   "start --from starts the base and prints it|t_box_start_from_base"
+  "box start prints the new Sandbox after a remake|t_box_start_remade"
   "start stops the app's group when the app does not answer|t_box_start_no_answer_stops"
   "stop ends the app's group and waits for a free port|t_box_stop"
   "stop on a Sandbox gone during the port wait has nothing to stop|t_box_stop_gone_port_wait"
