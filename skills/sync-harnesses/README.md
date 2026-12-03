@@ -1,6 +1,6 @@
 # sync-harnesses
 
-Checks that Claude Code, Codex, and Antigravity on this machine have the repo's skills and hooks, your rules, and, in Claude Code and Codex, the repo's subagents, and that Devin in T3 answers on SWE-2.1.
+Checks that Claude Code, Codex, and Antigravity on this machine have the repo's skills and hooks, your rules, and, in Claude Code and Codex, the repo's subagents.
 
 ## Use it when
 
@@ -10,13 +10,12 @@ You added a skill, set up a harness, or updated T3, or a skill acts as if a help
 
 First it runs the repo's [link.sh](../../scripts/link.sh), which makes every missing link and agent file. Each one it makes shows as a `fixed:` line, as `fixed: linked ~/.claude/skills/demo`. Each one it finds but cannot own, such as an agent file you wrote by hand, shows as a `problem:` line in link.sh's words. Then it asks link.sh, with `--status`, where each link and file is and which folder holds it. So the check reads the folders link.sh wrote, each T3 Antigravity folder too, even when one of link.sh's env settings moves a folder. link.sh does nothing in a worktree, so run the skill from its installed copy, which points at the main checkout.
 
-Then one line per harness, then one line for Devin in T3. On a machine where all is well:
+Then one line per harness. On a machine where all is well:
 
 ```
 claude       skills 41/41 · subagents 11/11 · hooks 6/6 · rules 1/1
 codex        skills 41/41 · subagents 11/11 · hooks 7/7 · rules 1/1
 antigravity  skills 41/41 · hooks 6/6 · rules 2/2
-devin in T3  on · swe-2-1-medium answers
 ```
 
 Each count is what the harness has out of what it should have:
@@ -39,20 +38,10 @@ The check never makes T3's `GEMINI.md` link. T3 makes that link itself each time
 
 It also checks each model a helper can try, from `core/subagents/model-tiers.md`, for the companies its In use table marks `yes`. A Claude model must be in T3's Claude list, an Antigravity or Devin model in T3's list for that company, `~/.t3/caches/<provider>.json`, and a Codex model, once Codex is in use, in Codex's own list, `~/.codex/models_cache.json`. A model not in its list gets a line such as `problem: core/subagents/model-tiers.md: T3 Devin does not offer swe-2-1-medium`, and a try order that reaches a company not in use gets `problem: core/subagents/model-tiers.md: try order 2 no for claude reaches codex, which is not in use`. The check changes no file: you pick the new model. A company that is off in T3 gets `skip: Antigravity is off in T3, so its models are not checked`, and a skip line does not fail the run.
 
-The Devin line comes from one live call to SWE-2.1 through Devin's CLI, for each model a helper tries first in Devin. A call takes about 4 seconds and costs nothing in Devin. When Devin is off in T3 or not set up there, or it refuses the model, the helpers whose first try is Devin move to their next try, and a `warn:` line names them:
-
-```
-warn: Devin is off in T3, so these move to their next try: hack-judge, rule-judge, scope-reviewer, standards-reviewer, walker, way-judge
-warn: swe-2-1-medium refused (Error: Unknown model: 'swe-2-1-medium'), so these move to their next try: hack-judge, rule-judge, scope-reviewer, standards-reviewer, walker, way-judge
-```
-
-A warning does not fail the run.
-
 ## Needs
 
-- `jq` and `perl`.
+- `jq`.
 - Your rules in the repo's `rules/` folder: link.sh writes each harness's rules file from them.
-- T3 Code, for the Devin line, and Devin's `devin` CLI, signed in.
 
 ## Fits with
 

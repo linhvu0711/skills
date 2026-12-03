@@ -19,8 +19,7 @@ json() { jq "$2" "$1" > "$1.new"; mv "$1.new" "$1"; }
 
 healthy='claude       skills 2/2 · subagents 1/1 · hooks 6/6 · rules 1/1
 codex        skills 2/2 · subagents 1/1 · hooks 7/7 · rules 1/1
-antigravity  skills 2/2 · hooks 7/7 · rules 2/2
-devin in T3  on · swe-2-1-medium answers'
+antigravity  skills 2/2 · hooks 7/7 · rules 2/2'
 
 t_sync_remakes_skill_link() {
   # Given: Claude Code's link to the demo skill removed
@@ -69,19 +68,6 @@ t_sync_names_stale_tier_model() {
   eq exit 1 "$code"
   has problem 'problem: core/subagents/model-tiers.md: T3 Antigravity does not offer gemini-4-neon' "$out"
   eq agent "$before" "$(cat "$T/machine/repo/skills/demo/agents/helper.md")"
-}
-
-t_sync_devin_missing_from_t3() {
-  # Given: T3 with no Devin entry at all
-  fake_machine
-  json "$H/.t3/userdata/settings.json" '.providerInstances |= del(.acpRegistry_devin)'
-  # When
-  sync_machine
-  # Then
-  eq exit 0 "$code"
-  has devin 'devin in T3  off' "$out"
-  has warn 'warn: Devin is off in T3, so these move to their next try: helper' "$out"
-  [ ! -e "$T/machine/devin.calls" ] || eq devin.calls absent there
 }
 
 t_sync_names_agent_link_cannot_render() {
@@ -135,7 +121,6 @@ cases=(
   "sync rewrites a missing subagent file|t_sync_rewrites_subagent_file"
   "sync puts back the subagent gate|t_sync_puts_back_subagent_gate"
   "sync names a tier model T3 no longer offers|t_sync_names_stale_tier_model"
-  "sync takes Devin missing from T3 as off|t_sync_devin_missing_from_t3"
   "sync names an agent link.sh cannot render once|t_sync_names_agent_link_cannot_render"
   "sync counts the hooks of a healthy machine|t_sync_counts_hooks_of_healthy_machine"
   "sync names a hook file it cannot read|t_sync_names_unread_hook_file"
