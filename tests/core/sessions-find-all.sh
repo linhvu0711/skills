@@ -145,6 +145,17 @@ t_fa_bad_lines() {
 codex ["1 line skipped: not JSON"]' "$(printf '%s' "$out" | jq -r '.sessions[] | "\(.harness) \(.notes)"')"
 }
 
+t_fa_title_db_unreadable() {
+  # Given: an Antigravity chat with a stored title, then a title database that is not SQLite
+  fa_home
+  agy_chat "$HOME/.gemini/antigravity-cli/conversations/a1.db" /p/app "export the orders" "done" 0 "Orders export"
+  printf 'garbage not sqlite at all, long enough to be a header .............................................' > "$HOME/.gemini/antigravity-cli/conversation_summaries.db"
+  # When
+  run python3 "$S" --root /p/app
+  # Then
+  eq antigravity 'export the orders ["title database unreadable: file is not a database"]' "$(printf '%s' "$out" | jq -r '.sessions[] | select(.harness == "antigravity") | "\(.title) \(.notes)"')"
+}
+
 t_fa_names_no_adapter_harness() {
   # Given: OpenCode's database, changed today
   fa_home; mkdir -p "$HOME/.local/share/opencode"; : > "$HOME/.local/share/opencode/opencode.db"
@@ -249,6 +260,7 @@ cases=(
   "find-all keeps to an until date in every harness|t_fa_until"
   "find-all keeps the rows a query matches in every harness|t_fa_query"
   "find-all counts the lines it skips as not JSON|t_fa_bad_lines"
+  "find-all notes an Antigravity title database it cannot read|t_fa_title_db_unreadable"
   "find-all names a harness with data and no adapter|t_fa_names_no_adapter_harness"
   "find-all runs each harness's finder once|t_fa_finder_runs_once"
   "find-all keeps a failed harness's error and lists the rest|t_fa_failed_harness"

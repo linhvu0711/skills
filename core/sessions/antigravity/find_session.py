@@ -44,7 +44,7 @@ def find(scope, query):
             replies = [t for role, t in chat.turns if role == "assistant"]
             rows.append({"id": chat.id, "cwd": chat.cwd, "title": chat.title,
                          "first_prompt": prompts[0] if prompts else "", "n_prompts": len(prompts),
-                         "path": chat.path, "size": chat.size, "modified": chat.last})
+                         "path": chat.path, "size": chat.size, "modified": chat.last, "notes": chat.notes})
             docs.append({"prompts": "\n".join(prompts), "body": "\n".join(replies)})
 
     kept, _ = rank.pick(rows, docs, query, WEIGHTS)
@@ -52,5 +52,5 @@ def find(scope, query):
     return [adapter_lib.session_row(NAME, id=r["id"], cwd=r["cwd"], title=r["title"],
                                     first_prompt=r["first_prompt"], prompts=r["n_prompts"], score=r["score"],
                                     path=r["path"], size=r["size"], subagents=[], active=r["modified"],
-                                    current=False)
+                                    current=False, notes=r["notes"])
             for r in kept] + unreadable

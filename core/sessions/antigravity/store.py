@@ -36,6 +36,7 @@ class Chat:
     first: float  # epoch seconds of the first and last activity
     last: float
     size: int
+    notes: list[str]  # what could not be read, such as the title database
 
 
 def _varint(b: bytes, i: int) -> tuple[int, int]:
@@ -101,16 +102,17 @@ def _cwd(uris: list[str]) -> str:
     return ""
 
 
-def _title(path: str, cid: str) -> str:
+def _title(path: str, cid: str) -> tuple[str, list[str]]:
+    """The chat's stored title, and a note when the title database cannot be read."""
     summaries = os.path.join(os.path.dirname(path), "..", "conversation_summaries.db")
     if not os.path.isfile(summaries):
-        return ""
+        return "", []
     try:
         db = sqlite3.connect(f"file:{summaries}?mode=ro", uri=True)
         row = db.execute("select title from conversation_summaries where conversation_id = ?", (cid,)).fetchone()
-    except sqlite3.Error:
-        return ""
-    return (row[0] or "") if row else ""
+    except sqlite3.Error as e:
+        return "", [f"title database unreadable: {e}"]
+    return ((row[0] or "") if row else ""), []
 
 
 def read(path: str) -> Chat | None:
@@ -143,8 +145,9 @@ def read(path: str) -> Chat | None:
         raise Unreadable("not an Antigravity chat")
     first = min(starts or times or [os.path.getmtime(path)])
     last = max(times or [first])
-    return Chat(id=cid, path=path, cwd=_cwd(uris), title=_title(path, cid), turns=turns,
-                first=first, last=last, size=os.path.getsize(path))
+    title, notes = _title(path, cid)
+    return Chat(id=cid, path=path, cwd=_cwd(uris), title=title, turns=turns,
+                first=first, last=last, size=os.path.getsize(path), notes=notes)
 
 
 def folders() -> list[str]:
