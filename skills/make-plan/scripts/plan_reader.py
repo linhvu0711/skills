@@ -761,6 +761,9 @@ def problems(plan):
             yield f"summary: layer {n} has no `## Summary` block"
         elif len(layer["summary"]) > SUMMARY_MAX:
             yield f"summary: layer {n} has {len(layer['summary'])} lines, the limit is {SUMMARY_MAX}"
+        for key in ("Slice done", "Task done"):
+            if not layer["gates"].get(key.lower()):
+                yield f"gates: layer {n} has no `{key}:` line"
         if re.sub(r"^#\d+ ", "", layer["title"]).startswith("[perf]") and layer["perf"] is None:
             yield f"perf: layer {n} is a `[perf]` ticket with no `## Perf` block"
         if layer["perf"] is not None:

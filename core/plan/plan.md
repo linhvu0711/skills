@@ -386,7 +386,7 @@ The fewest recordings that show every walk. Walks that share a `Setup` go in one
 
 ### Gates
 
-Name the existing tests that cover the touched seams, so the executor keeps them green rather than editing them.
+Name the existing tests that cover the touched seams, so the executor keeps them green rather than editing them. `../../skills/make-plan/scripts/build_page.py` refuses a layer with no `Slice done:` or `Task done:` line.
 
 ### Decided
 

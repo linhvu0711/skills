@@ -1,0 +1,106 @@
+# build-page.sh: the cases for make-plan's build_page.py. tests/run.sh sources
+# this file after lib.sh and runs its cases.
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+
+build_page() { run python3 "$here/../../../skills/make-plan/scripts/build_page.py" "$@"; }
+
+# whole_plan: a one-ticket plan with every block the builder needs, as
+# $T/plan-acme-shop-42.md. Sets T (the temp folder).
+whole_plan() {
+  T="$(cd "$(mktemp -d)" && pwd -P)"
+  cat > "$T/plan-acme-shop-42.md" <<'EOF'
+# Plan: #42 [feat] Export orders as CSV
+Size: size/S    Date: 2026-12-01
+
+## Review
+Change:   the orders list exports JSON only → it exports CSV too
+Approach: a CSV writer beside the JSON one
+Blast radius:
+  Touches:    orders export
+  Dependency: none
+  Schema:     none
+  API:        none
+  Config:     none
+  CI:         none
+Choices:
+  - none
+Risks:
+  - none
+Works when:
+  - #1 the export writes CSV
+In:  the CSV export
+Out: none
+
+## Change map
+None: no part or flow changes.
+
+## File changes
+| File | Change | Slices | Note |
+|---|---|---|---|
+| `src/export.ts` | edited | S1 | writes CSV |
+
+## Facts
+Repo: acme/shop        Base: main
+Test: npm test         Typecheck: none      Lint: none       Build: none
+Run: none              UI: none
+Platform: linux
+Standards: the code
+
+## Summary
+The export writes CSV.
+
+## Proof
+| # | Done-when line | Test (file, case) | UI walk | Video | Artifact |
+|---|---|---|---|---|---|
+| 1 | the export writes CSV | `export.test.ts` "writes csv" | none | none | test |
+
+## Seams
+- export: `src/export.ts:1`, the export function
+
+## Slices
+Slice 1, proves #1: export
+  Change: `src/export.ts:1`, write CSV.
+  Test `export.test.ts` "writes csv"
+    Given:  one order
+    When:   export it
+    Then:   `a,b`
+
+## Gates
+Slice done: its test green.
+Task done:  full suite green.
+
+## Decided
+- none
+
+## Out of scope
+- none
+EOF
+}
+
+t_build_page_refuses_no_gates() {
+  # Given: a whole plan with its Gates block taken out
+  whole_plan
+  sed -i.bak '/^## Gates$/,/^Task done:/d' "$T/plan-acme-shop-42.md"
+  # When
+  build_page "$T/plan-acme-shop-42.md"
+  # Then
+  eq exit 1 "$code"
+  eq stderr "$(printf 'gates: layer 1 has no `Slice done:` line\ngates: layer 1 has no `Task done:` line')" "$err"
+  eq page no "$([ -e "$T/plan-acme-shop-42.html" ] && echo yes || echo no)"
+}
+
+t_build_page_builds_whole_plan() {
+  # Given
+  whole_plan
+  # When
+  build_page "$T/plan-acme-shop-42.md"
+  # Then
+  eq exit 0 "$code"
+  eq stdout "page: $T/plan-acme-shop-42.html" "$out"
+}
+
+cases=(
+  "build_page refuses a plan with no Gates|t_build_page_refuses_no_gates"
+  "build_page builds a whole plan|t_build_page_builds_whole_plan"
+)
