@@ -24,4 +24,4 @@ The hook lines at the top of `subagent-gate.sh` say where.
 
 ## Not covered
 
-- A Codex helper that T3 starts, since T3 gives Codex no thread id, and a helper on Devin, which runs no hook of ours. Such a helper is read-only by its instructions only.
+- A Codex helper that T3 starts, since T3 gives Codex no thread id. Such a helper is read-only by its instructions only.

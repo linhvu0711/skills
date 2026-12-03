@@ -150,7 +150,6 @@ t3_id() {
     claude) id=claudeAgent; name=Claude ;;
     codex) id=codex; name=Codex ;;
     antigravity) id=antigravity; name=Antigravity ;;
-    devin) id=acpRegistry_devin; name=Devin ;;
     *) id=""; name="" ;;
   esac
 }
@@ -173,8 +172,8 @@ used() { case "$in_use" in *" $1 "*) return 0 ;; esac; return 1; }
 
 # Models: each company and model a try order of a main harness in use
 # reaches, checked once. Claude's against T3's Claude list, Codex's against
-# Codex's own list, Antigravity's and Devin's against T3's list for them
-# while T3 has them on.
+# Codex's own list, Antigravity's against T3's list for it while T3 has it
+# on.
 checked=" "
 for h in claude codex antigravity; do
   used "$h" || continue

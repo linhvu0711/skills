@@ -65,14 +65,12 @@ cat > "$h/.t3/userdata/settings.json" <<'T3'
 {"providerInstances": {
 "claudeAgent": {"driver": "claudeAgent"},
 "codex": {"driver": "codex", "enabled": true},
-"antigravity": {"driver": "antigravity", "displayName": "Antigravity", "enabled": true},
-"acpRegistry_devin": {"driver": "acpRegistry", "displayName": "Devin", "enabled": true}
+"antigravity": {"driver": "antigravity", "displayName": "Antigravity", "enabled": true}
 }}
 T3
 printf '{"models":[{"slug":"claude-haiku-5-5"},{"slug":"claude-sonnet-5-5"},{"slug":"claude-opus-5-5"},{"slug":"claude-fable-5-2"}]}\n' > "$h/.t3/caches/claudeAgent.json"
 printf '{"models":[]}\n' > "$h/.t3/caches/codex.json"
 printf '{"models":[{"slug":"gemini-4-neon"}]}\n' > "$h/.t3/caches/antigravity.json"
-printf '{"models":[{"slug":"swe-2-1-medium"}]}\n' > "$h/.t3/caches/acpRegistry_devin.json"
 printf '{"models":[{"slug":"gpt-6-luna"}]}\n' > "$h/.codex/models_cache.json"
 
 env -i HOME="$h" PATH="$h/bin:/usr/bin:/bin" bash "$r/scripts/link.sh" >/dev/null

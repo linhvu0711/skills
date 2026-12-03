@@ -9,7 +9,7 @@ Can do: follow clear steps, pull out facts, sort things into named kinds, run to
 Slips on: vague goals, long reasoning, spotting what is missing, very long briefs.
 Example job: "Read this log and say which test failed."
 
-**Tier 2: the steady worker** (Sonnet, Terra medium, SWE-2.1 high).
+**Tier 2: the steady worker** (Sonnet, Terra medium).
 Can do: read and judge real code, apply a long list of rules, run long multi-step work without losing the thread.
 Slips on: open problems with no frame, subtle bugs that need deep tracing.
 Example job: "Check this file against these 30 rules."
@@ -37,11 +37,11 @@ Example job: "Is this the right shape for code that does not exist yet?"
 `none` means the company has no model at that tier.
 
 ```tsv
-tier	claude	codex	antigravity	devin
-1	claude-haiku-5-5 high	gpt-6.1-terra low	none	none
-2	claude-sonnet-5-5 high	gpt-6.1-terra medium	gemini-4-neon low	swe-2-1-medium high
-3	claude-opus-5-5 high	gpt-6.2-sol medium	gemini-4-neon medium	none
-4	claude-fable-5-2 high	gpt-6.2-astra high	gemini-4-neon high	none
+tier	claude	codex	antigravity
+1	claude-haiku-5-5 high	gpt-6.1-terra low	none
+2	claude-sonnet-5-5 high	gpt-6.1-terra medium	gemini-4-neon low
+3	claude-opus-5-5 high	gpt-6.2-sol medium	gemini-4-neon medium
+4	claude-fable-5-2 high	gpt-6.2-astra high	gemini-4-neon high
 ```
 
 ## Try order
@@ -52,8 +52,8 @@ Each cell lists the companies a subagent tries, in order, for its tier and check
 row	claude	codex	antigravity
 1 no	claude	codex	claude
 1 yes	claude	codex	claude
-2 no	devin, claude	devin, codex	devin, antigravity
-2 yes	devin, claude	devin, codex	devin, antigravity
+2 no	claude	codex	antigravity
+2 yes	claude	codex	antigravity
 3 no	claude	codex	antigravity
 3 yes	antigravity, claude	claude, codex	claude, antigravity
 4 no	claude	codex	antigravity
@@ -69,7 +69,8 @@ company	in use
 claude	yes
 codex	no
 antigravity	yes
-devin	yes
 ```
 
 **Main agent: Claude Code.** Antigravity can run as the main agent in T3, but a tier-1 subagent then has no Antigravity model to fall back on: it runs only when Claude is on. When Gemini has a tier-1 model, fill that cell and end the Antigravity tier-1 rows on `antigravity`.
+
+Devin had a tier-2 model until the owner stopped paying for Devin. [ADR 0069](../../docs/adr/0069-helpers-stop-trying-devin.md) says how to add it back.

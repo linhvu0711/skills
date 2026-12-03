@@ -460,40 +460,40 @@ tier_line() {
 }
 
 t_flags_tier_row_bad_format() {
-  # Given: a good agent, and a tier-models row cut to four cells
+  # Given: a good agent, and a tier-models row cut to three cells
   agent_md "$full_agent"
   # When
-  tier_line 42 '2\tclaude-sonnet-5-5 high\tgpt-6.1-terra high\tgemini-4-neon low'
+  tier_line 42 '2\tclaude-sonnet-5-5 high\tgpt-6.1-terra high'
   # Then
   eq exit 1 "$code"
-  has stderr "core/subagents/model-tiers.md:42: row has 4 cells, its header has 5" "$err"
+  has stderr "core/subagents/model-tiers.md:42: row has 3 cells, its header has 4" "$err"
 }
 
 t_flags_try_cell_no_model_at_tier() {
-  # Given: a good agent, and a tier-4 Claude try cell that names Devin, which has no tier-4 model
+  # Given: a good agent, and a tier-1 Claude try cell that names Antigravity, which has no tier-1 model
   agent_md "$full_agent"
   # When
-  tier_line 60 '4 yes\tdevin, claude\tclaude, codex\tclaude, antigravity'
+  tier_line 53 '1 no\tantigravity, claude\tcodex\tclaude'
   # Then
   eq exit 1 "$code"
-  has stderr "core/subagents/model-tiers.md:60: 4 yes for claude: devin has no model at tier 4" "$err"
+  has stderr "core/subagents/model-tiers.md:53: 1 no for claude: antigravity has no model at tier 1" "$err"
 }
 
 t_flags_claude_try_list_ending_elsewhere() {
-  # Given: a good agent, and a Claude try cell whose last try is Devin
+  # Given: a good agent, and a Claude try cell whose last try is Antigravity
   agent_md "$full_agent"
   # When
-  tier_line 55 '2 no\tclaude, devin\tdevin, codex\tdevin, antigravity'
+  tier_line 55 '2 no\tclaude, antigravity\tcodex\tantigravity'
   # Then
   eq exit 1 "$code"
-  has stderr "core/subagents/model-tiers.md:55: 2 no for claude: the last try is devin, not claude" "$err"
+  has stderr "core/subagents/model-tiers.md:55: 2 no for claude: the last try is antigravity, not claude" "$err"
 }
 
 t_flags_try_order_row_odd_key() {
   # Given: a good agent, and a try-order key with two spaces
   agent_md "$full_agent"
   # When
-  tier_line 55 '2  no\tdevin, claude\tdevin, codex\tdevin, antigravity'
+  tier_line 55 '2  no\tclaude\tcodex\tantigravity'
   # Then
   eq exit 1 "$code"
   has stderr "core/subagents/model-tiers.md:55: row 2  no is not <tier> <yes|no>" "$err"
