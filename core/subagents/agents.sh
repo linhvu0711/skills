@@ -3,7 +3,7 @@
 # check.sh asks it for a file's problems; link.sh asks it for the file each
 # harness reads.
 #
-#   agents.sh check < skills/<name>/agents/<agent>.md
+#   agents.sh check skills/<name>/agents/<agent>.md < <its text>
 #   agents.sh render <harness> <marker> < skills/<name>/agents/<agent>.md
 #   agents.sh start <harness> < skills/<name>/agents/<agent>.md
 #   agents.sh tries <harness> < skills/<name>/agents/<agent>.md
@@ -32,12 +32,14 @@
 # row's tier, and a claude or codex cell ends on that harness, since outside
 # T3 only the last try runs.
 #
-# check.sh checks `name` and `description`. This script also rejects either
-# one on more than one line, since the `description:` line is copied as written.
-#
-# check: one `<line>: <problem>` line per problem on stdout, nothing for a
-# good file. A missing tier or checker line is named at the closing `---`.
-# Exit 0.
+# check: takes the agent file's path and its text on stdin, since check.sh
+# checks the text the commit holds. It holds every agent-file rule: a
+# frontmatter, a `name` equal to the file name without `.md`, a `description`
+# that is not empty, each of the two on one line, since the `description:`
+# line is copied as written, a `tier:` line the tier file has, and a
+# `checker:` line, yes or no. It prints one `<file>:<line>: <problem>` line
+# per problem, nothing for a good file; a missing line is named at the
+# closing `---`, a missing frontmatter at line 1. Exit 0.
 # tiers: the same for the tier file, exit 0. It reads no agent file.
 # render: the file of <harness> on stdout, on the model and effort of the
 # last try of its try list, <marker> in a comment at its top,
@@ -68,7 +70,10 @@ tiers="${MODEL_TIERS:-$here/model-tiers.md}"
 
 mode="${1:-}"
 case "$mode" in
-  check|tools|in-use|tiers) harness=""; marker="" ;;
+  tools|in-use|tiers) harness=""; marker="" ;;
+  check) u='usage: agents.sh check <file>'
+         [ $# -eq 2 ] || die_usage "$u"
+         harness=""; marker=""; file="$2" ;;
   orders) u='usage: agents.sh orders <harness>'
           [ $# -eq 2 ] || die_usage "$u"
           harness="$2"; marker=""
@@ -85,12 +90,12 @@ case "$mode" in
          [ $# -eq 2 ] || die_usage "$u"
          harness="$2"; marker=""
          case "$harness" in claude|codex) ;; *) die_usage "$u" "unknown harness: $harness" ;; esac ;;
-  *) die_usage "usage: agents.sh check | agents.sh render <harness> <marker> | agents.sh tools | agents.sh start <harness> | agents.sh tries <harness> | agents.sh orders <harness> | agents.sh in-use | agents.sh tiers" ;;
+  *) die_usage "usage: agents.sh check <file> | agents.sh render <harness> <marker> | agents.sh tools | agents.sh start <harness> | agents.sh tries <harness> | agents.sh orders <harness> | agents.sh in-use | agents.sh tiers" ;;
 esac
 # orders, in-use, and tiers read no agent file, so a caller's stdin stays its own.
 case "$mode" in orders|in-use|tiers) exec </dev/null ;; esac
 
-LC_ALL=C awk -v mode="$mode" -v harness="$harness" -v marker="$marker" -v tiers="$tiers" -f "$here/../frontmatter.awk" -f <(cat <<'AWK'
+LC_ALL=C awk -v mode="$mode" -v harness="$harness" -v marker="$marker" -v tiers="$tiers" -v file="${file:-}" -f "$here/../frontmatter.awk" -f <(cat <<'AWK'
   function problem(n, s) { probs[++np] = n ": " s }
   # read_tiers: the three tables of the tier file. getline keeps stdin for
   # frontmatter.awk. tt_rows[t] counts the rows of table t, whose header is
@@ -165,6 +170,14 @@ LC_ALL=C awk -v mode="$mode" -v harness="$harness" -v marker="$marker" -v tiers=
       v = tt_cell["company", r, 2]
       if (v != "yes" && v != "no") problem(tt_nr["company", r], "in use for " tt_cell["company", r, 1] " is yes or no, not " v) }
   }
+  # file_problems: the problems that need the file's path, for check alone: a
+  # name that is not the file's name, and an empty description, each at its
+  # line, or at the closing `---` when the line is missing.
+  function file_problems(  want) {
+    want = file; sub(/^.*\//, "", want); sub(/\.md$/, "", want)
+    if (fm["name"] != want) problem(("name" in fm_nr) ? fm_nr["name"] : fm_end, "name does not match file: " (fm["name"] == "" ? "(none)" : fm["name"]))
+    if (fm["description"] == "") problem(("description" in fm_nr) ? fm_nr["description"] : fm_end, "empty description")
+  }
   # agent_problems: the problems of the agent file, each at its line.
   function agent_problems() {
     if (fm_block["name"]) problem(fm_nr["name"], "name on more than one line")
@@ -210,14 +223,15 @@ LC_ALL=C awk -v mode="$mode" -v harness="$harness" -v marker="$marker" -v tiers=
         n = tries(harness, rw[1], rw[2]); for (i = 1; i <= n; i++) print row, tries_out[i] }
       exit 0 }
     if (!fm_closed) {
-      if (mode != "check") { print "1: missing frontmatter" > "/dev/stderr"; exit 1 }
-      exit 0
+      if (mode == "check") { print file ":1: missing frontmatter"; exit 0 }
+      print "1: missing frontmatter" > "/dev/stderr"; exit 1
     }
     name = fm["name"]; desc = fm["description"]; tools = fm["tools"]
     rawname = fm_raw["name"]; rawdesc = fm_raw["description"]; rawtools = fm_raw["tools"]
     if (mode == "tools") { print claude_tools(tools); exit 0 }
-    read_tiers(); agent_problems()
-    if (mode == "check") { for (i = 1; i <= np; i++) print probs[i]; exit 0 }
+    read_tiers()
+    if (mode == "check") { file_problems(); agent_problems(); for (i = 1; i <= np; i++) print file ":" probs[i]; exit 0 }
+    agent_problems()
     if (!np) try_problems(harness)
     if (np) { print probs[1] > "/dev/stderr"; exit 1 }
     n = tries(harness, fm["tier"], fm["checker"])

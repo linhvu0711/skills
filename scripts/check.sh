@@ -150,23 +150,19 @@ hook_files() { git ls-files -- 'hooks/*.sh' | awk -F/ 'NF == 2'; }
 # bytes, so the UTF-8 continuation bytes come off.
 chars_awk='function chars(s,  t) { t = s; return length(s) - gsub(/[\200-\277]/, "", t) }'
 
-# frontmatter_problems [--limits] <want> <what>: the problems of the
-# frontmatter on stdin, one per line: no frontmatter, a `name` that is not <want> (the
-# <what> it should match), or an empty `description`. frontmatter.awk reads
-# the header.
-# With --limits, also Anthropic's SKILL.md limits: `body too long` at 500 lines
-# or more under the frontmatter, `description too long` over 1024 characters,
-# and `name too long` over 64.
+# frontmatter_problems <want>: the problems of a SKILL.md frontmatter on
+# stdin, one per line: no frontmatter, a `name` that is not <want>, the
+# skill's folder name, an empty `description`, and Anthropic's SKILL.md
+# limits: `body too long` at 500 lines or more under the frontmatter,
+# `description too long` over 1024 characters, and `name too long` over 64.
+# frontmatter.awk reads the header.
 frontmatter_problems() {
-  local limits=0
-  if [ "$1" = --limits ]; then limits=1; shift; fi
-  local want="$1" what="$2"
-  LC_ALL=C awk -v want="$want" -v what="$what" -v limits="$limits" -f "$scripts/../core/frontmatter.awk" -f <(printf '%s\n' "$chars_awk") -f <(cat <<'AWK'
+  local want="$1"
+  LC_ALL=C awk -v want="$want" -f "$scripts/../core/frontmatter.awk" -f <(printf '%s\n' "$chars_awk") -f <(cat <<'AWK'
     END { if (!fm_closed) { print "missing frontmatter"; exit }
           name = fm["name"]; desc = fm["description"]; body = fm_nbody
-          if (name != want) print "name does not match " what ": " (name == "" ? "(none)" : name)
+          if (name != want) print "name does not match folder: " (name == "" ? "(none)" : name)
           if (desc == "") print "empty description"
-          if (!limits) exit
           if (body >= 500) print "body too long: " body " lines (limit: under 500)"
           if (chars(desc) > 1024) print "description too long: " chars(desc) " characters (limit: 1024)"
           if (chars(name) > 64) print "name too long: " chars(name) " characters (limit: 64)" }
@@ -433,7 +429,7 @@ if [ ${#paths[@]} -eq 0 ]; then
   done < <(git -c core.quotePath=false ls-files -- skills core agents hooks | awk -F/ '{ for (i = ($1 == "skills" ? 3 : 2); i < NF; i++) if ($i == "tests") { print; next } }')
 
   while IFS= read -r skill; do
-    while IFS= read -r p; do problems+=("$skill/SKILL.md: $p"); done < <(git show ":$skill/SKILL.md" | frontmatter_problems --limits "${skill#skills/}" folder)
+    while IFS= read -r p; do problems+=("$skill/SKILL.md: $p"); done < <(git show ":$skill/SKILL.md" | frontmatter_problems "${skill#skills/}")
   done < <(skill_dirs)
   export MODEL_TIERS="$tmp/model-tiers.md"
   if in_index core/subagents/model-tiers.md; then
@@ -443,8 +439,7 @@ if [ ${#paths[@]} -eq 0 ]; then
     problems+=("core/subagents/model-tiers.md: missing")
   fi
   while IFS= read -r f; do
-    while IFS= read -r p; do problems+=("$f: $p"); done < <(git show ":$f" | frontmatter_problems "$(basename "$f" .md)" file)
-    while IFS= read -r p; do problems+=("$f:$p"); done < <(git show ":$f" | bash "$scripts/../core/subagents/agents.sh" check)
+    while IFS= read -r p; do problems+=("$p"); done < <(git show ":$f" | bash "$scripts/../core/subagents/agents.sh" check "$f")
   done < <(agent_files)
 
   # Each hook names in its hook lines when each harness runs it, since

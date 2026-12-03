@@ -385,19 +385,19 @@ t_flags_agent_no_frontmatter() {
   run bash scripts/check.sh
   # Then
   eq exit 1 "$code"
-  has stderr "skills/demo/agents/helper.md: missing frontmatter" "$err"
+  has stderr "skills/demo/agents/helper.md:1: missing frontmatter" "$err"
 }
 
 t_flags_agent_name_not_file() {
   agent_md "$(printf 'name: other\ndescription: d\nmodel: sonnet\neffort: high')"
   eq exit 1 "$code"
-  has stderr "skills/demo/agents/helper.md: name does not match file: other" "$err"
+  has stderr "skills/demo/agents/helper.md:2: name does not match file: other" "$err"
 }
 
 t_flags_agent_empty_description() {
   agent_md "$(printf 'name: helper\ndescription: ""\nmodel: sonnet\neffort: high')"
   eq exit 1 "$code"
-  has stderr "skills/demo/agents/helper.md: empty description" "$err"
+  has stderr "skills/demo/agents/helper.md:3: empty description" "$err"
 }
 
 t_flags_agent_block_name() {
