@@ -108,7 +108,8 @@ def parse_session(path):
     body_parts = []
     body_len = 0
     with open(path, "r", encoding="utf-8", errors="replace") as f:
-        for d in chat_log.rows(f):
+        log = chat_log.Rows(f)
+        for d in log:
             t = d.get("type")
             if t in ("ai-title", "summary"):
                 # Current Claude Code writes {"type":"ai-title","aiTitle":...};
@@ -156,6 +157,7 @@ def parse_session(path):
         "subagents": sorted(glob.glob(os.path.join(os.path.dirname(path), sid, "subagents", "*.jsonl"))),
         "prompts": "\n".join(prompt_parts),
         "body": "\n".join(body_parts),
+        "bad_lines": log.bad,
     }
 
 
@@ -184,5 +186,6 @@ def find(scope, query):
                                     first_prompt=s["first_prompt"], prompts=s["n_prompts"],
                                     score=s["score"], path=s["path"], size=s["size"],
                                     subagents=s["subagents"], active=s["modified"],
-                                    current=bool(current) and s["id"] == current)
+                                    current=bool(current) and s["id"] == current,
+                                    notes=chat_log.skipped_note(s["bad_lines"]))
             for s in ranked] + unreadable

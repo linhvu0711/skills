@@ -49,7 +49,7 @@ INDEX_PATHS = (
     os.path.join(os.path.expanduser("~"), ".cache", "skills-sessions", "codex-index.json"),
     os.path.join("/tmp", "skills-sessions", "codex-index.json"),  # Codex sandbox fallback
 )
-INDEX_VERSION = 8  # 8: prompts skip Codex's injected text, and an entry keeps its ctime; 7: prompts skip injected text by prefix; 6: body keeps 50k chars; 5: meta keeps the parent of a helper thread; 4: the source; 3: prompts is a list
+INDEX_VERSION = 9  # 9: an entry keeps its count of lines that are not JSON; 8: prompts skip Codex's injected text, and an entry keeps its ctime; 7: prompts skip injected text by prefix; 6: body keeps 50k chars; 5: meta keeps the parent of a helper thread; 4: the source; 3: prompts is a list
 
 PROMPTS_CAP = 20_000       # chars of user prompts kept per session for scoring
 BODY_CAP = 50_000          # chars of assistant text kept per session: a chat another skill started holds its topic here
@@ -98,7 +98,8 @@ def parse_content(path: str) -> dict:
     prompts, plen = [], 0
     body, blen = [], 0
     with rollout_io.open_rollout(path) as h:
-        for o in chat_log.rows(h):
+        log = chat_log.Rows(h)
+        for o in log:
             if o.get("type") != "response_item":
                 continue
             item = o.get("payload") or {}
@@ -131,6 +132,7 @@ def parse_content(path: str) -> dict:
         "n_prompts": n_user,
         "prompts": prompts,
         "body": "\n".join(body),
+        "bad_lines": log.bad,
     }
 
 
@@ -301,5 +303,6 @@ def find(scope, query):
     return [adapter_lib.session_row(NAME, id=s.get("id"), cwd=s.get("cwd"), first_prompt=s.get("first_prompt"),
                                     prompts=s.get("n_prompts"), score=s.get("score"), path=s["path"],
                                     size=s["size"], subagents=s["subagents"], active=s["modified"],
-                                    current=bool(current) and s.get("id") == current)
+                                    current=bool(current) and s.get("id") == current,
+                                    notes=chat_log.skipped_note(s["bad_lines"]))
             for s in ranked] + unreadable

@@ -122,6 +122,29 @@ claude true s1
 codex true c1" "$(harnesses)"
 }
 
+t_fa_bad_lines() {
+  # Given: a Claude log and a Codex rollout, each with a bad middle line and a half-written last line
+  fa_home
+  {
+    printf '{"type":"user","message":{"role":"user","content":"fix the export"},"timestamp":"2026-10-01T10:00:00Z","cwd":"/p/app","sessionId":"s1"}\n'
+    printf '{bad\n'
+    printf '{"type":"assistant","message":{"role":"assistant","content":"done"}}\n'
+    printf '{"type":"user","mess'
+  } > "$HOME/.claude/projects/-p-app/s1.jsonl"
+  local f="$HOME/.codex/sessions/$(date +%Y/%m/%d)/rollout-2026-10-01T10-00-00-c1.jsonl"
+  {
+    printf '{"type":"session_meta","payload":{"id":"c1","cwd":"/p/app","timestamp":"2026-10-01T10:00:00Z","source":"cli"}}\n'
+    printf '{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"add the flag"}]}}\n'
+    printf '{bad\n'
+    printf '{"type":"response_item","pay'
+  } > "$f"
+  # When
+  run python3 "$S" --root /p/app
+  # Then
+  eq notes 'claude ["1 line skipped: not JSON"]
+codex ["1 line skipped: not JSON"]' "$(printf '%s' "$out" | jq -r '.sessions[] | "\(.harness) \(.notes)"')"
+}
+
 t_fa_names_no_adapter_harness() {
   # Given: OpenCode's database, changed today
   fa_home; mkdir -p "$HOME/.local/share/opencode"; : > "$HOME/.local/share/opencode/opencode.db"
@@ -225,6 +248,7 @@ cases=(
   "find-all gives each harness's rows in the shared shape|t_fa_shared_shape"
   "find-all keeps to an until date in every harness|t_fa_until"
   "find-all keeps the rows a query matches in every harness|t_fa_query"
+  "find-all counts the lines it skips as not JSON|t_fa_bad_lines"
   "find-all names a harness with data and no adapter|t_fa_names_no_adapter_harness"
   "find-all runs each harness's finder once|t_fa_finder_runs_once"
   "find-all keeps a failed harness's error and lists the rest|t_fa_failed_harness"

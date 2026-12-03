@@ -59,7 +59,7 @@ def locate(session_id):
 def load(path):
     rows = []
     with open(path, "r", encoding="utf-8") as fh:
-        rows.extend(chat_log.rows(fh))
+        rows.extend(chat_log.Rows(fh))
     return rows
 
 

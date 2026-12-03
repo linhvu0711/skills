@@ -12,8 +12,9 @@ adapter:
 A harness that keeps none of its folders on this machine is not installed,
 and its ``find`` prints []. ``find`` prints a JSON list of rows
 {"harness", "id", "modified", "cwd", "title", "size", "path", "subagents",
-"score", "current", "prompts", "first_prompt", "age", "active"}, plus
-"unreadable" on a row the harness could not read. Dates are local YYYY-MM-DD
+"score", "current", "prompts", "first_prompt", "age", "active", "notes"}, plus
+"unreadable" on a row the harness could not read. "notes" lists what could not
+be read in a session, such as "1 line skipped: not JSON". Dates are local YYYY-MM-DD
 and count a session by its last activity. "score" is the finder's match score
 for --query (0 with none), "current" is true for the session the command runs
 in, "prompts" counts its prompts, "age" reads as "3h ago", and "active" is its
@@ -100,7 +101,7 @@ def age(mtime: float) -> str:
 
 
 def session_row(harness: str, *, id, cwd, first_prompt, prompts, score, path, size, subagents,
-                active: float, current: bool, title: str | None = None) -> dict:
+                active: float, current: bool, title: str | None = None, notes=()) -> dict:
     """One session's row in the shared shape. With no title of its own, a
     session is titled by its first prompt."""
     return {"harness": harness, "id": id, "modified": dt.date.fromtimestamp(active).isoformat(),
@@ -108,7 +109,7 @@ def session_row(harness: str, *, id, cwd, first_prompt, prompts, score, path, si
             "path": path, "subagents": subagents or [],
             "score": score, "current": current,
             "prompts": prompts, "first_prompt": first_prompt,
-            "age": age(active), "active": float(active)}
+            "age": age(active), "active": float(active), "notes": list(notes)}
 
 
 def unreadable_row(harness: str, path: str, active: float, why: str) -> dict:
@@ -117,7 +118,7 @@ def unreadable_row(harness: str, path: str, active: float, why: str) -> dict:
     return {"harness": harness, "id": None, "modified": dt.date.fromtimestamp(active).isoformat(),
             "cwd": None, "title": None, "size": None, "path": path, "subagents": [], "score": None,
             "current": False, "prompts": None, "first_prompt": None, "age": None, "active": float(active),
-            "unreadable": f"{why}, project unknown"}
+            "unreadable": f"{why}, project unknown", "notes": []}
 
 
 # By real path: adapters and finders load the same helpers, and find-all runs

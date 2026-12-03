@@ -75,7 +75,7 @@ def locate(session_id):
 def load(path):
     rows = []
     with rollout_io.open_rollout(path) as fh:
-        rows.extend(chat_log.rows(fh))
+        rows.extend(chat_log.Rows(fh))
     return rows
 
 
