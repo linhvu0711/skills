@@ -136,6 +136,18 @@ t_prune_all() {
   [ ! -e "$T/root/b/feat-2-b" ] || eq "$T/root/b/feat-2-b" "gone" "still there"
 }
 
+t_prune_all_owner_repo() {
+  # Given: a merged worktree in the <root>/<owner>/<repo>/<branch> shape
+  wt_repo; gh_remote; fake_gh
+  root_wt "$T/root/o/b/feat-4-d" feat/4-d
+  # When
+  run env WORKTREES_ROOT="$T/root" bash "$P" all
+  # Then
+  eq exit 0 "$code"
+  eq stdout "$(printf 'removed %s (<1M), branch feat/4-d deleted (-d)\nfreed <1M' "$T/root/o/b/feat-4-d")" "$out"
+  [ ! -e "$T/root/o/b/feat-4-d" ] || eq "$T/root/o/b/feat-4-d" "gone" "still there"
+}
+
 t_prune_removes_named() {
   wt_repo; gh_remote; fake_gh; wt "$T/w/feat-3-c" feat/3-c; printf 'a\n' > "$T/w/feat-3-c/a.txt"
   run bash "$P" --remove "$T/w/feat-3-c"
@@ -193,6 +205,7 @@ cases=(
   "prune stops and removes nothing when gh fails|t_prune_gh_fails"
   "prune skips the session's worktree|t_prune_skips_session"
   "prune all goes through every repo under the root|t_prune_all"
+  "prune all goes through owner/repo folders under the root|t_prune_all_owner_repo"
   "prune removes a named worktree and keeps an unmerged branch|t_prune_removes_named"
   "prune keeps a locked worktree|t_prune_keeps_locked"
   "prune keeps a worktree a live process is in|t_prune_keeps_in_use"
