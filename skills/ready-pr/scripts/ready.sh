@@ -2,7 +2,8 @@
 # ready.sh: the readiness module. One readiness verdict for a PR, with its reason.
 #
 #   ready.sh <owner/repo> <number> [--me <login>]
-#            [--watch <sha>] [--settle-sec 60] [--timeout-sec 1680] [--poll-sec 60]
+#            [--watch <sha>] [--seen <file>] [--until-sign]
+#            [--settle-sec 60] [--timeout-sec 1680] [--poll-sec 60]
 #
 # Every check on the head counts the same: a CI check run, a commit status,
 # and a review tool's check, with no list of names, so a new, renamed, or
@@ -33,9 +34,14 @@
 #   SIGN review <login> · <state> · <id> · <submitted_at> :: <text, 120 chars>
 #   SIGN reaction <login> · <emoji> · <created_at>
 # A sign is an issue comment, new or edited, a review, or an emoji on the PR,
-# from anyone but --me, so
-# the caller can tell from it how a review tool that shows its state outside
-# a check is doing; the script names no tool and judges nothing.
+# from anyone but --me, so the caller can tell from it how a review tool that
+# shows its state outside a check is doing; the script names no tool and
+# judges nothing.
+# --seen <file> keeps the key of each line printed, one per line (`red <url>`,
+# `thread <id>`, `comment <id> <updated_at>`, `review <id>`, `reaction <id>`),
+# so a second watch on the same file prints none of them again. --until-sign
+# ends the watch at its first new line, in place of when no check is pending:
+# for a watch the caller starts again while a review tool still runs.
 # A check is known by its URL, so a rerun's new attempt prints again; one with
 # no URL is known by its name. The failed step comes from the Actions job the
 # URL names; `-` for a check from outside Actions, or a
@@ -70,13 +76,15 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 . "$here/../../../core/die.sh"
-usage='usage: ready.sh <owner/repo> <number> [--me <login>] [--watch <sha>] [--settle-sec N] [--timeout-sec N] [--poll-sec N]'
+usage='usage: ready.sh <owner/repo> <number> [--me <login>] [--watch <sha>] [--seen <file>] [--until-sign] [--settle-sec N] [--timeout-sec N] [--poll-sec N]'
 
-repo=""; num=""; me=""; watch_sha=""; settle=60; timeout=1680; poll=60
+repo=""; num=""; me=""; watch_sha=""; seen_file=""; until_sign=0; settle=60; timeout=1680; poll=60
 while [ $# -gt 0 ]; do
   case "$1" in
     --me) me="${2:-}"; shift 2 ;;
     --watch) watch_sha="${2:-}"; shift 2 ;;
+    --seen) [ -n "${2:-}" ] || die_usage "$usage" "--seen takes a file"; seen_file="$2"; shift 2 ;;
+    --until-sign) until_sign=1; shift ;;
     --timeout-sec) timeout="${2:-}"; shift 2 ;;
     --settle-sec) settle="${2:-}"; shift 2 ;;
     --poll-sec) poll="${2:-}"; shift 2 ;;
@@ -85,6 +93,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ -n "$repo" ] && [ -n "$num" ] || die_usage "$usage"
+[ "$until_sign" -eq 0 ] || [ -n "$watch_sha" ] || die_usage "$usage" "--until-sign needs --watch"
 # The watch does bash arithmetic on these, which takes whole numbers only and
 # reads a leading 0 as octal, so each is checked here and read in base 10.
 for flag in settle timeout poll; do
@@ -256,10 +265,13 @@ failed_step() {
 }
 
 # mark_seen <key>: 1 when the key was printed before, else adds it to seen,
-# the keys printed so far, and returns 0.
+# the keys printed so far, and to the --seen file, notes in printed that this
+# poll printed a line, and returns 0.
 mark_seen() {
   grep -Fxq -- "$1" <<<"$seen" && return 1
   seen+=$'\n'"$1"
+  printed=1
+  [ -z "$seen_file" ] || printf '%s\n' "$1" >> "$seen_file"
 }
 
 # print_reds, print_threads, and print_signs: each red check, waiting thread,
@@ -301,14 +313,19 @@ if [ -n "$watch_sha" ]; then
   deadline=$((SECONDS + timeout))
   # Wait for the checks to start, see docs/adr/0068-ready-pr-waits-before-it-reads-checks.md
   sleep "$settle"
-  seen=""
+  seen=""; printed=0
+  if [ -n "$seen_file" ] && [ -f "$seen_file" ]; then seen="$(cat "$seen_file")"; fi
   while :; do
     # A failed thread list must not hold back the red checks already read.
     if pr_facts && { print_reds; open_threads && pr_signs; }; then
       print_threads
       print_signs
       [ "$(get SHA)" = "$watch_sha" ] || break
-      [ "$(get CHECKS_PENDING)" != "0" ] || break
+      if [ "$until_sign" -eq 1 ]; then
+        [ "$printed" -eq 0 ] || break
+      else
+        [ "$(get CHECKS_PENDING)" != "0" ] || break
+      fi
       [ "$SECONDS" -lt "$deadline" ] || break
       nap
     else
