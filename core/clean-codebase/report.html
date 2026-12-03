@@ -96,7 +96,7 @@ const DATA = {};
     ['fine', 'Not a bad example', (r) => r.advice === 'fine'],
     ['choice', 'Your choice', (r) => r.choice],
   ];
-  const rows = DATA.rows || [];
+  const rows = DATA.rows;
   const app = document.getElementById('app');
   let filter = 'all';
 
@@ -145,7 +145,7 @@ const DATA = {};
       el('tbody', {}, shown.map(rowLines)))));
 
   const BADGE = { Strong: 'strong', 'Worth exploring': 'worth', Speculative: 'spec' };
-  const kindTitle = (id) => ((DATA.kinds || []).find((k) => k.id === id) || {}).title || id;
+  const kindTitle = (id) => (DATA.kinds.find((k) => k.id === id) || {}).title || id;
   const diagram = (caption, source) => {
     const pre = el('pre', { class: 'mermaid' });
     pre.textContent = source;
@@ -187,7 +187,7 @@ const DATA = {};
       el('p', { class: 'sum' }, DATA.summary),
       el('p', { class: 'meta' }, [DATA.skill, DATA.repo, DATA.scope, DATA.commit, DATA.date].join(' · ')),
       (DATA.not_checked || []).map((line) => el('p', { class: 'warn' }, 'Not checked: ' + line))));
-    if ((DATA.changes || []).length) {
+    if (DATA.changes.length) {
       app.append(el('div', { class: 'box' }, el('h2', {}, 'The change list will hold'),
         el('ul', {}, DATA.changes.map((c) => el('li', {}, c)))));
     }
@@ -204,7 +204,7 @@ const DATA = {};
       sections.push(cards('Still spreading', spreading), cards('Candidates', rest));
     } else {
       sections.push(table('Still spreading', spreading));
-      for (const kind of DATA.kinds || []) sections.push(table(kind.title, rest.filter((r) => r.kind === kind.id)));
+      for (const kind of DATA.kinds) sections.push(table(kind.title, rest.filter((r) => r.kind === kind.id)));
     }
     app.append(...sections.filter(Boolean));
     paint();
