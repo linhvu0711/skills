@@ -11,7 +11,7 @@
 #   box.sh stop <proof-dir> [--url <url>]
 #   box.sh open <proof-dir> -- <command>...
 #   box.sh close <proof-dir> [--out <file>]
-#   box.sh fit <proof-dir>
+#   box.sh fit <proof-dir> [<w>,<h>]
 #   box.sh gates <proof-dir> [--local <worktree> | --ci <worktree>]
 #                [--on-local <command>]...
 #                [--not-run <command> <why>]... -- <command>...
@@ -74,16 +74,20 @@
 # own lines. Neither uploads or makes a gone Sandbox again: proofbox's `Sandbox <id> is gone` line reaches stderr and the
 # exit code is proofbox's, so the walker sees the Sandbox died.
 #
-# fit is the walker's check before a recording: does the active window, the
-# browser, end above the taskbar or the Dock? On linux it reads the window's
-# bottom with xdotool and the bottom of the screen's work area, the screen
-# less fluxbox's taskbar, with xprop. On macos it reads the front app's first
-# visible layer-0 window and the free area above the Dock with
-# `osascript -l JavaScript`, which needs no permission. It prints
-# `FIT window bottom <b> · screen bottom <s>`, or `TALL ...` and exits 3 when
-# the window runs past the free bottom; on macos also when it ends within
-# 2 px of it, since macOS shrinks a window that is too tall until it stops at
-# the Dock, while the page keeps its height. On both, a window whose right
+# fit is the walker's check before a recording: does the whole page, in the
+# active window, show above the taskbar or the Dock? On linux it reads the
+# window's bottom with xdotool and the bottom of the screen's work area, the
+# screen less fluxbox's taskbar, with xprop, and prints `TALL ...` and exits 3
+# when the window runs past the free bottom. On macos it reads the front app's
+# first visible layer-0 window and the free area above the Dock with
+# `osascript -l JavaScript`, which needs no permission. macOS shrinks a window
+# that is too tall until it stops at the Dock, while the page keeps its
+# height, so on macos fit reads the window's height: given the page size the
+# walk asked for, <w>,<h>, it prints `TALL ...` and exits 3 when the window is
+# shorter than <h> plus the browser bars, 80 px; with no size, as for an app
+# that fills the screen, it never prints `TALL` on macos. Linux takes no size.
+# A page that fits prints `FIT window bottom <b> · screen bottom <s>`. On
+# both, a window whose right
 # edge is past the screen's, the work area's on linux and the screen's on
 # macos, prints `WIDE window right <r> · screen right <s>` and exits 3; a
 # window too tall and too wide prints the `TALL` line, then the `WIDE` line.
@@ -149,9 +153,11 @@ scratch="$(mktemp -d)"; tmps=(); trap 'rm -rf "$scratch" ${tmps[@]+"${tmps[@]}"}
 idle() { [ "$1" = macos ] && echo 10m || echo 30m; }
 
 walk_log=/tmp/walk-browser.log
+# The browser bars on the macos Sandbox, measured for core/plan/plan.md § Facts.
+mac_bars=80
 cover="$here/../../../core/github/ci-covers.sh"
 
-usage="usage: box.sh auth <linux|macos> | up <proof-dir> <worktree> <linux|macos> <owner/repo> | run <proof-dir> [--from <folder>] -- <command>... | start <proof-dir> [--from <folder>] [--url <url>] -- <Run line> | stop <proof-dir> [--url <url>] | open <proof-dir> -- <command>... | close <proof-dir> [--out <file>] | fit <proof-dir> | gates <proof-dir> [--local <worktree> | --ci <worktree>] [--on-local <command>]... [--not-run <command> <why>]... -- <command>... | down <proof-dir>"
+usage="usage: box.sh auth <linux|macos> | up <proof-dir> <worktree> <linux|macos> <owner/repo> | run <proof-dir> [--from <folder>] -- <command>... | start <proof-dir> [--from <folder>] [--url <url>] -- <Run line> | stop <proof-dir> [--url <url>] | open <proof-dir> -- <command>... | close <proof-dir> [--out <file>] | fit <proof-dir> [<w>,<h>] | gates <proof-dir> [--local <worktree> | --ci <worktree>] [--on-local <command>]... [--not-run <command> <why>]... -- <command>... | down <proof-dir>"
 verb="${1:-}"; [ $# -gt 0 ] && shift
 case "$verb" in up|run|start|stop|open|close|fit|gates|down|auth) ;; *) die_usage "$usage" ;; esac
 # gates checks for proofbox itself, when it loads the Sandbox.
@@ -410,16 +416,17 @@ case "$verb" in
     exit "$stopped"
     ;;
   fit)
-    [ $# -eq 1 ] || die_usage "$usage"
-    dir="$1"
+    [ $# -eq 1 ] || { [ $# -eq 2 ] && [[ "$2" =~ ^[0-9]+,[0-9]+$ ]]; } || die_usage "$usage"
+    dir="$1"; asked="${2:-}"
     load
-    # Each measure prints: window bottom, free bottom, window right, screen right.
+    # Each measure prints: window bottom, free bottom, window right, screen
+    # right; the macos one also the window height.
     if [ "$BOX_OS" = macos ]; then
       # The front app's first layer-0 window with alpha above 0: on a real
       # desktop the first layer-0 window can be an invisible helper. Cocoa
       # counts y from the bottom, so the free bottom is the screen height less
       # the visible frame's origin.
-      measure='ObjC.import("AppKit"); ObjC.import("CoreGraphics"); const s = $.NSScreen.screens.objectAtIndex(0), f = s.frame, v = s.visibleFrame; const pid = $.NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier; const list = ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo($.kCGWindowListOptionOnScreenOnly | $.kCGWindowListExcludeDesktopElements, $.kCGNullWindowID))); const w = list.find(x => x.kCGWindowOwnerPID === pid && x.kCGWindowLayer === 0 && x.kCGWindowAlpha > 0); if (!w) throw new Error("no front window"); const b = w.kCGWindowBounds; [b.Y + b.Height, f.size.height - v.origin.y, b.X + b.Width, f.size.width].map(Math.round).join(" ")'
+      measure='ObjC.import("AppKit"); ObjC.import("CoreGraphics"); const s = $.NSScreen.screens.objectAtIndex(0), f = s.frame, v = s.visibleFrame; const pid = $.NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier; const list = ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo($.kCGWindowListOptionOnScreenOnly | $.kCGWindowListExcludeDesktopElements, $.kCGNullWindowID))); const w = list.find(x => x.kCGWindowOwnerPID === pid && x.kCGWindowLayer === 0 && x.kCGWindowAlpha > 0); if (!w) throw new Error("no front window"); const b = w.kCGWindowBounds; [b.Y + b.Height, f.size.height - v.origin.y, b.X + b.Width, f.size.width, b.Height].map(Math.round).join(" ")'
       pb keep show exec "$BOX_ID" -- osascript -l JavaScript -e "$measure"
     else
       # The geometry goes in a variable first: eval of a failed command's empty
@@ -428,16 +435,21 @@ case "$verb" in
       pb keep show exec "$BOX_ID" -- sh -c "$measure"
     fi
     [ -z "$gone" ] || exit 125
-    read -r bottom area right edge <<<"$got" || true
-    if [ "$rc" -ne 0 ] || ! [[ "${bottom:-}" =~ ^[0-9]+$ && "${area:-}" =~ ^[0-9]+$ && "${right:-}" =~ ^[0-9]+$ && "${edge:-}" =~ ^[0-9]+$ ]]; then
+    read -r bottom area right edge height <<<"$got" || true
+    if [ "$rc" -ne 0 ] || ! [[ "${bottom:-}" =~ ^[0-9]+$ && "${area:-}" =~ ^[0-9]+$ && "${right:-}" =~ ^[0-9]+$ && "${edge:-}" =~ ^[0-9]+$ ]] \
+      || { [ "$BOX_OS" = macos ] && ! [[ "${height:-}" =~ ^[0-9]+$ ]]; }; then
       die "cannot measure the window: ${why:-no output}"
     fi
-    # macOS shrinks a window that is too tall until it stops at the Dock, while
-    # the page keeps its height, so a window that reaches within 2 px of the
-    # free bottom is too tall too.
-    limit="$area"; [ "$BOX_OS" != macos ] || limit=$((area - 3))
+    tall=""
+    if [ "$BOX_OS" = macos ]; then
+      # macOS shrinks a window that is too tall until it stops at the Dock,
+      # while the page keeps its height, so only the asked size tells a cut.
+      [ -z "$asked" ] || [ "$height" -ge $((${asked#*,} + mac_bars)) ] || tall=1
+    else
+      [ "$bottom" -le "$area" ] || tall=1
+    fi
     cut=""
-    if [ "$bottom" -gt "$limit" ]; then echo "TALL window bottom $bottom · screen bottom $area"; cut=1; fi
+    if [ -n "$tall" ]; then echo "TALL window bottom $bottom · screen bottom $area"; cut=1; fi
     if [ "$right" -gt "$edge" ]; then echo "WIDE window right $right · screen right $edge"; cut=1; fi
     [ -z "$cut" ] || exit 3
     echo "FIT window bottom $bottom · screen bottom $area"
