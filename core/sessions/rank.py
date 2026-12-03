@@ -12,7 +12,8 @@ Each session is a dict of named text fields, as {"title": ..., "prompts": ...,
   agent wrote.
 
 A score above 0 means at least one search word is in the session; callers
-such as recall rely on that. `pick` is the one keep-and-order rule every
+such as recall rely on that. A match so weak that it rounds to 0.0 scores 0,
+so it reads as no match. `pick` is the one keep-and-order rule every
 finder uses, and `best_snippet` and `cap` are how the claude and codex
 finders show a hit.
 """

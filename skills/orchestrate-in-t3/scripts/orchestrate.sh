@@ -301,12 +301,8 @@ route_for() {
   run_prs "$2" "$answer" | bash "$core/route/router.sh" ${flags[@]+"${flags[@]}"}
 }
 
-# run_prs <issue json> [<answer>]: the issue with the PRs the Router counts.
-# With no open PR from before the run, a PR the run's own thread opened is
-# that thread's work, so the PRs from after the run start go. Once one from
-# before is there, every open PR counts, so two of them still make the
-# issue wait. A ready-pr answer counts every PR, since the user named that
-# PR's step, see docs/adr/0055-a-pr-counts-as-the-runs-by-its-createdat.md
+# run_prs <issue json> [<answer>]: the issue with the PRs the Router counts,
+# see docs/adr/0055-a-pr-counts-as-the-runs-by-its-createdat.md
 run_prs() {
   jq -c --arg t "$(jq -r .started_at <<<"$S")" --arg a "${2:-}" '
     if $a == "ready-pr" or any(.closedByPullRequestsReferences.nodes[]; .state == "OPEN" and .createdAt < $t) then .
@@ -351,12 +347,9 @@ joins='
 # thread's link once the thread has the title `🧭 <name>`.
 thread_link() { printf '[🧭 %s](t3-thread://v1/%s)' "$1" "$2"; }
 
-# The task turn: one task issue with a thread per machine, since two tasks at
-# once can fight over the browser and the user. This run holds it for a
-# task whose task thread is pending or started; when it holds none, a
-# running run of any repo may. A paused or stopped run has no watcher to
-# free its turn, so only a running one counts. This part alone writes
-# .task_turn and reads it from another run.
+# The task turn: one task issue with a thread per machine. This part alone
+# writes .task_turn and reads it from another run.
+# Why: see docs/adr/0064-one-task-thread-per-machine-at-a-time.md
 # shellcheck disable=SC2016 # the $ names are jq variables
 turn_jq='def take_turn($holders): .task_turn = $holders; def free_turn($r): .task_turn = ((.task_turn // []) - [$r]);'
 
@@ -429,11 +422,8 @@ board='
   def agent($a): {mark: "agent", action: $a};
   def held($a): {mark: "blocked", action: $a};
   # quiet: the thread had no update for 10 minutes before this check, or T3
-  # gave no time. A /ship thread ends its turn each time it waits for its
-  # helpers, so a short pause is not a stop; 10 minutes is two watcher checks
-  # at the 5 minute default (#279). T3 writes milliseconds, which
-  # fromdateiso8601 refuses. Why 10 minutes: see
-  # docs/adr/0048-a-thread-quiet-for-10-minutes-reads-as-stopped.md
+  # gave no time. T3 writes milliseconds, which fromdateiso8601 refuses.
+  # Why 10 minutes: see docs/adr/0048-a-thread-quiet-for-10-minutes-reads-as-stopped.md
   def quiet($t): $t.updatedAt == null
     or (($S.timer.checked_at | fromdateiso8601) - ($t.updatedAt | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601) >= 600);
   # The first rule that holds names who has the ball and the one action.

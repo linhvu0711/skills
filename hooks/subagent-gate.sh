@@ -50,7 +50,7 @@ action="$(tool_kind)"
 target=""
 case "$action" in
   start_name) target="$(start_name_target)" ;;
-  # A start through T3 starts the agent its task's first line names.
+  # Why the first line: see docs/adr/0061-the-gate-reads-a-t3-helpers-name-from-its-first-line.md
   start_t3) target="$(tool_arg task | head -1 | sed -nE 's/^Agent: ([A-Za-z0-9_-]+)$/\1/p')" ;;
 esac
 session="$(field .session_id)"
@@ -78,7 +78,7 @@ deny() {
 # opened it.
 in_t3() {
   [ -n "${T3CODE_THREAD_ID:-}" ] && return 0
-  # T3 starts Codex with no thread id, so the log's first originator names T3, see #455
+  # T3 starts Codex with no thread id, so the log's first originator names T3, see docs/adr/0065-workarounds-for-outside-tools-stay-until-fixed-or-broken.md
   [ "$harness" = codex ] && [ -f "$log" ] && \
     [ "$(head -1 "$log" | jq -r '.payload.originator // ""' 2>/dev/null)" = "T3 Code" ]
 }
@@ -109,7 +109,7 @@ except subprocess.TimeoutExpired:
     os.killpg(p.pid, signal.SIGKILL)
     sys.exit(142)' "$t3" thread show "$id" --json --messages 100000 2>/dev/null)"; then
     # A start through T3 that names a role gets T3's role line and a blank
-    # line above the task.
+    # line above the task, see docs/adr/0061-the-gate-reads-a-t3-helpers-name-from-its-first-line.md
     name="$(jq -r 'if .thread.relationshipToParent == "subagent" then
         ([.messages[] | select(.role == "user")][0].text // "" | split("\n")
          | if (.[0] | test("^Act as the [a-z]+ sub-agent for this task\\.$")) then .[2:] else . end

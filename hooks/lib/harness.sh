@@ -1,8 +1,9 @@
 # Shared helpers for the hooks in this folder. Each gate takes the harness as $1
 # (claude, codex, or antigravity), sources this file, and calls read_input.
 # The harnesses differ in hook input, tool names, session log, and answer
-# shape; this file holds every difference, so the gates hold none.
-# FAIL OPEN: a helper that cannot parse returns empty or false. Never use set -e.
+# shape.
+# FAIL OPEN: a helper that cannot parse returns empty or false. Never use set -e,
+# see docs/adr/0066-hooks-fail-open.md
 
 HARNESS=${1:-claude}
 INPUT=""
@@ -146,7 +147,6 @@ skill_loaded() {
         'select((.file_path // "") | endswith("/" + $s + "/SKILL.md"))' >/dev/null 2>&1 && return 0
       user_texts "$log" | grep -qE "<command-name>/?$s</command-name>" ;;
     *)
-      # A read of SKILL.md by any tool that does not write it, or the skill typed as a command.
       tool_calls_text "$log" | grep -viE '^[^	]*(write|edit|replace|patch)[^	]*	|\*\*\* Begin Patch' \
         | grep -qE "/$s/SKILL\.md" && return 0
       user_texts "$log" | grep -qE "(^\"|\\\\n|[[:space:]])[/\$]$s([[:space:]\"]|\\\\n|$)" ;;

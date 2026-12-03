@@ -1,0 +1,3 @@
+# Hooks fail open
+
+Every hook in hooks/ runs at the start of a chat or before a tool call, in every harness on the machine. When a hook hits an error, such as input it cannot parse, a missing file, or a failed rebuild, it prints nothing, exits 0, and lets the chat go on. codex-rules.sh, for example, keeps the old ~/.codex/AGENTS.md when its rebuild fails. We considered failing closed, so a gate that breaks blocks the action it guards. But then one bug in a hook stops every chat until someone fixes it by hand, and the chat that would fix it is blocked too. The cost is that a broken gate lets through what it should stop, with no message, so the tests in tests/hooks/ are the guard. Hooks never use set -e.

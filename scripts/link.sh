@@ -64,7 +64,7 @@
 # the same rules; the Codex start hook, hooks/codex-rules.sh, runs it.
 #
 # Run in a linked worktree, it does nothing: the links point to the main
-# checkout, as adopt.sh's do.
+# checkout.
 #
 # Exit 0, with `linked <link>`, `unlinked <link>`, `wrote <file>`,
 # `removed <file>`, or `skip: <why>` per change and nothing when all are good.

@@ -113,7 +113,6 @@ def summarize_exec_input(input_text):
         return f"js: {first[:180]}"
     name = m.group(1)
     start = m.end()
-    # balanced-brace scan for the first JSON object argument
     arg = None
     if start < len(input_text) and input_text[start] == "{":
         depth = 0

@@ -289,8 +289,8 @@
     b.className = 'banner' + (bh ? ' on ' + bc : ''); b.innerHTML = bh
   }
 
-  // The board is drawn again on each read, so a focused card would lose its
-  // focus every 5 s; it gets it back by its ref. Each column scrolls on
+  // The board is drawn again when a read brings new data, so a focused card
+  // would lose its focus; it gets it back by its ref. Each column scrolls on
   // its own, so it gets its scroll back by its key the same way.
   function render() {
     var had = document.activeElement && document.activeElement.closest && document.activeElement.closest('.card')

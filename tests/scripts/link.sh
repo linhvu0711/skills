@@ -1,5 +1,5 @@
 # link.sh: the cases for scripts/link.sh and the post-commit, post-checkout,
-# post-merge, and post-rewrite hooks that run it. tests/run.sh sources this
+# and post-merge hooks that run it. tests/run.sh sources this
 # file after lib.sh and runs its cases.
 
 # linked [<skill>...]: repo with skills/<skill>/SKILL.md for each, and empty

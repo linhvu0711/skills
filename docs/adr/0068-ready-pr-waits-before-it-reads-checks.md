@@ -1,0 +1,3 @@
+# ready-pr waits before it reads checks
+
+After a push, CI and the review bots post their checks on the new head a few seconds to a minute later. A check that does not exist yet cannot be seen, so a read right after the push finds no pending check and calls the PR ready too soon. So ready.sh --watch first sleeps a fixed settle time, 60 seconds by default (--settle-sec), then reads. No list of bot names tells ready.sh which checks to wait for, and that is on purpose: a new bot needs no setup. The cost is at least one minute per watch, and a bot slower than the settle time is missed on the first read. ready-pr's later rounds read the checks again.
