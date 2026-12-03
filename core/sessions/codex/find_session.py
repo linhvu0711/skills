@@ -43,6 +43,7 @@ import adapter_lib  # noqa: E402  # adapter_lib imports only after the sys.path 
 rollout_io = adapter_lib.load("rollout_io", os.path.join(here, "rollout_io.py"))
 rank = adapter_lib.load("rank", os.path.join(here, "..", "rank.py"))
 chat_log = adapter_lib.load("chat_log", os.path.join(here, "..", "chat_log.py"))
+markers = adapter_lib.load("codex_markers", os.path.join(here, "markers.py"))
 
 INDEX_PATHS = (
     os.path.join(os.path.expanduser("~"), ".cache", "skills-sessions", "codex-index.json"),
@@ -63,7 +64,7 @@ NAME = os.path.basename(here)
 
 
 def is_blob(text: str) -> bool:
-    return len(text) > BLOB_LEN or adapter_lib.injected(text, "codex")
+    return len(text) > BLOB_LEN or adapter_lib.injected(text, markers.INJECTED)
 
 
 def read_meta(path: str) -> dict | None:

@@ -22,6 +22,7 @@ import adapter_lib  # noqa: E402  # adapter_lib imports only after the sys.path 
 
 rank = adapter_lib.load("rank", os.path.join(here, "..", "rank.py"))
 chat_log = adapter_lib.load("chat_log", os.path.join(here, "..", "chat_log.py"))
+markers = adapter_lib.load("claude_markers", os.path.join(here, "markers.py"))
 
 COMMAND_TAGS = (
     "<command-name>",
@@ -76,7 +77,7 @@ def strip_wrappers(text):
         return ""
     stripped = text.strip()
     # Command, caveat, or reminder markup is not a human prompt, but a slash command is kept.
-    if stripped.startswith(COMMAND_TAGS) or adapter_lib.injected(stripped, "claude"):
+    if stripped.startswith(COMMAND_TAGS) or adapter_lib.injected(stripped, markers.INJECTED):
         m = re.search(r"<command-name>([^<]+)</command-name>", text)
         if not m:
             return ""

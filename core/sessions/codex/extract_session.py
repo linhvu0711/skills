@@ -40,6 +40,7 @@ import adapter_lib  # noqa: E402  # adapter_lib imports only after the sys.path 
 rollout_io = adapter_lib.load("rollout_io", os.path.join(here, "rollout_io.py"))
 printer = adapter_lib.load("printer", os.path.join(here, "..", "printer.py"))
 chat_log = adapter_lib.load("chat_log", os.path.join(here, "..", "chat_log.py"))
+markers = adapter_lib.load("codex_markers", os.path.join(here, "markers.py"))
 
 WORDS = printer.Words(
     transcript="Loaded Codex session transcript",
@@ -241,7 +242,7 @@ def read(rows):
                 if role == "assistant":
                     messages.append(printer.Message("assistant", txt))
                 elif role == "user" and not have_event_users:
-                    if not adapter_lib.injected(txt, "codex"):
+                    if not adapter_lib.injected(txt, markers.INJECTED):
                         messages.append(printer.Message("user", txt))
                 # developer/system roles are skipped
             elif pt == "reasoning":

@@ -22,8 +22,8 @@ only the prompts and the replies; ``--after-compact`` starts at the last
 compaction summary in a harness that has one, and a harness with none renders
 the whole session. find_all.py, next to this file, runs every adapter's find
 in one call through ``find`` and ``installed``. ``load`` loads a sibling
-module by its path, and ``injected`` says whether a user message is text that
-harness put there.
+module by its path, and ``injected`` says whether a user message starts with
+one of a harness's markers.
 """
 
 from __future__ import annotations
@@ -140,36 +140,10 @@ def load(name, path):
     return module
 
 
-# What each harness puts at the start of a user message the user did not
-# type, by harness name. One harness's marker can open a real prompt in
-# another, so each reads only its own.
-INJECTED = {
-    # Claude Code's command output and shell wrappers.
-    "claude": (
-        "<local-command-caveat>",
-        "<local-command-stdout>",
-        "<command-stdout>",
-        "<bash-stdout>",
-        "<bash-input>",
-    ),
-    # Codex's instructions and context blocks.
-    "codex": (
-        "# AGENTS.md instructions",
-        "AGENTS.md instructions for",
-        "<INSTRUCTIONS>",
-        "<environment_context>",
-        "<user_instructions>",
-        "# Collaboration Mode",
-        "<user_shell_environment>",
-        "<recommended_plugins>",
-        "========= MEMORY_SUMMARY BEGINS =========",
-    ),
-}
-
-
-def injected(text: str, harness: str) -> bool:
-    """True when a user message is text this harness injected, not a prompt."""
-    return text.lstrip().startswith(INJECTED[harness])
+def injected(text: str, markers: tuple[str, ...]) -> bool:
+    """True when a user message starts with one of a harness's markers: text
+    the harness put there, not a prompt."""
+    return text.lstrip().startswith(markers)
 
 
 def _day(value: str) -> dt.date:
