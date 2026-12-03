@@ -80,10 +80,7 @@ jq -e 'type == "object" and has("number") and has("state")' <<<"$issue" >/dev/nu
 number="$(jq -r .number <<<"$issue")"
 labels="$(jq -r '(.labels.nodes // [])[].name | ascii_downcase' <<<"$issue")"
 has() { grep -qxF "$1" <<<"$labels"; }
-label_size=""
-while IFS= read -r lab; do
-  [ -n "$label_size" ] || label_size="$(size_of "$lab")"
-done <<<"$labels"
+read -r kind label_size <<<"$(issue_kind "$issue")"
 prs="$(jq -r '(.closedByPullRequestsReferences.nodes // [])[] | select(.state == "OPEN") | .url' <<<"$issue")"
 pr_count="$(grep -c . <<<"$prs" || true)"
 
@@ -125,17 +122,20 @@ case "$pick" in
     if [ "$pr_count" -gt 1 ]; then out picked "" "#$number has $pr_count open PRs: $(tr '\n' ' ' <<<"$prs" | sed 's/ $//')" true; fi
     out picked "" "#$number has no open PR" true ;;
 esac
-if has manual; then
+if [ "$kind" = task ]; then
   if has waiting; then out waiting "" "a task that waits outside"; fi
   out task complete-task manual
 fi
 if [ "$pr_count" -eq 1 ]; then out pr ready-pr "open PR $prs" false "$prs"; fi
 if [ "$pr_count" -gt 1 ]; then out pr "" "#$number has $pr_count open PRs: $(tr '\n' ' ' <<<"$prs" | sed 's/ $//')" true; fi
-if has bug; then out bug triage bug; fi
-if has seed; then out seed grill seed; fi
-if [ "$label_size" = XXL ]; then out too-big "" "XXL: cut it with /file-epic"; fi
-if has ready-to-build; then out ticket ship ready-to-build false "" "$label_size" 1; fi
-if [ -n "$label_size" ]; then out ticket ship "size $label_size" false "" "$label_size"; fi
+case "$kind" in
+  bug) out bug triage bug ;;
+  seed) out seed grill seed ;;
+  ticket)
+    if [ "$label_size" = XXL ]; then out too-big "" "XXL: cut it with /file-epic"; fi
+    if has ready-to-build; then out ticket ship ready-to-build false "" "$label_size" 1; fi
+    out ticket ship "size $label_size" false "" "$label_size" ;;
+esac
 case "$answer" in
   grill|triage) out unlabeled "$answer" "answer $answer" ;;
   ship) out unlabeled ship "answer ship, size $size" false "" "$size" ;;

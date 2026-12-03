@@ -236,38 +236,16 @@ read_issues() {
 # launch_for write their stderr to errf.
 errf="$(mktemp)"; obsf="$(mktemp)"; locked=(); tmps=(); trap 'rm -f "$errf" "$obsf" ${tmps[@]+"${tmps[@]}"}; [ ${#locked[@]} -eq 0 ] || rm -rf "${locked[@]}"' EXIT
 
-# size_label <issue json>: the issue's size, from its first size label.
-size_label() {
-  local lab s
-  while IFS= read -r lab; do
-    s="$(size_of "$lab")"; [ -z "$s" ] || { echo "$s"; return; }
-  done < <(jq -r '.labels.nodes[].name' <<<"$1")
-}
-
-# label_kind <issue json>: the issue's kind, from its labels in one order:
-# task (manual), bug, seed, sized (a size label), or unlabeled.
-label_kind() {
-  local labels
-  labels="$(jq -r '.labels.nodes[].name | ascii_downcase' <<<"$1")"
-  if grep -qx manual <<<"$labels"; then echo task
-  elif grep -qx bug <<<"$labels"; then echo bug
-  elif grep -qx seed <<<"$labels"; then echo seed
-  elif [ -n "$(size_label "$1")" ]; then echo sized
-  else echo unlabeled; fi
-}
-
-# chip <issue json>: the card's chip, the issue's kind, and for a sized
-# issue its type and size. A ticket's type is its title's leading word,
-# `[fix] x` or `fix(scope): x`, as issue-rules.md § Title writes it.
+# chip <issue json>: the card's chip: the issue's kind, by issue_kind in
+# labels.sh, and for a ticket its type, then ` · <size>` when it has a size
+# label. A ticket's type is its title's leading word, `[fix] x` or
+# `fix(scope): x`, as issue-rules.md § Title writes it.
 chip() {
-  local kind type
-  kind="$(label_kind "$1")"
-  case "$kind" in
-    sized)
-      type="$(jq -r '.title | (capture("^\\[(?<t>[A-Za-z]+)\\]") // capture("^(?<t>[A-Za-z]+)(\\([^)]*\\))?!?:") // {t: "ticket"}).t | ascii_downcase' <<<"$1")"
-      echo "$type · $(size_label "$1")" ;;
-    *) echo "$kind" ;;
-  esac
+  local kind size type
+  read -r kind size <<<"$(issue_kind "$1")"
+  if [ "$kind" != ticket ]; then echo "$kind"; return; fi
+  type="$(jq -r '.title | (capture("^\\[(?<t>[A-Za-z]+)\\]") // capture("^(?<t>[A-Za-z]+)(\\([^)]*\\))?!?:") // {t: "ticket"}).t | ascii_downcase' <<<"$1")"
+  echo "$type${size:+ · $size}"
 }
 
 # The ship mode the user set for issue $n, or "" when the /ship thread picks it.

@@ -1331,8 +1331,8 @@ t_fs_ship_answer_starts() {
 }
 
 t_fs_ready_to_build_ships() {
-  # Given: a run of #42, open, ready-to-build with no size label
-  fs_setup; fs_issue 42 OPEN '["ready-to-build"]'; fs_start 42
+  # Given: a run of #42 "[refactor] Tidy the board", open, ready-to-build with no size label
+  fs_setup; fs_issue 42 OPEN '["ready-to-build"]' '[]' '[]' '[]' "[refactor] Tidy the board"; fs_start 42
   # When
   fs_go check acme/app
   # Then
@@ -1340,6 +1340,7 @@ t_fs_ready_to_build_ships() {
   has stdout '"message":"/ship #42"' "$out"
   has stdout '"effort":"medium"' "$out"
   has stdout '"stage":"ticket"' "$out"
+  eq chip refactor "$(fs_board -r '.issues[0].chip')"
 }
 
 t_fs_yes_writes_labels() {

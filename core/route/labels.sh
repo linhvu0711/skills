@@ -1,6 +1,6 @@
-# labels.sh: the label rule, the allow-lists, and the analysis row that the
-# Router, the label writer answer-label.sh, run-in-t3's kickoff.sh, and the
-# orchestrator's script share. Source it; it defines values and functions and
+# labels.sh: the label rule, the issue-kind rule, the allow-lists, and the
+# analysis row that the Router, the label writer answer-label.sh, run-in-t3's
+# kickoff.sh, and the orchestrator's script share. Source it; it defines values and functions and
 # runs nothing.
 
 route_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -20,6 +20,25 @@ size_of() {
     xl|xlarge|extralarge) echo XL ;;
     xxl|xxlarge|extraextralarge) echo XXL ;;
   esac
+}
+
+# issue_kind <issue json>: the issue's kind from its labels, in lower case,
+# the first that holds: task (a manual label), bug, seed, `ticket <size>` (its
+# first size label, by size_of), ticket (ready-to-build and no size label),
+# else unlabeled. The Router routes by it, and the orchestrator's card chip
+# shows it, so the two never read a label apart.
+issue_kind() {
+  local labels lab size=""
+  labels="$(jq -r '(.labels.nodes // [])[].name | ascii_downcase' <<<"$1")"
+  if grep -qxF manual <<<"$labels"; then echo task; return; fi
+  if grep -qxF bug <<<"$labels"; then echo bug; return; fi
+  if grep -qxF seed <<<"$labels"; then echo seed; return; fi
+  while IFS= read -r lab; do
+    [ -n "$size" ] || size="$(size_of "$lab")"
+  done <<<"$labels"
+  if [ -n "$size" ]; then echo "ticket $size"; return; fi
+  if grep -qxF ready-to-build <<<"$labels"; then echo ticket; return; fi
+  echo unlabeled
 }
 
 # The allow-lists, each a |-list.
