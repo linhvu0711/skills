@@ -324,6 +324,18 @@ t_link_owns_command_with_spaced_path() {
     "$(jq -c . "$HOME/.claude/settings.json")"
 }
 
+t_link_status_and_fix_agree_on_shared_group() {
+  # Given: the repo's hook command inside a group with one of the user's own
+  linked demo; hook demo 'claude PreToolUse Bash'
+  jq -n --arg c "bash '$R/hooks/demo.sh' claude" \
+    '{hooks: {PreToolUse: [{matcher: "Bash", hooks: [{type: "command", command: "mine.sh"}, {type: "command", command: $c, timeout: 5}]}]}}' > "$HOME/.claude/settings.json"
+  # When
+  link_sh scripts/link.sh --status; local st; st="$(awk -F '\t' '$2 == "hook" && $3 == "claude" { print $1 }' <<<"$out")"
+  link_sh
+  # Then
+  eq "status|fix" "stale|wrote $HOME/.claude/settings.json" "$st|$(grep -Fx "wrote $HOME/.claude/settings.json" <<<"$out")"
+}
+
 t_link_leaves_settings_not_json() {
   # Given: a hook with a claude line, and settings that are not JSON
   linked demo; hook demo 'claude Stop'
@@ -615,6 +627,7 @@ cases=(
   "link replaces a hook entry with an old path in its place|t_link_replaces_old_path_in_place"
   "link removes an owned entry no hook line asks for|t_link_removes_unasked_owned_entry"
   "link owns a hook command whose quoted path holds a space|t_link_owns_command_with_spaced_path"
+  "link status and fix agree on a repo command in a user's group|t_link_status_and_fix_agree_on_shared_group"
   "link leaves a settings file that is not JSON|t_link_leaves_settings_not_json"
   "link's claude prompt entry prints the plain-style reminder|t_link_claude_prompt_entry_prints_reminder"
   "link leaves a hook file it cannot write|t_link_leaves_hook_file_it_cannot_write"

@@ -226,25 +226,6 @@ agent_path() {
   esac
 }
 
-# json_state <file> <jq filter> <entry json>: set st and why as link_state
-# does for a JSON file this script shares with its owner, and write to want
-# the file after the filter runs on it, with the entry as $e, a missing file
-# being {}. A link is read through to its target, so a settings file kept in a
-# dotfiles folder stays linked when fix writes it.
-json_state() {
-  local f="$1" old t; why=""
-  if [ -L "$f" ] && t="$(realpath "$f" 2>/dev/null)"; then f="$t"; fi
-  if [ -e "$f" ]; then
-    old="$(jq . "$f" 2>/dev/null)" || { st=stale; why="$f is not JSON"; return 0; }
-  else
-    old='{}'
-  fi
-  jq --argjson e "$3" "$2" <<<"$old" > "$want"
-  if [ "$(jq -S . <<<"$old")" = "$(jq -S . "$want")" ]; then st=ok
-  elif [ -e "$f" ]; then st=stale
-  else st=missing; fi
-}
-
 # owned_jq: the jq defs for a hook command this script owns, with $e holding
 # hooks, the repo's hooks/ folder, and names, the name of each hook in it. A
 # command is owned when a word of it, read as the shell reads it, is a path in
@@ -261,7 +242,7 @@ owned_jq='
   def owned: own_word != null;
   def name: own_word | split("/") | last | rtrimstr(".sh");
   def hook_proj($n): [(.hooks // {}) | to_entries[] | .key as $ev | .value[]?
-    | {ev: $ev, m: .matcher, h: [.hooks[]? | select(owned and name == $n)]} | select(.h | length > 0)];'
+    | select(any(.hooks[]?; owned and name == $n)) | {ev: $ev, m: .matcher, h: .hooks}];'
 
 # settings_jq: the settings file with each owned entry as the hook lines in
 # $e.want ask. A group that runs one hook alone becomes that hook's wanted
@@ -311,28 +292,25 @@ wanted() {
 }
 
 # hook_store <visit> <harness>: the hook entries of the harness's settings
-# file. One file holds many entries, so record gets a line per entry, the
-# state of that hook's entries alone, and fix writes the file once.
+# file, one state per hook for both visits: record gets a line per hook, and
+# fix writes the file once, at its first hook that is not ok.
 hook_store() {
-  local e f old
-  kind=hook; h="$2"
+  local e f old t
+  kind=hook; h="$2"; why=""
   case "$h" in claude) path="$claude_settings" ;; codex) path="$codex_hooks" ;; esac
   folder="$(dirname "$path")"; want="$scratch/$h-hooks.json"
   e="$(jq -cn --argjson w "$(wanted "$h")" --argjson n "$(hook_names)" --arg d "$hooks_dir" '{want: $w, names: $n, hooks: $d}')"
-  json_state "$path" "$owned_jq $settings_jq" "$e"
-  if [ "$1" = fix ]; then
-    if [ -n "$why" ]; then printf 'skip: %s\n' "$why" >&2
-    elif [ "$st" != ok ]; then write_file "$path" "$want"; fi
-    return 0
-  fi
+  # A link is read through to its target, so a settings file kept in a
+  # dotfiles folder stays linked when fix writes it.
+  f="$path"; old='{}'
+  if [ -L "$f" ] && t="$(realpath "$f" 2>/dev/null)"; then f="$t"; fi
+  if [ -e "$f" ]; then old="$(jq . "$f" 2>/dev/null)" || why="$f is not JSON"; fi
   if [ -n "$why" ]; then
     st=stale
     while IFS= read -r name; do "$1"; done < <(jq -r '[.want[].name] | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end) | .[]' <<<"$e")
     return 0
   fi
-  f="$path"; old='{}'
-  if [ -L "$f" ] && f="$(realpath "$path" 2>/dev/null)"; then :; else f="$path"; fi
-  [ ! -e "$f" ] || old="$(jq . "$f")"
+  jq --argjson e "$e" "$owned_jq $settings_jq" <<<"$old" > "$want"
   while IFS=$'\t' read -r st name; do "$1"; done < <(jq -r --argjson e "$e" --slurpfile w "$want" "$owned_jq"'
     . as $old | $w[0] as $new
     | ([$e.want[].name] | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end)) as $wn
@@ -395,34 +373,20 @@ rules_target() {
 
 # plugin_store <visit>: the antigravity hook entries, in the skills-hooks
 # plugin this script writes whole, since Antigravity runs a plugin hook only
-# from inside the plugin. record gets a line per hook, as hook_store gives;
-# fix writes each file that differs, or removes the plugin when no hook line
-# asks for one.
+# from inside the plugin. One state per hook for both visits, as hook_store
+# gives. want is the plugin's files in scratch, or empty when no hook line
+# asks for the plugin, so fix removes it.
 plugin_store() {
   local d="$plugins/skills-hooks" w ours="" same=1 f old
   kind=hook; h=antigravity; path="$d/hooks.json"; folder="$plugins"; why=""
   w="$(wanted antigravity)"; plugin_files "$w"
+  want="$scratch/skills-hooks"; [ "$w" != '[]' ] || want=""
   [ -z "$(made_from "$d/run-hook.sh")" ] || ours=1
   if [ -z "$ours" ] && { [ -e "$d" ] || [ -L "$d" ]; }; then why="$d is not this repo's skills-hooks plugin"; fi
   for f in plugin.json run-hook.sh hooks.json; do
     cmp -s "$scratch/skills-hooks/$f" "$d/$f" || same=""
   done
   [ -x "$d/run-hook.sh" ] || same=""
-  if [ "$1" = fix ]; then
-    if [ "$w" = '[]' ]; then
-      [ -n "$ours" ] || return 0
-      rm -f "$d/plugin.json" "$d/run-hook.sh" "$d/hooks.json"; rmdir "$d" 2>/dev/null || true
-      printf 'removed %s\n' "$d"
-    elif [ -n "$why" ]; then printf 'skip: %s\n' "$why" >&2
-    elif [ -z "$same" ]; then
-      for f in plugin.json run-hook.sh hooks.json; do
-        if ! cmp -s "$scratch/skills-hooks/$f" "$d/$f" || { [ "$f" = run-hook.sh ] && [ ! -x "$d/$f" ]; }; then
-          write_file "$d/$f" "$scratch/skills-hooks/$f" "$([ "$f" = run-hook.sh ] && echo 755)"
-        fi
-      done
-    fi
-    return 0
-  fi
   if [ -n "$why" ]; then
     st=stale
     while IFS= read -r name; do "$1"; done < <(jq -r '[.[].name] | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end) | .[]' <<<"$w")
@@ -522,10 +486,26 @@ write_file() {
   fi
 }
 
+# put_plugin: make the skills-hooks plugin, the folder of path, hold each file
+# of want that differs, or remove it when want is empty.
+put_plugin() {
+  local d f; d="$(dirname "$path")"
+  if [ -z "$want" ]; then
+    rm -f "$d/plugin.json" "$d/run-hook.sh" "$d/hooks.json"; rmdir "$d" 2>/dev/null || true
+    printf 'removed %s\n' "$d"; return 0
+  fi
+  for f in plugin.json run-hook.sh hooks.json; do
+    if ! cmp -s "$want/$f" "$d/$f" || { [ "$f" = run-hook.sh ] && [ ! -x "$d/$f" ]; }; then
+      write_file "$d/$f" "$want/$f" "$([ "$f" = run-hook.sh ] && echo 755)"
+    fi
+  done
+}
+
 # fix: make the target the pass is on hold what the repo wants, or say on
 # stderr what holds it. An agent agents.sh cannot render gives one why for
-# each harness, so a why just said is not said again.
-said=""
+# each harness, so a why just said is not said again. A hook file holds many
+# hooks, so fix writes it once, at its first hook that is not ok.
+said=""; put=""
 fix() {
   [ "$st" != ok ] || return 0
   if [ -n "$why" ]; then
@@ -536,6 +516,9 @@ fix() {
     skill|plugins)
       [ "$st" = missing ] || return 0
       mkdir -p "$(dirname "$path")"; ln -s "$want" "$path"; printf 'linked %s\n' "$path" ;;
+    hook)
+      [ "$path" != "$put" ] || return 0; put="$path"
+      if [ "$h" = antigravity ]; then put_plugin; else write_file "$path" "$want"; fi ;;
     *) write_file "$path" "$want" ;;
   esac
 }
