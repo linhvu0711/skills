@@ -15,6 +15,14 @@ gh_remote() {
   git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
 }
 
+# local_remote: an origin that is no GitHub repo and is never contacted, with
+# origin/main and origin/HEAD set from the local main.
+local_remote() {
+  git remote add origin "$T/origin.git"
+  git update-ref refs/remotes/origin/main main
+  git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
+}
+
 # head_pr <branch> <number> <STATE> <sha>: the PR whose head is <branch>, as
 # `gh pr list --head <branch> --json number,state,headRefOid` prints it.
 head_pr() {
@@ -30,9 +38,10 @@ wt() {
 }
 
 # root_wt <worktree> <branch>: a new repo (repo, on main) with a worktree at
-# <worktree> on <branch>, merged into main. It runs in a subshell, so T, R,
-# and the folder the case runs prune from stay the session's repo.
-root_wt() { ( repo; git branch -M main; git worktree add -q -b "$2" "$1" main; git merge -q --ff-only "$2" ); }
+# <worktree> on <branch>, merged into main, and a local_remote. It runs in a
+# subshell, so T, R, and the folder the case runs prune from stay the
+# session's repo.
+root_wt() { ( repo; git branch -M main; git worktree add -q -b "$2" "$1" main; git merge -q --ff-only "$2"; local_remote ); }
 
 t_prune_removes_merged() {
   wt_repo; gh_remote; fake_gh; wt "$T/elsewhere/feat-1-a" feat/1-a
@@ -100,7 +109,7 @@ t_prune_keeps_moved_tip() {
 
 t_prune_git_only() {
   wt_repo; fake_gh; wt "$T/w/feat-2-b" feat/2-b
-  git merge -q --ff-only feat/2-b
+  git merge -q --ff-only feat/2-b; local_remote
   run bash "$P"
   eq exit 0 "$code"
   eq stdout "$(printf 'removed %s (<1M), branch feat/2-b deleted (-d)\nfreed <1M' "$T/w/feat-2-b")" "$out"
@@ -134,6 +143,20 @@ t_prune_all() {
   eq exit 0 "$code"
   eq stdout "$(printf 'removed %s (<1M), branch feat/2-b deleted (-d)\nfreed <1M' "$T/root/b/feat-2-b")" "$out"
   [ ! -e "$T/root/b/feat-2-b" ] || eq "$T/root/b/feat-2-b" "gone" "still there"
+}
+
+t_prune_no_origin_head() {
+  # Given: two merged worktrees under the root, one in a repo with no origin/HEAD
+  wt_repo; gh_remote; fake_gh
+  root_wt "$T/root/a/feat-2-b" feat/2-b
+  root_wt "$T/root/b/feat-5-e" feat/5-e
+  git -C "$T/root/b/feat-5-e" symbolic-ref --delete refs/remotes/origin/HEAD
+  # When
+  run env WORKTREES_ROOT="$T/root" bash "$P" all
+  # Then
+  eq exit 0 "$code"
+  eq stdout "$(printf 'kept %s (<1M): no origin/HEAD\nremoved %s (<1M), branch feat/2-b deleted (-d)\nfreed <1M' "$T/root/b/feat-5-e" "$T/root/a/feat-2-b")" "$out"
+  [ -d "$T/root/b/feat-5-e" ] || eq "$T/root/b/feat-5-e" "a folder" "missing"
 }
 
 t_prune_all_owner_repo() {
@@ -206,6 +229,7 @@ cases=(
   "prune skips the session's worktree|t_prune_skips_session"
   "prune all goes through every repo under the root|t_prune_all"
   "prune all goes through owner/repo folders under the root|t_prune_all_owner_repo"
+  "prune all keeps a repo with no origin/HEAD and goes on|t_prune_no_origin_head"
   "prune removes a named worktree and keeps an unmerged branch|t_prune_removes_named"
   "prune keeps a locked worktree|t_prune_keeps_locked"
   "prune keeps a worktree a live process is in|t_prune_keeps_in_use"

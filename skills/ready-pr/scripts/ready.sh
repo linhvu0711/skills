@@ -55,9 +55,7 @@
 # review thread that waits for the author:
 #   <thread node id> <path>:<line> last=<login> :: <first comment, 120 chars>
 # A thread waits when it is not resolved and its last comment is not by --me
-# (default: the login `gh api user` prints). A review tool can resolve a
-# thread itself once a push fixes it, with a `✅ **Resolved**` reply, so those
-# never wait.
+# (default: the login `gh api user` prints).
 # The verdict and its exit code:
 #   READY <url>                          0  the reason is `checks: <n> green on <sha7>
 #   READY <url> (waiting for approval)   0  · open threads: 0 · merge state: <state>`
@@ -207,8 +205,7 @@ open_threads() {
   threads="$(jq -r --arg me "$me" '
     [ .[] | select(.isResolved | not)
           | .latest.nodes[0] as $l
-          | select($l.author.login != $me)
-          | select($l.body | test("^\\s*✅ \\*\\*Resolved\\*\\*") | not) ]
+          | select($l.author.login != $me) ]
     | "OPEN=\(length)",
       (.[] | "\(.id) \(.path):\(.line // "-") last=\(.latest.nodes[0].author.login) :: \(.opener.nodes[0].body | gsub("<!--[^>]*-->"; "") | gsub("\\s+"; " ") | .[:120])")
   ' <<<"$all")"

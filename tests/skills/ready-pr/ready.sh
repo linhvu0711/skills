@@ -108,6 +108,28 @@ t_ready_thread_waits() {
   eq "line 3" "T1 a.sh:3 last=reviewer :: fix this" "$(line 3)"
 }
 
+t_ready_marker_thread_waits() {
+  # Given: a thread whose last comment is a review tool's Resolved reply, still open
+  fake_gh; pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green]"
+  threads_json '[{"id":"T1","isResolved":false,"path":"a.sh","line":3,"opener":{"nodes":[{"body":"fix this"}]},"latest":{"nodes":[{"author":{"login":"reviewer"},"body":"✅ **Resolved** in abc1234"}]}}]'
+  # When
+  ready
+  # Then
+  eq exit 1 "$code"
+  eq "line 1" "BLOCKED $url" "$(line 1)"
+}
+
+t_ready_resolved_thread_done() {
+  # Given: the same thread, resolved on GitHub
+  fake_gh; pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green]"
+  threads_json '[{"id":"T1","isResolved":true,"path":"a.sh","line":3,"opener":{"nodes":[{"body":"fix this"}]},"latest":{"nodes":[{"author":{"login":"reviewer"},"body":"✅ **Resolved** in abc1234"}]}}]'
+  # When
+  ready
+  # Then
+  eq exit 0 "$code"
+  eq "line 2" "checks: 1 green on abc1234 · open threads: 0 · merge state: CLEAN" "$(line 2)"
+}
+
 t_ready_blocked_waiting_approval() {
   fake_gh; pr_json pr-view.json BLOCKED MERGEABLE REVIEW_REQUIRED false "[$ci_green]"
   ready
@@ -503,6 +525,8 @@ cases=(
   "ready-pr: DIRTY reads BLOCKED|t_ready_dirty"
   "ready-pr: a review bot's pending check reads WAITING with its name|t_ready_bot_pending"
   "ready-pr: a thread waiting for the author reads BLOCKED with its line|t_ready_thread_waits"
+  "ready-pr: a thread with a Resolved reply that is still open reads BLOCKED|t_ready_marker_thread_waits"
+  "ready-pr: a resolved thread reads READY|t_ready_resolved_thread_done"
   "ready-pr: BLOCKED waiting for approval reads READY|t_ready_blocked_waiting_approval"
   "ready-pr: BLOCKED with changes requested reads BLOCKED|t_ready_blocked_changes_requested"
   "ready-pr: BLOCKED with a red check reads BLOCKED|t_ready_blocked_red_check"

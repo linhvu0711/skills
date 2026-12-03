@@ -60,24 +60,19 @@ box() { run bash "$here/../../../skills/build-and-prove/scripts/box.sh" "$@"; }
 # new enough for the walker's one-call steps does.
 new_proofbox() { printf '  --mark text\n' > "$FAKE_PB/click.out"; }
 
-# state <id> [<remade>] [<size>] [<secrets>] [<os>]: an up Sandbox, without
+# state <id> [<remade>] [<os>]: an up Sandbox, without
 # running up. The OS is linux unless named.
 state() {
   mkdir -p "$P"
-  printf 'BOX_ID=%s\nBOX_OS=%s\nBOX_WORK=%s\nBOX_SETUP=%s\nBOX_ENV=%s\nBOX_REMADE=%s\nBOX_SIZE=%s\n' "$1" "${5:-linux}" "$R" "$SETUP" "${4:-}" "${2:-0}" "${3:-}" > "$P/box.env"
+  printf 'BOX_ID=%s\nBOX_OS=%s\nBOX_WORK=%s\nBOX_SETUP=%s\nBOX_ENV=\nBOX_REMADE=%s\nBOX_SIZE=\n' "$1" "${3:-linux}" "$R" "$SETUP" "${2:-0}" > "$P/box.env"
 }
 
-# group <pid file> [term]: a process group on this machine, as the app or the
-# browser is in the Sandbox, with its id in <pid file>; sets gpid. With
-# `term`, the group ignores TERM, so only a KILL ends it. A case that fails
-# before its stop still kills the group when it ends.
+# group <pid file>: a process group on this machine, as the app or the
+# browser is in the Sandbox, with its id in <pid file>; sets gpid. A case that
+# fails before its stop still kills the group when it ends.
 group() {
   mkdir -p "$(dirname "$1")"
-  if [ "${2:-}" = term ]; then
-    bash -c 'set -m; (trap "" TERM; exec /bin/sleep 300) >/dev/null 2>&1 & echo $! > "$1"' _ "$1"
-  else
-    bash -c 'set -m; /bin/sleep 300 >/dev/null 2>&1 & echo $! > "$1"' _ "$1"
-  fi
+  bash -c 'set -m; /bin/sleep 300 >/dev/null 2>&1 & echo $! > "$1"' _ "$1"
   gpid="$(cat "$1")"
   trap 'kill -KILL "$gpid" 2>/dev/null || true' EXIT
 }
@@ -517,7 +512,7 @@ SANDBOX=ns:us:abc" "$out"
 t_box_start_macos() {
   # Given
   fake_proofbox
-  state ns:us:abc 0 "" "" macos
+  state ns:us:abc 0 macos
   # When
   box start "$P" -- pnpm dev
   # Then
@@ -602,6 +597,21 @@ t_box_stop_gone_port_wait() {
   has stderr "Sandbox ns:us:abc is gone; nothing to stop" "$err"
 }
 
+t_box_stop_unreadable_pid() {
+  # Given: a folder where the app's pid file goes, which cat cannot read, as root too
+  fake_proofbox
+  state ns:us:abc
+  : > "$FAKE_PB/exec.1.run"
+  mkdir -p "$FAKE_PB/tmp/app.pid"
+  # When
+  box stop "$P"
+  # Then
+  eq exit 1 "$code"
+  last="$(printf '%s\n' "$err" | tail -n 1)"
+  has "last stderr line" "stop: " "$last"
+  has "last stderr line" "app.pid" "$last"
+}
+
 t_box_open_starter() {
   # Given
   fake_proofbox
@@ -660,25 +670,37 @@ request: 500 http://localhost:3000/api/wishes" "$(cat "$P/video-1-browser.txt")"
   [ ! -e "$FAKE_PB/tmp/walk-browser.log" ] || eq log gone "still there"
 }
 
-t_box_fit_macos_tall() {
-  # Given
+t_box_fit_macos_full() {
+  # Given: an app window that fills the free area, and no asked size
   fake_proofbox
-  state ns:us:abc 0 "" "" macos
-  echo "727 728 1224 1280" > "$FAKE_PB/exec.1.out"
+  state ns:us:abc 0 macos
+  echo "727 728 1224 1280 674" > "$FAKE_PB/exec.1.out"
   # When
   box fit "$P"
   # Then
+  eq exit 0 "$code"
+  eq stdout "FIT window bottom 727 · screen bottom 728" "$out"
+}
+
+t_box_fit_macos_cut() {
+  # Given: a 620 px page whose window macOS shrank to 675 px, under 620 + 80
+  fake_proofbox
+  state ns:us:abc 0 macos
+  echo "728 728 1224 1280 675" > "$FAKE_PB/exec.1.out"
+  # When
+  box fit "$P" 1200,620
+  # Then
   eq exit 3 "$code"
-  eq stdout "TALL window bottom 727 · screen bottom 728" "$out"
+  eq stdout "TALL window bottom 728 · screen bottom 728" "$out"
 }
 
 t_box_fit_macos_fits() {
   # Given
   fake_proofbox
-  state ns:us:abc 0 "" "" macos
-  echo "713 726 1224 1280" > "$FAKE_PB/exec.1.out"
+  state ns:us:abc 0 macos
+  echo "713 726 1224 1280 660" > "$FAKE_PB/exec.1.out"
   # When
-  box fit "$P"
+  box fit "$P" 1200,580
   # Then
   eq exit 0 "$code"
   eq stdout "FIT window bottom 713 · screen bottom 726" "$out"
@@ -688,7 +710,7 @@ t_box_fit_macos_fits() {
 t_box_fit_macos_no_window() {
   # Given
   fake_proofbox
-  state ns:us:abc 0 "" "" macos
+  state ns:us:abc 0 macos
   echo 1 > "$FAKE_PB/exec.1.code"
   echo "execution error: Error: no front window (-2700)" > "$FAKE_PB/exec.err"
   # When
@@ -726,13 +748,13 @@ t_box_fit_linux_wide() {
 t_box_fit_macos_tall_and_wide() {
   # Given
   fake_proofbox
-  state ns:us:abc 0 "" "" macos
-  echo "726 728 1464 1280" > "$FAKE_PB/exec.1.out"
+  state ns:us:abc 0 macos
+  echo "728 728 1464 1280 675" > "$FAKE_PB/exec.1.out"
   # When
-  box fit "$P"
+  box fit "$P" 1200,620
   # Then
   eq exit 3 "$code"
-  eq "stdout line 1" "TALL window bottom 726 · screen bottom 728" "$(line 1 "$out")"
+  eq "stdout line 1" "TALL window bottom 728 · screen bottom 728" "$(line 1 "$out")"
   eq "stdout line 2" "WIDE window right 1464 · screen right 1280" "$(line 2 "$out")"
 }
 
@@ -775,12 +797,14 @@ cases=(
   "start stops the app's group when the app does not answer|t_box_start_no_answer_stops"
   "stop ends the app's group and waits for a free port|t_box_stop"
   "stop on a Sandbox gone during the port wait has nothing to stop|t_box_stop_gone_port_wait"
+  "stop shows the read error of a pid file it cannot read|t_box_stop_unreadable_pid"
   "open puts the browser starter on the command's PATH|t_box_open_starter"
   "close saves the browser log next to the video|t_box_close_out"
   "close writes none for an empty browser log|t_box_close_empty"
   "close names a missing browser log|t_box_close_missing"
-  "fit on macos reads a window that fills the free area as TALL|t_box_fit_macos_tall"
-  "fit on macos passes a window above the Dock|t_box_fit_macos_fits"
+  "fit on macos with no asked size passes a window that fills the free area|t_box_fit_macos_full"
+  "fit on macos reads a window shorter than the asked page and bars as TALL|t_box_fit_macos_cut"
+  "fit on macos passes a window as tall as the asked page and bars|t_box_fit_macos_fits"
   "fit on macos stops when it finds no front window|t_box_fit_macos_no_window"
   "fit on linux passes a window inside the work area|t_box_fit_linux_fits"
   "fit on linux reads a window past the right edge as WIDE|t_box_fit_linux_wide"

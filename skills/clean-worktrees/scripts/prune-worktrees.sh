@@ -13,7 +13,7 @@
 #
 # A worktree that a live process has as its working folder, or a folder in
 # it, stays: a terminal pane's shell, a dev server. The working folders come
-# from ${PRUNE_WORKTREES_PROC:-/proc} on Linux, else from lsof on macOS, and
+# from /proc on Linux, else from lsof on macOS, and
 # only of the processes this user can see: another user's shell in a
 # worktree is not seen. They are read before any worktree is judged, and
 # again after the GitHub calls, just before the first removal.
@@ -27,7 +27,8 @@
 # tip as its last commit; the branch goes with `git branch -D`. Or, with no
 # PR, a clean worktree whose branch tip is in the default branch; the branch
 # goes with `git branch -d`. A repo with no GitHub remote gets only the second
-# test, and no gh call.
+# test, and no gh call. The default branch is origin/HEAD, read from local
+# refs with no fetch; a repo with no origin/HEAD keeps every worktree.
 #
 # Prints, in this order:
 #   in-use check not possible: <why>  when neither /proc nor lsof can say;
@@ -39,6 +40,7 @@
 #     `PR #<n> merged, tip is not its last commit`,
 #     `<n> commits not on GitHub` (a branch with no PR), `no PR`,
 #     `not in <default>` (a repo with no GitHub remote),
+#     `no origin/HEAD` (a repo with no origin/HEAD),
 #     `its repo is gone` (all: a folder under the root whose repo is deleted)
 #   cleared <n> stale entries        when folders were gone
 #   removed <path> (<size>), branch <b> deleted (-D|-d)
@@ -76,18 +78,6 @@ pr_of() {
   printf '%s' "$out"
 }
 
-# default_ref <main>: the default branch to test a tip against: origin/HEAD,
-# else the first of main and master that exists. No fetch; local refs only.
-default_ref() {
-  local b
-  if b="$(git -C "$1" symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null)"; then
-    printf '%s' "$b"; return
-  fi
-  for b in main master; do
-    git -C "$1" show-ref --verify --quiet "refs/heads/$b" && { printf '%s' "$b"; return; }
-  done
-}
-
 # Fields of a record. Not a tab: read collapses empty tab-split fields.
 sep=$'\x1f'
 kept=()       # <path> SEP <reason>
@@ -114,11 +104,11 @@ human() {
   else g=$(($1 * 10 / 1048576)); printf '%s.%sG' "${g%?}" "${g#"${g%?}"}"; fi
 }
 
-# judge <main> <owner/repo> <path> <branch> <locked>: sets `flag` to the
+# judge <main> <owner/repo> <path> <branch> <locked> <default ref>: sets `flag` to the
 # branch flag (-D or -d) when the worktree is safe to prune, else `reason` to
 # why it stays. The first reason that holds is the one given.
 judge() {
-  local main="$1" slug="$2" path="$3" branch="$4" locked="$5" tip n ref pr="" num="" state="" oid="" phys user
+  local main="$1" slug="$2" path="$3" branch="$4" locked="$5" ref="$6" tip n pr="" num="" state="" oid="" phys user
   flag="" reason=""
   phys="$(cd "$path" 2>/dev/null && pwd -P)" || phys=""
   if [ "$phys" = "$session" ]; then reason="this session is in it"; return; fi
@@ -127,6 +117,7 @@ judge() {
     [ -z "$user" ] || { reason="in use by $user"; return; }
   fi
   [ "$locked" -eq 0 ] || { reason="locked"; return; }
+  [ -n "$ref" ] || { reason="no origin/HEAD"; return; }
   [ -n "$branch" ] || { reason="detached HEAD"; return; }
   n="$(git -C "$path" status --porcelain | wc -l | tr -d ' ')"
   [ "$n" -eq 0 ] || { reason="$(plural "$n" "uncommitted file" "uncommitted files")"; return; }
@@ -146,9 +137,8 @@ judge() {
     CLOSED) reason="PR #$num closed, not merged"; return ;;
   esac
   # No PR, or no GitHub: git's own test.
-  ref="$(default_ref "$main")"
-  if [ -n "$ref" ] && git -C "$main" merge-base --is-ancestor "$tip" "$ref"; then flag="-d"; return; fi
-  [ -n "$slug" ] || { reason="not in ${ref:-a default branch}"; return; }
+  if git -C "$main" merge-base --is-ancestor "$tip" "$ref"; then flag="-d"; return; fi
+  [ -n "$slug" ] || { reason="not in $ref"; return; }
   # A squash-merged branch's commits are on no remote ref, so this count is
   # only read for a branch with no PR.
   n="$(git -C "$main" rev-list --count "refs/heads/$branch" --not --remotes=origin)"
@@ -161,8 +151,8 @@ judge() {
 # the reason on stdout, and return 1.
 live_cwds() {
   local d c n out line pid="" rc=0
-  if [ -e "$proc/self/cwd" ]; then
-    for d in "$proc"/[0-9]*; do
+  if [ -e /proc/self/cwd ]; then
+    for d in /proc/[0-9]*; do
       c="$(readlink "$d/cwd" 2>/dev/null)" || continue
       n="$(cat "$d/comm" 2>/dev/null)" || n="?"
       printf '%s%s%s%s%s\n' "${d##*/}" "$sep" "$n" "$sep" "$c"
@@ -198,7 +188,7 @@ named() {
   return 1
 }
 
-# sort_one <main> <owner/repo> <path> <branch> <locked>: puts one worktree in
+# sort_one <main> <owner/repo> <path> <branch> <locked> <default ref>: puts one worktree in
 # kept or removals. With --remove, only a named worktree, and it is removed
 # whatever the reason, unless the session is in it, a process uses it, or it
 # is locked; its branch
@@ -223,14 +213,16 @@ sort_one() {
 # which the checkout resolver lists first. An entry whose folder is gone
 # (`prunable`) is only counted, for `git worktree prune`.
 sort_repo() {
-  local main="$1" slug path branch locked gone b l g w n=0 stale_n=0
+  local main="$1" slug ref path branch locked gone b l g w n=0 stale_n=0
   slug="$(bash "$checkout" slug "$main" 2>/dev/null)" || slug=""
+  # No fetch; local refs only.
+  ref="$(git -C "$main" symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null)" || ref=""
   if named "$main"; then die "$(show "$main") is the main checkout"; fi
   while read -r b l g w; do
     n=$((n + 1)); [ "$n" -gt 1 ] || continue
     branch="${b#BRANCH=}"; locked="${l#LOCKED=}"; gone="${g#PRUNABLE=}"; path="${w#WORKTREE=}"
     if [ "$gone" -eq 1 ]; then stale_n=$((stale_n + 1))
-    else sort_one "$main" "$slug" "$path" "$branch" "$locked"; fi
+    else sort_one "$main" "$slug" "$path" "$branch" "$locked" "$ref"; fi
   done < <(bash "$checkout" worktrees "$main")
   [ "$stale_n" -eq 0 ] || [ "${#names[@]}" -gt 0 ] || stale+=("$main$sep$stale_n")
 }
@@ -280,7 +272,6 @@ if [ "$all" -eq 1 ]; then
 fi
 # load_users: every live process's working folder into `users`. Neither /proc
 # nor lsof can say: `in_use_note` holds why, and `users` stays as it was.
-proc="${PRUNE_WORKTREES_PROC:-/proc}"
 users=()      # <pid> SEP <command> SEP <folder>
 in_use_note=""
 load_users() {
