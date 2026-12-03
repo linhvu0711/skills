@@ -5,9 +5,8 @@
 #            [--watch <sha>] [--settle-sec 60] [--timeout-sec 1680] [--poll-sec 60]
 #
 # Every check on the head counts the same: a CI check run, a commit status,
-# and a review bot's check (Devin Review, CodeRabbit, Cursor Bugbot, Greptile
-# Review, Macroscope), with no list of names, so a new, renamed, or skipped bot
-# needs nothing here.
+# and a review tool's check, with no list of names, so a new, renamed, or
+# skipped tool needs nothing here.
 #
 # Ready means, all at once: the PR is open and not a draft; no review thread
 # waits for the author; no review asks for changes; GitHub says MERGEABLE
@@ -18,7 +17,7 @@
 # state of UNKNOWN is GitHub still computing: it is asked again a few times
 # before it counts.
 #
-# A review bot starts its check seconds after a push and ends it after its
+# A review tool starts its check seconds after a push and ends it after its
 # comments, and one that finds problems ends grey (neutral), not red. So
 # --watch <sha> first sleeps --settle-sec, for the checks to start, then reads
 # the head's checks and threads every --poll-sec until none is pending, the
@@ -26,10 +25,14 @@
 # counts real time from the start, the settle wait and each gh call too, so
 # the default, 28 minutes, ends before the 30-minute cap on a line-by-line
 # watch (../../core/subagents/harness.md) and still outlasts a 25-minute CI run. A red check does not end the
-# watch. Each poll prints one line per red check and
-# per waiting thread it has not printed yet, in the order they come:
+# watch. Each poll prints one line per red check, per waiting thread, and per
+# sign it has not printed yet, in the order they come:
 #   RED <name> · workflow <workflow> · step <failed step> · <state> · <url>
 #   THREAD <thread line, as below>
+#   SIGN comment <login> · new|edited · <id> · <updated_at> :: <text, 120 chars>
+# A sign is an issue comment on the PR from anyone but --me, new or edited, so
+# the caller can tell from it how a review tool that shows its state outside
+# a check is doing; the script names no tool and judges nothing.
 # A check is known by its URL, so a rerun's new attempt prints again; one with
 # no URL is known by its name. The failed step comes from the Actions job the
 # URL names; `-` for a check from outside Actions, or a
@@ -43,8 +46,9 @@
 # review thread that waits for the author:
 #   <thread node id> <path>:<line> last=<login> :: <first comment, 120 chars>
 # A thread waits when it is not resolved and its last comment is not by --me
-# (default: the login `gh api user` prints). Devin resolves a thread itself
-# once a push fixes it, with a `✅ **Resolved**` reply, so those never wait.
+# (default: the login `gh api user` prints). A review tool can resolve a
+# thread itself once a push fixes it, with a `✅ **Resolved**` reply, so those
+# never wait.
 # The verdict and its exit code:
 #   READY <url>                          0  the reason is `checks: <n> green on <sha7>
 #   READY <url> (waiting for approval)   0  · open threads: 0 · merge state: <state>`
@@ -198,6 +202,26 @@ open_threads() {
   ' <<<"$all")"
 }
 
+# clean: a jq filter that makes a comment body one short line: HTML comments
+# and tags go, whitespace collapses, 120 characters at most.
+# shellcheck disable=SC2016 # jq text, not shell
+clean='def clean: (. // "") | gsub("\\s+"; " ") | gsub("<!--.*?-->"; "") | gsub("<[^>]*>"; "")
+  | gsub("\\s+"; " ") | ltrimstr(" ") | rtrimstr(" ") | .[:120];'
+
+# pr_signs: sets signs, one tab-separated line per issue comment on the PR
+# from anyone but --me: its key, the prefix an earlier version of it has in
+# seen, the part of its line before the new or edited word, and the part
+# after. A comment's key holds its updated_at, so an edit is a new key. A
+# failed gh call sets err, returns 1.
+pr_signs() {
+  gh_out api "repos/$repo/issues/$num/comments" --paginate || return 1
+  signs="$(jq -s -r --arg me "$me" "$clean"'
+    add // [] | .[] | select(.user.login != $me)
+    | ["comment \(.id) \(.updated_at)", "comment \(.id) ", "comment \(.user.login)",
+       "\(.id) · \(.updated_at) :: \(.body | clean)"] | @tsv
+  ' <<<"$out")"
+}
+
 # failed_step <url>: the first failed step of the Actions job the URL names,
 # or `-`.
 failed_step() {
@@ -211,14 +235,20 @@ failed_step() {
   fi
 }
 
-# print_reds and print_threads: each red check, or each waiting thread, not
-# printed yet, one line each; seen holds the keys printed so far.
+# mark_seen <key>: 1 when the key was printed before, else adds it to seen,
+# the keys printed so far, and returns 0.
+mark_seen() {
+  grep -Fxq -- "$1" <<<"$seen" && return 1
+  seen+=$'\n'"$1"
+}
+
+# print_reds, print_threads, and print_signs: each red check, waiting thread,
+# or sign not printed yet, one line each.
 print_reds() {
   local key name workflow state link
   while IFS=$'\t' read -r key name workflow state link; do
     [ -n "$key" ] || continue
-    grep -Fxq -- "red $key" <<<"$seen" && continue
-    seen+=$'\n'"red $key"
+    mark_seen "red $key" || continue
     printf 'RED %s · workflow %s · step %s · %s · %s\n' "$name" "$workflow" "$(failed_step "$link")" "$state" "$link"
   done <<<"$reds"
 }
@@ -227,10 +257,19 @@ print_threads() {
   while IFS= read -r line; do
     [ -n "$line" ] || continue
     id="${line%% *}"
-    grep -Fxq -- "thread $id" <<<"$seen" && continue
-    seen+=$'\n'"thread $id"
+    mark_seen "thread $id" || continue
     printf 'THREAD %s\n' "$line"
   done < <(tail -n +2 <<<"$threads")
+}
+print_signs() {
+  local key prior head tail word
+  while IFS=$'\t' read -r key prior head tail; do
+    [ -n "$key" ] || continue
+    word=new
+    [[ $'\n'"$seen" != *$'\n'"$prior"* ]] || word=edited
+    mark_seen "$key" || continue
+    printf 'SIGN %s · %s · %s\n' "$head" "$word" "$tail"
+  done <<<"$signs"
 }
 
 if [ -z "$me" ]; then gh_out api user -q .login || gh_failed "$err"; me="$out"; fi
@@ -242,8 +281,9 @@ if [ -n "$watch_sha" ]; then
   seen=""
   while :; do
     # A failed thread list must not hold back the red checks already read.
-    if pr_facts && { print_reds; open_threads; }; then
+    if pr_facts && { print_reds; open_threads && pr_signs; }; then
       print_threads
+      print_signs
       [ "$(get SHA)" = "$watch_sha" ] || break
       [ "$(get CHECKS_PENDING)" != "0" ] || break
       [ "$SECONDS" -lt "$deadline" ] || break

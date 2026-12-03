@@ -39,11 +39,15 @@ required_json() {
     parameters: {required_status_checks: [$c[] | {context: .}]}}]' > "$FAKE_GH/rules.json"
 }
 
-# ready [<flag>...]: ready.sh on PR 7 as `author`, with no threads and no
-# required checks unless written.
+# ready [<flag>...]: ready.sh on PR 7 as `author`, with no threads, no
+# required checks, and no comments, reviews, or reactions unless written.
 ready() {
   [ -f "$FAKE_GH/graphql.json" ] || threads_json '[]'
   [ -f "$FAKE_GH/branch.json" ] || required_json '[]' '[]'
+  local k
+  for k in issue-comments reviews reactions; do
+    [ -f "$FAKE_GH/$k.json" ] || echo '[]' > "$FAKE_GH/$k.json"
+  done
   run bash "$here/../../../skills/ready-pr/scripts/ready.sh" acme/app 7 --me author "$@"
 }
 
@@ -415,6 +419,27 @@ t_ready_watch_red_when_threads_fail() {
   eq "line 3" "gh failed: HTTP 502: Bad Gateway; still failing when the watch's 2 s limit passed" "$(line 3)"
 }
 
+# A review tool's summary comment, as Codex posts one: Running at first,
+# then edited to Completed.
+codex_running='[{"id":9,"user":{"login":"chatgpt-codex-connector[bot]"},"updated_at":"2026-12-03T03:42:13Z","body":"<!-- state --><summary>Codex Review Summary: Running</summary>"}]'
+codex_done='[{"id":9,"user":{"login":"chatgpt-codex-connector[bot]"},"updated_at":"2026-12-03T03:45:48Z","body":"<!-- state --><summary>Codex Review Summary: ✅ Completed</summary>"}]'
+
+t_ready_watch_comment_edited() {
+  # Given: a check runs on the first poll while the comment says Running; then
+  # the check is green and the comment is edited to Completed
+  fake_gh
+  pr_json pr-view.1.json CLEAN MERGEABLE "" false "[$ci_pending]"
+  pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green]"
+  printf '%s\n' "$codex_running" > "$FAKE_GH/issue-comments.1.json"
+  printf '%s\n' "$codex_done" > "$FAKE_GH/issue-comments.json"
+  # When
+  ready --watch abc1234def5678 --poll-sec 1
+  # Then
+  eq exit 0 "$code"
+  has "new sign" "SIGN comment chatgpt-codex-connector[bot] · new · 9 · 2026-12-03T03:42:13Z :: Codex Review Summary: Running" "$out"
+  has "edited sign" "SIGN comment chatgpt-codex-connector[bot] · edited · 9 · 2026-12-03T03:45:48Z :: Codex Review Summary: ✅ Completed" "$out"
+}
+
 cases=(
   "ready-pr: CLEAN reads READY|t_ready_clean"
   "ready-pr: a gh hint on stderr still reads READY|t_ready_gh_hint"
@@ -450,4 +475,5 @@ cases=(
   "ready-pr: --watch prints a new thread when it appears|t_ready_watch_new_thread"
   "ready-pr: --watch goes on past a red check until none is pending|t_ready_watch_past_red"
   "ready-pr: --watch prints a red check when the thread list fails|t_ready_watch_red_when_threads_fail"
+  "ready-pr: --watch prints a comment sign, then its edit|t_ready_watch_comment_edited"
 )

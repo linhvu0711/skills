@@ -136,6 +136,9 @@ case "$args" in
   " api repos/"*/attempts/*/jobs*) key=attempt-jobs ;;
   " api repos/"*/actions/runs/*/jobs*) key=run-jobs ;;
   " api repos/"*/labels/*) key=label ;;
+  " api repos/"*/issues/*/comments*) key=issue-comments ;;
+  " api repos/"*/issues/*/reactions*) key=reactions ;;
+  " api repos/"*/pulls/*/reviews*) key=reviews ;;
   " api repos/"*) key=repo ;;
   " pr merge"*) key=pr-merge ;;
   *) printf 'fake gh: no route for%s\n' "$args" >&2; exit 2 ;;
