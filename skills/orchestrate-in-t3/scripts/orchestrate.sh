@@ -1097,16 +1097,17 @@ cmd_resume() {
 cmd_sync() {
   [ $# -eq 0 ] || die_usage "usage: orchestrate.sh sync <owner/repo>"
   newest_run
-  local rr p
+  local rr p state text
   while IFS=$'\t' read -r rr p; do
-    printf '%s: %s\n' "${rr#*/}" "$(sync_one "$rr" "$p")"
+    IFS=$'\t' read -r state text <<<"$(sync_one "$rr" "$p")"
+    printf '%s: %s\n' "${rr#*/}" "$text"
   done < <(jq -r "$run_repos_jq"'run_repos[] | [.repo, .path] | @tsv' <<<"$S")
 }
 
-# sync_one <owner/repo> <path>: sync's line for one repo.
+# sync_one <owner/repo> <path>: sync's state, a tab, and its line for one repo.
 sync_one() {
   local def
-  def="$(sync_fetch "$1" "$2")" || { printf '%s\n' "$def"; return 0; }
+  def="$(sync_fetch "$1" "$2")" || { printf 'kept\t%s\n' "$def"; return 0; }
   sync_move "$2" "$def"
 }
 
@@ -1126,28 +1127,29 @@ sync_fetch() {
 }
 
 # sync_move <path> <branch>: the branch fast-forwarded to its fetched origin
-# tracking ref; sync's line for it.
+# tracking ref. Prints its state, moved, same, or kept, a tab, and sync's
+# line for it.
 sync_move() {
   local path="$1" def="$2" new old where
   new="$(git -C "$path" rev-parse --verify --quiet "refs/remotes/origin/$def")"
   old="$(git -C "$path" rev-parse --verify --quiet "refs/heads/$def")" \
-    || { printf '%s not updated: no local %s branch\n' "$def" "$def"; return 0; }
+    || { printf 'kept\t%s not updated: no local %s branch\n' "$def" "$def"; return 0; }
   [ "$old" != "$new" ] \
-    || { printf '%s up to date at %s\n' "$def" "$(git -C "$path" rev-parse --short=7 "$new")"; return 0; }
+    || { printf 'same\t%s up to date at %s\n' "$def" "$(git -C "$path" rev-parse --short=7 "$new")"; return 0; }
   git -C "$path" merge-base --is-ancestor "$old" "$new" \
-    || { printf '%s not updated: it has commits origin/%s lacks\n' "$def" "$def"; return 0; }
+    || { printf 'kept\t%s not updated: it has commits origin/%s lacks\n' "$def" "$def"; return 0; }
   where="$(bash "$core/git/checkout.sh" holder "$path" "$def")"
   if [ -n "$where" ]; then
     # Git's defaults overwrite an ignored file in the way, and a user's
     # merge.autoStash carries edits across the move into a conflict.
     git -C "$where" merge --ff-only --no-autostash --no-overwrite-ignore --quiet "$new" 2>"$errf" \
-      || { printf '%s not updated: %s\n' "$def" "$(head -1 "$errf")"; return 0; }
+      || { printf 'kept\t%s not updated: %s\n' "$def" "$(head -1 "$errf")"; return 0; }
   else
     # The old value makes git refuse a ref that moved since it was read.
     git -C "$path" update-ref "refs/heads/$def" "$new" "$old" 2>"$errf" \
-      || { printf '%s not updated: %s\n' "$def" "$(head -1 "$errf")"; return 0; }
+      || { printf 'kept\t%s not updated: %s\n' "$def" "$(head -1 "$errf")"; return 0; }
   fi
-  printf '%s fast-forwarded %s..%s\n' "$def" "$(git -C "$path" rev-parse --short=7 "$old")" "$(git -C "$path" rev-parse --short=7 "$new")"
+  printf 'moved\t%s fast-forwarded %s..%s\n' "$def" "$(git -C "$path" rev-parse --short=7 "$old")" "$(git -C "$path" rev-parse --short=7 "$new")"
 }
 
 # The last check's rows hold each open epic at stage epic; a closed one is at done.
@@ -1276,7 +1278,7 @@ watch_start() {
 # watcher's, so a pause or stop that returned moves nothing. Each line that
 # is not `up to date` goes to stderr, the watcher's log.
 watch_sync() {
-  local token="$1" rr p def f line fetched=()
+  local token="$1" rr p def f state line fetched=()
   unlock
   while IFS=$'\t' read -r rr p; do
     if def="$(sync_fetch "$rr" "$p")"; then fetched+=("$rr"$'\t'"$p"$'\t'"$def")
@@ -1287,8 +1289,8 @@ watch_sync() {
   jq -e --arg t "$token" '.status == "running" and ($t == "" or .timer.watcher.token == $t)' "$run/state.json" >/dev/null || return 0
   for f in "${fetched[@]}"; do
     IFS=$'\t' read -r rr p def <<<"$f"
-    line="$(sync_move "$p" "$def")"
-    [[ "$line" == *" up to date at "* ]] || printf '%s: %s\n' "${rr#*/}" "$line" >&2
+    IFS=$'\t' read -r state line <<<"$(sync_move "$p" "$def")"
+    [ "$state" = same ] || printf '%s: %s\n' "${rr#*/}" "$line" >&2
   done
 }
 
