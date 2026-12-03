@@ -1,7 +1,8 @@
 # subagent-gate.sh: the cases for hooks/subagent-gate.sh, fed
 # one hook payload at a time. tests/run.sh sources this file after lib.sh and
-# runs its cases. The gate reads this checkout's real agent files, so a case
-# proves the rules as they ship.
+# runs its cases. The gate reads this checkout's real agent files and the test
+# tier file, so a case proves the rules as they ship and a model swap needs no
+# test edit.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
@@ -11,7 +12,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 gate() {
   T="$(cd "$(mktemp -d)" && pwd -P)"
   printf '%s' "$2" > "$T/payload.json"
-  run env -u T3CODE_THREAD_ID TMPDIR="$T" bash "$here/../../hooks/subagent-gate.sh" "$1" < "$T/payload.json"
+  run env -u T3CODE_THREAD_ID TMPDIR="$T" MODEL_TIERS="$here/../fixtures/model-tiers.md" bash "$here/../../hooks/subagent-gate.sh" "$1" < "$T/payload.json"
 }
 
 # fake_t3 <relationship> <first message> [exit code] [seconds]: write, in a
@@ -38,7 +39,7 @@ t3_gate() {
   T="$(cd "$(mktemp -d)" && pwd -P)"
   printf '%s' "$2" > "$T/payload.json"
   [ -n "${F3:-}" ] || fake_t3 '' x
-  run env T3CODE_THREAD_ID=t1 T3CODE_CLI_PATH="$F3/t3" TMPDIR="${NOTES:-$T}" bash "$here/../../hooks/subagent-gate.sh" "$1" < "$T/payload.json"
+  run env T3CODE_THREAD_ID=t1 T3CODE_CLI_PATH="$F3/t3" TMPDIR="${NOTES:-$T}" MODEL_TIERS="$here/../fixtures/model-tiers.md" bash "$here/../../hooks/subagent-gate.sh" "$1" < "$T/payload.json"
 }
 
 # The first message of a helper that T3 started with a role and the task

@@ -17,6 +17,8 @@ fake_home() {
 # The repo's scripts/ folder, which repo copies into each case's repo. A
 # sourced test file sets its own `here`.
 scripts_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd -P)"
+# The tests/ folder, which holds the test tier file in fixtures/.
+tests_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
 # repo: a fresh repo in a temp folder with scripts/ and core/die.sh,
 # core/subagents/agents.sh, and core/frontmatter.awk, which its scripts run,
@@ -46,9 +48,9 @@ eq() { [ "$2" = "$3" ] || { printf '%s: expected [%s], got [%s]\n' "$1" "$2" "$3
 has() { case "$3" in *"$2"*) ;; *) printf '%s: [%s] not in [%s]\n' "$1" "$2" "$3" >&2; exit 1 ;; esac; }
 lacks() { case "$3" in *"$2"*) printf '%s: [%s] in [%s]\n' "$1" "$2" "$3" >&2; exit 1 ;; esac; }
 
-# with_tiers: this checkout's core/subagents/model-tiers.md in the repo, which every
-# agent file needs for its models.
-with_tiers() { mkdir -p core/subagents && cp "$scripts_dir/../core/subagents/model-tiers.md" core/subagents/; }
+# with_tiers: the test tier file in the repo as core/subagents/model-tiers.md,
+# which every agent file needs for its models.
+with_tiers() { mkdir -p core/subagents && cp "$tests_dir/fixtures/model-tiers.md" core/subagents/model-tiers.md; }
 
 # tier_row <key> [<row>]: the row of core/subagents/model-tiers.md whose first
 # cell is <key> replaced by <row>, its `\t` read as tabs, or taken out with no

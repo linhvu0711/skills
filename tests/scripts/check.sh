@@ -464,7 +464,7 @@ t_flags_tier_row_bad_format() {
   tier_line 2 '2\tclaude-sonnet-5-5 high\tgpt-6.1-terra high'
   # Then
   eq exit 1 "$code"
-  has stderr "core/subagents/model-tiers.md:42: row has 3 cells, its header has 4" "$err"
+  has stderr "core/subagents/model-tiers.md:8: row has 3 cells, its header has 4" "$err"
 }
 
 t_flags_try_cell_no_model_at_tier() {
@@ -474,7 +474,7 @@ t_flags_try_cell_no_model_at_tier() {
   tier_line '1 no' '1 no\tantigravity, claude\tcodex\tclaude'
   # Then
   eq exit 1 "$code"
-  has stderr "core/subagents/model-tiers.md:53: 1 no for claude: antigravity has no model at tier 1" "$err"
+  has stderr "core/subagents/model-tiers.md:15: 1 no for claude: antigravity has no model at tier 1" "$err"
 }
 
 t_flags_claude_try_list_ending_elsewhere() {
@@ -484,7 +484,7 @@ t_flags_claude_try_list_ending_elsewhere() {
   tier_line '2 no' '2 no\tclaude, antigravity\tcodex\tantigravity'
   # Then
   eq exit 1 "$code"
-  has stderr "core/subagents/model-tiers.md:55: 2 no for claude: the last try is antigravity, not claude" "$err"
+  has stderr "core/subagents/model-tiers.md:17: 2 no for claude: the last try is antigravity, not claude" "$err"
 }
 
 t_flags_try_order_row_odd_key() {
@@ -494,7 +494,7 @@ t_flags_try_order_row_odd_key() {
   tier_line '2 no' '2  no\tclaude\tcodex\tantigravity'
   # Then
   eq exit 1 "$code"
-  has stderr "core/subagents/model-tiers.md:55: row 2  no is not <tier> <yes|no>" "$err"
+  has stderr "core/subagents/model-tiers.md:17: row 2  no is not <tier> <yes|no>" "$err"
 }
 
 t_flags_missing_try_order_row() {
@@ -504,7 +504,7 @@ t_flags_missing_try_order_row() {
   tier_line '2 no'
   # Then
   eq exit 1 "$code"
-  has stderr "core/subagents/model-tiers.md:52: no try order row 2 no" "$err"
+  has stderr "core/subagents/model-tiers.md:14: no try order row 2 no" "$err"
 }
 
 t_flags_null_description() {
