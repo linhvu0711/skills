@@ -105,9 +105,10 @@ patch_paths() { sed -nE 's/^\*\*\* (Add|Update) File: (.*)$/\2/p'; }
 
 # redirect_paths: each file a shell command text on stdin writes with >, >>, or
 # tee. Codex and Antigravity often write files from the shell, not a file tool.
+# A quoted target is read whole, so its path may hold a space.
 redirect_paths() {
-  grep -oE '(>>?|tee( -a)?)[[:space:]]*["'"'"']?[^[:space:]"'"'"'|;&<>()]+' \
-    | sed -E 's/^(>>?|tee( -a)?)[[:space:]]*["'"'"']?//' | grep -v '^/dev/'
+  grep -oE '(>>?|tee( -a)?)[[:space:]]*("[^"]*"|'"'"'[^'"'"']*'"'"'|[^[:space:]"'"'"'|;&<>()]+)' \
+    | sed -E 's/^(>>?|tee( -a)?)[[:space:]]*//; s/^"(.*)"$/\1/; s/^'"'"'(.*)'"'"'$/\1/' | grep -v '^/dev/'
 }
 
 # written_paths: each file this tool call writes, made absolute against the cwd.
@@ -149,6 +150,21 @@ tool_calls_text() {
   esac
 }
 
+# codex_commands <log>: each command and patch the Codex log holds, decoded
+# once. A function_call's arguments are JSON text; an exec call's input is
+# JavaScript, whose double-quoted strings decode as JSON strings. One that
+# does not decode gives nothing.
+codex_commands() {
+  jq -r 'select(.type? == "response_item") | .payload
+    | if .type? == "function_call" then
+        .arguments | try fromjson catch empty | objects
+        | (.cmd // .command // .input // .patch) | if type == "array" then join(" ") else . end | strings
+      elif .type? == "custom_tool_call" and .name? == "exec" then
+        .input | strings | scan("\"(?:[^\"\\\\]|\\\\.)*\"") | try fromjson catch empty
+      elif .type? == "custom_tool_call" then .input | strings
+      else empty end' "$1" 2>/dev/null
+}
+
 # user_texts <log>: the user's own messages, one JSON string per line.
 user_texts() {
   case $HARNESS in
@@ -188,11 +204,8 @@ edited_files() {
       jq -r 'select(.type? == "PLANNER_RESPONSE") | .tool_calls[]?
         | select(.name == "run_command") | .args.CommandLine // empty' "$log" 2>/dev/null | redirect_paths ;;
     codex)
-      local text
-      # Codex logs each command JSON- or JS-escaped, so quotes arrive as \".
-      text=$(tool_calls_text "$log" | cut -f2- | sed 's/\\\\n/\n/g; s/\\n/\n/g; s/\\"/"/g')
-      { patch_paths <<<"$text" | sed -E 's/["\\].*$//'
-        redirect_paths <<<"$text" | sed -E 's/\\+$//'; } ;;
+      codex_commands "$log" | patch_paths
+      codex_commands "$log" | redirect_paths ;;
     *)
       tool_calls_text "$log" | grep -E '^(Write|Edit|MultiEdit)	' | cut -f2- | jq -r '.file_path // empty' 2>/dev/null ;;
   esac | while IFS= read -r p; do

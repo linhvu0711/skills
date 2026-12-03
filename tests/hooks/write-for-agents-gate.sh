@@ -46,6 +46,14 @@ t_doc_claude_subagent_own_log() {
   hook_check write-for-agents-gate claude "$(doc_payload claude "$log" | jq -c '. + {agent_id: "a1"}')" ""
 }
 
+t_doc_codex_path_with_space() {
+  # Given: a log with no load; a Codex shell write to a quoted agent file
+  # path that holds a space
+  notes_log codex
+  # When, Then
+  hook_check write-for-agents-gate codex "$(jq -cn --arg t "$log" --arg c "$T" '{session_id: "s1", transcript_path: $t, cwd: $c, tool_name: "exec_command", tool_input: {cmd: "cat > \"skills/demo/agents/my agent.md\""}}')" deny "my agent.md"
+}
+
 cases=(
   "write-for-agents-gate denies a claude SKILL.md write with no load|t_doc_claude_denies"
   "write-for-agents-gate denies a codex SKILL.md write with no load|t_doc_codex_denies"
@@ -54,4 +62,5 @@ cases=(
   "write-for-agents-gate lets a codex SKILL.md write through after a load|t_doc_codex_after_load"
   "write-for-agents-gate lets an antigravity SKILL.md write through after a load|t_doc_antigravity_after_load"
   "write-for-agents-gate reads a claude subagent's own log|t_doc_claude_subagent_own_log"
+  "write-for-agents-gate reads a codex path that holds a space|t_doc_codex_path_with_space"
 )

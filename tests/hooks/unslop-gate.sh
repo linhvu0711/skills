@@ -102,6 +102,21 @@ t_unslop_codex_quoted_redirect_in_exec() {
   hook_check unslop-gate codex "$(stop_payload codex "$log")" block "$readme"
 }
 
+t_unslop_codex_escaped_quote_in_exec() {
+  # Given: an exec literal whose path ends next to an escaped quote,
+  # bash -lc \"cat > README.md\"
+  new_log codex "$(exec_call 'tools.exec_command({cmd:"bash -lc \"cat > README.md\""})')"
+  # When, Then
+  hook_check unslop-gate codex "$(stop_payload codex "$log")" block "$readme"
+}
+
+t_unslop_codex_unreadable_command() {
+  # Given: a function_call whose arguments are not JSON
+  new_log codex "$(jq -cn '{type: "response_item", payload: {type: "function_call", name: "exec_command", arguments: "{cmd: broken > README.md"}}')"
+  # When, Then
+  hook_check unslop-gate codex "$(stop_payload codex "$log")" ""
+}
+
 t_unslop_codex_quoted_tee() {
   # Given: a Codex log that writes README.md through tee "README.md"
   new_log codex "$(shell_call 'echo x | tee "README.md"')"
@@ -161,6 +176,8 @@ cases=(
   "unslop-commit-gate lets a claude subagent commit after its own log loaded unslop|t_unslop_commit_claude_subagent_own_log"
   "unslop-gate blocks a codex quoted redirect|t_unslop_codex_quoted_redirect"
   "unslop-gate blocks a codex quoted redirect in exec|t_unslop_codex_quoted_redirect_in_exec"
+  "unslop-gate reads a codex path that ends next to an escaped quote|t_unslop_codex_escaped_quote_in_exec"
+  "unslop-gate lets a stop through when a codex command cannot be read|t_unslop_codex_unreadable_command"
   "unslop-gate blocks a codex quoted tee|t_unslop_codex_quoted_tee"
   "unslop-gate blocks a codex quoted append|t_unslop_codex_quoted_append"
   "unslop-commit-gate denies a codex commit after a quoted redirect|t_unslop_commit_codex_quoted_redirect"
