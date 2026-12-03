@@ -156,7 +156,7 @@ def folders() -> list[str]:
     t3 = os.path.expanduser("~/.t3/userdata/providers/antigravity")
     try:
         homes = sorted(os.listdir(t3))
-    except OSError:
+    except FileNotFoundError:
         homes = []
     found = [os.path.join(t3, h, "antigravity-acp", "conversations") for h in homes]
     return [os.path.expanduser("~/.gemini/antigravity-cli/conversations")] + [f for f in found if os.path.isdir(f)]
@@ -169,7 +169,7 @@ def locate(arg: str) -> str | None:
     for folder in folders():
         try:
             names = sorted(os.listdir(folder))
-        except OSError:
+        except FileNotFoundError:
             continue
         for name in names:
             if name.endswith(".db") and name.startswith(arg):

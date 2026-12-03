@@ -52,8 +52,8 @@ def main():
     path = store.locate(args.session)
     try:
         chat = store.read(path) if path else None
-    except store.Unreadable:
-        chat = None
+    except store.Unreadable as e:
+        sys.exit(f"stop: cannot read Antigravity chat {args.session}: {e}")
     if chat is None:
         sys.exit(f"stop: no Antigravity chat {args.session}")
     print(render(chat))

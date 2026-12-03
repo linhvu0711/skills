@@ -68,13 +68,17 @@ def is_blob(text: str) -> bool:
 
 
 def read_meta(path: str) -> dict | None:
-    """Line 1 only: id, cwd, timestamp. Cheap enough to run over every rollout."""
+    """Line 1 only: id, cwd, timestamp. Cheap enough to run over every rollout.
+    None for a first line still being written; ValueError for a whole first
+    line that is not JSON."""
+    with rollout_io.open_rollout(path) as h:
+        first = h.readline()
     try:
-        with rollout_io.open_rollout(path) as h:
-            first = h.readline()
         o = json.loads(first)
     except ValueError:
-        return None
+        if not first.endswith("\n"):
+            return None
+        raise ValueError("first line is not JSON")
     if o.get("type") != "session_meta":
         return None
     p = o.get("payload") or {}
@@ -217,7 +221,7 @@ def collect(paths, scope, idx: dict) -> tuple[list[dict], list[dict]]:
         key = str(p)
         try:
             st = os.stat(p)
-        except OSError:
+        except FileNotFoundError:
             continue
         ent = files.get(key)
         # ctime too: a chmod changes only it, and a file that lost read permission must be read again.
@@ -228,6 +232,9 @@ def collect(paths, scope, idx: dict) -> tuple[list[dict], list[dict]]:
             except OSError as e:
                 # Its cwd is inside the file, so only the window can filter it.
                 unread(key, st, e.strerror or str(e))
+                continue
+            except ValueError as e:
+                unread(key, st, str(e))
                 continue
             if not meta:
                 continue
@@ -289,7 +296,7 @@ def find(scope, query):
         for p in paths:
             try:
                 st = os.stat(p)
-            except OSError:
+            except FileNotFoundError:
                 continue
             if scope.in_window(st.st_mtime):
                 picked.append(start_day(p))

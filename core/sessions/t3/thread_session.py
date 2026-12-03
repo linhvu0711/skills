@@ -40,8 +40,10 @@ def sessions(thread):
                     for sid in SESSION.findall(line):
                         if sid not in found:
                             found.append(sid)
-        except OSError:
+        except FileNotFoundError:
             continue
+        except OSError as e:
+            return [{"thread": thread, "error": f"cannot read {path}: {e.strerror or e}"}]
     if not harness or not found:
         return [{"thread": thread, "error": "not found"}]
     return [{"thread": thread, "harness": harness, "session": s} for s in found]

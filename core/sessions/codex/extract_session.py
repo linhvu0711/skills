@@ -152,7 +152,7 @@ def summarize_call(name, arguments):
     """One-line summary of a function_call's JSON-string arguments."""
     try:
         inp = json.loads(arguments) if isinstance(arguments, str) else arguments
-    except Exception:
+    except ValueError:
         return (arguments or "")[:200]
     if not isinstance(inp, dict):
         return str(inp)[:200]

@@ -27,7 +27,7 @@ def find(scope, query):
     for folder in store.folders():
         try:
             names = sorted(n for n in os.listdir(folder) if n.endswith(".db"))
-        except OSError:
+        except FileNotFoundError:
             continue
         for name in names:
             path = os.path.join(folder, name)

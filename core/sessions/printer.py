@@ -63,7 +63,7 @@ def _when(ts: str) -> str:
         return ""
     try:
         return datetime.fromisoformat(ts.replace("Z", "+00:00")).strftime("%Y-%m-%d %H:%M")
-    except Exception:
+    except ValueError:
         return ts
 
 
