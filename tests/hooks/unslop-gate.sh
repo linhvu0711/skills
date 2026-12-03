@@ -78,6 +78,16 @@ t_unslop_commit_claude_after_load() { commit_after_load claude; }
 t_unslop_commit_codex_after_load() { commit_after_load codex; }
 t_unslop_commit_antigravity_after_load() { commit_after_load antigravity; }
 
+t_unslop_commit_claude_subagent_own_log() {
+  # Given: the parent log writes README.md with no load; the subagent's own
+  # log, beside it in <session>/subagents/, writes it and loads unslop
+  readme_log claude
+  mkdir -p "$T/s1/subagents"
+  hook_log "$T/s1/subagents/agent-a1.jsonl" claude "$repo_root" "$(hook_call claude write "$readme")" "$(hook_call claude load unslop)"
+  # When, Then
+  hook_check unslop-commit-gate claude "$(commit_payload claude "$log" | jq -c '. + {session_id: "s1", agent_id: "a1"}')" ""
+}
+
 t_unslop_codex_quoted_redirect() {
   # Given: a Codex log that writes README.md through cat > "README.md"
   new_log codex "$(shell_call "$(heredoc_to '"README.md"')")"
@@ -148,6 +158,7 @@ cases=(
   "unslop-commit-gate lets a claude commit through after an unslop load|t_unslop_commit_claude_after_load"
   "unslop-commit-gate lets a codex commit through after an unslop load|t_unslop_commit_codex_after_load"
   "unslop-commit-gate lets an antigravity commit through after an unslop load|t_unslop_commit_antigravity_after_load"
+  "unslop-commit-gate lets a claude subagent commit after its own log loaded unslop|t_unslop_commit_claude_subagent_own_log"
   "unslop-gate blocks a codex quoted redirect|t_unslop_codex_quoted_redirect"
   "unslop-gate blocks a codex quoted redirect in exec|t_unslop_codex_quoted_redirect_in_exec"
   "unslop-gate blocks a codex quoted tee|t_unslop_codex_quoted_tee"

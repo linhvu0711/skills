@@ -207,6 +207,16 @@ prose_files() {
   done < <(edited_files "$1")
 }
 
+# unslopped_prose: the prose files this session edited, while it has not
+# loaded the unslop skill; nothing once it has, or with no log.
+unslopped_prose() {
+  local log
+  log=$(session_log)
+  [ -n "$log" ] || return 0
+  skill_loaded "$log" unslop && return 0
+  prose_files "$log"
+}
+
 # deny_tool <reason>: stop this tool call and tell the agent why.
 deny_tool() {
   case $HARNESS in

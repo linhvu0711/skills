@@ -14,12 +14,8 @@ source "$here/lib/harness.sh" 2>/dev/null || exit 0
 read_input
 stop_is_repeat && exit 0
 
-transcript=$(transcript_path)
-[[ -f "$transcript" ]] || exit 0
-skill_loaded "$transcript" unslop && exit 0
-
 prose=()
-while IFS= read -r p; do prose+=("$p"); done < <(prose_files "$transcript")
+while IFS= read -r p; do prose+=("$p"); done < <(unslopped_prose)
 (( ${#prose[@]} )) || exit 0
 
 block_stop "You changed prose that people read: ${prose[*]}. Load the unslop skill and apply it to the parts you wrote in these files, then finish."
