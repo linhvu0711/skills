@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # checkout.sh: find a repo's main checkout, make or reuse a worktree for a
 # branch, name a checkout's GitHub repo (`checkout.sh slug <dir>`), print the
-# folder that holds a repo's worktrees (`checkout.sh folder <owner/repo>`), and
+# folder that holds a repo's worktrees (`checkout.sh folder <owner/repo>`), list
+# every worktree folder under the root (`checkout.sh root-worktrees`), and
 # name the worktree that holds a branch (`checkout.sh holder <dir> <branch>`).
 #
 #   checkout.sh <owner/repo> <branch> [--base <ref>]
@@ -69,6 +70,13 @@
 # ${WORKTREES_ROOT:-$HOME/development/worktrees}/<owner>/<repo>, one line,
 # whether it is on disk or not.
 #
+#   checkout.sh root-worktrees
+#
+# Lists each worktree folder under the root, one path per line, in either
+# shape: <root>/<owner>/<repo>/<branch>, or the older <root>/<repo>/<branch>.
+# A folder counts when it holds a .git file. No root on disk: nothing, exit 0.
+# prune-worktrees.sh's `all` reads it.
+#
 #   checkout.sh holder <dir> <branch>
 #
 # Names the worktree of the repo <dir> is in that has <branch> checked out,
@@ -107,9 +115,27 @@ worktrees() {
   done < <(printf '%s\n\n' "$listed")
 }
 
+# worktree_root: the folder every worktree of every repo goes under.
+worktree_root() {
+  printf '%s' "${WORKTREES_ROOT:-$HOME/development/worktrees}"
+}
 # repo_folder <owner/repo>: the folder that holds the repo's worktrees.
 repo_folder() {
-  printf '%s/%s' "${WORKTREES_ROOT:-$HOME/development/worktrees}" "$1"
+  printf '%s/%s' "$(worktree_root)" "$1"
+}
+# root_worktrees: each folder under the root that holds a .git file, in
+# either shape: <root>/<repo>/<branch>, the older one, is never looked inside;
+# any other folder two down holds <root>/<owner>/<repo>/<branch> worktrees.
+root_worktrees() {
+  local d e root
+  root="$(worktree_root)"
+  for d in "$root"/*/*; do
+    if [ -f "$d/.git" ]; then printf '%s\n' "$d"; continue; fi
+    [ -d "$d" ] || continue
+    for e in "$d"/*; do
+      if [ -f "$e/.git" ]; then printf '%s\n' "$e"; fi
+    done
+  done
 }
 
 map="${KICKOFF_REPO_MAP:-$HOME/.config/kickoff/repos.tsv}"
@@ -212,6 +238,9 @@ case "${1:-}" in
       if [ "$b" = "BRANCH=$3" ]; then printf '%s\n' "${w#WORKTREE=}"; break; fi
     done <<<"$listed"
     exit 0 ;;
+  root-worktrees)
+    [ $# -eq 1 ] || die_usage "usage: checkout.sh root-worktrees"
+    root_worktrees; exit 0 ;;
   folder)
     [ $# -eq 2 ] && [[ "$2" =~ ^[^/]+/[^/]+$ ]] || die_usage "usage: checkout.sh folder <owner/repo>"
     printf '%s\n' "$(repo_folder "$2")"; exit 0 ;;

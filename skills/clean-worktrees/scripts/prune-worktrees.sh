@@ -6,9 +6,8 @@
 #   prune-worktrees.sh [all] --remove <path> [--remove <path>]...
 #
 # It reads every worktree of the repo the current folder is in, wherever the
-# worktree is on disk. `all` adds every repo that has a worktree under
-# ${WORKTREES_ROOT:-$HOME/development/worktrees}, in <owner>/<repo>/<branch>
-# or the older <repo>/<branch>. The main checkout is never touched and never
+# worktree is on disk. `all` adds every repo that has a worktree the checkout
+# resolver lists under the worktree root (`checkout.sh root-worktrees`). The main checkout is never touched and never
 # printed. Every worktree is judged first, then the
 # safe ones are removed.
 #
@@ -273,20 +272,11 @@ root_worktree() {
   if g="$(common_dir "$1")"; then add_repo "${g%/.git}"
   else kept+=("$1${sep}its repo is gone"); fi
 }
-# all: every repo with a worktree under the root, in either shape the checkout
-# resolver lays out: <root>/<owner>/<repo>/<branch>, or the older
-# <root>/<repo>/<branch>. A folder two down with a .git file is an old-shape
-# worktree, and is never looked inside; any other folder there holds new-shape
-# worktrees.
 if [ "$all" -eq 1 ]; then
-  root="${WORKTREES_ROOT:-$HOME/development/worktrees}"
-  for d in "$root"/*/*; do
-    if [ -f "$d/.git" ]; then root_worktree "$d"; continue; fi
-    [ -d "$d" ] || continue
-    for e in "$d"/*; do
-      if [ -f "$e/.git" ]; then root_worktree "$e"; fi
-    done
-  done
+  listed="$(bash "$checkout" root-worktrees)"
+  while IFS= read -r d; do
+    [ -z "$d" ] || root_worktree "$d"
+  done <<<"$listed"
 fi
 # load_users: every live process's working folder into `users`. Neither /proc
 # nor lsof can say: `in_use_note` holds why, and `users` stays as it was.
