@@ -7,16 +7,16 @@
 #   link.sh --status
 #   link.sh --codex-rules
 #
-# The folders are ${SKILLS_HOME:-$HOME/.agents/skills}, where each skill
-# links to skills/<name>/ here, ${CLAUDE_SKILLS_HOME:-$HOME/.claude/skills}
-# and ${ANTIGRAVITY_SKILLS_HOME:-$HOME/.gemini/config/skills}, Antigravity's
+# The folders are ~/.agents/skills, where each skill
+# links to skills/<name>/ here, ~/.claude/skills
+# and ~/.gemini/config/skills, Antigravity's
 # global skills folder, where each skill links to its link in the first
 # folder. Each skill agent, skills/<name>/agents/<agent>.md, and each shared
 # agent, the explorer and the runner in agents/<agent>.md, becomes a file per
 # harness, on the last try of its try list for that harness, written by
 # core/subagents/agents.sh:
-# ${CLAUDE_AGENTS_HOME:-$HOME/.claude/agents}/<agent>.md for Claude Code and
-# ${CODEX_AGENTS_HOME:-$HOME/.codex/agents}/<agent>.toml for Codex. Antigravity
+# ~/.claude/agents/<agent>.md for Claude Code and
+# ~/.codex/agents/<agent>.toml for Codex. Antigravity
 # gets no agent file: it runs only inside T3, which starts each helper on its
 # try list. Only `.md` files in agents/ count, so a Codex openai.yaml
 # stays out. Each file it writes starts with a mark that names its source; a file it wrote whose source is gone, and
@@ -24,18 +24,18 @@
 # removed. A name already taken by something else stays as it is.
 #
 # An earlier version wrote a "skills" Antigravity plugin in
-# ${ANTIGRAVITY_PLUGINS_HOME:-$HOME/.gemini/config/plugins}/skills/. Its agent
+# ~/.gemini/config/plugins/skills/. Its agent
 # files with the mark, its plugin.json with the words it wrote, and the
 # subagent-gate key of its hooks.json are removed; a file or key of the
 # user's own there stays.
 #
 # It also wires every hook in hooks/. For each hook line of hooks/<name>.sh,
 # read by scripts/hook-lines.sh, it writes one entry in
-# ${CLAUDE_SETTINGS_FILE:-$HOME/.claude/settings.json} for claude, or
-# ${CODEX_HOOKS_FILE:-$HOME/.codex/hooks.json} for codex, that runs
+# ~/.claude/settings.json for claude, or
+# ~/.codex/hooks.json for codex, that runs
 # `bash '<repo>/hooks/<name>.sh' <harness>` with the line's match and time
 # limit. Each hook line for antigravity becomes an entry in
-# ${ANTIGRAVITY_PLUGINS_HOME:-$HOME/.gemini/config/plugins}/skills-hooks/hooks.json,
+# ~/.gemini/config/plugins/skills-hooks/hooks.json,
 # a plugin it writes whole with plugin.json and run-hook.sh, since Antigravity
 # runs a plugin hook from inside the plugin. run-hook.sh runs
 # `bash '<repo>/hooks/<name>.sh' antigravity` and carries the mark; a
@@ -48,15 +48,15 @@
 # with a skip: line. A file it cannot write stays as it is too, with a
 # skip: line.
 #
-# Each folder under ${T3_ANTIGRAVITY_HOME:-$HOME/.t3/userdata/providers/antigravity},
+# Each folder under ~/.t3/userdata/providers/antigravity,
 # a private Antigravity home T3 Code keeps, gets config/plugins, a link to
-# ${ANTIGRAVITY_PLUGINS_HOME:-$HOME/.gemini/config/plugins}, made when missing,
+# ~/.gemini/config/plugins, made when missing,
 # so a chat T3 starts sees the same plugins as a terminal chat.
 #
 # It also writes each harness's rules file from rules/:
-# ${CLAUDE_RULES_FILE:-$HOME/.claude/CLAUDE.md} imports rules/shared.md and
-# rules/claude.md, ${ANTIGRAVITY_RULES_FILE:-$HOME/.gemini/GEMINI.md}
-# includes rules/shared.md, and ${CODEX_RULES_FILE:-$HOME/.codex/AGENTS.md}
+# ~/.claude/CLAUDE.md imports rules/shared.md and
+# rules/claude.md, ~/.gemini/GEMINI.md
+# includes rules/shared.md, and ~/.codex/AGENTS.md
 # holds a copy of rules/shared.md and rules/codex.md, since Codex cannot
 # include a file. Each loads rules/<harness>.md only when it exists. Each
 # starts with the mark. A file without the mark that holds text stays as it
@@ -75,7 +75,7 @@
 # by a tab: `<state> <kind> <harness> <name> <path> <folder>`, the state `ok`,
 # `missing`, or `stale`, the kind `skill`, `agent`, `hook`, `plugins`, or
 # `rules`, the harness `shared` for the first skills folder, and the folder
-# the setting names for it: a skills or agents folder, a hook file's folder,
+# that holds it: a skills or agents folder, a hook file's folder,
 # a T3 Antigravity folder, or a rules file's folder. A `rules` line's name is
 # the file's name. A `hook` line is one hook entry, its name the hook
 # file's name without .sh; an owned entry that no hook line asks for is
@@ -101,18 +101,18 @@ common_dir="$(cd "$(git -C "$repo" rev-parse --path-format=absolute --git-common
 [ "$git_dir" = "$common_dir" ] || exit 0
 command -v jq >/dev/null || die "link.sh needs jq to read and write hook files; install it, as with brew install jq or apt install jq"
 
-agents="${SKILLS_HOME:-$HOME/.agents/skills}"
-claude="${CLAUDE_SKILLS_HOME:-$HOME/.claude/skills}"
-claude_agents="${CLAUDE_AGENTS_HOME:-$HOME/.claude/agents}"
-codex_agents="${CODEX_AGENTS_HOME:-$HOME/.codex/agents}"
-antigravity="${ANTIGRAVITY_SKILLS_HOME:-$HOME/.gemini/config/skills}"
-plugins="${ANTIGRAVITY_PLUGINS_HOME:-$HOME/.gemini/config/plugins}"
-t3="${T3_ANTIGRAVITY_HOME:-$HOME/.t3/userdata/providers/antigravity}"
-claude_settings="${CLAUDE_SETTINGS_FILE:-$HOME/.claude/settings.json}"
-codex_hooks="${CODEX_HOOKS_FILE:-$HOME/.codex/hooks.json}"
-claude_rules="${CLAUDE_RULES_FILE:-$HOME/.claude/CLAUDE.md}"
-codex_rules="${CODEX_RULES_FILE:-$HOME/.codex/AGENTS.md}"
-gemini_rules="${ANTIGRAVITY_RULES_FILE:-$HOME/.gemini/GEMINI.md}"
+agents="$HOME/.agents/skills"
+claude="$HOME/.claude/skills"
+claude_agents="$HOME/.claude/agents"
+codex_agents="$HOME/.codex/agents"
+antigravity="$HOME/.gemini/config/skills"
+plugins="$HOME/.gemini/config/plugins"
+t3="$HOME/.t3/userdata/providers/antigravity"
+claude_settings="$HOME/.claude/settings.json"
+codex_hooks="$HOME/.codex/hooks.json"
+claude_rules="$HOME/.claude/CLAUDE.md"
+codex_rules="$HOME/.codex/AGENTS.md"
+gemini_rules="$HOME/.gemini/GEMINI.md"
 hooks_dir="$repo/hooks"
 scratch="$(mktemp -d)"; tmps=(); trap 'rm -rf "$scratch" ${tmps[@]+"${tmps[@]}"}' EXIT
 
@@ -438,7 +438,7 @@ plugin_store() {
 # each_target <visit>: work out the state of every target, in order, and call
 # <visit> on each with st, kind, h, name, path, folder, and why set, and want:
 # the link's target for a skill or plugins target, else a scratch file that
-# holds what the target should hold. folder is the one the setting names for
+# holds what the target should hold. folder is the one that holds
 # the target, so a reader finds it without cutting the path.
 each_target() {
   local f n src err shared d own

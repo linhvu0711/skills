@@ -6,26 +6,12 @@
 # and every temp repo below would write into the caller's repo instead.
 while IFS= read -r v; do unset "$v"; done < <(git rev-parse --local-env-vars)
 
-# fake_home: new folders and files for link.sh, which a case's commit or
-# checkout with the hooks on runs: it links skills, skill agents, the
-# Antigravity plugins folder, the subagent gate's hook entries, and the
-# harness rules files into them, so it keeps off the real ones. The runner calls it for each case, since
-# cases run at the same time. The one T3 folder keeps its no-folder line quiet.
+# fake_home: a fresh HOME for the case, which link.sh, adopt.sh, and every
+# harness path follow, so a commit or checkout with the hooks on writes there
+# and never into the real home. The runner calls it for each case, since cases
+# run at the same time. The one T3 folder keeps link.sh's no-folder line quiet.
 fake_home() {
-  local root; root="$(mktemp -d)"
-  SKILLS_HOME="$root/agents"; CLAUDE_SKILLS_HOME="$root/claude"
-  CLAUDE_AGENTS_HOME="$root/claude-agents"
-  CODEX_AGENTS_HOME="$root/codex-agents"
-  ANTIGRAVITY_SKILLS_HOME="$root/antigravity-skills"
-  ANTIGRAVITY_PLUGINS_HOME="$root/antigravity-plugins"
-  T3_ANTIGRAVITY_HOME="$root/t3"; mkdir -p "$T3_ANTIGRAVITY_HOME/p1"
-  CLAUDE_SETTINGS_FILE="$root/claude-settings.json"
-  CODEX_HOOKS_FILE="$root/codex-hooks.json"
-  CLAUDE_RULES_FILE="$root/claude-home/CLAUDE.md"
-  CODEX_RULES_FILE="$root/codex-home/AGENTS.md"
-  ANTIGRAVITY_RULES_FILE="$root/gemini-home/GEMINI.md"
-  export SKILLS_HOME CLAUDE_SKILLS_HOME CLAUDE_AGENTS_HOME CODEX_AGENTS_HOME ANTIGRAVITY_SKILLS_HOME ANTIGRAVITY_PLUGINS_HOME T3_ANTIGRAVITY_HOME \
-    CLAUDE_SETTINGS_FILE CODEX_HOOKS_FILE CLAUDE_RULES_FILE CODEX_RULES_FILE ANTIGRAVITY_RULES_FILE
+  HOME="$(mktemp -d)"; mkdir -p "$HOME/.t3/userdata/providers/antigravity/p1"; export HOME
 }
 
 # The repo's scripts/ folder, which repo copies into each case's repo. A

@@ -1,6 +1,6 @@
 # codex-rules.sh: the cases for hooks/codex-rules.sh, the Codex start hook
 # that rebuilds the Codex rules file. tests/run.sh sources this file after
-# lib.sh and runs its cases. fake_home sets CODEX_RULES_FILE.
+# lib.sh and runs its cases. fake_home gives each case its own HOME.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
@@ -18,7 +18,7 @@ t_codex_rules_rebuilds_copy() {
   run bash hooks/codex-rules.sh codex <<<'{"hook_event_name":"SessionStart","source":"startup"}'
   # Then
   eq "exit, stdout, copy" "0||$(printf '# Made by scripts/link.sh from rules. Edit that file, not this one.\n\nRule one.\n\nCodex rule.')" \
-    "$code|$out|$(cat "$CODEX_RULES_FILE")"
+    "$code|$out|$(cat "$HOME/.codex/AGENTS.md")"
 }
 
 t_codex_rules_keeps_old_copy() {
@@ -28,7 +28,7 @@ t_codex_rules_keeps_old_copy() {
   run bash hooks/codex-rules.sh codex <<<'{"hook_event_name":"SessionStart","source":"startup"}'
   # Then
   eq "exit, stdout, copy" "0||$(printf '# Made by scripts/link.sh from rules. Edit that file, not this one.\n\nRule one.')" \
-    "$code|$out|$(cat "$CODEX_RULES_FILE")"
+    "$code|$out|$(cat "$HOME/.codex/AGENTS.md")"
 }
 
 cases=(
