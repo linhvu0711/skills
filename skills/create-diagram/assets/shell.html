@@ -901,8 +901,9 @@ const DATA = {};
     viewport.classList.add('live');
     zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top);
   }, { passive: false });
-  let drag = null;
+  let drag = null, dragged = false;
   canvas.addEventListener('pointerdown', (e) => {
+    dragged = false;
     if (e.button !== 0) return;
     drag = { x: e.clientX, y: e.clientY, tx, ty, moved: false, id: e.pointerId };
     viewport.classList.add('live');
@@ -919,9 +920,11 @@ const DATA = {};
   });
   const endDrag = (e) => {
     if (!drag) return;
-    if (drag.moved) { const stop = (ev) => { ev.stopPropagation(); canvas.removeEventListener('click', stop, true); }; canvas.addEventListener('click', stop, true); }
+    dragged = drag.moved;
     drag = null; canvas.classList.remove('dragging');
   };
+  // A drag can end with no click (pointercancel), so the flag waits for the next pointerdown, not for a click.
+  canvas.addEventListener('click', (ev) => { if (dragged) { dragged = false; ev.stopPropagation(); } }, true);
   canvas.addEventListener('pointerup', endDrag);
   canvas.addEventListener('pointercancel', endDrag);
   $('#zin').addEventListener('click', () => { viewport.classList.remove('live'); zoomAt(1.25, canvas.clientWidth / 2, canvas.clientHeight / 2); });
