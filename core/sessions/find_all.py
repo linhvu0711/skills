@@ -24,8 +24,7 @@ sys.path.insert(0, HERE)
 import adapter_lib as lib  # noqa: E402  # adapter_lib imports only after the sys.path line above
 
 
-def unread(args):
-    scope = lib.scope_of(args)
+def unread(scope):
     out = []
     with open(os.path.join(HERE, "no-adapter.tsv"), encoding="utf-8") as h:
         for line in h:
@@ -47,6 +46,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     lib.find_args(ap)
     args = ap.parse_args()
+    scope = lib.scope_of(args)
     folders = sorted(f for f in os.listdir(HERE) if os.path.isfile(os.path.join(HERE, f, "adapter.py")))
     harnesses, rows = [], []
     for folder in folders:
@@ -54,11 +54,11 @@ def main():
         entry = {"harness": h.name, "label": h.label, "installed": lib.installed(h)}
         if entry["installed"]:
             try:
-                rows += lib.find(h, args)
+                rows += lib.find(h, scope, args.query, args.id)
             except lib.Failed as e:
                 entry["error"] = str(e)
         harnesses.append(entry)
-    lib.print_json({"harnesses": harnesses, "sessions": rows, "unread": unread(args)})
+    lib.print_json({"harnesses": harnesses, "sessions": rows, "unread": unread(scope)})
 
 
 if __name__ == "__main__":

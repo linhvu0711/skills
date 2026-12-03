@@ -15,20 +15,43 @@ fa_home() {
   printf '{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"add the flag"}]}}\n' >> "$d/rollout-2026-10-01T10-00-00-c1.jsonl"
 }
 
-# fa_fake <finder body>: a copy of the sessions folder at $T/sessions with one
-# more harness, `fake`, whose finder is a Python script with this body.
+# fa_three: fa_home plus, for each harness, one session of /p/app changed
+# today whose prompt says "export" and one changed 30 days ago that does not.
+# The Claude s1 has its own title and the Antigravity a1 a stored one.
+fa_three() {
+  fa_home
+  local old; old="$(python3 -c 'import time; print(time.time()-30*86400)')"
+  printf '{"type":"ai-title","aiTitle":"Export fix"}\n' >> "$HOME/.claude/projects/-p-app/s1.jsonl"
+  local f="$HOME/.claude/projects/-p-app/s2.jsonl"
+  printf '{"type":"user","message":{"role":"user","content":"tidy the docs"},"timestamp":"2026-10-01T10:00:00Z","cwd":"/p/app","sessionId":"s2"}\n' > "$f"
+  python3 -c 'import os,sys; t=float(sys.argv[2]); os.utime(sys.argv[1],(t,t))' "$f" "$old"
+  f="$HOME/.codex/sessions/$(date +%Y/%m/%d)/rollout-2026-10-01T10-00-00-c1.jsonl"
+  printf '{"type":"session_meta","payload":{"id":"c1","cwd":"/p/app","timestamp":"2026-10-01T10:00:00Z","source":"cli"}}\n' > "$f"
+  printf '{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"add the export flag"}]}}\n' >> "$f"
+  local d="$HOME/.codex/sessions/$(days_ago 30 | tr - /)"; mkdir -p "$d"
+  f="$d/rollout-2026-09-01T10-00-00-c2.jsonl"
+  printf '{"type":"session_meta","payload":{"id":"c2","cwd":"/p/app","timestamp":"2026-09-01T10:00:00Z","source":"cli"}}\n' > "$f"
+  printf '{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"tidy the readme"}]}}\n' >> "$f"
+  python3 -c 'import os,sys; t=float(sys.argv[2]); os.utime(sys.argv[1],(t,t))' "$f" "$old"
+  agy_chat "$HOME/.gemini/antigravity-cli/conversations/a1.db" /p/app "export the orders" "done" 0 "Orders export"
+  agy_chat "$HOME/.gemini/antigravity-cli/conversations/a2.db" /p/app "tidy notes" "ok" 30
+}
+
+# fa_fake <find source>: a copy of the sessions folder at $T/sessions with one
+# more harness, `fake`, whose adapter defines `find(scope, query)` with this
+# source.
 fa_fake() {
   cp -R "$here/../../core/sessions" "$T/sessions"; mkdir -p "$T/sessions/fake"
-  cat > "$T/sessions/fake/adapter.py" <<'EOF'
-import os, sys
+  {
+    cat <<'EOF'
+import os, sys, time
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(here))
 import adapter_lib as lib
-HARNESS = lib.Harness(name="fake", label="Fake", data=[here], finder=os.path.join(here, "finder.py"),
-                      extractor="", flags=lambda roots, days: [], title=lambda s: s.get("first_prompt") or "",
-                      current="", extract_flags=())
 EOF
-  printf '%s\n' "$1" > "$T/sessions/fake/finder.py"
+    printf '%s\n' "$1"
+    printf '%s\n' 'HARNESS = lib.Harness(name="fake", label="Fake", data=[here], find=find, extractor="", extract_flags=())'
+  } > "$T/sessions/fake/adapter.py"
 }
 
 # days_ago <n>: the local date n days back, YYYY-MM-DD.
@@ -63,6 +86,76 @@ t_fa_window() {
   eq claude "claude true s1" "$(harnesses | grep '^claude ')"
 }
 
+t_fa_shared_shape() {
+  # Given: two sessions per harness; s1 and c1 are the sessions the command runs in
+  fa_three
+  # When
+  CLAUDE_CODE_SESSION_ID=s1 CODEX_THREAD_ID=c1 run python3 "$S" --root /p/app
+  # Then
+  eq rows "antigravity|a1|Orders export|false|1|export the orders|/p/app|0
+antigravity|a2|tidy notes|false|1|tidy notes|/p/app|0
+claude|s1|Export fix|true|1|fix the export|/p/app|0
+claude|s2|tidy the docs|false|1|tidy the docs|/p/app|0
+codex|c1|add the export flag|true|1|add the export flag|/p/app|0
+codex|c2|tidy the readme|false|1|tidy the readme|/p/app|0" "$(printf '%s' "$out" | jq -r '.sessions[] | [.harness, .id, .title, .current, .prompts, .first_prompt, .cwd, .score] | map(tostring) | join("|")')"
+}
+
+t_fa_until() {
+  # Given: per harness, one session changed today and one 30 days ago
+  fa_three
+  # When
+  run python3 "$S" --root /p/app --until "$(days_ago 7)"
+  # Then
+  eq harnesses "antigravity true a2
+claude true s2
+codex true c2" "$(harnesses)"
+}
+
+t_fa_query() {
+  # Given: per harness, one session whose prompt says "export" and one that does not
+  fa_three
+  # When
+  run python3 "$S" --root /p/app --query export
+  # Then
+  eq harnesses "antigravity true a1
+claude true s1
+codex true c1" "$(harnesses)"
+}
+
+t_fa_bad_lines() {
+  # Given: a Claude log and a Codex rollout, each with a bad middle line and a half-written last line
+  fa_home
+  {
+    printf '{"type":"user","message":{"role":"user","content":"fix the export"},"timestamp":"2026-10-01T10:00:00Z","cwd":"/p/app","sessionId":"s1"}\n'
+    printf '{bad\n'
+    printf '{"type":"assistant","message":{"role":"assistant","content":"done"}}\n'
+    printf '{"type":"user","mess'
+  } > "$HOME/.claude/projects/-p-app/s1.jsonl"
+  local f="$HOME/.codex/sessions/$(date +%Y/%m/%d)/rollout-2026-10-01T10-00-00-c1.jsonl"
+  {
+    printf '{"type":"session_meta","payload":{"id":"c1","cwd":"/p/app","timestamp":"2026-10-01T10:00:00Z","source":"cli"}}\n'
+    printf '{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"add the flag"}]}}\n'
+    printf '{bad\n'
+    printf '{"type":"response_item","pay'
+  } > "$f"
+  # When
+  run python3 "$S" --root /p/app
+  # Then
+  eq notes 'claude ["1 line skipped: not JSON"]
+codex ["1 line skipped: not JSON"]' "$(printf '%s' "$out" | jq -r '.sessions[] | "\(.harness) \(.notes)"')"
+}
+
+t_fa_title_db_unreadable() {
+  # Given: an Antigravity chat with a stored title, then a title database that is not SQLite
+  fa_home
+  agy_chat "$HOME/.gemini/antigravity-cli/conversations/a1.db" /p/app "export the orders" "done" 0 "Orders export"
+  printf 'garbage not sqlite at all, long enough to be a header .............................................' > "$HOME/.gemini/antigravity-cli/conversation_summaries.db"
+  # When
+  run python3 "$S" --root /p/app
+  # Then
+  eq antigravity 'export the orders ["title database unreadable: file is not a database"]' "$(printf '%s' "$out" | jq -r '.sessions[] | select(.harness == "antigravity") | "\(.title) \(.notes)"')"
+}
+
 t_fa_names_no_adapter_harness() {
   # Given: OpenCode's database, changed today
   fa_home; mkdir -p "$HOME/.local/share/opencode"; : > "$HOME/.local/share/opencode/opencode.db"
@@ -73,12 +166,12 @@ t_fa_names_no_adapter_harness() {
 }
 
 t_fa_finder_runs_once() {
-  # Given: a fake harness whose finder counts its runs
+  # Given: a fake harness whose find counts its runs
   fa_home
-  fa_fake 'import json, os, time
-here = os.path.dirname(os.path.abspath(__file__))
-open(os.path.join(here, "runs"), "a").write("run\n")
-print(json.dumps({"sessions": [{"id": "f1", "modified": time.time(), "cwd": "/p/app", "n_prompts": 1, "first_prompt": "hi", "age": "0m ago"}]}))'
+  fa_fake 'def find(scope, query):
+    open(os.path.join(here, "runs"), "a").write("run\n")
+    return [lib.session_row("fake", id="f1", cwd="/p/app", title="hi", first_prompt="hi", prompts=1, score=0,
+                            path=os.path.join(here, "f1"), size=0, subagents=[], active=time.time(), current=False)]'
   # When
   run python3 "$T/sessions/find_all.py" --root /p/app
   # Then
@@ -86,26 +179,14 @@ print(json.dumps({"sessions": [{"id": "f1", "modified": time.time(), "cwd": "/p/
 }
 
 t_fa_failed_harness() {
-  # Given: a fake harness whose finder fails, and a Claude session
+  # Given: a fake harness whose find fails, and a Claude session
   fa_home
-  fa_fake 'import sys
-print("boom", file=sys.stderr)
-sys.exit(1)'
+  fa_fake 'def find(scope, query):
+    raise RuntimeError("boom")'
   # When
   run python3 "$T/sessions/find_all.py" --root /p/app
   # Then
-  eq result '0 {"harness":"fake","label":"Fake","installed":true,"error":"fake finder failed: boom"} claude true s1' "$code $(printf '%s' "$out" | jq -c '.harnesses[] | select(.harness == "fake")') $(harnesses | grep '^claude ')"
-}
-
-t_fa_not_utf8() {
-  # Given: a fake harness whose finder prints bytes that are not UTF-8, and a Claude session
-  fa_home
-  fa_fake 'import sys
-sys.stdout.buffer.write(b"caf\xe9\n")'
-  # When
-  run python3 "$T/sessions/find_all.py" --root /p/app
-  # Then
-  eq result '0 {"harness":"fake","label":"Fake","installed":true,"error":"fake finder failed: output is not UTF-8"} claude true s1' "$code $(printf '%s' "$out" | jq -c '.harnesses[] | select(.harness == "fake")') $(harnesses | grep '^claude ')"
+  eq result '0 {"harness":"fake","label":"Fake","installed":true,"error":"fake finder failed: RuntimeError: boom"} claude true s1' "$code $(printf '%s' "$out" | jq -c '.harnesses[] | select(.harness == "fake")') $(harnesses | grep '^claude ')"
 }
 
 t_fa_other_io_encoding() {
@@ -175,9 +256,13 @@ cases=(
   "find-all lists an unreadable Codex rollout as an unreadable row|t_fa_unreadable_codex"
   "find-all lists every harness and its sessions|t_fa_lists_harnesses"
   "find-all keeps to the window|t_fa_window"
+  "find-all gives each harness's rows in the shared shape|t_fa_shared_shape"
+  "find-all keeps to an until date in every harness|t_fa_until"
+  "find-all keeps the rows a query matches in every harness|t_fa_query"
+  "find-all counts the lines it skips as not JSON|t_fa_bad_lines"
+  "find-all notes an Antigravity title database it cannot read|t_fa_title_db_unreadable"
   "find-all names a harness with data and no adapter|t_fa_names_no_adapter_harness"
   "find-all runs each harness's finder once|t_fa_finder_runs_once"
   "find-all keeps a failed harness's error and lists the rest|t_fa_failed_harness"
-  "find-all fails only the harness whose finder output is not UTF-8|t_fa_not_utf8"
   "find-all reads and writes every character under a Latin-1 PYTHONIOENCODING|t_fa_other_io_encoding"
 )

@@ -1,17 +1,11 @@
-#!/usr/bin/env python3
-"""Find Antigravity chats for ../adapter_lib.py's `find`.
+"""Find Antigravity chats for ../adapter_lib.py.
 
-    find_session.py <query> (--cwd R... [--include-subdirs] | --all-projects)
-                    [--active-days N] [--all]
-
-Prints {"sessions": [...], "unreadable": [...]} and nothing else, since only
-the adapter calls it. A row holds id, cwd, title, first_prompt, n_prompts,
-score, path, size, modified (last activity), subagents, and age. A file that is
-not a chat is an unreadable item {path, modified, why}.
+find(scope, query) reads each chat in store.folders(), keeps the chats in the
+scope by their last step, scores them against the query with ../rank.py, and
+returns rows in the shared shape. A file that is not a chat is an unreadable
+row.
 """
 
-import argparse
-import json
 import os
 import sys
 
@@ -24,33 +18,25 @@ store = adapter_lib.load("store", os.path.join(here, "store.py"))
 rank = adapter_lib.load("rank", os.path.join(here, "..", "rank.py"))
 
 WEIGHTS = {"prompts": 2.0, "body": 1.0}
+NAME = os.path.basename(here)
 
 
-def main():
-    ap = argparse.ArgumentParser(description="Find Antigravity chats.")
-    ap.add_argument("query", nargs="?", default="")
-    ap.add_argument("--cwd", action="append", default=[])
-    ap.add_argument("--all-projects", action="store_true")
-    ap.add_argument("--include-subdirs", action="store_true")
-    ap.add_argument("--active-days", type=int)
-    ap.add_argument("--all", action="store_true")
-    args = ap.parse_args()
-
-    scope = adapter_lib.Scope.last_days(None if args.all_projects else args.cwd, args.include_subdirs, args.active_days)
-
+def find(scope, query):
+    """The rows of the chats in scope, scored against query."""
     rows, docs, unreadable = [], [], []
     for folder in store.folders():
         try:
             names = sorted(n for n in os.listdir(folder) if n.endswith(".db"))
-        except OSError:
+        except FileNotFoundError:
             continue
         for name in names:
             path = os.path.join(folder, name)
             try:
                 chat = store.read(path)
             except store.Unreadable as e:
-                if scope.in_window(os.path.getmtime(path)):
-                    unreadable.append({"path": path, "modified": os.path.getmtime(path), "why": str(e)})
+                mtime = os.path.getmtime(path)
+                if scope.in_window(mtime):
+                    unreadable.append(adapter_lib.unreadable_row(NAME, path, mtime, str(e)))
                 continue
             if chat is None or not scope.in_window(chat.last) or not scope.in_roots(chat.cwd):
                 continue
@@ -58,15 +44,13 @@ def main():
             replies = [t for role, t in chat.turns if role == "assistant"]
             rows.append({"id": chat.id, "cwd": chat.cwd, "title": chat.title,
                          "first_prompt": prompts[0] if prompts else "", "n_prompts": len(prompts),
-                         "path": chat.path, "size": chat.size, "modified": chat.last, "subagents": []})
+                         "path": chat.path, "size": chat.size, "modified": chat.last, "notes": chat.notes})
             docs.append({"prompts": "\n".join(prompts), "body": "\n".join(replies)})
 
-    kept, _ = rank.pick(rows, docs, args.query, WEIGHTS, args.all)
-    for r in kept:
-        r["age"] = adapter_lib.age(r["modified"])
-    print(json.dumps({"sessions": kept, "unreadable": unreadable}, indent=2, ensure_ascii=False))
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+    kept, _ = rank.pick(rows, docs, query, WEIGHTS)
+    # agy sets no environment variable with the chat's id, so no row is this session.
+    return [adapter_lib.session_row(NAME, id=r["id"], cwd=r["cwd"], title=r["title"],
+                                    first_prompt=r["first_prompt"], prompts=r["n_prompts"], score=r["score"],
+                                    path=r["path"], size=r["size"], subagents=[], active=r["modified"],
+                                    current=False, notes=r["notes"])
+            for r in kept] + unreadable

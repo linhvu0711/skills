@@ -16,21 +16,21 @@ import adapter_lib as lib  # noqa: E402  # adapter_lib imports only after the sy
 store = lib.load("store", os.path.join(here, "store.py"))
 
 
-def flags(roots, days):
-    where = ["--all-projects"] if roots is None else [f for r in roots for f in ("--cwd", r)] + ["--include-subdirs"]
-    return where + (["--active-days", str(days)] if days else [])
+def find(scope, query):
+    # Loaded when a find runs: a broken finder is then this harness's find
+    # error, and extract never loads it.
+    finder = lib.load(f"{os.path.basename(here)}_find_session", os.path.join(here, "find_session.py"))
+    return finder.find(scope, query)
 
 
 HARNESS = lib.Harness(
     name=os.path.basename(here),
     label="Antigravity",
-    data=store.folders(),
-    finder=os.path.join(here, "find_session.py"),
+    # No listing here: find-all loads every adapter before any find, so a
+    # folder that cannot be listed must fail in find, as this harness's error.
+    data=store.roots(),
+    find=find,
     extractor=os.path.join(here, "extract_session.py"),
-    flags=flags,
-    title=lambda s: s.get("title") or s.get("first_prompt") or "",
-    # agy sets no environment variable with the chat's id, so no row is this session.
-    current="",
     extract_flags=(),
 )
 

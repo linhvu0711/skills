@@ -30,6 +30,7 @@ import adapter_lib  # noqa: E402  # adapter_lib imports only after the sys.path 
 
 printer = adapter_lib.load("printer", os.path.join(here, "..", "printer.py"))
 chat_log = adapter_lib.load("chat_log", os.path.join(here, "..", "chat_log.py"))
+markers = adapter_lib.load("claude_markers", os.path.join(here, "markers.py"))
 
 PROJECTS_DIR = os.path.expanduser("~/.claude/projects")
 WORDS = printer.Words(
@@ -58,7 +59,7 @@ def locate(session_id):
 def load(path):
     rows = []
     with open(path, "r", encoding="utf-8") as fh:
-        rows.extend(chat_log.rows(fh))
+        rows.extend(chat_log.Rows(fh))
     return rows
 
 
@@ -112,7 +113,7 @@ def read(rows):
     messages = []
 
     def add_user_text(txt, is_compact):
-        if not txt or adapter_lib.injected(txt, "claude"):
+        if not txt or adapter_lib.injected(txt, markers.INJECTED):
             return
         if is_compact:
             messages.append(printer.Message("compact", txt.strip()))

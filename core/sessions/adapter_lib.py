@@ -1,8 +1,10 @@
 """The adapter contract every harness folder under sessions/ keeps.
 
 A harness folder with an ``adapter.py`` is one harness audit-agent-setup can read. Its
-adapter calls this module's ``main`` with the harness's own finder and
-extractor, and gets the same two subcommands as every other adapter:
+adapter calls this module's ``main`` with its Harness, whose ``find(scope, query)``
+runs in this process and returns rows in the shared shape that ``session_row``
+and ``unreadable_row`` build, and gets the same two subcommands as every other
+adapter:
 
     adapter.py find    --root R... | --all-projects  [--since D] [--until D] [--query Q] [--id PREFIX]...
     adapter.py extract <id or path> [--summary] [--after-compact] [--max-result-chars N]
@@ -10,19 +12,19 @@ extractor, and gets the same two subcommands as every other adapter:
 A harness that keeps none of its folders on this machine is not installed,
 and its ``find`` prints []. ``find`` prints a JSON list of rows
 {"harness", "id", "modified", "cwd", "title", "size", "path", "subagents",
-"score", "current", "prompts", "first_prompt", "age", "active"}, plus
-"unreadable" on a row the harness could not read. Dates are local YYYY-MM-DD
+"score", "current", "prompts", "first_prompt", "age", "active", "notes"}, plus
+"unreadable" on a row the harness could not read. "notes" lists what could not
+be read in a session, such as "1 line skipped: not JSON". Dates are local YYYY-MM-DD
 and count a session by its last activity. "score" is the finder's match score
 for --query (0 with none), "current" is true for the session the command runs
 in, "prompts" counts its prompts, "age" reads as "3h ago", and "active" is its
 last activity in epoch seconds, for sorting. ``extract --summary`` renders
 only the prompts and the replies; ``--after-compact`` starts at the last
 compaction summary in a harness that has one, and a harness with none renders
-the whole session. The finders keep their own flags and keys; this hides
-those differences. find_all.py, next to
-this file, runs every adapter's find in one call through ``find`` and
-``installed``. ``load`` loads a sibling module by its path, and ``injected`` says whether
-a user message is text that harness put there.
+the whole session. find_all.py, next to this file, runs every adapter's find
+in one call through ``find`` and ``installed``. ``load`` loads a sibling
+module by its path, and ``injected`` says whether a user message starts with
+one of a harness's markers.
 """
 
 from __future__ import annotations
@@ -42,23 +44,13 @@ from typing import Callable
 
 class Harness:
     """One harness: its name and its name for people, the folders it keeps
-    sessions in, its finder and extractor scripts, every flag its finder takes
-    for (roots, or None for every project; days, or None for all time), the
-    output flags too, the finder row's title, the environment variable that
-    holds the id of the session a command runs in, and the extract flags its
-    extractor takes, --max-result-chars among them."""
+    sessions in, its find(scope, query), its extractor script, and the extract
+    flags its extractor takes, --max-result-chars among them."""
 
-    def __init__(self, name: str, label: str, data: list, finder: str, extractor: str,
-                 flags: Callable[[list | None, int | None], list], title: Callable[[dict], str],
-                 current: str, extract_flags: tuple[str, ...]):
-        self.name, self.label, self.data = name, label, data
-        self.finder, self.extractor, self.flags, self.title = finder, extractor, flags, title
-        self.current, self.extract_flags = current, extract_flags
-
-
-def first_day(days: int | None) -> dt.date | None:
-    """The first day of the last N days, today counted as the first."""
-    return dt.date.today() - dt.timedelta(days=days - 1) if days else None
+    def __init__(self, name: str, label: str, data: list, find: Callable[["Scope", str], list[dict]],
+                 extractor: str, extract_flags: tuple[str, ...]):
+        self.name, self.label, self.data, self.find = name, label, data, find
+        self.extractor, self.extract_flags = extractor, extract_flags
 
 
 @dataclass
@@ -75,14 +67,6 @@ class Scope:
     def __post_init__(self):
         if self.roots is not None:
             self.roots = tuple(os.path.abspath(os.path.expanduser(r)) for r in self.roots)
-
-    @classmethod
-    def last_days(cls, roots, subdirs: bool, days: int | None) -> "Scope":
-        return cls(roots, subdirs, first_day(days))
-
-    def days(self) -> int | None:
-        """The window as the day count a finder's flag takes."""
-        return (dt.date.today() - self.since).days + 1 if self.since else None
 
     def in_roots(self, cwd) -> bool:
         if self.roots is None:
@@ -116,47 +100,51 @@ def age(mtime: float) -> str:
     return f"{int(days / 7)}w ago"
 
 
+def session_row(harness: str, *, id, cwd, first_prompt, prompts, score, path, size, subagents,
+                active: float, current: bool, title: str | None = None, notes=()) -> dict:
+    """One session's row in the shared shape. With no title of its own, a
+    session is titled by its first prompt."""
+    return {"harness": harness, "id": id, "modified": dt.date.fromtimestamp(active).isoformat(),
+            "cwd": cwd, "title": title or first_prompt or "", "size": size,
+            "path": path, "subagents": subagents or [],
+            "score": score, "current": current,
+            "prompts": prompts, "first_prompt": first_prompt,
+            "age": age(active), "active": float(active), "notes": list(notes)}
+
+
+def unreadable_row(harness: str, path: str, active: float, why: str) -> dict:
+    """The row of a session the harness could not read: its id and project
+    are inside it, so only its path and last change are known."""
+    return {"harness": harness, "id": None, "modified": dt.date.fromtimestamp(active).isoformat(),
+            "cwd": None, "title": None, "size": None, "path": path, "subagents": [], "score": None,
+            "current": False, "prompts": None, "first_prompt": None, "age": None, "active": float(active),
+            "unreadable": f"{why}, project unknown", "notes": []}
+
+
+# By real path: adapters and finders load the same helpers, and find-all runs
+# every finder in one process, so each file runs once.
+_loaded: dict = {}
+
+
 def load(name, path):
-    """The module at path, under name."""
+    """The module at path, under name. A file loaded before is not run again."""
+    key = os.path.realpath(path)
+    if key in _loaded:
+        return _loaded[key]
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     # Registered before it runs: dataclasses looks a module up in sys.modules, and
     # Python 3.11 and older fail on a dataclass in it without this.
     sys.modules[name] = module
     spec.loader.exec_module(module)
+    _loaded[key] = module
     return module
 
 
-# What each harness puts at the start of a user message the user did not
-# type, by harness name. One harness's marker can open a real prompt in
-# another, so each reads only its own.
-INJECTED = {
-    # Claude Code's command output and shell wrappers.
-    "claude": (
-        "<local-command-caveat>",
-        "<local-command-stdout>",
-        "<command-stdout>",
-        "<bash-stdout>",
-        "<bash-input>",
-    ),
-    # Codex's instructions and context blocks.
-    "codex": (
-        "# AGENTS.md instructions",
-        "AGENTS.md instructions for",
-        "<INSTRUCTIONS>",
-        "<environment_context>",
-        "<user_instructions>",
-        "# Collaboration Mode",
-        "<user_shell_environment>",
-        "<recommended_plugins>",
-        "========= MEMORY_SUMMARY BEGINS =========",
-    ),
-}
-
-
-def injected(text: str, harness: str) -> bool:
-    """True when a user message is text this harness injected, not a prompt."""
-    return text.lstrip().startswith(INJECTED[harness])
+def injected(text: str, markers: tuple[str, ...]) -> bool:
+    """True when a user message starts with one of a harness's markers: text
+    the harness put there, not a prompt."""
+    return text.lstrip().startswith(markers)
 
 
 def _day(value: str) -> dt.date:
@@ -191,7 +179,7 @@ def _parser() -> argparse.ArgumentParser:
 
 
 class Failed(Exception):
-    """A finder that printed no JSON."""
+    """A harness whose find failed."""
 
 
 def installed(h: Harness) -> bool:
@@ -199,54 +187,22 @@ def installed(h: Harness) -> bool:
     return any(os.path.isdir(d) for d in h.data)
 
 
-def find(h: Harness, args) -> list[dict]:
-    scope = scope_of(args)
+def find(h: Harness, scope: Scope, query: str, ids: list[str]) -> list[dict]:
+    """The rows of h's sessions in scope, scored against query, kept to the
+    sessions whose id starts with one of ids when there are any."""
     if scope.since and scope.since > dt.date.today():
         return []
-    query = getattr(args, "query", "")
-    ids = getattr(args, "id", [])
-    cmd = [sys.executable, h.finder, query, *h.flags(None if scope.roots is None else list(scope.roots), scope.days())]
-    if not query:
-        cmd.append("--all")
-    # Both ends pinned to UTF-8: an inherited PYTHONIOENCODING or locale would
-    # make the finder write in one encoding and this side read in another.
+    # One harness's error must not hide the other harnesses' rows.
     try:
-        done = subprocess.run(cmd, capture_output=True, encoding="utf-8",
-                              env={**os.environ, "PYTHONIOENCODING": "utf-8"})
-    except UnicodeDecodeError:
-        raise Failed(f"{h.name} finder failed: output is not UTF-8")
-    try:
-        out = json.loads(done.stdout)
-    except ValueError:
-        last = (done.stderr or done.stdout).strip().splitlines()[-1:] or ["no output"]
-        raise Failed(f"{h.name} finder failed: {last[0]}")
-    rows = []
-    current = os.environ.get(h.current, "")
-    for s in out.get("sessions", []):
-        if not scope.in_window(float(s["modified"])):
-            continue
-        modified = dt.date.fromtimestamp(float(s["modified"]))
-        if ids and not any(str(s.get("id", "")).startswith(i) for i in ids):
-            continue
-        rows.append({"harness": h.name, "id": s.get("id"), "modified": modified.isoformat(),
-                     "cwd": s.get("cwd"), "title": h.title(s), "size": s.get("size"),
-                     "path": s.get("path"), "subagents": s.get("subagents") or [],
-                     "score": s.get("score"), "current": bool(current) and s.get("id") == current,
-                     "prompts": s.get("n_prompts"), "first_prompt": s.get("first_prompt"),
-                     "age": s.get("age"), "active": float(s["modified"])})
-    # An unreadable session's id and project are inside it; its file name holds
-    # the id, and the finder already kept it to the window's start.
-    for u in out.get("unreadable", []):
-        if not scope.in_window(float(u["modified"])):
-            continue
-        modified = dt.date.fromtimestamp(float(u["modified"]))
-        if ids and not any(i in os.path.basename(u["path"]) for i in ids):
-            continue
-        rows.append({"harness": h.name, "id": None, "modified": modified.isoformat(), "cwd": None, "title": None,
-                     "size": None, "path": u["path"], "subagents": [], "score": None, "current": False,
-                     "prompts": None, "first_prompt": None, "age": None, "active": float(u["modified"]),
-                     "unreadable": f"{u['why']}, project unknown"})
-    return rows
+        rows = h.find(scope, query)
+    except Exception as e:
+        raise Failed(f"{h.name} finder failed: {type(e).__name__}: {e}") from e
+    if not ids:
+        return rows
+    # An unreadable session's id is inside it; its file name holds the id.
+    return [r for r in rows
+            if any(str(r["id"]).startswith(i) if r["id"] is not None else i in os.path.basename(r["path"])
+                   for i in ids)]
 
 
 def print_json(obj) -> None:
@@ -266,7 +222,7 @@ def main(h: Harness) -> int:
             asked += ["--max-result-chars", str(args.max_result_chars)]
         return subprocess.run([sys.executable, h.extractor, args.path, *asked]).returncode
     try:
-        rows = find(h, args) if installed(h) else []
+        rows = find(h, scope_of(args), args.query, args.id) if installed(h) else []
     except Failed as e:
         sys.exit(f"stop: {e}")
     print_json(rows)

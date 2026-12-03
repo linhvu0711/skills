@@ -40,6 +40,7 @@ import adapter_lib  # noqa: E402  # adapter_lib imports only after the sys.path 
 rollout_io = adapter_lib.load("rollout_io", os.path.join(here, "rollout_io.py"))
 printer = adapter_lib.load("printer", os.path.join(here, "..", "printer.py"))
 chat_log = adapter_lib.load("chat_log", os.path.join(here, "..", "chat_log.py"))
+markers = adapter_lib.load("codex_markers", os.path.join(here, "markers.py"))
 
 WORDS = printer.Words(
     transcript="Loaded Codex session transcript",
@@ -74,7 +75,7 @@ def locate(session_id):
 def load(path):
     rows = []
     with rollout_io.open_rollout(path) as fh:
-        rows.extend(chat_log.rows(fh))
+        rows.extend(chat_log.Rows(fh))
     return rows
 
 
@@ -151,7 +152,7 @@ def summarize_call(name, arguments):
     """One-line summary of a function_call's JSON-string arguments."""
     try:
         inp = json.loads(arguments) if isinstance(arguments, str) else arguments
-    except Exception:
+    except ValueError:
         return (arguments or "")[:200]
     if not isinstance(inp, dict):
         return str(inp)[:200]
@@ -241,7 +242,7 @@ def read(rows):
                 if role == "assistant":
                     messages.append(printer.Message("assistant", txt))
                 elif role == "user" and not have_event_users:
-                    if not adapter_lib.injected(txt, "codex"):
+                    if not adapter_lib.injected(txt, markers.INJECTED):
                         messages.append(printer.Message("user", txt))
                 # developer/system roles are skipped
             elif pt == "reasoning":

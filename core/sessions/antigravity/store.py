@@ -10,8 +10,8 @@ format by hand and knows the field paths:
   when the step holds only thinking or tool calls. Other types are skipped.
 - `steps.metadata` fields 1, 6, 7, 8, 32 are Timestamps {1: seconds, 2: nanos}.
 
-`read`, `folders`, and `locate` are the whole interface; the finder and the
-extractor next to this file both use it.
+`read`, `roots`, `folders`, and `locate` are the whole interface; the adapter,
+the finder, and the extractor next to this file use it.
 """
 
 from __future__ import annotations
@@ -36,6 +36,7 @@ class Chat:
     first: float  # epoch seconds of the first and last activity
     last: float
     size: int
+    notes: list[str]  # what could not be read, such as the title database
 
 
 def _varint(b: bytes, i: int) -> tuple[int, int]:
@@ -101,16 +102,17 @@ def _cwd(uris: list[str]) -> str:
     return ""
 
 
-def _title(path: str, cid: str) -> str:
+def _title(path: str, cid: str) -> tuple[str, list[str]]:
+    """The chat's stored title, and a note when the title database cannot be read."""
     summaries = os.path.join(os.path.dirname(path), "..", "conversation_summaries.db")
     if not os.path.isfile(summaries):
-        return ""
+        return "", []
     try:
         db = sqlite3.connect(f"file:{summaries}?mode=ro", uri=True)
         row = db.execute("select title from conversation_summaries where conversation_id = ?", (cid,)).fetchone()
-    except sqlite3.Error:
-        return ""
-    return (row[0] or "") if row else ""
+    except sqlite3.Error as e:
+        return "", [f"title database unreadable: {e}"]
+    return ((row[0] or "") if row else ""), []
 
 
 def read(path: str) -> Chat | None:
@@ -143,20 +145,28 @@ def read(path: str) -> Chat | None:
         raise Unreadable("not an Antigravity chat")
     first = min(starts or times or [os.path.getmtime(path)])
     last = max(times or [first])
-    return Chat(id=cid, path=path, cwd=_cwd(uris), title=_title(path, cid), turns=turns,
-                first=first, last=last, size=os.path.getsize(path))
+    title, notes = _title(path, cid)
+    return Chat(id=cid, path=path, cwd=_cwd(uris), title=title, turns=turns,
+                first=first, last=last, size=os.path.getsize(path), notes=notes)
+
+
+def roots() -> list[str]:
+    """Where agy keeps its data, read with no listing: the terminal's chats
+    folder, and the folder of the private homes T3 Code runs it in."""
+    return [os.path.expanduser("~/.gemini/antigravity-cli/conversations"),
+            os.path.expanduser("~/.t3/userdata/providers/antigravity")]
 
 
 def folders() -> list[str]:
     """Where agy keeps chats: the terminal's app data, then each private home
     T3 Code runs it in."""
-    t3 = os.path.expanduser("~/.t3/userdata/providers/antigravity")
+    terminal, t3 = roots()
     try:
         homes = sorted(os.listdir(t3))
-    except OSError:
+    except FileNotFoundError:
         homes = []
     found = [os.path.join(t3, h, "antigravity-acp", "conversations") for h in homes]
-    return [os.path.expanduser("~/.gemini/antigravity-cli/conversations")] + [f for f in found if os.path.isdir(f)]
+    return [terminal] + [f for f in found if os.path.isdir(f)]
 
 
 def locate(arg: str) -> str | None:
@@ -166,7 +176,7 @@ def locate(arg: str) -> str | None:
     for folder in folders():
         try:
             names = sorted(os.listdir(folder))
-        except OSError:
+        except FileNotFoundError:
             continue
         for name in names:
             if name.endswith(".db") and name.startswith(arg):
