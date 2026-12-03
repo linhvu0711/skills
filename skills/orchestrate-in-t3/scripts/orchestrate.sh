@@ -564,7 +564,7 @@ observe() {
   done < <(jq -r "$run_repos_jq"'run_repos[].path' <<<"$S")
   statuses="$(jq -c 'map({key: .threadId, value: {status, createdAt, updatedAt, settled, run: .latestRunId}}) | from_entries' <<<"$t3list")"
 
-  local r j st sk free blocked rec prop line wait ask own gone row conf owners others stages turn route routes item
+  local r j st sk free blocked rec prop line wait ask own gone row conf owners others stages turn route routes item rc
   local starts rows claims cards gone_rows sends sent holders task_turn done propose settles
   starts="[]"; rows="[]"; claims="[]"; cards="{}"; gone_rows="[]"; sends="[]"; sent="[]"
   stages="{}"; routes="{}"
@@ -629,10 +629,11 @@ observe() {
         wait="waits for the task turn: $turn"
       else
         # A stop is this issue's alone, and it waits.
-        if ! line="$(launch_for "$r" "$route")"; then
+        rc=0; line="$(launch_for "$r" "$route")" || rc=$?
+        if [ "$rc" -ne 0 ]; then
           wait="$(sed -n 's/^stop: //p' "$errf" | tail -1)"; line=""
           # The repo is not on this machine: only the user can clone it.
-          case "$wait" in "no checkout of "*) ask="$wait"; wait="" ;; esac
+          [ "$rc" -ne 3 ] || { ask="$wait"; wait=""; }
         elif [ "$st" = task ]; then
           turn="$r"; task_turn="$(jq -c --arg r "$r" '. + [$r]' <<<"$task_turn")"
         fi

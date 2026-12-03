@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
-The Router, `../../core/route/router.sh`, reads one issue and gives the step its thread runs and the effort, or no step and the reason; its header lists its rows. `scripts/kickoff.sh` reads the issues, asks the Router for each, and builds each thread's line; you group the issues and start the threads with T3's tools. Every `kickoff.sh` call takes the repo as `<owner/repo>`. Exit 1, 2, or 64 from it: show its `stop:` lines as they are, and stop. Nothing started.
+The Router, `../../core/route/router.sh`, reads one issue and gives the step its thread runs and the effort, or no step and the reason; its header lists its rows. `scripts/kickoff.sh` reads the issues, asks the Router for each, and builds each thread's line; you group the issues and start the threads with T3's tools. Every `kickoff.sh` call takes the repo as `<owner/repo>`. Exit 1, 2, 3, or 64 from it: show its `stop:` lines as they are, and stop. Nothing started.
 
 ## Steps
 

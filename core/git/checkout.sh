@@ -43,6 +43,8 @@
 # Exit 0: one line,
 # `MAIN=<dir> WORKTREE=<dir> BRANCH=<b> DEFAULT=<b> STATE=<created|reused> FROM=<what>`.
 # Exit 1: `stop: <why>` on stderr. Nothing is half done.
+# Exit 3: no checkout of <owner/repo> on this machine, `stop: <why>` on
+# stderr. The main form below exits 3 the same way.
 # Exit 64: a wrong command line, its usage on stderr.
 #
 #   checkout.sh main <owner/repo>
@@ -196,7 +198,7 @@ find_main() {
       if origin_is "$d" "$slug"; then matches+=("$d"); fi
     done < <(find "$dev_root" -maxdepth 6 -type d -name .git -not -path '*/node_modules/*' 2>/dev/null | sort)
     case "${#matches[@]}" in
-      0) die "no checkout of $slug under $dev_root. Clone it, or add a line to $map: $slug<TAB>/path" ;;
+      0) printf 'stop: no checkout of %s under %s. Clone it, or add a line to %s: %s<TAB>/path\n' "$slug" "$dev_root" "$map" "$slug" >&2; exit 3 ;;
       1) main="${matches[0]}"; main_from="search" ;;
       *) die "several checkouts of $slug: ${matches[*]}. Add the right one to $map: $slug<TAB>/path" ;;
     esac

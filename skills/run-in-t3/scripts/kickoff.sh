@@ -40,9 +40,10 @@
 # script cannot call T3's tools.
 #
 # Exit 1: a stop that is this target's (outside T3 Code, no such issue, a
-# step that does not fit, no checkout, no project), its reason the last
-# `stop:` line on stderr. Exit 2: gh could not read GitHub. Exit 64: a wrong
-# command line, with the usage after the reason. Nothing launches here.
+# step that does not fit, no project), its reason the last `stop:` line on
+# stderr. Exit 2: gh could not read GitHub. Exit 3: no checkout of the repo
+# on this machine, with its `stop:` line. Exit 64: a wrong command line, with
+# the usage after the reason. Nothing launches here.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
