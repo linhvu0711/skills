@@ -54,7 +54,6 @@ case "$action" in
   start_t3) target="$(tool_arg task | head -1 | sed -nE 's/^Agent: ([A-Za-z0-9_-]+)$/\1/p')" ;;
 esac
 session="$(field .session_id)"
-log="$(transcript_path)"
 
 in_list() { case " $2 " in *" $1 "*) return 0 ;; esac; return 1; }
 
@@ -71,16 +70,6 @@ tools_of() { bash "$repo/core/subagents/agents.sh" tools < "$1" 2>/dev/null; }
 deny() {
   deny_tool "$1"
   exit 0
-}
-
-# in_t3: whether this chat runs in T3. T3 gives Claude Code its thread id, but starts Codex through one shared app server without it,
-# so a Codex chat is read from its log, whose first line names the app that
-# opened it.
-in_t3() {
-  [ -n "${T3CODE_THREAD_ID:-}" ] && return 0
-  # T3 starts Codex with no thread id, so the log's first originator names T3, see docs/adr/0065-workarounds-for-outside-tools-stay-until-fixed-or-broken.md
-  [ "$harness" = codex ] && [ -f "$log" ] && \
-    [ "$(head -1 "$log" | jq -r '.payload.originator // ""' 2>/dev/null)" = "T3 Code" ]
 }
 
 # t3_helper: the agent this chat is, when T3 started it as a subagent whose

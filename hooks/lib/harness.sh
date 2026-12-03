@@ -1,7 +1,7 @@
 # Shared helpers for the hooks in this folder. Each gate takes the harness as $1
 # (claude, codex, or antigravity), sources this file, and calls read_input.
-# The harnesses differ in hook input, tool names, session log, and answer
-# shape.
+# The harnesses differ in hook input, tool names, where a session's own log
+# lives, how a Codex chat shows that T3 opened it, and answer shape.
 # FAIL OPEN: a helper that cannot parse returns empty or false. Never use set -e,
 # see docs/adr/0066-hooks-fail-open.md
 
@@ -11,13 +11,6 @@ INPUT=""
 read_input() { INPUT=$(cat) || INPUT=""; }
 
 field() { jq -r "$1 // empty" <<<"$INPUT" 2>/dev/null; }
-
-transcript_path() {
-  case $HARNESS in
-    antigravity) field .transcriptPath ;;
-    *) field .transcript_path ;;
-  esac
-}
 
 # session_log: this session's own log when the file exists, else nothing. A
 # Claude subagent's payload names its parent's log, and a subagent does not
@@ -34,6 +27,19 @@ session_log() {
     [ -f "$sub" ] && log=$sub
   fi
   [ -f "$log" ] && printf '%s\n' "$log"
+}
+
+# in_t3: whether this chat runs in T3. T3 gives Claude Code its thread id, but starts Codex through one shared app server without it,
+# so a Codex chat is read from its log, whose first line names the app that
+# opened it.
+in_t3() {
+  local log
+  [ -n "${T3CODE_THREAD_ID:-}" ] && return 0
+  [ "$HARNESS" = codex ] || return 1
+  log=$(session_log)
+  # T3 starts Codex with no thread id, so the log's first originator names T3, see docs/adr/0065-workarounds-for-outside-tools-stay-until-fixed-or-broken.md
+  [ -n "$log" ] && \
+    [ "$(head -1 "$log" | jq -r '.payload.originator // ""' 2>/dev/null)" = "T3 Code" ]
 }
 
 # The user's prompt this turn, or empty when this event is not the turn's start.
