@@ -30,7 +30,10 @@
 #   RED <name> · workflow <workflow> · step <failed step> · <state> · <url>
 #   THREAD <thread line, as below>
 #   SIGN comment <login> · new|edited · <id> · <updated_at> :: <text, 120 chars>
-# A sign is an issue comment on the PR from anyone but --me, new or edited, so
+#   SIGN review <login> · <state> · <id> · <submitted_at> :: <text, 120 chars>
+#   SIGN reaction <login> · <emoji> · <created_at>
+# A sign is an issue comment, new or edited, a review, or an emoji on the PR,
+# from anyone but --me, so
 # the caller can tell from it how a review tool that shows its state outside
 # a check is doing; the script names no tool and judges nothing.
 # A check is known by its URL, so a rerun's new attempt prints again; one with
@@ -208,18 +211,35 @@ open_threads() {
 clean='def clean: (. // "") | gsub("\\s+"; " ") | gsub("<!--.*?-->"; "") | gsub("<[^>]*>"; "")
   | gsub("\\s+"; " ") | ltrimstr(" ") | rtrimstr(" ") | .[:120];'
 
-# pr_signs: sets signs, one tab-separated line per issue comment on the PR
-# from anyone but --me: its key, the prefix an earlier version of it has in
-# seen, the part of its line before the new or edited word, and the part
-# after. A comment's key holds its updated_at, so an edit is a new key. A
-# failed gh call sets err, returns 1.
+# pr_signs: sets signs, one tab-separated line per issue comment, review, and
+# emoji on the PR from anyone but --me: its key; for a comment, the prefix an
+# earlier version of it has in seen, else `-`; the part of its line before the
+# new or edited word; and the part after. A comment's key holds its
+# updated_at, so an edit is a new key. A failed gh call sets err, returns 1.
 pr_signs() {
+  local comments reviews reactions
   gh_out api "repos/$repo/issues/$num/comments" --paginate || return 1
-  signs="$(jq -s -r --arg me "$me" "$clean"'
-    add // [] | .[] | select(.user.login != $me)
-    | ["comment \(.id) \(.updated_at)", "comment \(.id) ", "comment \(.user.login)",
-       "\(.id) · \(.updated_at) :: \(.body | clean)"] | @tsv
-  ' <<<"$out")"
+  comments="$out"
+  gh_out api "repos/$repo/pulls/$num/reviews" --paginate || return 1
+  reviews="$out"
+  gh_out api "repos/$repo/issues/$num/reactions" --paginate || return 1
+  reactions="$out"
+  signs="$(
+    jq -s -r --arg me "$me" "$clean"'
+      add // [] | .[] | select(.user.login != $me)
+      | ["comment \(.id) \(.updated_at)", "comment \(.id) ", "comment \(.user.login)",
+         "\(.id) · \(.updated_at) :: \(.body | clean)"] | @tsv
+    ' <<<"$comments"
+    jq -s -r --arg me "$me" "$clean"'
+      add // [] | .[] | select(.user.login != $me)
+      | ["review \(.id)", "-", "review \(.user.login) · \(.state)",
+         "\(.id) · \(.submitted_at) :: \(.body | clean)"] | @tsv
+    ' <<<"$reviews"
+    jq -s -r --arg me "$me" '
+      add // [] | .[] | select(.user.login != $me)
+      | ["reaction \(.id)", "-", "reaction \(.user.login) · \(.content)", "\(.created_at)"] | @tsv
+    ' <<<"$reactions"
+  )"
 }
 
 # failed_step <url>: the first failed step of the Actions job the URL names,
@@ -265,10 +285,13 @@ print_signs() {
   local key prior head tail word
   while IFS=$'\t' read -r key prior head tail; do
     [ -n "$key" ] || continue
-    word=new
-    [[ $'\n'"$seen" != *$'\n'"$prior"* ]] || word=edited
+    word=""
+    if [ "$prior" != - ]; then
+      word="new · "
+      [[ $'\n'"$seen" != *$'\n'"$prior"* ]] || word="edited · "
+    fi
     mark_seen "$key" || continue
-    printf 'SIGN %s · %s · %s\n' "$head" "$word" "$tail"
+    printf 'SIGN %s · %s%s\n' "$head" "$word" "$tail"
   done <<<"$signs"
 }
 

@@ -440,6 +440,31 @@ t_ready_watch_comment_edited() {
   has "edited sign" "SIGN comment chatgpt-codex-connector[bot] · edited · 9 · 2026-12-03T03:45:48Z :: Codex Review Summary: ✅ Completed" "$out"
 }
 
+t_ready_watch_review_and_emoji() {
+  # Given: a green check, one review, and one emoji on the PR
+  fake_gh; pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green]"
+  printf '%s\n' '[{"id":5,"user":{"login":"devin-ai-integration[bot]"},"state":"COMMENTED","submitted_at":"2026-12-03T03:44:00Z","body":"Found 1 issue"}]' > "$FAKE_GH/reviews.json"
+  printf '%s\n' '[{"id":3,"user":{"login":"chatgpt-codex-connector[bot]"},"content":"+1","created_at":"2026-12-03T03:45:51Z"}]' > "$FAKE_GH/reactions.json"
+  # When
+  ready --watch abc1234def5678 --poll-sec 1
+  # Then
+  has "review sign" "SIGN review devin-ai-integration[bot] · COMMENTED · 5 · 2026-12-03T03:44:00Z :: Found 1 issue" "$out"
+  has "emoji sign" "SIGN reaction chatgpt-codex-connector[bot] · +1 · 2026-12-03T03:45:51Z" "$out"
+}
+
+t_ready_watch_skips_me() {
+  # Given: the comment case, with each comment written by the driver, author
+  fake_gh
+  pr_json pr-view.1.json CLEAN MERGEABLE "" false "[$ci_pending]"
+  pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green]"
+  printf '%s\n' "${codex_running//chatgpt-codex-connector\[bot\]/author}" > "$FAKE_GH/issue-comments.1.json"
+  printf '%s\n' "${codex_done//chatgpt-codex-connector\[bot\]/author}" > "$FAKE_GH/issue-comments.json"
+  # When
+  ready --watch abc1234def5678 --poll-sec 1
+  # Then
+  lacks "own comment" "SIGN comment" "$out"
+}
+
 cases=(
   "ready-pr: CLEAN reads READY|t_ready_clean"
   "ready-pr: a gh hint on stderr still reads READY|t_ready_gh_hint"
@@ -476,4 +501,6 @@ cases=(
   "ready-pr: --watch goes on past a red check until none is pending|t_ready_watch_past_red"
   "ready-pr: --watch prints a red check when the thread list fails|t_ready_watch_red_when_threads_fail"
   "ready-pr: --watch prints a comment sign, then its edit|t_ready_watch_comment_edited"
+  "ready-pr: --watch prints review and emoji signs|t_ready_watch_review_and_emoji"
+  "ready-pr: --watch prints no sign of its own driver|t_ready_watch_skips_me"
 )
