@@ -44,7 +44,7 @@ You own one PR until it is ready. The reviewers are the review tools on the PR, 
      - A new group: start one CI helper, the skill agent `ci-helper` in `agents/`, in the background, per `../../core/subagents/harness.md`, row Start a subagent in the background, with the brief below. Start it per `../../core/subagents/facts.md` § Skill agents.
      - A group whose helper still runs: send it the line, per `../../core/subagents/harness.md`, row Send a helper more work.
      - A group whose helper is back: start a new helper for the late check, with the group's cause in its brief, to say whether it is the same.
-   - `SIGN <kind> <login> · …`: a new comment, an edit of one, a review, or an emoji, from anyone but `me`. Judge it per § Review tools: a sign of a tool's state, a person's comment, or neither.
+   - `SIGN <kind> <login> · …`: a new comment, an edit of one, a review, or an emoji, from anyone but `me`. Judge it per § Review tools: a sign of a tool's state, a finding, or neither. A finding is a claim about the code, a tool's or a person's, in a comment or a review body; a body that only sums up its own threads holds none. A finding sends step 4 to step 5, where validate-pr-reviews reads it as a `review` or `top` finding.
    - `THREAD <thread line>`: a new thread. Judge it at once, per `../validate-pr-reviews/SKILL.md` § One finding early, one judge in the background, per the row Start a subagent in the background, and hold its return with its thread node id.
    - The verdict, after the last event line. By its reason line:
      - `head moved to <sha7>`: someone pushed during the watch. Drop what this round's helpers and judges return, `git -C "$WT" pull --ff-only`, `SHA` is the new head, step 3 again; this round's count stays.
@@ -79,7 +79,7 @@ You own one PR until it is ready. The reviewers are the review tools on the PR, 
    - `base`: the rebase is marked for step 5's push.
    - `flaky` and red again after its rerun in this run, or `outside`: a question for step 5 that names the check and the log line.
 
-   No CI finding, no `THREAD` line, no review-pr finding, no question, no rebase: step 6. Else step 5.
+   No CI finding, no `THREAD` line, no finding in a `SIGN` line, no review-pr finding, no question, no rebase: step 6. Else step 5.
 
 5. **Judge and apply.** Read `../validate-pr-reviews/SKILL.md`. Follow its steps 1 to 6 with `NUMBER` as the argument, in `$WT`, and hand over the CI findings, the early judge returns, and review-pr's report file when step 4 ran it, per its § From a caller, so one run judges people's threads and review-pr's findings together, and its step 4 judges only what has no return yet.
 
