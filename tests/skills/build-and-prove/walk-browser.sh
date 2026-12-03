@@ -5,39 +5,29 @@
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
 # fake_playwright <mode>: a repo at $T/app whose node_modules holds a fake
-# `playwright`. Its page, on goto, writes the options it got to
-# $FAKE_PW_OPTS when that is set, then acts by mode: `events` emits one of
-# each page event the starter logs or skips, `quiet` emits none, and both then
-# close the browser; `nolaunch` makes chromium.launch throw.
+# `playwright`. Its page, on goto, acts by mode: `events` emits one of each
+# page event the starter logs or skips, `quiet` emits none, and both then
+# close the browser.
 fake_playwright() {
   T="$(cd "$(mktemp -d)" && pwd -P)"
   mkdir -p "$T/app/node_modules/playwright"
-  export FAKE_PW_MODE="$1" FAKE_PW_OPTS="$T/opts.json"
+  export FAKE_PW_MODE="$1"
   cat > "$T/app/node_modules/playwright/index.js" <<'EOF'
-const fs = require('node:fs');
 const { EventEmitter } = require('node:events');
 const mode = process.env.FAKE_PW_MODE;
-const got = {};
 const msg = (type, text, url) => ({ type: () => type, text: () => text, location: () => ({ url }) });
 const res = (status, url) => ({ status: () => status, url: () => url });
 const req = (errorText, url) => ({ failure: () => ({ errorText }), url: () => url });
 exports.chromium = {
-  async launch(opts) {
-    if (mode === 'nolaunch') {
-      throw new Error("browserType.launch: Executable doesn't exist at /tmp/pb/ms-playwright/chrome\nRun npx playwright install");
-    }
-    got.launch = opts;
+  async launch() {
     const browser = new EventEmitter();
-    browser.newContext = async (copts) => {
-      got.context = copts;
+    browser.newContext = async () => {
       const context = new EventEmitter();
-      context.clock = { install: async ({ time }) => { got.clock = time; } };
+      context.clock = { install: async () => {} };
       context.newPage = async () => {
         const page = new EventEmitter();
         page.url = () => 'http://localhost:3000/';
-        page.goto = async (url) => {
-          got.goto = url;
-          if (process.env.FAKE_PW_OPTS) fs.writeFileSync(process.env.FAKE_PW_OPTS, JSON.stringify(got));
+        page.goto = async () => {
           if (mode === 'events') {
             page.emit('console', msg('error', 'boom', 'http://localhost:3000/app.js'));
             page.emit('console', msg('log', 'hi', 'http://localhost:3000/app.js'));

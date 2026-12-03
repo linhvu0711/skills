@@ -60,24 +60,19 @@ box() { run bash "$here/../../../skills/build-and-prove/scripts/box.sh" "$@"; }
 # new enough for the walker's one-call steps does.
 new_proofbox() { printf '  --mark text\n' > "$FAKE_PB/click.out"; }
 
-# state <id> [<remade>] [<size>] [<secrets>] [<os>]: an up Sandbox, without
+# state <id> [<remade>] [<os>]: an up Sandbox, without
 # running up. The OS is linux unless named.
 state() {
   mkdir -p "$P"
-  printf 'BOX_ID=%s\nBOX_OS=%s\nBOX_WORK=%s\nBOX_SETUP=%s\nBOX_ENV=%s\nBOX_REMADE=%s\nBOX_SIZE=%s\n' "$1" "${5:-linux}" "$R" "$SETUP" "${4:-}" "${2:-0}" "${3:-}" > "$P/box.env"
+  printf 'BOX_ID=%s\nBOX_OS=%s\nBOX_WORK=%s\nBOX_SETUP=%s\nBOX_ENV=\nBOX_REMADE=%s\nBOX_SIZE=\n' "$1" "${3:-linux}" "$R" "$SETUP" "${2:-0}" > "$P/box.env"
 }
 
-# group <pid file> [term]: a process group on this machine, as the app or the
-# browser is in the Sandbox, with its id in <pid file>; sets gpid. With
-# `term`, the group ignores TERM, so only a KILL ends it. A case that fails
-# before its stop still kills the group when it ends.
+# group <pid file>: a process group on this machine, as the app or the
+# browser is in the Sandbox, with its id in <pid file>; sets gpid. A case that
+# fails before its stop still kills the group when it ends.
 group() {
   mkdir -p "$(dirname "$1")"
-  if [ "${2:-}" = term ]; then
-    bash -c 'set -m; (trap "" TERM; exec /bin/sleep 300) >/dev/null 2>&1 & echo $! > "$1"' _ "$1"
-  else
-    bash -c 'set -m; /bin/sleep 300 >/dev/null 2>&1 & echo $! > "$1"' _ "$1"
-  fi
+  bash -c 'set -m; /bin/sleep 300 >/dev/null 2>&1 & echo $! > "$1"' _ "$1"
   gpid="$(cat "$1")"
   trap 'kill -KILL "$gpid" 2>/dev/null || true' EXIT
 }
@@ -517,7 +512,7 @@ SANDBOX=ns:us:abc" "$out"
 t_box_start_macos() {
   # Given
   fake_proofbox
-  state ns:us:abc 0 "" "" macos
+  state ns:us:abc 0 macos
   # When
   box start "$P" -- pnpm dev
   # Then
@@ -663,7 +658,7 @@ request: 500 http://localhost:3000/api/wishes" "$(cat "$P/video-1-browser.txt")"
 t_box_fit_macos_tall() {
   # Given
   fake_proofbox
-  state ns:us:abc 0 "" "" macos
+  state ns:us:abc 0 macos
   echo "727 728 1224 1280" > "$FAKE_PB/exec.1.out"
   # When
   box fit "$P"
@@ -675,7 +670,7 @@ t_box_fit_macos_tall() {
 t_box_fit_macos_fits() {
   # Given
   fake_proofbox
-  state ns:us:abc 0 "" "" macos
+  state ns:us:abc 0 macos
   echo "713 726 1224 1280" > "$FAKE_PB/exec.1.out"
   # When
   box fit "$P"
@@ -688,7 +683,7 @@ t_box_fit_macos_fits() {
 t_box_fit_macos_no_window() {
   # Given
   fake_proofbox
-  state ns:us:abc 0 "" "" macos
+  state ns:us:abc 0 macos
   echo 1 > "$FAKE_PB/exec.1.code"
   echo "execution error: Error: no front window (-2700)" > "$FAKE_PB/exec.err"
   # When
@@ -726,7 +721,7 @@ t_box_fit_linux_wide() {
 t_box_fit_macos_tall_and_wide() {
   # Given
   fake_proofbox
-  state ns:us:abc 0 "" "" macos
+  state ns:us:abc 0 macos
   echo "726 728 1464 1280" > "$FAKE_PB/exec.1.out"
   # When
   box fit "$P"
