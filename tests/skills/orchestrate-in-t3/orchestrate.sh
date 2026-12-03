@@ -1388,18 +1388,6 @@ t_fs_ship_answer_size_starts() {
   has stdout '"effort":"high"' "$out"
 }
 
-t_fs_routed_issue_not_labeled() {
-  # Given: unlabeled #42 proposed grill; then a teammate labels it size/M
-  fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42; fs_go proposed acme/app 42 grill
-  fs_issue 42 OPEN '["size/M"]'
-  # When
-  fs_go change acme/app answer all yes
-  # Then
-  eq exit 0 "$code"
-  eq stdout "not labeled #42: its labels route it: size M" "$out"
-  eq "edit calls" no "$([ -e "$FAKE_GH/issue-edit.calls" ] && echo yes || echo no)"
-}
-
 t_fs_changed_answer_swaps_label() {
   # Given: unlabeled #42 answered grill, so GitHub gave it seed
   fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42; fs_go proposed acme/app 42 grill; fs_go change acme/app answer 42 yes
@@ -1420,7 +1408,6 @@ t_fs_teammate_label_stays() {
   fs_go change acme/app answer 42 ship --size M
   # Then
   eq exit 0 "$code"
-  eq stdout "not labeled #42: its labels route it: seed" "$out"
   eq "edit calls" no "$([ -e "$FAKE_GH/issue-edit.calls" ] && echo yes || echo no)"
 }
 
@@ -1434,7 +1421,6 @@ t_fs_removed_label_not_owned() {
   fs_go change acme/app answer 42 triage
   # Then
   eq exit 0 "$code"
-  eq stdout "not labeled #42: its labels route it: seed" "$out"
   eq "edit calls" 1 "$(cat "$FAKE_GH/issue-edit.calls")"
 }
 
@@ -1717,7 +1703,6 @@ cases=(
   "a yes writes the label that fits|t_fs_yes_writes_labels"
   "close, skip, ready-pr, and xxl write no label|t_fs_no_label_answers"
   "a ship answer records its size and starts|t_fs_ship_answer_size_starts"
-  "an issue its labels route gets no label|t_fs_routed_issue_not_labeled"
   "a changed answer swaps the label|t_fs_changed_answer_swaps_label"
   "a missing label is made, then added|t_fs_missing_label_made"
   "a teammate's label stays when the answer changes|t_fs_teammate_label_stays"

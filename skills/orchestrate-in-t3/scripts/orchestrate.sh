@@ -884,32 +884,25 @@ cmd_proposed() {
 }
 
 # label_answers <proposals before> <refs>: write each ref's answer to its
-# issue as its label, per answer_label, after a read of the issue, and keep
-# it as the proposal's `labeled`. That label comes off in the same edit when
-# the answer changes, so a changed answer leaves one label. An issue another label, or its state, already routes
-# gets none: the Router reads that one first. The shared label writer,
-# route/edit-labels.sh, makes a label the repo lacks. Prints one line per ref whose
-# answer has or had a label; the thread starts either way.
+# issue through the label writer, route/answer-label.sh, after one read of
+# the issues, and keep the label it wrote as the proposal's `labeled`. The
+# writer takes off the label this run wrote for the old answer, so a changed
+# answer leaves one label; a label a teammate added stays. Prints the
+# writer's line for each ref, and `not labeled <label>: <why>` for an issue
+# the read did not give; the thread starts either way.
 label_answers() {
-  local refs=() r got j new old edit=() routed made edited ok err
+  local refs=() r got j old answer size flags out
   while IFS= read -r r; do refs+=("$r"); done <<<"$2"
   if ! got="$(read_issues "${refs[@]}")"; then
     for r in "${refs[@]}"; do echo "not labeled $(label_of "$r"): $(tail -1 "$errf")"; done
     return
   fi
   for r in "${refs[@]}"; do
-    if ! new="$(answer_label "${r%#*}" "$(jq -r --arg r "$r" '.proposals[$r].answer' <<<"$S")" \
-      "$(jq -r --arg r "$r" '.proposals[$r].size // empty' <<<"$S")" 2>"$errf")"; then
-      # The answer is saved already, so a batch that stopped here would never label the rest.
-      err="$(tail -1 "$errf")"; echo "not labeled $(label_of "$r"): ${err#stop: }"
-      continue
-    fi
     # Only the label this run wrote comes off: one a teammate added stays.
     old="$(jq -r --arg r "$r" '.[$r].labeled // empty' <<<"$1")"
-    [ "$old" != "$new" ] || old=""
     j="$(jq -c --arg r "$r" '.[$r]' <<<"$got")"
     if [ "$j" = null ] || jq -e .error <<<"$j" >/dev/null; then
-      [ -z "$new$old" ] || echo "not labeled $(label_of "$r"): $(jq -r '.error // "not found"' <<<"$j")"
+      echo "not labeled $(label_of "$r"): $(jq -r '.error // "not found"' <<<"$j")"
       continue
     fi
     # A label the run wrote that is gone from the issue is no longer the
@@ -918,31 +911,18 @@ label_answers() {
       old=""
       S="$(jq -c --arg r "$r" '.proposals[$r] |= del(.labeled)' <<<"$S")"; save
     fi
-    # The old answer's label is ours to replace, so it does not count.
-    j="$(jq -c --arg o "$old" '.labels.nodes |= map(select((.name | ascii_downcase) != ($o | ascii_downcase)))' <<<"$j")"
-    routed="$(run_prs "$j" | bash "$core/route/router.sh")"
-    if [ "$(jq -r .stage <<<"$routed")" != unlabeled ]; then
-      [ -z "$new$old" ] || echo "not labeled $(label_of "$r"): its labels route it: $(jq -r .reason <<<"$routed")"
-      continue
-    fi
-    edit=()
-    [ -z "$new" ] || edit+=(--add "$new")
-    [ -z "$old" ] || edit+=(--remove "$old")
-    [ ${#edit[@]} -gt 0 ] || continue
-    made=""; ok=true
-    if edited="$(bash "$core/route/edit-labels.sh" "${r%#*}" "${r##*#}" "${edit[@]}" 2>"$errf")"; then
-      [ "$edited" != made ] || made=" (made the label)"
-    else
-      ok=false; err="$(tail -1 "$errf")"; err="${err#stop: }"
-    fi
-    if [ "$ok" = true ]; then
+    answer="$(jq -r --arg r "$r" '.proposals[$r].answer' <<<"$S")"
+    size="$(jq -r --arg r "$r" '.proposals[$r].size // empty' <<<"$S")"
+    # A proposal keeps its size after a later answer that is not ship.
+    flags=()
+    [ "$answer" != ship ] || flags+=(--size "$size")
+    [ -z "$old" ] || flags+=(--remove "$old")
+    out="$(run_prs "$j" | bash "$core/route/answer-label.sh" "${r%#*}" "$answer" ${flags[@]+"${flags[@]}"} --name "$(label_of "$r")")" || exit 1
+    if [ "$(jq -r .wrote <<<"$out")" = true ]; then
       # Saved before the next issue, so a batch cut short keeps it.
-      S="$(jq -c --arg r "$r" --arg n "$new" '.proposals[$r] |= (if $n == "" then del(.labeled) else .labeled = $n end)' <<<"$S")"; save
-      if [ -z "$new" ]; then echo "took $old off $(label_of "$r")"
-      else echo "labeled $(label_of "$r") $new${old:+, took off $old}$made"; fi
-    else
-      echo "not labeled $(label_of "$r"): $(tail -1 <<<"$err")"
+      S="$(jq -c --arg r "$r" --argjson o "$out" '.proposals[$r] |= (if $o.label == null then del(.labeled) else .labeled = $o.label end)' <<<"$S")"; save
     fi
+    jq -r '.line // empty' <<<"$out"
   done
 }
 
