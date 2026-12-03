@@ -39,7 +39,6 @@
 set -euo pipefail
 
 API="${CURSOR_API_URL:-https://api.cursor.com}/v1"
-MSG_CHARS=600
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 MAC="${HANDOFF_MAC:-$here/../mac.sh}"
 SELF="$here/$(basename "${BASH_SOURCE[0]}")"
@@ -97,15 +96,15 @@ api() {
   cat "$out"
 }
 
-# summary AGENT_JSON RUN_JSON -> "agent<TAB>run<TAB>run_id<TAB>prs<TAB>url<TAB>last message (one line, cut)"
+# summary AGENT_JSON RUN_JSON -> "agent<TAB>run<TAB>run_id<TAB>prs<TAB>url<TAB>last message (one line)"
 summary() {
-  jq -rn --argjson a "$1" --argjson r "$2" --argjson n "$MSG_CHARS" '
+  jq -rn --argjson a "$1" --argjson r "$2" '
     [ ($a.status // "unknown"),
       ($r.status // "none"),
       ($r.id // "-"),
       ( [ $r.git.branches[]? | .prUrl // empty ] | if length == 0 then "-" else join(",") end ),
       ($a.url // ("https://cursor.com/agents/" + ($a.id // ""))),
-      ( ($r.result // "-") | gsub("[\r\n]+"; " ") | .[0:$n] )
+      ( ($r.result // "-") | gsub("[\r\n]+"; " ") )
     ] | @tsv'
 }
 

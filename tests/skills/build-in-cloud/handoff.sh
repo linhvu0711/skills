@@ -96,6 +96,33 @@ link: https://cursor.com/agents/bc-1
 message: Which file?" "$out"
 }
 
+t_status_whole_message() {
+  # Given: the real cursor adapter on the fake curl, its run's result 700 a's,
+  # a newline, then Done
+  fake_curl
+  long="$(printf 'a%.0s' $(seq 700))"
+  printf '{"id":"bc-1","status":"RUNNING","latestRunId":"run-2","url":"https://cursor.com/agents/bc-1"}\n' > "$FAKE_CURL/GET_v1_agents_bc-1.json"
+  jq -nc --arg m "$long"$'\n'"Done" '{id: "run-2", status: "FINISHED", result: $m, git: {branches: [{prUrl: "https://github.com/o/r/pull/9"}]}}' \
+    > "$FAKE_CURL/GET_v1_agents_bc-1_runs_run-2.json"
+  # When
+  run env HOME="$T/home" CURSOR_API_URL=https://cursor.test CURSOR_API_KEY=k bash "$here/../../../skills/build-in-cloud/scripts/handoff.sh" status cursor bc-1
+  # Then
+  eq exit 0 "$code"
+  eq "line 4" "message: $long Done" "$(printf '%s\n' "$out" | sed -n 4p)"
+}
+
+t_watch_cuts_message() {
+  # Given: a finished session whose message is 700 a's
+  fake_adapters
+  long="$(printf 'a%.0s' $(seq 700))"
+  printf 'finished\tfinished|x\t-\thttps://app.devin.ai/sessions/abc\t%s\n' "$long" > "$FAKE_AD/devin.poll.out"
+  # When
+  handoff watch devin devin-abc --interval 0
+  # Then
+  eq exit 0 "$code"
+  eq stdout "finished https://app.devin.ai/sessions/abc :: $(printf 'a%.0s' $(seq 600))" "$(unstamped)"
+}
+
 t_say_through_adapter() {
   fake_adapters
   printf 'sent to devin-abc\n' > "$FAKE_AD/devin.say.out"
@@ -238,6 +265,8 @@ cases=(
   "route follows the named executor's own session|t_route_follows_named"
   "route starts an issue with no session on devin|t_route_new_issue_devin"
   "status reads the session through the adapter named|t_status_through_adapter"
+  "status prints a message over 600 characters whole|t_status_whole_message"
+  "watch cuts its message to 600 characters|t_watch_cuts_message"
   "say sends the note through the adapter named|t_say_through_adapter"
   "watch prints events as they come and stops when finished|t_watch_events"
   "watch --once exits on a new PR|t_watch_once_on_pr"

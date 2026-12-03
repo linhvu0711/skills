@@ -22,8 +22,9 @@
 # route reads it: the issue's newest session, of the named executor when one
 # is named, is a follow-up; no session starts on the named executor, else
 # devin. status asks the adapter's poll and prints four lines, each with its
-# label: state, pr, link, and message. watch polls until the session ends:
-# `pr <url>` once per PR, and `<state> <link> :: <message>` when it blocks,
+# label: state, pr, link, and the whole message. watch polls until the session
+# ends: `pr <url>` once per PR, and `<state> <link> :: <message>`, the message
+# cut to 600 characters, when it blocks,
 # finishes, errors, is cancelled, expires, or is suspended. --once exits on
 # the first event, for a caller that only sees the process end; --follow
 # keeps going past the end, for a session that gets a follow-up. A failed
@@ -198,7 +199,8 @@ cmd_watch() {
       if [[ "$key" != "$prev_key" ]]; then
         case "$st" in
           blocked|finished|error|cancelled|expired|suspended*)
-            echo "[$(date +%H:%M)] $st $link :: $msg"
+            # The watch line stays short; status prints the whole message.
+            echo "[$(date +%H:%M)] $st $link :: ${msg:0:600}"
             (( once )) && exit 0
             ;;
         esac

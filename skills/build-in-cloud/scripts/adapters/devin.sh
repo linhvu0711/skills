@@ -108,7 +108,7 @@ pages() {
 last_devin() {
   pages "/sessions/$1/messages?first=200" |
     jq -sj '[.[] | [.items[] | select(.source == "devin")] | last | .message // empty | sub("\n+\\z"; "") | select(. != "")] | last // "-"' |
-    tr '\t\r\n' '   ' | head -c 600  # one short poll line, as cursor.sh cuts it
+    tr '\t\r\n' '   '
 }
 
 # summary ID -> "state<TAB>prs, comma joined<TAB>url<TAB>last devin message"
