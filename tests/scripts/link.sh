@@ -574,12 +574,37 @@ t_link_status_names_no_holder_for_dangling_t3_plugins_link() {
 }
 
 t_link_status_names_missing_hook_entry() {
-  # Given: a hook with a claude line, and no settings file
-  linked demo; hook demo 'claude Stop'
+  # Given: a hook with a claude and an antigravity line, and no settings file
+  # or plugin
+  linked demo; hook demo 'claude Stop' 'antigravity Stop'
   # When
   link_sh scripts/link.sh --status
   # Then
-  has stdout "$(printf 'missing\thook\tclaude\tdemo\t%s\t%s' "$HOME/.claude/settings.json" "$HOME/.claude")" "$out"
+  eq "hook lines" "$(printf 'missing\thook\tclaude\tdemo\t%s\t%s\n' "$HOME/.claude/settings.json" "$HOME/.claude"
+    printf 'missing\thook\tantigravity\tdemo\t%s\t%s' "$HOME/.gemini/config/plugins/skills-hooks/hooks.json" "$HOME/.gemini/config/plugins")" \
+    "$(awk -F '\t' '$2 == "hook"' <<<"$out")"
+}
+
+t_link_status_names_plugin_hooks_not_json() {
+  # Given: everything linked, then the plugin's hooks.json not JSON
+  linked demo; hook demo 'antigravity Stop'; link_sh
+  local p="$HOME/.gemini/config/plugins/skills-hooks"; printf 'not json\n' > "$p/hooks.json"
+  # When
+  link_sh scripts/link.sh --status
+  # Then
+  eq "hook line" "$(printf 'stale\thook\tantigravity\tdemo\t%s\t%s\t%s' "$p/hooks.json" "$HOME/.gemini/config/plugins" "$p/hooks.json is not JSON")" \
+    "$(awk -F '\t' '$2 == "hook"' <<<"$out")"
+}
+
+t_link_writes_plugin_hooks_not_json_again() {
+  # Given: everything linked, then the plugin's hooks.json not JSON
+  linked demo; hook demo 'antigravity Stop'; link_sh
+  local p="$HOME/.gemini/config/plugins/skills-hooks"; printf 'not json\n' > "$p/hooks.json"
+  # When
+  link_sh
+  # Then
+  eq "wrote, hooks" "wrote $p/hooks.json|{\"skills-hooks\":{\"Stop\":[{\"command\":\"./run-hook.sh demo\",\"timeout\":5}]}}" \
+    "$(grep -Fx "wrote $p/hooks.json" <<<"$out")|$(jq -c . "$p/hooks.json")"
 }
 
 t_link_status_writes_nothing() {
@@ -646,6 +671,8 @@ cases=(
   "link status names every target ok|t_link_status_names_every_target_ok"
   "link status names missing and held targets|t_link_status_names_missing_and_held"
   "link status names a missing hook entry|t_link_status_names_missing_hook_entry"
+  "link status names a plugin hooks.json that is not JSON|t_link_status_names_plugin_hooks_not_json"
+  "link writes a plugin hooks.json that is not JSON again|t_link_writes_plugin_hooks_not_json_again"
   "link status writes nothing|t_link_status_writes_nothing"
   "link status names each file of an agent it cannot render|t_link_status_names_agent_it_cannot_render"
   "link status names a held Claude Code link under a held shared link|t_link_status_names_held_link_under_held_shared"

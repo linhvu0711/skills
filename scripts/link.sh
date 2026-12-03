@@ -40,7 +40,9 @@
 # runs a plugin hook from inside the plugin. run-hook.sh runs
 # `bash '<repo>/hooks/<name>.sh' antigravity` and carries the mark; a
 # skills-hooks folder without it stays as it is, with a skip: line. With no
-# antigravity hook line, a plugin it wrote is removed. In the claude and
+# antigravity hook line, a plugin it wrote is removed. A hooks.json there that
+# is not JSON is stale, and --status gives the reason; the plugin is this
+# script's own, so fix writes it again. In the claude and
 # codex files it owns each entry whose command runs a file in hooks/, or a
 # file named as a hook there, so an entry with an old path is replaced in its
 # place; it removes an owned entry that no hook line asks for, and leaves
@@ -81,7 +83,8 @@
 # file's name without .sh; an owned entry that no hook line asks for is
 # `stale`. A target something else
 # holds, and each file of an agent that agents.sh cannot render, adds, as a
-# seventh field, the words its `skip:` line gives. Any other argument: the
+# seventh field, the words its `skip:` line gives; a plugin hooks.json that is
+# not JSON adds why it is stale. Any other argument: the
 # usage line on stderr, exit 64.
 set -euo pipefail
 
@@ -377,7 +380,7 @@ rules_target() {
 # gives. want is the plugin's files in scratch, or empty when no hook line
 # asks for the plugin, so fix removes it.
 plugin_store() {
-  local d="$plugins/skills-hooks" w ours="" same=1 f old
+  local d="$plugins/skills-hooks" w ours="" same=1 f old note=""
   kind=hook; h=antigravity; path="$d/hooks.json"; folder="$plugins"; why=""
   w="$(wanted antigravity)"; plugin_files "$w"
   want="$scratch/skills-hooks"; [ "$w" != '[]' ] || want=""
@@ -392,8 +395,9 @@ plugin_store() {
     while IFS= read -r name; do "$1"; done < <(jq -r '[.[].name] | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end) | .[]' <<<"$w")
     return 0
   fi
-  old="$(jq -c . "$d/hooks.json" 2>/dev/null)" || old='{}'
-  while IFS=$'\t' read -r st name; do "$1"; done < <(jq -rn --argjson old "$old" --slurpfile new "$scratch/skills-hooks/hooks.json" --argjson w "$w" --arg same "$same" '
+  old='{}'
+  if [ -e "$d/hooks.json" ]; then old="$(jq -c . "$d/hooks.json" 2>/dev/null)" || { old='{}'; note="$d/hooks.json is not JSON"; }; fi
+  while IFS=$'\t' read -r st name; do [ -z "$note" ] || st=stale; "$1"; done < <(jq -rn --argjson old "$old" --slurpfile new "$scratch/skills-hooks/hooks.json" --argjson w "$w" --arg same "$same" '
     def proj($n): [(.["skills-hooks"] // {}) | to_entries[] | .key as $ev | .value[]?
       | select((.command // .hooks[0].command) == "./run-hook.sh " + $n) | {ev: $ev, e: .}];
     def names: [(.["skills-hooks"] // {})[][]? | (.command // .hooks[0].command // "") | select(startswith("./run-hook.sh ")) | ltrimstr("./run-hook.sh ")];
@@ -464,9 +468,9 @@ each_target() {
 
 # record: the --status line of the target the pass is on.
 record() {
-  local IFS=$'\t'
+  local IFS=$'\t' more="${why:-${note:-}}"
   set -- "$st" "$kind" "$h" "$name" "$path" "$folder"
-  [ -z "$why" ] || set -- "$@" "$why"
+  [ -z "$more" ] || set -- "$@" "$more"
   printf '%s\n' "$*"
 }
 
