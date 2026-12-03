@@ -247,10 +247,15 @@ json_state() {
 
 # owned_jq: the jq defs for a hook command this script owns, with $e holding
 # hooks, the repo's hooks/ folder, and names, the name of each hook in it. A
-# command is owned when a word of it, quotes taken off, is a path in that
-# folder or ends in /<name>.sh, so an entry with an old path is owned too.
+# command is owned when a word of it, read as the shell reads it, is a path in
+# that folder or ends in /<name>.sh, so an entry with an old path, or a path
+# with a space, is owned too.
 owned_jq='
-  def words: (.command // "") | gsub("[\"\u0027]"; "") | [splits("[[:space:]]+")];
+  def words: [(.command // "") | scan("(?:\u0027[^\u0027]*\u0027|\"(?:[^\"\\\\]|\\\\.)*\"|\\\\.|[^\\s\u0027\"\\\\])+")
+    | [scan("\u0027([^\u0027]*)\u0027|\"((?:[^\"\\\\]|\\\\.)*)\"|\\\\(.)|([^\\s\u0027\"\\\\])")
+      | if .[0] != null then .[0] elif .[1] != null then (.[1] | gsub("\\\\(?<c>[\"\\\\$`])"; .c))
+        elif .[2] != null then .[2] else .[3] end]
+    | join("")];
   def own_word: [words[] | select(startswith($e.hooks + "/")
     or (. as $w | any($e.names[]; . as $n | $w | endswith("/" + $n + ".sh"))))] | first;
   def owned: own_word != null;

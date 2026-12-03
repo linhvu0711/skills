@@ -310,6 +310,20 @@ t_link_removes_unasked_owned_entry() {
     "$(jq -c . "$HOME/.claude/settings.json")"
 }
 
+t_link_owns_command_with_spaced_path() {
+  # Given: the repo in a folder whose name holds a space, and a gone hook's
+  # command, its path quoted, beside one of the user's own
+  linked demo; hook demo 'codex Stop'
+  cd "$T"; mv repo "my repo"; R="$T/my repo"; cd "$R"
+  jq -n --arg c "bash '$R/hooks/gone.sh' claude" \
+    '{hooks: {PreToolUse: [{matcher: "Agent", hooks: [{type: "command", command: $c}, {type: "command", command: "audit.sh"}]}]}}' > "$HOME/.claude/settings.json"
+  # When
+  link_sh
+  # Then
+  eq settings '{"hooks":{"PreToolUse":[{"matcher":"Agent","hooks":[{"type":"command","command":"audit.sh"}]}]}}' \
+    "$(jq -c . "$HOME/.claude/settings.json")"
+}
+
 t_link_leaves_settings_not_json() {
   # Given: a hook with a claude line, and settings that are not JSON
   linked demo; hook demo 'claude Stop'
@@ -600,6 +614,7 @@ cases=(
   "link writes codex hook entries once|t_link_writes_codex_hook_entries_once"
   "link replaces a hook entry with an old path in its place|t_link_replaces_old_path_in_place"
   "link removes an owned entry no hook line asks for|t_link_removes_unasked_owned_entry"
+  "link owns a hook command whose quoted path holds a space|t_link_owns_command_with_spaced_path"
   "link leaves a settings file that is not JSON|t_link_leaves_settings_not_json"
   "link's claude prompt entry prints the plain-style reminder|t_link_claude_prompt_entry_prints_reminder"
   "link leaves a hook file it cannot write|t_link_leaves_hook_file_it_cannot_write"
