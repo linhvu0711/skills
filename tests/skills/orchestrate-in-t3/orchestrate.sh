@@ -109,6 +109,13 @@ fs_push() {
 # fs_short <dir> <rev>: the 7-character SHA of the rev.
 fs_short() { git -C "$1" rev-parse --short=7 "$2"; }
 
+# fs_fast_forwarded <was>: sync exited 0 and moved app's main from <was> to
+# the tip of $T/other's main.
+fs_fast_forwarded() {
+  eq exit 0 "$code"
+  eq stdout "app: main fast-forwarded $1..$(fs_short "$T/other" main)" "$out"
+}
+
 # fs_two_prs <created-at>: a run of #42 started 2026-10-28T12:00:00Z, with two
 # open PRs: #43 from 2026-10-27T09:00:00Z and #44 from <created-at>.
 fs_two_prs() {
@@ -856,8 +863,7 @@ t_fs_sync_fast_forwards() {
   # When
   fs_go sync acme/app
   # Then
-  eq exit 0 "$code"
-  eq stdout "app: main fast-forwarded $was..$(fs_short "$T/other" main)" "$out"
+  fs_fast_forwarded "$was"
   eq main "$(git -C "$T/other" rev-parse main)" "$(git -C "$T/dev/app" rev-parse main)"
 }
 
@@ -952,8 +958,7 @@ t_fs_sync_narrow_fetch_refspec() {
   # When
   fs_go sync acme/app
   # Then
-  eq exit 0 "$code"
-  eq stdout "app: main fast-forwarded $was..$(fs_short "$T/other" main)" "$out"
+  fs_fast_forwarded "$was"
 }
 
 t_fs_sync_other_branch() {
@@ -964,8 +969,7 @@ t_fs_sync_other_branch() {
   # When
   fs_go sync acme/app
   # Then
-  eq exit 0 "$code"
-  eq stdout "app: main fast-forwarded $was..$(fs_short "$T/other" main)" "$out"
+  fs_fast_forwarded "$was"
   eq branch feat/x "$(git -C "$T/dev/app" branch --show-current)"
   eq main "$(git -C "$T/other" rev-parse main)" "$(git -C "$T/dev/app" rev-parse main)"
 }
