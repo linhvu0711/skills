@@ -75,6 +75,18 @@ t_devin_facts_pages() {
   eq stdout "$(printf 'repo\thttps://github.com/o/a\nrepo\thttps://git.example.com/o/b\nmode\tnormal\nmode\tfast\nmode\tlite\nmode\tultra\nmode\tfusion')" "$out"
 }
 
+t_devin_facts_no_cursor() {
+  # Given: a first page that says a next page follows, with no end_cursor
+  fake_curl
+  printf '{"items":[{"repo_full_name":"o/a"}],"has_next_page":true}\n' \
+    > "$FAKE_CURL/GET_v3_organizations_org1_repositories.json"
+  # When
+  devin facts
+  # Then
+  eq exit 1 "$code"
+  has stderr "stop: GET /repositories?first=100&load_indexing_status=false said has_next_page but gave no end_cursor" "$err"
+}
+
 t_devin_poll_pages() {
   # Given: a session whose messages span two pages
   fake_curl
@@ -139,6 +151,7 @@ cases=(
   "devin poll lists every PR of the session|t_devin_poll_every_pr"
   "devin say sends the note|t_devin_say"
   "devin facts reads every page|t_devin_facts_pages"
+  "devin facts stops on a next page with no cursor|t_devin_facts_no_cursor"
   "devin poll keeps the last devin message across pages|t_devin_poll_pages"
   "devin poll gives the whole message|t_devin_poll_whole_message"
   "devin poll stops on an error status with the service's text|t_devin_poll_http_error"

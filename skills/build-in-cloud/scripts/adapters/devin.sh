@@ -83,7 +83,7 @@ pages() {
     jq -c . <<<"$res"
     [ "$(jq -r '.has_next_page // false' <<<"$res")" = true ] || break
     after=$(jq -r '.end_cursor // empty' <<<"$res")
-    [ -n "$after" ] || break
+    [ -n "$after" ] || die "GET $1 said has_next_page but gave no end_cursor"
   done
 }
 
