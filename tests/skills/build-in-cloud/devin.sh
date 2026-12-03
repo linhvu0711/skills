@@ -44,6 +44,20 @@ t_devin_poll_no_prs_field() {
   has stderr "stop: GET /sessions/devin-abc answered with no pull_requests field" "$err"
 }
 
+t_devin_poll_no_url() {
+  # Given: the session of t_devin_poll, with no url field
+  fake_curl
+  printf '{"session_id":"devin-abc","status":"running","status_detail":"waiting_for_user","pull_requests":[{"pr_url":"https://github.com/o/r/pull/5"}]}\n' \
+    > "$FAKE_CURL/GET_v3_organizations_org1_sessions_devin-abc.json"
+  printf '{"items":[{"source":"user","message":"Go"},{"source":"devin","message":"Which file?"}],"has_next_page":false}\n' \
+    > "$FAKE_CURL/GET_v3_organizations_org1_sessions_devin-abc_messages.json"
+  # When
+  devin poll abc
+  # Then
+  eq exit 1 "$code"
+  has stderr "stop: GET /sessions/devin-abc answered with no url" "$err"
+}
+
 t_devin_poll_every_pr() {
   fake_curl
   printf '{"session_id":"devin-abc","status":"running","status_detail":"working","pull_requests":[{"pr_url":"https://github.com/o/r/pull/5"},{"pr_url":"https://github.com/o/r/pull/6"}],"url":"https://app.devin.ai/sessions/abc"}\n' \
@@ -165,6 +179,7 @@ cases=(
   "devin poll reads state, PR, and message|t_devin_poll"
   "devin poll lists every PR of the session|t_devin_poll_every_pr"
   "devin poll stops when the session has no pull_requests field|t_devin_poll_no_prs_field"
+  "devin poll stops when the session has no url|t_devin_poll_no_url"
   "devin say sends the note|t_devin_say"
   "devin facts reads every page|t_devin_facts_pages"
   "devin facts stops on a next page with no cursor|t_devin_facts_no_cursor"

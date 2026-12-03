@@ -87,7 +87,7 @@ summary() {
       ($r.status // "none"),
       ($r.id // "-"),
       ( [ $r.git.branches[]? | .prUrl // empty ] | if length == 0 then "-" else join(",") end ),
-      ($a.url // ("https://cursor.com/agents/" + ($a.id // ""))),
+      $a.url,
       ( ($r.result // "-") | gsub("[\r\n]+"; " ") )
     ] | @tsv'
 }
@@ -96,6 +96,7 @@ summary() {
 fetch() {
   local id="$1" a rid r='{}'
   a=$(api GET "/agents/$id") || exit 1
+  [ -n "$(jq -r '.url // empty' <<<"$a")" ] || die "GET /agents/$id answered with no url"
   rid=$(jq -r '.latestRunId // empty' <<<"$a")
   if [[ -n "$rid" ]]; then r=$(api GET "/agents/$id/runs/$rid") || exit 1; fi
   summary "$a" "$r"
@@ -137,7 +138,7 @@ agent_line() {
   local id url
   id=$(jq -r '.agent.id' <<<"$1")
   url=$(jq -r '.agent.url // empty' <<<"$1")
-  [[ -z "$url" ]] && url="https://cursor.com/agents/$id"
+  [ -n "$url" ] || die "POST /agents answered with no agent.url"
   printf '%s\t%s\n' "$id" "$url"
 }
 

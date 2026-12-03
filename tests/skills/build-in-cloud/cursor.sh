@@ -30,6 +30,32 @@ t_cursor_poll() {
   eq stdout "finished	run-2|FINISHED	https://github.com/o/r/pull/9	https://cursor.com/agents/bc-1	Opened the PR" "$out"
 }
 
+t_cursor_poll_no_url() {
+  # Given: the agent of t_cursor_poll, with no url field
+  fake_curl
+  printf '{"id":"bc-1","status":"RUNNING","latestRunId":"run-2"}\n' > "$FAKE_CURL/GET_v1_agents_bc-1.json"
+  printf '{"id":"run-2","status":"FINISHED","result":"Opened the PR","git":{"branches":[{"prUrl":"https://github.com/o/r/pull/9"}]}}\n' \
+    > "$FAKE_CURL/GET_v1_agents_bc-1_runs_run-2.json"
+  # When
+  cursor poll bc-1
+  # Then
+  eq exit 1 "$code"
+  has stderr "stop: GET /agents/bc-1 answered with no url" "$err"
+}
+
+t_cursor_start_no_url() {
+  # Given: the start of t_cursor_start, with no agent.url in the answer
+  fake_curl
+  printf '{"items":[{"url":"https://github.com/o/r"}]}\n' > "$FAKE_CURL/GET_v1_repositories.json"
+  printf '{"agent":{"id":"bc-1"}}\n' > "$FAKE_CURL/POST_v1_agents.json"
+  printf '# Brief\n' > p.md
+  # When
+  cursor start p.md --repo o/r --title "#12 Export"
+  # Then
+  eq exit 1 "$code"
+  has stderr "stop: POST /agents answered with no agent.url" "$err"
+}
+
 t_cursor_poll_gh_fails() {
   # Given
   fake_curl; fake_gh
@@ -176,4 +202,6 @@ cases=(
   "cursor start on macos rents a Mac and targets its worker|t_cursor_start_macos"
   "cursor poll leaves the Mac when the run ended|t_cursor_poll_leaves_mac"
   "cursor poll stops on an error status with the service's text|t_cursor_poll_http_error"
+  "cursor poll stops when the agent has no url|t_cursor_poll_no_url"
+  "cursor start stops when the agent has no url|t_cursor_start_no_url"
 )
