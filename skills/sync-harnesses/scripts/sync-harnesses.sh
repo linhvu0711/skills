@@ -145,12 +145,13 @@ note() {
 }
 
 # t3_id <company>: the T3 provider of a company, and its name in the report.
+# Returns 1 for a company with no T3 provider here.
 t3_id() {
   case "$1" in
     claude) id=claudeAgent; name=Claude ;;
     codex) id=codex; name=Codex ;;
     antigravity) id=antigravity; name=Antigravity ;;
-    *) id=""; name="" ;;
+    *) return 1 ;;
   esac
 }
 
@@ -183,7 +184,7 @@ for h in claude codex antigravity; do
     fi
     case "$checked" in *" $company/$model "*) continue ;; esac
     checked="$checked$company/$model "
-    t3_id "$company"
+    t3_id "$company" || { problem "core/subagents/model-tiers.md: $company has no T3 provider in sync-harnesses.sh, so its models are not checked"; continue; }
     case "$company" in
       claude) list="$HOME/.t3/caches/$id.json"; source="T3 Claude" ;;
       codex) list="$HOME/.codex/models_cache.json"; source=Codex ;;
