@@ -87,6 +87,8 @@ A walk under `UI walks` whose `Before` line names steps needs a picture of its s
 - The `Decided` block is closed. Follow it. `Proved` lines are facts that were run before the plan; build on them, do not run them again.
 - Anything under `Out of scope` stays out, even when it is one line away.
 
+<!-- include ../coding-standards/test-rules.md -->
+
 ## Tests
 
 - A test looks through the seam named in its slice: the public function, route, command, or screen. It calls the seam and checks what comes back. It never reads internals, private state, or a database row to check a result.

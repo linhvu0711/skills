@@ -34,7 +34,7 @@ Look for every kind below. Each find names its goal, its `path:line` or its numb
 
 - `continue-on-error: true`, `|| true`, `set +e` around a check, or a step that swallows its exit code.
 - Retries: a retry action, a test runner's retry flag, a wider timeout added after a failure.
-- Skipped tests: `.skip`, `xit`, `@skip`, a test filter in CI.
+- Skipped tests: a test filter in a CI file, as `-k 'not slow'` or `--testPathIgnorePatterns` in a workflow step. A `.skip`, `xit`, or `@skip` in a test file is audit-coding-standards' find, by the test rules.
 - A required check that no job reports, or a job no rule requires.
 - **Flaky runs**: each re-run from the timing script whose `conclusion` is `success`, with the job that failed first. A re-run that failed again is a real failure, not a flaky run. Two or more flaky runs on one job is a big find.
 - **Change detectors**: tests whose fixes in merged PRs changed only the test, never the code, such as a snapshot rewritten on every menu change. Tests of login, privacy, data migrations, or parallel work stay, whatever their history.
