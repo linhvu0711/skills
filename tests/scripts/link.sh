@@ -347,14 +347,14 @@ t_link_leaves_settings_not_json() {
     "$code|$(grep '^skip: .*JSON' <<<"$err")|$(cat "$HOME/.claude/settings.json")"
 }
 
-t_link_claude_prompt_entry_prints_reminder() {
+t_link_claude_prompt_entry_prints_turn_reminder() {
   # Given: this checkout's hooks, linked
   linked demo; with_gate; link_sh
-  local cmd; cmd="$(jq -r '.hooks.UserPromptSubmit[].hooks[].command | select(contains("/plain-style.sh"))' "$HOME/.claude/settings.json")"
+  local cmd; cmd="$(jq -r '.hooks.UserPromptSubmit[].hooks[].command | select(contains("/turn-reminder.sh"))' "$HOME/.claude/settings.json")"
   # When
   run bash -c "$cmd" <<<'{"prompt":"hi"}'
   # Then
-  eq "stdout line 1" "Reminder from the user's rules (\`rules/shared.md\` in the skills repo) for your reply to them:" "$(printf '%s\n' "$out" | sed -n 1p)"
+  eq stdout "$(printf '%s\n' 'Reminder for this turn:' '- If this message is a question, answer it and change nothing.' '- Check each piece of prose against the 6 Orwell writing rules before you send it.')" "$out"
 }
 
 t_link_leaves_hook_file_it_cannot_write() {
@@ -678,7 +678,7 @@ cases=(
   "link owns a hook command whose quoted path holds a space|t_link_owns_command_with_spaced_path"
   "link status and fix agree on a repo command in a user's group|t_link_status_and_fix_agree_on_shared_group"
   "link leaves a settings file that is not JSON|t_link_leaves_settings_not_json"
-  "link's claude prompt entry prints the plain-style reminder|t_link_claude_prompt_entry_prints_reminder"
+  "link's claude prompt entry prints the turn reminder|t_link_claude_prompt_entry_prints_turn_reminder"
   "link leaves a hook file it cannot write|t_link_leaves_hook_file_it_cannot_write"
   "link writes through a linked hook file|t_link_writes_through_linked_hook_file"
   "link writes a tier-3 agent on each harness's own last try|t_link_writes_last_try"

@@ -30,6 +30,11 @@
 # test, and no gh call. The default branch is origin/HEAD, read from local
 # refs with no fetch; a repo with no origin/HEAD keeps every worktree.
 #
+# A local branch that no worktree holds, and that is not the default branch,
+# is judged the same way and deleted with the same flag. It prints a line only
+# when deleted, when git refuses, or when its PR merged at another commit.
+# Not with --remove.
+#
 # Prints, in this order:
 #   in-use check not possible: <why>  when neither /proc nor lsof can say;
 #                                    the rest runs as without the check
@@ -42,10 +47,13 @@
 #     `not in <default>` (a repo with no GitHub remote),
 #     `no origin/HEAD` (a repo with no origin/HEAD),
 #     `its repo is gone` (all: a folder under the root whose repo is deleted)
+#   kept branch <b>: <reason>        a free branch whose merged PR is not at
+#                                    its tip, or that git refused to delete
 #   cleared <n> stale entries        when folders were gone
 #   removed <path> (<size>), branch <b> deleted (-D|-d)
 #   removed <path> (<size>), branch <b> kept: git branch -d refused
 #                                    one of these per worktree removed
+#   deleted branch <b> (-D|-d)       one per free branch deleted
 #   freed <total>                    after the removed lines, their sizes summed;
 #                                    `freed size ?` when one of them is unknown
 #   nothing to prune                 when nothing was cleared or removed
@@ -83,6 +91,8 @@ sep=$'\x1f'
 kept=()       # <path> SEP <reason>
 removals=()   # <main> SEP <path> SEP <branch> SEP <flag> SEP <--force or empty>
 stale=()      # <main> SEP <entries whose folder is gone>
+branch_dels=()  # <main> SEP <branch> SEP <flag>: free branches to delete
+branch_kept=()  # <branch> SEP <reason>: free branches worth naming
 
 # plural <n> <one> <many>: `<n> <one>` or `<n> <many>`.
 plural() { if [ "$1" -eq 1 ]; then printf '%s %s' "$1" "$2"; else printf '%s %s' "$1" "$3"; fi; }
@@ -108,7 +118,7 @@ human() {
 # branch flag (-D or -d) when the worktree is safe to prune, else `reason` to
 # why it stays. The first reason that holds is the one given.
 judge() {
-  local main="$1" slug="$2" path="$3" branch="$4" locked="$5" ref="$6" tip n pr="" num="" state="" oid="" phys user
+  local main="$1" slug="$2" path="$3" branch="$4" locked="$5" ref="$6" n phys user
   flag="" reason=""
   phys="$(cd "$path" 2>/dev/null && pwd -P)" || phys=""
   if [ "$phys" = "$session" ]; then reason="this session is in it"; return; fi
@@ -121,6 +131,15 @@ judge() {
   [ -n "$branch" ] || { reason="detached HEAD"; return; }
   n="$(git -C "$path" status --porcelain | wc -l | tr -d ' ')"
   [ "$n" -eq 0 ] || { reason="$(plural "$n" "uncommitted file" "uncommitted files")"; return; }
+  verdict "$main" "$slug" "$branch" "$ref"
+}
+
+# verdict <main> <owner/repo> <branch> <default ref>: sets `flag` to the
+# branch flag (-D or -d) when the branch is safe to delete, else `reason` to
+# why it stays. A worktree's own checks come first, in judge.
+verdict() {
+  local main="$1" slug="$2" branch="$3" ref="$4" tip n pr="" num="" state="" oid=""
+  flag="" reason=""
   tip="$(git -C "$main" rev-parse "refs/heads/$branch")"
   if [ -n "$slug" ]; then
     # Every worktree is judged before the first removal, so a stop here
@@ -213,7 +232,7 @@ sort_one() {
 # which the checkout resolver lists first. An entry whose folder is gone
 # (`prunable`) is only counted, for `git worktree prune`.
 sort_repo() {
-  local main="$1" slug ref path branch locked gone b l g w n=0 stale_n=0
+  local main="$1" slug ref path branch locked gone b l g w n=0 stale_n=0 held=()
   slug="$(bash "$checkout" slug "$main" 2>/dev/null)" || slug=""
   # No fetch; local refs only.
   ref="$(git -C "$main" symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null)" || ref=""
@@ -221,10 +240,28 @@ sort_repo() {
   while read -r b l g w; do
     n=$((n + 1)); [ "$n" -gt 1 ] || continue
     branch="${b#BRANCH=}"; locked="${l#LOCKED=}"; gone="${g#PRUNABLE=}"; path="${w#WORKTREE=}"
+    held+=("$branch")
     if [ "$gone" -eq 1 ]; then stale_n=$((stale_n + 1))
     else sort_one "$main" "$slug" "$path" "$branch" "$locked" "$ref"; fi
   done < <(bash "$checkout" worktrees "$main")
   [ "$stale_n" -eq 0 ] || [ "${#names[@]}" -gt 0 ] || stale+=("$main$sep$stale_n")
+  [ "${#names[@]}" -eq 0 ] && [ -n "$ref" ] || return 0
+  # The loop above skips the main checkout, so its branch is held here.
+  held+=("$(git -C "$main" symbolic-ref --quiet --short HEAD 2>/dev/null || true)")
+  while IFS= read -r branch; do
+    [ "$branch" != "${ref#origin/}" ] || continue
+    is_held "$branch" ${held[@]+"${held[@]}"} && continue
+    verdict "$main" "$slug" "$branch" "$ref"
+    if [ -n "$flag" ]; then branch_dels+=("$main$sep$branch$sep$flag")
+    else case "$reason" in "PR #"*" merged, tip is not its last commit") branch_kept+=("$branch$sep$reason") ;; esac; fi
+  done < <(git -C "$main" for-each-ref --format='%(refname:lstrip=2)' refs/heads/)
+}
+
+# is_held <branch> <held>...: whether a worktree has the branch checked out.
+is_held() {
+  local b="$1" h; shift
+  for h in "$@"; do [ "$h" = "$b" ] && return 0; done
+  return 1
 }
 
 usage="usage: prune-worktrees.sh [all] [--remove <path>]..."
@@ -308,6 +345,9 @@ fi
 for k in ${kept[@]+"${kept[@]}"}; do
   printf 'kept %s (%s): %s\n' "$(show "${k%%"$sep"*}")" "$(human "$(size_of "${k%%"$sep"*}")")" "${k#*"$sep"}"
 done
+for k in ${branch_kept[@]+"${branch_kept[@]}"}; do
+  printf 'kept branch %s: %s\n' "${k%%"$sep"*}" "${k#*"$sep"}"
+done
 done_any=0
 freed=0       # KiB of the removed worktrees, or ? when one is unknown
 for st in ${stale[@]+"${stale[@]}"}; do
@@ -328,6 +368,15 @@ for r in ${removals[@]+"${removals[@]}"}; do
     printf 'removed %s (%s), branch %s kept: git branch %s refused\n' "$(show "$path")" "$(human "$k")" "$branch" "$flag"
   fi
   done_any=1
+done
+for d in ${branch_dels[@]+"${branch_dels[@]}"}; do
+  IFS="$sep" read -r main branch flag <<<"$d"
+  if git -C "$main" branch "$flag" "$branch" >/dev/null 2>&1; then
+    printf 'deleted branch %s (%s)\n' "$branch" "$flag"
+    done_any=1
+  else
+    printf 'kept branch %s: git branch %s refused\n' "$branch" "$flag"
+  fi
 done
 [ "${#removals[@]}" -eq 0 ] || printf 'freed %s\n' "$(human "$freed")"
 [ "$done_any" -eq 1 ] || echo "nothing to prune"

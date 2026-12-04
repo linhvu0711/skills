@@ -4,6 +4,10 @@
 
 Read CODING_STANDARDS.md before you write or review code.
 
+## Archived skills
+
+To archive a skill, put its folder in `~/.agents/archived-skills/<skill>/`, never in a repo. Write an `ARCHIVED.md` in it with three lines: `Archived: <date>`, `Why: <reason>`, `From: <where it was, with the commit for a skill in this repo>`. If the name is taken, add `-2`. For a skill in this repo, copy its tracked files there; its delete from the repo goes in a PR. Claude Code, Codex, and Antigravity each see the archive through a link, `archived-skills`, in their own folder, so a new archive needs no new link.
+
 ## Checks
 
 - `scripts/check.sh` looks for leaks: absolute home paths, email addresses outside the reserved `.invalid` domain, and the words in the owner's private list at `.git/info/private-words` (local, never committed).
