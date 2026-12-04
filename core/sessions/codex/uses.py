@@ -2,11 +2,13 @@
 
 Codex opens files through the shell, so each shell command is kept with the
 folder it ran in: a function_call's `workdir`, else the session's cwd. Since
-Codex 0.150 a shell call can come wrapped in an `exec` custom_tool_call.
+Codex 0.150 a shell call can come wrapped in an `exec` custom_tool_call. A
+user message that names `$<skill>` runs that skill.
 """
 
 import json
 import os
+import re
 import sys
 
 here = os.path.dirname(os.path.abspath(__file__))
@@ -17,6 +19,9 @@ import adapter_lib as lib  # noqa: E402  # adapter_lib imports only after the sy
 rollout_io = lib.load("rollout_io", os.path.join(here, "rollout_io.py"))
 chat_log = lib.load("chat_log", os.path.join(here, "..", "chat_log.py"))
 extract = lib.load(f"{os.path.basename(here)}_extract_session", os.path.join(here, "extract_session.py"))
+markers = lib.load("codex_markers", os.path.join(here, "markers.py"))
+
+SKILL = re.compile(r"(?<![\w$])\$([a-z0-9][a-z0-9-]*)")
 
 
 def _command(arguments, cwd: str):
@@ -47,6 +52,11 @@ def uses(path: str) -> lib.Uses:
                 cwd = p.get("cwd") or cwd
                 continue
             if o.get("type") != "response_item":
+                continue
+            if p.get("type") == "message" and p.get("role") == "user":
+                text = chat_log.text_of(p.get("content"))
+                if not lib.injected(text, markers.INJECTED):
+                    out.skills |= set(SKILL.findall(text))
                 continue
             call = None
             if p.get("type") == "function_call":

@@ -8,15 +8,18 @@ A path counts for a file of the repo when its real path is that tracked file,
 in the repo, in a live worktree of it, or in the folder checkout.sh keeps its
 worktrees in, one branch folder deep. A session and its helpers count once per
 file, and only when the session ran in the repo or one of those worktrees.
+A skill, the folder of a tracked SKILL.md, runs in a session when the
+harness's own sign names it, or when the session read its SKILL.md.
 
     read_count.py [--root R] [--since D] [--until D]
 
 --root defaults to the git top folder of the current folder, and --since to
 30 days before today. Prints {"since", "until", "harnesses", "unread",
-"sessions", "unreadable", "files": [{"path", "reads"}], "skills": []}, with
-"harnesses" and "unread" as find_all.py gives them, "sessions" the count of
-sessions read, "unreadable" the paths of those that could not be, and one
-"files" entry per tracked file, 0 reads included, sorted by path.
+"sessions", "unreadable", "files": [{"path", "reads"}], "skills": [{"name",
+"runs"}]}, with "harnesses" and "unread" as find_all.py gives them,
+"sessions" the count of sessions read, "unreadable" the paths of those that
+could not be, one "files" entry per tracked file, 0 reads included, sorted by
+path, and one "skills" entry per skill, sorted by name.
 """
 
 import argparse
@@ -106,15 +109,17 @@ class Repo:
         return rel if rel in self.files else None
 
 
-def session_reads(h, row: dict, repo: Repo) -> set[str]:
-    """The tracked files one session and its helper agents read."""
-    paths = []
+def session_uses(h, row: dict, repo: Repo) -> tuple[set[str], set[str]]:
+    """The tracked files one session and its helper agents read, and the
+    skills they ran by the harness's own sign."""
+    paths, skills = [], set()
     for log in [row["path"], *row.get("subagents", [])]:
         u = h.uses(log)
         paths += u.reads
+        skills |= u.skills
         for command, folder in u.commands:
             paths += shell_reads(command, folder)
-    return {f for f in (repo.file(p) for p in paths) if f}
+    return {f for f in (repo.file(p) for p in paths) if f}, skills
 
 
 def main():
@@ -130,6 +135,8 @@ def main():
     found = find_all.collect(lib.Scope(None, True, since, args.until), "", [])
     harness = {h.name: h for h in find_all.adapters()}
     reads = {f: 0 for f in repo.files}
+    skill_md = {os.path.basename(os.path.dirname(f)): f for f in repo.files if os.path.basename(f) == "SKILL.md" and os.sep in f}
+    runs = {name: 0 for name in skill_md}
     sessions, unreadable = 0, []
     for row in found["sessions"]:
         if row.get("unreadable") or not row.get("path"):
@@ -138,7 +145,7 @@ def main():
         if repo.place(row.get("cwd") or "") is None:
             continue
         try:
-            files = session_reads(harness[row["harness"]], row, repo)
+            files, skills = session_uses(harness[row["harness"]], row, repo)
         except (OSError, ValueError) as e:
             unreadable.append(row["path"])
             print(f"warn: {row['path']}: {e}", file=sys.stderr)
@@ -146,6 +153,9 @@ def main():
         sessions += 1
         for f in files:
             reads[f] += 1
+        for name, md in skill_md.items():
+            if name in skills or md in files:
+                runs[name] += 1
 
     lib.print_json({
         "since": since.isoformat(),
@@ -155,7 +165,7 @@ def main():
         "sessions": sessions,
         "unreadable": unreadable,
         "files": [{"path": f, "reads": reads[f]} for f in sorted(reads)],
-        "skills": [],
+        "skills": [{"name": n, "runs": runs[n]} for n in sorted(runs)],
     })
 
 

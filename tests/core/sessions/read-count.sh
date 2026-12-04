@@ -95,9 +95,28 @@ t_rc_paths() {
   eq reads '["docs/b.md 1","docs/c.md 1","docs/d.md 1","docs/e.md 1","docs/f.md 1","docs/g.md 1","docs/h.md 1","skills/demo/references/r.md 1"]' "$(printf '%s' "$out" | jq -c '[.files[] | select(.reads > 0) | "\(.path) \(.reads)"]')"
 }
 
+t_rc_skill_runs() {
+  # Given
+  repo; mkdir -p skills/demo; printf 'Demo.\n' > skills/demo/SKILL.md; git add skills; git commit -qm demo
+  local p="$HOME/.claude/projects/-repo"; mkdir -p "$p"
+  jq -nc --arg cwd "$R" '{type: "user", cwd: $cwd, message: {role: "user", content: "<command-message>demo</command-message>\n<command-name>/demo</command-name>"}}' > "$p/c1.jsonl"
+  rc_claude "$p/c2.jsonl" "$R"
+  jq -nc --arg cwd "$R" '{type: "assistant", cwd: $cwd, message: {role: "assistant", content: [{type: "tool_use", name: "Skill", input: {skill: "demo"}}]}}' >> "$p/c2.jsonl"
+  rc_codex x1 "$R"
+  jq -nc '{type: "response_item", payload: {type: "message", role: "user", content: [{type: "input_text", text: "$demo tidy the notes"}]}}' >> "$HOME/.codex/sessions/$(date +%Y/%m/%d)/rollout-2026-12-04T10-00-00-x1.jsonl"
+  rc_codex x2 "$R" "cat skills/demo/SKILL.md"
+  agy_chat "$HOME/.gemini/antigravity-cli/conversations/a1.db" "$R" "run the demo" "done"
+  agy_call "$HOME/.gemini/antigravity-cli/conversations/a1.db" read_file "{\"Path\":\"$R/skills/demo/SKILL.md\"}"
+  # When
+  run python3 "$RC" --root "$R"
+  # Then
+  eq runs '[{"name":"demo","runs":5}]' "$(printf '%s' "$out" | jq -c '.skills')"
+}
+
 cases=(
   "read-count counts each harness's sessions that read a file in the last 30 days|t_rc_each_harness"
   "read-count counts older sessions from the since day|t_rc_since"
   "read-count names a harness whose finder failed|t_rc_failed_harness"
   "read-count counts reads through links, worktrees, helpers, and shell commands|t_rc_paths"
+  "read-count counts a skill run from each harness's sign|t_rc_skill_runs"
 )
