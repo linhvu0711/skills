@@ -109,7 +109,7 @@ Last line: `Ready for a pull request` when `git status --short` shows a file the
 
 ## Run table
 
-The table in `docs/standards/runs.md`. No file yet: create it as
+The table in `$HOME/.agents/artifacts/codebase/runs-<owner>-<repo>.md`, `<owner>` and `<repo>` as for the rows file in § Report. It lives outside the repo, so a run that only files tickets leaves the repo clean and needs no pull request. No file yet: create it, and its folder when needed, as
 
 ```
 # Runs
