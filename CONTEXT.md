@@ -312,7 +312,7 @@ What a run does after the user's go: the tickets, the new rules, the lint settin
 _Avoid_: plan, summary
 
 **Run table**:
-The table in `docs/standards/runs.md` with one line for each clean-codebase run: the skill, the date, and the commit.
+The table in `~/.agents/artifacts/codebase/runs-<owner>-<repo>.md`, outside the repo, with one line for each clean-codebase run: the skill, the date, and the commit.
 _Avoid_: run log, state file
 
 **Hack**:

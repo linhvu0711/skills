@@ -94,7 +94,7 @@ A candidate the user turns down for a reason that stays true is answered `keep-a
 
 **User:** `/audit-architecture`
 
-The scan holds 420 files: 42 design-judge helpers, hottest folders first. `src/orders/` comes back with five modules that each pass the order on to `OrderRepo`; the deletion test concentrates. `src/checkout/total.ts` reads the Pricing cache. The page: `I found 2 things. I would fix 1. 1 needs your choice.` The Order intake card is Still spreading, badge `Strong`, tag `local-substitutable`, with a before diagram of five boxes and an after diagram of one. The grill asks the seam question for Order intake, and the gap check finds nothing. The change list holds 2 tickets, an epic. The user says go, then go again on file-epic's breakdown: `R1 → #141 (epic #140)`, `R2 → #142 (epic #140)`, a line in the Run table, then `Ready for a pull request`.
+The scan holds 420 files: 42 design-judge helpers, hottest folders first. `src/orders/` comes back with five modules that each pass the order on to `OrderRepo`; the deletion test concentrates. `src/checkout/total.ts` reads the Pricing cache. The page: `I found 2 things. I would fix 1. 1 needs your choice.` The Order intake card is Still spreading, badge `Strong`, tag `local-substitutable`, with a before diagram of five boxes and an after diagram of one. The grill asks the seam question for Order intake, and the gap check finds nothing. The change list holds 2 tickets, an epic. The user says go, then go again on file-epic's breakdown: `R1 → #141 (epic #140)`, `R2 → #142 (epic #140)`, and a line in the Run table. The repo has no change, so the ticket lines are last.
 
 **User:** `/audit-architecture src/notify`
 
