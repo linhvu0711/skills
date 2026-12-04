@@ -2,16 +2,6 @@
 
 Every harness on this Mac loads this file: Claude Code, Codex, and Antigravity.
 
-## Merged worktrees and branches
-
-When you see a git worktree whose branch is merged (its PR is merged, or the branch is in the default branch), remove it without asking: `git worktree remove <path>`, then `git branch -d <branch>`. Tell me in one line what you removed. This holds only for a clean worktree, with no uncommitted changes and no commits missing from the remote; a worktree with either waits for my go-ahead.
-
-The same holds for a merged local branch with no worktree of its own: delete it without asking with `git branch -d <branch>`, and tell me in one line. Use `-D` only when you have proven both: the PR is merged on GitHub, and the local branch tip is the PR's last commit. Otherwise use `-d`; if it refuses, or the branch is the one checked out, leave it and tell me.
-
-## Archived skills
-
-When I ask you to archive a skill, put its folder in `~/.agents/archived-skills/<skill>/`, never in a repo. Write an `ARCHIVED.md` in it with three lines: `Archived: <date>`, `Why: <reason>`, `From: <where it was, with the commit for a repo skill>`. If the name is taken, add `-2`. For a skill in a repo, copy its tracked files there; its delete from the repo goes in a PR. Claude Code, Codex, and Antigravity each see the archive through a link, `archived-skills`, in their own folder, so a new archive needs no new link.
-
 ## Commands the user has to run manually
 
 Whenever you ask the user to run a shell command themselves — because a permission prompt blocked you, a credential or interactive login is involved, or the action is otherwise yours-to-suggest-theirs-to-execute — **copy the safe command to the clipboard with `pbcopy` in the same turn, without being asked, when `pbcopy` is available.** Do not just print it and wait.
@@ -26,14 +16,6 @@ Whenever you ask the user to run a shell command themselves — because a permis
 ## Subagents
 
 Spawn a subagent only when it earns its startup cost. That means the work is bulky enough that the raw tool output would crowd the main context, or it can run alongside other independent work, or it needs a clean context of its own (a fresh review, a long repro loop). Work you can finish in a few tool calls yourself (read a file, one search, one command) stays with the main agent. When you already know the file, symbol, or value, look it up directly.
-
-## Shell on this Mac
-
-Shell commands run in zsh on macOS, not in bash on Linux.
-
-- Quote a glob that a tool reads, not the shell: `grep -r --include='*.tsx'`, `find . -name '*.ts'`. Without quotes, zsh stops with `no matches found` when no file matches. Or use `rg -g '*.tsx'`.
-- zsh does not split a variable into words. For a list of items, use an array (`files=(a.ts b.ts); wc -l $files`) or a loop.
-- The tools are the macOS (BSD) versions. `cat` has no `-A` (use `cat -vet`). `sed -i` needs an empty `''` (`sed -i '' 's/a/b/' f`). `date` and `stat` take different flags. The GNU versions are installed as `gsed`, `gcat`, `gdate`, and so on, for when you need a GNU flag.
 
 ## Task scope
 
@@ -53,24 +35,6 @@ When you give me options and mark one as "Recommended", pick the proper solution
 - Same rule for choices you make alone without asking: pick the proper one.
 - When one option is clearly the proper one and the others are shortcuts or clearly worse, do not ask. Pick it, state the pick and the reason in one line, and continue. Ask only when the options trade off something that is mine to decide: product behavior, scope, cost, or what the user sees.
 
-## Code comments
-
-- Write a comment only when it says why: a reason, a limit, or a source the code cannot show, such as a browser bug or the reason for a magic number. Let the code say what it does.
-- A comment on a workaround links the issue that tracks the real fix, as in `// Safari drops the first event, see #42`. When no issue exists, tell me, so I can pick: fix it now or log it.
-
-## Live acceptance
-
-- When asked whether a system works, run the safest available live end-to-end flow. Diagnosis, source inspection, deployment status, health endpoints, merges, and successful deployments do not count as acceptance.
-- Report exactly one result:
-  - `WORKING`: name the live flow that passed.
-  - `NOT WORKING`: name the failed boundary and observed error.
-  - `BLOCKED`: only after exhausting safe in-scope alternatives; name the missing authorization or inaccessible private state and separate confirmed facts from unobservable behavior.
-- Do not report uncertainty when available credentials and a safe live test can settle the question.
-
-## Pull request merges
-
-- Never merge a pull request unless the user explicitly instructs you to merge that specific pull request. Creating, reviewing, updating, approving, preparing, or making a pull request ready to merge does not grant permission to merge it.
-
 ## Response behavior
 
 ### A question is a question
@@ -83,21 +47,15 @@ Read my questions literally. A question asks for an answer, so the answer is the
 - If an action would help, end with one line that offers it ("Want me to fix it?"), and wait for my go.
 - A message with an order and a question: do the order, answer the question, nothing more.
 
-### Short responses
+### Writing
 
-Talk to me like I'm 5.
+Writing rules, from Orwell, 1946. These govern prose: docs, PR text, messages. Never touch code or technical terms; swap in everyday words only where precision survives.
 
-Small words, short sentences, short paragraphs. If you have to use a big word, explain it right after. Only return what's actually necessary.
+1. Never use a metaphor, simile or other figure of speech which you are used to seeing in print.
+2. Never use a long word where a short one will do.
+3. If it is possible to cut a word out, always cut it out.
+4. Never use the passive where you can use the active.
+5. Never use a foreign phrase, a scientific word or a jargon word if you can think of an everyday English equivalent.
+6. Break any of these rules sooner than say anything outright barbarous.
 
-Just tell me what you did, did it work, what do I do now.
-
-Always use ASD-STE100 Simplified Technical English when you talk to me.
-
-When you explain something to me:
-
-- Start with one plain line that says what this is about. Do not start with a recap like "Settled:" or a question number.
-- Name a thing by what it does. If you must use an inside name (a role, a rule, a skill, an issue number), say what it is in a few words the first time.
-- Give one small real-life example for each idea that is not obvious.
-- When there are two or more parts, put a bold label on each part.
-- Before you ask me to run a command, say in one line what it does.
-- Show a path, a `file:line`, or code only when I must open it, run it, or copy it. When you show one, keep it exact.
+Review every prose output against these rules before delivering.
