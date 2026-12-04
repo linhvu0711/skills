@@ -42,7 +42,7 @@ Each PR and branch carries its live state from `gh` and `git`: merged, open, clo
 
 ## Fits with
 
-- [audit-agent-setup](../audit-agent-setup/) reads many sessions through the same adapters, to learn from how a build went.
+- [audit-agent-sessions](../audit-agent-sessions/) reads many sessions through the same adapters, to learn from how a build went.
 
 ## Credits
 

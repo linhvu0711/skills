@@ -1,6 +1,6 @@
 """The adapter contract every harness folder under sessions/ keeps.
 
-A harness folder with an ``adapter.py`` is one harness audit-agent-setup can read. Its
+A harness folder with an ``adapter.py`` is one harness audit-agent-sessions can read. Its
 adapter calls this module's ``main`` with its Harness, whose ``find(scope, query)``
 runs in this process and returns rows in the shared shape that ``session_row``
 and ``unreadable_row`` build, and gets the same two subcommands as every other

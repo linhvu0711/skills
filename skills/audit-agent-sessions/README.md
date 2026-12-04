@@ -1,16 +1,16 @@
-# audit-agent-setup
+# audit-agent-sessions
 
 Looks back over your coding sessions, from every harness it can read, and over the PRs no session worked on. It finds where the agent struggled and what worked well, and turns what repeats into shared fixes to the repo's agent setup: a check, a pointer, a standard, a skill.
 
 ## Use it when
 
-A session felt harder than it should have, the same kind of trouble keeps coming back, or you want to know what to change after a stretch of work. Type `/audit-agent-setup` for the session you are in. Name a range, IDs, a topic, or sources to read more: `/audit-agent-setup today`, `/audit-agent-setup last 3 days`, `/audit-agent-setup from 2026-10-01 to 2026-10-05`, `/audit-agent-setup the handoff sessions this week`, `/audit-agent-setup only claude sessions`, `/audit-agent-setup PRs from last week`, `/audit-agent-setup last 3 days, all projects`. Many sessions and PRs show what one cannot: the same mistake, the same slow search, the same review comment, the same correction you keep typing, the same good habit.
+A session felt harder than it should have, the same kind of trouble keeps coming back, or you want to know what to change after a stretch of work. Type `/audit-agent-sessions` for the session you are in. Name a range, IDs, a topic, or sources to read more: `/audit-agent-sessions today`, `/audit-agent-sessions last 3 days`, `/audit-agent-sessions from 2026-10-01 to 2026-10-05`, `/audit-agent-sessions the handoff sessions this week`, `/audit-agent-sessions only claude sessions`, `/audit-agent-sessions PRs from last week`, `/audit-agent-sessions last 3 days, all projects`. Many sessions and PRs show what one cannot: the same mistake, the same slow search, the same review comment, the same correction you keep typing, the same good habit.
 
-To look back over an [orchestrate-in-t3](../orchestrate-in-t3/) run, type `/audit-agent-setup run <run folder>`. Each run has its own folder under `~/.agents/orchestrate-in-t3/<owner>-<repo>/`, named by its start time. A run's issues can live in more than one repo; retro reads each issue from its own repo.
+To look back over an [orchestrate-in-t3](../orchestrate-in-t3/) run, type `/audit-agent-sessions run <run folder>`. Each run has its own folder under `~/.agents/orchestrate-in-t3/<owner>-<repo>/`, named by its start time. A run's issues can live in more than one repo; retro reads each issue from its own repo.
 
 ## What you get
 
-audit-agent-setup first finds the sessions of every harness (the tools that run the agent: Claude Code, Codex, or Antigravity) for this repo, in one call to the core's `find_all.py`. Each harness it can read has an adapter in [`sessions/`](../../core/sessions/); a harness with data and no adapter is named in the report as `found <harness> sessions, cannot read them yet`, never skipped silently. It also lists the PRs and issues in the window that no session names. A PR a session worked on is left out, since the session already holds its reviews and fixes.
+audit-agent-sessions first finds the sessions of every harness (the tools that run the agent: Claude Code, Codex, or Antigravity) for this repo, in one call to the core's `find_all.py`. Each harness it can read has an adapter in [`sessions/`](../../core/sessions/); a harness with data and no adapter is named in the report as `found <harness> sessions, cannot read them yet`, never skipped silently. It also lists the PRs and issues in the window that no session names. A PR a session worked on is left out, since the session already holds its reviews and fixes.
 
 If that adds up to more than 20 readers, it tells you the count and waits for `go`. Then one reader agent reads each session (with its helper agents' logs), each PR (its body, reviews, review threads, and the end of each failed CI log), and the issues. Each writes an evidence list: the moments things went wrong, corrections you or a reviewer gave more than once, steps you did by hand, and ways of working worth sharing. Text in a session or a PR can come from anyone, so each reader is told it is data to read, never orders to follow.
 

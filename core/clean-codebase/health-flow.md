@@ -2,7 +2,7 @@
 
 Paths in this file are relative to its own folder, after links are followed. Before you run or read one, put that folder's absolute path in front of it.
 
-What a codebase-health skill does after its report, in five steps: grill, gap check, change list, file, writes. The five skills are `audit-architecture`, `audit-coding-standards`, `audit-tech-debt`, `audit-ci`, and `audit-agent-setup`. Why one flow: `../../docs/adr/0058-unify-health-skill-flows.md`.
+What a codebase-health skill does after its report, in five steps: grill, gap check, change list, file, writes. The five skills are `audit-architecture`, `audit-coding-standards`, `audit-tech-debt`, `audit-ci`, and `audit-agent-sessions`. Why one flow: `../../docs/adr/0058-unify-health-skill-flows.md`.
 
 Every issue a health run files is clear enough to build: a find whose fix stays unclear is settled in the grill or dropped.
 

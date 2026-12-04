@@ -16,7 +16,7 @@
 # A new worktree goes to the repo's folder (the `folder` form), /<branch>,
 # with every `/` in the branch written as `-`. Shared by /ship, /ready-pr,
 # /run-in-t3, restack.sh, prune-worktrees.sh, orchestrate.sh,
-# and audit-agent-setup's github.py.
+# and audit-agent-sessions's github.py.
 #
 # - A worktree of the repo is on the branch, clean, in this shape or the
 #   older <root>/<repo>/<branch>: reused.

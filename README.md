@@ -84,7 +84,7 @@ flowchart LR
     a2[audit-ci]
     a3[audit-coding-standards]
     a4[audit-tech-debt]
-    a5[audit-agent-setup]
+    a5[audit-agent-sessions]
   end
   audits -.->|open choice| grill
   audits -.->|2 or more tickets| toepic[file-epic]
@@ -98,7 +98,7 @@ flowchart LR
 
 Solid line: starts the next skill by itself. Long dashes: you run the next skill. Dots: calls a skill, then goes on. A round box says where the work goes next.
 
-- Each audit skill scans the repo and shows its findings on a report page: [audit-architecture](skills/audit-architecture/) the design, [audit-ci](skills/audit-ci/) the CI runs, [audit-coding-standards](skills/audit-coding-standards/) the coding rules, [audit-tech-debt](skills/audit-tech-debt/) the code that teaches agents bad habits, and [audit-agent-setup](skills/audit-agent-setup/) the past agent sessions.
+- Each audit skill scans the repo and shows its findings on a report page: [audit-architecture](skills/audit-architecture/) the design, [audit-ci](skills/audit-ci/) the CI runs, [audit-coding-standards](skills/audit-coding-standards/) the coding rules, [audit-tech-debt](skills/audit-tech-debt/) the code that teaches agents bad habits, and [audit-agent-sessions](skills/audit-agent-sessions/) the past agent sessions.
 - After the report all five run the same steps: grill on each open choice, a gap check by a second model when two or more finds are left, a change list, your `go`, then the tickets. Two or more tickets in one repo go into an epic with file-epic; one goes to file-issue. A find you drop that is a bug with no known cause points you to triage.
 
 ## Skills
@@ -141,7 +141,7 @@ Solid line: starts the next skill by itself. Long dashes: you run the next skill
 | [audit-ci](skills/audit-ci/) | Times a repo's GitHub Actions runs, finds what makes CI slow, dishonest, or unsafe, shows a report, then grills you and files the fixes. |
 | [audit-coding-standards](skills/audit-coding-standards/) | Makes your repo's `CODING_STANDARDS.md` when it has none, and checks it when it has one: researches your stack, reads your code, shows a report page, asks only your choices, then files tickets and writes the rules. |
 | [audit-tech-debt](skills/audit-tech-debt/) | Finds what teaches agents bad habits: bad comments, unused code, copies, and hacks. Shows them on a report page, and after your go edits comments, files tickets, and adds rules, with no code changed and nothing committed. |
-| [audit-agent-setup](skills/audit-agent-setup/) | Reads sessions from every harness it has an adapter for, and PRs no session touched; finds where the agent struggled and what worked, and turns what repeats into shared fixes: checks, pointers, standards, skills. |
+| [audit-agent-sessions](skills/audit-agent-sessions/) | Reads sessions from every harness it has an adapter for, and PRs no session touched; finds where the agent struggled and what worked, and turns what repeats into shared fixes: checks, pointers, standards, skills. |
 
 ### Any time
 
