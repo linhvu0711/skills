@@ -37,26 +37,6 @@ fa_three() {
   agy_chat "$HOME/.gemini/antigravity-cli/conversations/a2.db" /p/app "tidy notes" "ok" 30
 }
 
-# fa_fake <find source>: a copy of the sessions folder at $T/sessions with one
-# more harness, `fake`, whose adapter defines `find(scope, query)` with this
-# source.
-fa_fake() {
-  cp -R "$here/../../core/sessions" "$T/sessions"; mkdir -p "$T/sessions/fake"
-  {
-    cat <<'EOF'
-import os, sys, time
-here = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.dirname(here))
-import adapter_lib as lib
-EOF
-    printf '%s\n' "$1"
-    printf '%s\n' 'HARNESS = lib.Harness(name="fake", label="Fake", data=[here], find=find, extractor="", extract_flags=())'
-  } > "$T/sessions/fake/adapter.py"
-}
-
-# days_ago <n>: the local date n days back, YYYY-MM-DD.
-days_ago() { python3 -c 'import datetime as d,sys; print(d.date.today()-d.timedelta(days=int(sys.argv[1])))' "$1"; }
-
 # harnesses: each harness as `<harness> <installed> <ids of its rows>`, one per line.
 harnesses() {
   printf '%s' "$out" | jq -r '.sessions as $s | .harnesses[] | .harness as $h

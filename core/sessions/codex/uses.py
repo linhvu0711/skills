@@ -1,0 +1,60 @@
+"""What one Codex rollout shows it used, per ../adapter_lib.py's Uses.
+
+Codex opens files through the shell, so each shell command is kept with the
+folder it ran in: a function_call's `workdir`, else the session's cwd. Since
+Codex 0.150 a shell call can come wrapped in an `exec` custom_tool_call.
+"""
+
+import json
+import os
+import sys
+
+here = os.path.dirname(os.path.abspath(__file__))
+# `python3 -I` leaves the script's folder off sys.path, so the sessions folder goes on it here.
+sys.path.insert(0, os.path.dirname(here))
+import adapter_lib as lib  # noqa: E402  # adapter_lib imports only after the sys.path line above
+
+rollout_io = lib.load("rollout_io", os.path.join(here, "rollout_io.py"))
+chat_log = lib.load("chat_log", os.path.join(here, "..", "chat_log.py"))
+extract = lib.load(f"{os.path.basename(here)}_extract_session", os.path.join(here, "extract_session.py"))
+
+
+def _command(arguments, cwd: str):
+    """The (command, folder) of a shell call's JSON arguments, or None."""
+    try:
+        args = json.loads(arguments) if isinstance(arguments, str) else arguments
+    except ValueError:
+        return None
+    if not isinstance(args, dict):
+        return None
+    cmd = args.get("cmd", args.get("command"))
+    if isinstance(cmd, list):
+        cmd = " ".join(map(str, cmd))
+    if not isinstance(cmd, str) or not cmd:
+        return None
+    return cmd, args.get("workdir") or cwd
+
+
+def uses(path: str) -> lib.Uses:
+    out = lib.Uses([], [], set())
+    cwd = ""
+    with rollout_io.open_rollout(path) as h:
+        for o in chat_log.Rows(h):
+            if not isinstance(o, dict):
+                continue
+            p = o.get("payload") or {}
+            if o.get("type") == "session_meta":
+                cwd = p.get("cwd") or cwd
+                continue
+            if o.get("type") != "response_item":
+                continue
+            call = None
+            if p.get("type") == "function_call":
+                call = _command(p.get("arguments"), cwd)
+            elif p.get("type") == "custom_tool_call" and p.get("name") == "exec":
+                wrapped = extract.wrapped_call(p.get("input"))
+                if wrapped and wrapped[0] == "exec_command" and wrapped[1]:
+                    call = _command(wrapped[1], cwd)
+            if call:
+                out.commands.append(call)
+    return out

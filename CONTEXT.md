@@ -372,7 +372,7 @@ A PR that a session in scope names by number or URL. audit-agent-setup does not 
 _Avoid_: covered PR
 
 **Session adapter**:
-The scripts in `core/sessions/<harness>/` that find and extract one harness's sessions. `core/sessions/find_all.py` runs every adapter's find in one call.
+The scripts in `core/sessions/<harness>/` that find, extract, and read the uses of one harness's sessions: the files a session read, the shell commands it ran, and the skills it ran. `core/sessions/find_all.py` runs every adapter's find in one call, and `core/sessions/read_count.py` counts the uses.
 _Avoid_: translator, parser
 
 ## Ship

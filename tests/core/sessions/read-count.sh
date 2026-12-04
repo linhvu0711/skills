@@ -1,0 +1,83 @@
+# read-count.sh: the cases for the core's sessions/read_count.py.
+# tests/run.sh sources this file after lib.sh and runs its cases.
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+RC="$here/../../../core/sessions/read_count.py"
+
+# rc_claude <session file> <cwd> <path>...: a Claude Code session with one
+# prompt, then one Read of each path.
+rc_claude() {
+  local f="$1" cwd="$2"; shift 2
+  mkdir -p "$(dirname "$f")"
+  jq -nc --arg cwd "$cwd" '{type: "user", cwd: $cwd, message: {role: "user", content: "read the docs"}}' > "$f"
+  local p
+  for p in "$@"; do
+    jq -nc --arg cwd "$cwd" --arg p "$p" '{type: "assistant", cwd: $cwd, message: {role: "assistant", content: [{type: "tool_use", name: "Read", input: {file_path: $p}}]}}' >> "$f"
+  done
+}
+
+# rc_codex <id> <cwd> <command>...: a Codex rollout of today in <cwd> that runs
+# each command through exec_command, in <cwd>.
+rc_codex() {
+  local id="$1" cwd="$2"; shift 2
+  local d="$HOME/.codex/sessions/$(date +%Y/%m/%d)"; mkdir -p "$d"
+  local f="$d/rollout-2026-12-04T10-00-00-$id.jsonl"
+  jq -nc --arg id "$id" --arg cwd "$cwd" '{type: "session_meta", payload: {id: $id, cwd: $cwd, timestamp: "2026-12-04T10:00:00Z", source: "cli"}}' > "$f"
+  jq -nc '{type: "response_item", payload: {type: "message", role: "user", content: [{type: "input_text", text: "read the docs"}]}}' >> "$f"
+  local c
+  for c in "$@"; do
+    jq -nc --arg c "$c" --arg cwd "$cwd" '{type: "response_item", payload: {type: "function_call", name: "exec_command", arguments: ({cmd: $c, workdir: $cwd} | tojson)}}' >> "$f"
+  done
+}
+
+# rc_old <file>: set the file's mtime 40 days back.
+rc_old() { python3 -c 'import os,sys,time; t=time.time()-40*86400; os.utime(sys.argv[1],(t,t))' "$1"; }
+
+# rc_reads <path>: the reads of one file in the last output.
+rc_reads() { printf '%s' "$out" | jq -r --arg p "$1" '.files[] | select(.path == $p) | .reads'; }
+
+# rc_three: repo R with docs/a.md, read today by one session of each harness,
+# and 40 days ago by one more Claude session.
+rc_three() {
+  repo; mkdir -p docs; printf 'A.\n' > docs/a.md; git add docs; git commit -qm docs
+  rc_claude "$HOME/.claude/projects/-repo/s1.jsonl" "$R" "$R/docs/a.md"
+  rc_claude "$HOME/.claude/projects/-repo/s2.jsonl" "$R" "$R/docs/a.md"; rc_old "$HOME/.claude/projects/-repo/s2.jsonl"
+  rc_codex c1 "$R" "cat docs/a.md"
+  agy_chat "$HOME/.gemini/antigravity-cli/conversations/a1.db" "$R" "read the docs" "done"
+  agy_call "$HOME/.gemini/antigravity-cli/conversations/a1.db" read_file "{\"Path\":\"$R/docs/a.md\"}"
+}
+
+t_rc_each_harness() {
+  # Given
+  rc_three
+  # When
+  run python3 "$RC" --root "$R"
+  # Then
+  eq reads "0 3" "$code $(rc_reads docs/a.md)"
+}
+
+t_rc_since() {
+  # Given
+  rc_three
+  # When
+  run python3 "$RC" --root "$R" --since "$(days_ago 45)"
+  # Then
+  eq reads "0 4" "$code $(rc_reads docs/a.md)"
+}
+
+t_rc_failed_harness() {
+  # Given
+  rc_three
+  fa_fake 'def find(scope, query):
+    raise RuntimeError("boom")'
+  # When
+  run python3 "$T/sessions/read_count.py" --root "$R"
+  # Then
+  eq failed '0 fake finder failed: RuntimeError: boom 3' "$code $(printf '%s' "$out" | jq -r '.harnesses[] | select(.harness == "fake") | .error') $(rc_reads docs/a.md)"
+}
+
+cases=(
+  "read-count counts each harness's sessions that read a file in the last 30 days|t_rc_each_harness"
+  "read-count counts older sessions from the since day|t_rc_since"
+  "read-count names a harness whose finder failed|t_rc_failed_harness"
+)

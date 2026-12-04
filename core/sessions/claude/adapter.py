@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Claude Code's adapter: find and extract, per ../adapter_lib.py.
+"""Claude Code's adapter: find, extract, and uses, per ../adapter_lib.py.
 
 Reads ~/.claude/projects/ through find_sessions.py and extract_session.py,
 next to this file.
@@ -21,6 +21,12 @@ def find(scope, query):
     return finder.find(scope, query)
 
 
+def uses(path):
+    # Loaded when a count runs, as the finder is.
+    reader = lib.load(f"{os.path.basename(here)}_uses", os.path.join(here, "uses.py"))
+    return reader.uses(path)
+
+
 HARNESS = lib.Harness(
     name=os.path.basename(here),
     label="Claude Code",
@@ -28,6 +34,7 @@ HARNESS = lib.Harness(
     find=find,
     extractor=os.path.join(here, "extract_session.py"),
     extract_flags=("--summary", "--after-compact", "--max-result-chars"),
+    uses=uses,
 )
 
 

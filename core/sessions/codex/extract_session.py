@@ -99,19 +99,18 @@ def user_message_of(row):
     return None
 
 
-def summarize_exec_input(input_text):
-    """One-line summary of an `exec` custom_tool_call.
+def wrapped_call(input_text):
+    """The tool call an `exec` custom_tool_call wraps, as (name, its JSON
+    argument text or None), or None when the input names no `tools.<name>(`.
 
     Since Codex 0.150 the input is JS that wraps the real tool call, e.g.
         const r = await tools.exec_command({"cmd":"ls","workdir":"..."}); text(r.output);
-    Pull out the wrapped tool name and its JSON argument; fall back to the JS.
     """
     if not isinstance(input_text, str):
-        return str(input_text)[:200]
+        return None
     m = re.search(r"tools\.(\w+)\(", input_text)
     if not m:
-        first = input_text.strip().splitlines()[0] if input_text.strip() else ""
-        return f"js: {first[:180]}"
+        return None
     name = m.group(1)
     start = m.end()
     arg = None
@@ -138,6 +137,20 @@ def summarize_exec_input(input_text):
                 if depth == 0:
                     arg = input_text[start:i + 1]
                     break
+    return name, arg
+
+
+def summarize_exec_input(input_text):
+    """One-line summary of an `exec` custom_tool_call: the wrapped tool name
+    and its JSON argument, per wrapped_call; the JS when it wraps none."""
+    if not isinstance(input_text, str):
+        return str(input_text)[:200]
+    call = wrapped_call(input_text)
+    if call is None:
+        first = input_text.strip().splitlines()[0] if input_text.strip() else ""
+        return f"js: {first[:180]}"
+    name, arg = call
+    start = re.search(r"tools\.(\w+)\(", input_text).end()
     if name == "apply_patch":
         # the patch usually sits in a JS string const; read the file headers straight from the JS
         files = patch_files(input_text)
