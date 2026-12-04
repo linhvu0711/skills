@@ -80,7 +80,7 @@ t_rc_paths() {
   # Given
   repo; export WORKTREES_ROOT="$T/wts"; git remote add origin https://github.com/acme/shop.git
   mkdir -p docs skills/demo/references
-  for f in b c d e f g h; do printf '%s\n' "$f" > "docs/$f.md"; done
+  for f in b c d e f g h i; do printf '%s\n' "$f" > "docs/$f.md"; done
   printf 'Demo.\n' > skills/demo/SKILL.md; printf 'R.\n' > skills/demo/references/r.md
   git add docs skills; git commit -qm docs; git worktree add -q "$T/wt" -b wt
   mkdir -p "$HOME/.claude/skills"; ln -s "$R/skills/demo" "$HOME/.claude/skills/demo"
@@ -89,6 +89,7 @@ t_rc_paths() {
   rc_claude "$p/s1/subagents/agent-1.jsonl" "$R" "$R/docs/c.md" "$R/docs/g.md"
   rc_claude "$p/s3.jsonl" "$T/wt" "$T/wt/docs/h.md"
   jq -nc --arg cwd "$T/wt" '{type: "assistant", cwd: $cwd, message: {role: "assistant", content: [{type: "tool_use", name: "Bash", input: {command: "cat ~/.claude/skills/demo/SKILL.md"}}]}}' >> "$p/s3.jsonl"
+  jq -nc --arg cwd "$T/wt" '{type: "assistant", cwd: $cwd, message: {role: "assistant", content: [{type: "tool_use", name: "Bash", input: {command: "cat > docs/i.md <<'"'EOF'"'\nI.\nEOF"}}]}}' >> "$p/s3.jsonl"
   rc_codex c1 "$R" "cd docs && sed -n 1,5p d.md" "head -n 3 docs/e.md"
   # When
   run python3 "$RC" --root "$R"

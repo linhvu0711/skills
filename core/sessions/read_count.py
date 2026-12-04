@@ -48,6 +48,9 @@ CHECKOUT = os.path.join(HERE, "..", "git", "checkout.sh")
 
 WINDOW_DAYS = 30
 SPLIT = ("\n", "&&", "||", ";", "|")
+# A redirection word: `>`, `>>`, `2>`, `&>`, `<<`, `<<-`, or `<<<`, alone or
+# with its target joined on.
+REDIRECT = re.compile(r"(\d*|&)(>>?|<<-?|<<<)")
 TICKED = re.compile(r"`(\.\./[^`\s:#]+)")
 
 
@@ -55,16 +58,29 @@ def git(root: str, *args: str) -> str:
     return subprocess.run(["git", "-C", root, *args], capture_output=True, text=True, check=True).stdout
 
 
+def unredirected(words: list[str]) -> list[str]:
+    """The words of a shell part with each redirection and its target taken out."""
+    out, target = [], False
+    for w in words:
+        if target:
+            target = False
+        elif m := REDIRECT.match(w):
+            target = w == m.group(0)
+        else:
+            out.append(w)
+    return out
+
+
 def shell_reads(command: str, folder: str) -> list[str]:
     """The absolute paths a shell command reads with cat, head, or sed -n,
-    with `~` expanded as the shell does."""
+    with `~` expanded as the shell does, and no redirection target."""
     parts = [command]
     for sep in SPLIT:
         parts = [q for p in parts for q in p.split(sep)]
     out = []
     for part in parts:
         try:
-            words = [os.path.expanduser(w) for w in shlex.split(part)]
+            words = [os.path.expanduser(w) for w in unredirected(shlex.split(part))]
         except ValueError:
             # A quoted line split at a newline or a `;` is not a read.
             continue
