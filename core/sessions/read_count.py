@@ -56,14 +56,15 @@ def git(root: str, *args: str) -> str:
 
 
 def shell_reads(command: str, folder: str) -> list[str]:
-    """The absolute paths a shell command reads with cat."""
+    """The absolute paths a shell command reads with cat, head, or sed -n,
+    with `~` expanded as the shell does."""
     parts = [command]
     for sep in SPLIT:
         parts = [q for p in parts for q in p.split(sep)]
     out = []
     for part in parts:
         try:
-            words = shlex.split(part)
+            words = [os.path.expanduser(w) for w in shlex.split(part)]
         except ValueError:
             # A quoted line split at a newline or a `;` is not a read.
             continue
