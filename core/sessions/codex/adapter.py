@@ -39,6 +39,7 @@ HARNESS = lib.Harness(
     extractor=os.path.join(here, "extract_session.py"),
     extract_flags=("--summary", "--max-result-chars"),
     uses=uses,
+    skill_dirs=[os.path.expanduser("~/.agents/skills")],
 )
 
 

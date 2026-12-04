@@ -7,24 +7,33 @@ read tool opened, and the files a shell command read with cat, head, or sed -n.
 A path counts for a file of the repo when its real path is that tracked file,
 in the repo, in a live worktree of it, or in the folder checkout.sh keeps its
 worktrees in, one branch folder deep. A session and its helpers count once per
-file, and only when the session ran in the repo or one of those worktrees.
-A skill, the folder of a tracked SKILL.md, runs in a session when the
-harness's own sign names it, or when the session read its SKILL.md.
+file. A session that ran in the repo or one of those worktrees counts for
+every file; any other counts only for the files that load in every project:
+those under a harness's skill link that resolves into the repo, and, to a
+fixed point, each tracked file or folder a backticked `../` path in one of
+them names, from the skill's folder in a skill and from the file's own folder
+elsewhere, with a file so reached outside the skills bringing the files of
+its own folder. A skill, the folder of a tracked SKILL.md, runs in a session
+when the harness's own sign names it, or when the session read its SKILL.md.
 
     read_count.py [--root R] [--since D] [--until D]
 
 --root defaults to the git top folder of the current folder, and --since to
 30 days before today. Prints {"since", "until", "harnesses", "unread",
 "sessions", "unreadable", "files": [{"path", "reads"}], "skills": [{"name",
-"runs"}]}, with "harnesses" and "unread" as find_all.py gives them,
+"runs"}], "everywhere", "homes"}, with "harnesses" and "unread" as
+find_all.py gives them,
 "sessions" the count of sessions read, "unreadable" the paths of those that
 could not be, one "files" entry per tracked file, 0 reads included, sorted by
-path, and one "skills" entry per skill, sorted by name.
+path, one "skills" entry per skill, sorted by name, "everywhere" the files
+that load in every project, sorted, and "homes" the git top folders of the
+real places of every skill link, sorted.
 """
 
 import argparse
 import datetime as dt
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -39,6 +48,7 @@ CHECKOUT = os.path.join(HERE, "..", "git", "checkout.sh")
 
 WINDOW_DAYS = 30
 SPLIT = ("\n", "&&", "||", ";", "|")
+TICKED = re.compile(r"`(\.\./[^`\s:#]+)")
 
 
 def git(root: str, *args: str) -> str:
@@ -108,6 +118,54 @@ class Repo:
         rel = self.place(path)
         return rel if rel in self.files else None
 
+    def everywhere(self, places: list[str]) -> set[str]:
+        """The tracked files that load in every project, from the real places
+        of the skill links, as the module docstring says."""
+        skills = {p[len(self.root) + 1:] for p in places if p.startswith(self.root + os.sep)}
+
+        def skill_of(f: str) -> str | None:
+            return next((s for s in skills if f.startswith(s + "/")), None)
+
+        found = {f for f in self.files if skill_of(f)}
+        todo = sorted(found)
+        while todo:
+            f = todo.pop()
+            if not f.endswith((".md", ".sh", ".py")):
+                continue
+            with open(os.path.join(self.root, f), encoding="utf-8", errors="replace") as h:
+                text = h.read()
+            base = skill_of(f) or os.path.dirname(f)
+            reached = set()
+            for tok in TICKED.findall(text):
+                p = os.path.normpath(os.path.join(base, tok.rstrip(".")))
+                reached |= {g for g in self.files if g == p or g.startswith(p + "/")}
+            for g in list(reached):
+                if not skill_of(g) and os.path.dirname(g):
+                    reached |= {h for h in self.files if os.path.dirname(h) == os.path.dirname(g)}
+            new = reached - found
+            found |= new
+            todo += sorted(new)
+        return found
+
+
+def skill_links(adapters) -> list[str]:
+    """The real places of the skill links each harness loads in every project."""
+    places = set()
+    for h in adapters:
+        for d in h.skill_dirs:
+            try:
+                names = os.listdir(d)
+            except OSError:
+                continue
+            places |= {os.path.realpath(os.path.join(d, n)) for n in names}
+    return sorted(p for p in places if os.path.isdir(p))
+
+
+def home(place: str) -> str | None:
+    """The git top folder of place, or None when it is in no repo."""
+    done = subprocess.run(["git", "-C", place, "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    return done.stdout.strip() if done.returncode == 0 else None
+
 
 def session_uses(h, row: dict, repo: Repo) -> tuple[set[str], set[str]]:
     """The tracked files one session and its helper agents read, and the
@@ -133,7 +191,10 @@ def main():
     repo = Repo(root)
 
     found = find_all.collect(lib.Scope(None, True, since, args.until), "", [])
-    harness = {h.name: h for h in find_all.adapters()}
+    adapters = find_all.adapters()
+    harness = {h.name: h for h in adapters}
+    places = skill_links(adapters)
+    everywhere = repo.everywhere(places)
     reads = {f: 0 for f in repo.files}
     skill_md = {os.path.basename(os.path.dirname(f)): f for f in repo.files if os.path.basename(f) == "SKILL.md" and os.sep in f}
     runs = {name: 0 for name in skill_md}
@@ -142,7 +203,8 @@ def main():
         if row.get("unreadable") or not row.get("path"):
             unreadable.append(row.get("path"))
             continue
-        if repo.place(row.get("cwd") or "") is None:
+        mine = repo.place(row.get("cwd") or "") is not None
+        if not mine and not everywhere:
             continue
         try:
             files, skills = session_uses(harness[row["harness"]], row, repo)
@@ -151,10 +213,12 @@ def main():
             print(f"warn: {row['path']}: {e}", file=sys.stderr)
             continue
         sessions += 1
+        if not mine:
+            files &= everywhere
         for f in files:
             reads[f] += 1
         for name, md in skill_md.items():
-            if name in skills or md in files:
+            if (mine or md in everywhere) and (name in skills or md in files):
                 runs[name] += 1
 
     lib.print_json({
@@ -166,6 +230,8 @@ def main():
         "unreadable": unreadable,
         "files": [{"path": f, "reads": reads[f]} for f in sorted(reads)],
         "skills": [{"name": n, "runs": runs[n]} for n in sorted(runs)],
+        "everywhere": sorted(everywhere),
+        "homes": sorted({h for h in map(home, places) if h}),
     })
 
 

@@ -58,13 +58,15 @@ class Uses:
 class Harness:
     """One harness: its name and its name for people, the folders it keeps
     sessions in, its find(scope, query), its extractor script, the extract
-    flags its extractor takes, --max-result-chars among them, and its
-    uses(path), the Uses of one session log."""
+    flags its extractor takes, --max-result-chars among them, its
+    uses(path), the Uses of one session log, and the folders it loads skills
+    from in every project."""
 
     def __init__(self, name: str, label: str, data: list, find: Callable[["Scope", str], list[dict]],
-                 extractor: str, extract_flags: tuple[str, ...], uses: Callable[[str], Uses]):
+                 extractor: str, extract_flags: tuple[str, ...], uses: Callable[[str], Uses], skill_dirs: list[str]):
         self.name, self.label, self.data, self.find = name, label, data, find
         self.extractor, self.extract_flags, self.uses = extractor, extract_flags, uses
+        self.skill_dirs = skill_dirs
 
 
 @dataclass

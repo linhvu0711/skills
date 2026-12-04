@@ -113,10 +113,25 @@ t_rc_skill_runs() {
   eq runs '[{"name":"demo","runs":5}]' "$(printf '%s' "$out" | jq -c '.skills')"
 }
 
+t_rc_everywhere() {
+  # Given
+  repo; mkdir -p skills/demo core
+  printf 'Read `../../core/guide.md` first.\n' > skills/demo/SKILL.md
+  printf 'Guide.\n' > core/guide.md; printf 'Words.\n' > CONTEXT.md
+  git add skills CONTEXT.md; git add -f core/guide.md; git commit -qm demo
+  mkdir -p "$HOME/.claude/skills"; ln -s "$R/skills/demo" "$HOME/.claude/skills/demo"
+  rc_claude "$HOME/.claude/projects/-p-other/s1.jsonl" /p/other "$R/skills/demo/SKILL.md" "$R/core/guide.md" "$R/CONTEXT.md"
+  # When
+  run python3 "$RC" --root "$R"
+  # Then
+  eq everywhere "{\"files\":[\"CONTEXT.md 0\",\"core/guide.md 1\",\"skills/demo/SKILL.md 1\"],\"homes\":[\"$R\"]}" "$(printf '%s' "$out" | jq -c '{files: [.files[] | select(.path | IN("CONTEXT.md","core/guide.md","skills/demo/SKILL.md")) | "\(.path) \(.reads)"], homes: .homes}')"
+}
+
 cases=(
   "read-count counts each harness's sessions that read a file in the last 30 days|t_rc_each_harness"
   "read-count counts older sessions from the since day|t_rc_since"
   "read-count names a harness whose finder failed|t_rc_failed_harness"
   "read-count counts reads through links, worktrees, helpers, and shell commands|t_rc_paths"
   "read-count counts a skill run from each harness's sign|t_rc_skill_runs"
+  "read-count counts other projects' sessions only for files a skill link reaches|t_rc_everywhere"
 )

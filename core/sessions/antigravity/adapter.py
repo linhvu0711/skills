@@ -45,6 +45,7 @@ HARNESS = lib.Harness(
     extractor=os.path.join(here, "extract_session.py"),
     extract_flags=(),
     uses=uses,
+    skill_dirs=[os.path.expanduser("~/.gemini/config/skills")],
 )
 
 

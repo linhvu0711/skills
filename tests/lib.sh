@@ -379,7 +379,7 @@ sys.path.insert(0, os.path.dirname(here))
 import adapter_lib as lib
 EOF
     printf '%s\n' "$1"
-    printf '%s\n' 'HARNESS = lib.Harness(name="fake", label="Fake", data=[here], find=find, extractor="", extract_flags=(), uses=lambda path: lib.Uses([], [], set()))'
+    printf '%s\n' 'HARNESS = lib.Harness(name="fake", label="Fake", data=[here], find=find, extractor="", extract_flags=(), uses=lambda path: lib.Uses([], [], set()), skill_dirs=[])'
   } > "$T/sessions/fake/adapter.py"
 }
 
