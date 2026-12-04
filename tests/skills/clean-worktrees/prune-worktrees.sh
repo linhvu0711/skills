@@ -216,7 +216,51 @@ t_prune_keeps_late_in_use() {
   [ -d "$T/w/feat-1-a" ] || eq "$T/w/feat-1-a" "a folder" "missing"
 }
 
+# free_branch <branch>: a branch with one commit off main and no worktree.
+free_branch() {
+  git checkout -q -b "$1"; git commit -q --allow-empty -m "$1"; git checkout -q main
+}
+
+t_prune_deletes_free_merged() {
+  # Given: a branch with no worktree whose PR merged at its tip
+  wt_repo; gh_remote; fake_gh; free_branch feat/6-f
+  head_pr feat/6-f 46 MERGED "$(git rev-parse feat/6-f)"
+  # When
+  run bash "$P"
+  # Then
+  eq exit 0 "$code"
+  eq stdout "deleted branch feat/6-f (-D)" "$out"
+  eq "branch list" "" "$(git branch --list feat/6-f)"
+}
+
+t_prune_keeps_free_unmerged() {
+  # Given: a merged free branch that sorts first, then an unmerged one with no PR
+  wt_repo; gh_remote; fake_gh; free_branch feat/5-e; free_branch feat/6-f
+  head_pr feat/5-e 45 MERGED "$(git rev-parse feat/5-e)"
+  # When
+  run bash "$P"
+  # Then
+  eq exit 0 "$code"
+  eq stdout "deleted branch feat/5-e (-D)" "$out"
+  eq "branch list" "  feat/6-f" "$(git branch --list feat/6-f)"
+}
+
+t_prune_keeps_free_moved_tip() {
+  # Given: a branch with no worktree whose PR merged at another commit
+  wt_repo; gh_remote; fake_gh; free_branch feat/6-f
+  head_pr feat/6-f 46 MERGED 0000000000000000000000000000000000000000
+  # When
+  run bash "$P"
+  # Then
+  eq exit 0 "$code"
+  eq stdout "$(printf 'kept branch feat/6-f: PR #46 merged, tip is not its last commit\nnothing to prune')" "$out"
+  eq "branch list" "  feat/6-f" "$(git branch --list feat/6-f)"
+}
+
 cases=(
+  "prune deletes a merged branch with no worktree|t_prune_deletes_free_merged"
+  "prune keeps an unmerged branch with no worktree|t_prune_keeps_free_unmerged"
+  "prune keeps a free branch whose merged tip moved|t_prune_keeps_free_moved_tip"
   "prune removes a merged worktree outside the root|t_prune_removes_merged"
   "prune keeps a branch with no PR|t_prune_keeps_no_pr"
   "prune keeps a dirty worktree|t_prune_keeps_dirty"
