@@ -19,7 +19,7 @@ Then read `../../core/clean-codebase/run.md` and follow it whole. It scans and r
    python3 ../../core/sessions/read_count.py --root <repo root> --since <day> [--until <day>]
    ```
 
-   and hold its JSON: each tracked file's `reads`, each skill's `runs`, the `everywhere` files, and the `homes`. Each `harnesses` entry with an `error` goes to the rows file's `not_checked` as `Read count, <harness>: <error>`, and each `unread` line as `Read count, <line>`. The harnesses counted are those with no `error`. A `sessions` of 0: `not_checked` gets `Never opened, no session in the window <since> to <until>`, and no never-opened row is made.
+   and hold its JSON: each tracked file's `reads`, each skill's `runs`, the `everywhere` files, and the `homes`. Each `harnesses` entry with an `error` goes to the rows file's `not_checked` as `Read count, <harness>: <error>`, each `unread` line as `Read count, <line>`, and a non-empty `unreadable` list as `Read count, <n> session logs could not be read`, so a never-opened row may miss their reads. The harnesses counted are those with no `error`. A `sessions` of 0: `not_checked` gets `Never opened, no session in the window <since> to <until>`, and no never-opened row is made.
 
    Done when the JSON is held and each failed harness is in `not_checked`.
 
