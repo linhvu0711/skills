@@ -99,20 +99,34 @@ def user_message_of(row):
     return None
 
 
-def wrapped_call(input_text):
-    """The tool call an `exec` custom_tool_call wraps, as (name, its JSON
-    argument text or None), or None when the input names no `tools.<name>(`.
+TOOL_CALL = re.compile(r"tools\.(\w+)\(")
 
-    Since Codex 0.150 the input is JS that wraps the real tool call, e.g.
-        const r = await tools.exec_command({"cmd":"ls","workdir":"..."}); text(r.output);
+
+def wrapped_calls(input_text):
+    """Each tool call an `exec` custom_tool_call wraps, in order, as (name,
+    its object argument text or None).
+
+    Since Codex 0.150 the input is JS that wraps the real tool calls, one or
+    more, with keys quoted or not, e.g.
+        const r = await tools.exec_command({cmd:"ls",workdir:"..."}); text(r.output);
     """
     if not isinstance(input_text, str):
-        return None
-    m = re.search(r"tools\.(\w+)\(", input_text)
-    if not m:
-        return None
-    name = m.group(1)
-    start = m.end()
+        return
+    pos = 0
+    while m := TOOL_CALL.search(input_text, pos):
+        arg = _object_at(input_text, m.end())
+        yield m.group(1), arg
+        pos = m.end() + len(arg or "")
+
+
+def wrapped_call(input_text):
+    """The first tool call an `exec` custom_tool_call wraps, per wrapped_calls,
+    or None when the input names no `tools.<name>(`."""
+    return next(wrapped_calls(input_text), None)
+
+
+def _object_at(input_text, start):
+    """The `{...}` text that starts at start, or None."""
     arg = None
     if start < len(input_text) and input_text[start] == "{":
         depth = 0
@@ -137,7 +151,7 @@ def wrapped_call(input_text):
                 if depth == 0:
                     arg = input_text[start:i + 1]
                     break
-    return name, arg
+    return arg
 
 
 def summarize_exec_input(input_text):

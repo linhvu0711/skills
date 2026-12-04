@@ -2,8 +2,9 @@
 
 Codex opens files through the shell, so each shell command is kept with the
 folder it ran in: a function_call's `workdir`, else the session's cwd. Since
-Codex 0.150 a shell call can come wrapped in an `exec` custom_tool_call. A
-user message that names `$<skill>` runs that skill.
+Codex 0.150 shell calls can come wrapped in an `exec` custom_tool_call, as JS
+whose object arguments may leave their keys unquoted. A user message that
+names `$<skill>` runs that skill.
 """
 
 import json
@@ -22,6 +23,16 @@ extract = lib.load(f"{os.path.basename(here)}_extract_session", os.path.join(her
 markers = lib.load("codex_markers", os.path.join(here, "markers.py"))
 
 SKILL = re.compile(r"(?<![\w$])\$([a-z0-9][a-z0-9-]*)")
+# One `key: "value"` or `key: `value`` pair of a JS object, its key quoted or not.
+JS_PAIR = re.compile(r'[{,]\s*"?(\w+)"?\s*:\s*("(?:[^"\\]|\\.)*"|`[^`]*`)')
+
+
+def _js_object(text: str) -> dict:
+    """The string-valued keys of a JS object literal."""
+    out = {}
+    for key, value in JS_PAIR.findall(text):
+        out.setdefault(key, json.loads(value) if value.startswith('"') else value[1:-1])
+    return out
 
 
 def _command(arguments, cwd: str):
@@ -29,7 +40,7 @@ def _command(arguments, cwd: str):
     try:
         args = json.loads(arguments) if isinstance(arguments, str) else arguments
     except ValueError:
-        return None
+        args = _js_object(arguments)
     if not isinstance(args, dict):
         return None
     cmd = args.get("cmd", args.get("command"))
@@ -58,13 +69,10 @@ def uses(path: str) -> lib.Uses:
                 if not lib.injected(text, markers.INJECTED):
                     out.skills |= set(SKILL.findall(text))
                 continue
-            call = None
+            calls = []
             if p.get("type") == "function_call":
-                call = _command(p.get("arguments"), cwd)
+                calls = [_command(p.get("arguments"), cwd)]
             elif p.get("type") == "custom_tool_call" and p.get("name") == "exec":
-                wrapped = extract.wrapped_call(p.get("input"))
-                if wrapped and wrapped[0] == "exec_command" and wrapped[1]:
-                    call = _command(wrapped[1], cwd)
-            if call:
-                out.commands.append(call)
+                calls = [_command(arg, cwd) for name, arg in extract.wrapped_calls(p.get("input")) if name == "exec_command" and arg]
+            out.commands += [c for c in calls if c]
     return out

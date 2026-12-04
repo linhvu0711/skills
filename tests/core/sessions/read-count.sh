@@ -127,6 +127,18 @@ t_rc_everywhere() {
   eq everywhere "{\"files\":[\"CONTEXT.md 0\",\"core/guide.md 1\",\"skills/demo/SKILL.md 1\"],\"homes\":[\"$R\"]}" "$(printf '%s' "$out" | jq -c '{files: [.files[] | select(.path | IN("CONTEXT.md","core/guide.md","skills/demo/SKILL.md")) | "\(.path) \(.reads)"], homes: .homes}')"
 }
 
+t_rc_codex_exec() {
+  # Given
+  repo; mkdir -p docs; for f in a b c; do printf '%s\n' "$f" > "docs/$f.md"; done; git add docs; git commit -qm docs
+  rc_codex x1 "$R"
+  local js='const r = await tools.web__run({q:"x"}); const a = await tools.exec_command({cmd:"cat docs/a.md",workdir:"'"$R"'",max_output_tokens:100}); const b = await tools.exec_command({"cmd":"head -n 2 docs/b.md"}); text(a.output);'
+  jq -nc --arg js "$js" '{type: "response_item", payload: {type: "custom_tool_call", name: "exec", input: $js}}' >> "$HOME/.codex/sessions/$(date +%Y/%m/%d)/rollout-2026-12-04T10-00-00-x1.jsonl"
+  # When
+  run python3 "$RC" --root "$R"
+  # Then
+  eq reads '["docs/a.md 1","docs/b.md 1"]' "$(printf '%s' "$out" | jq -c '[.files[] | select(.reads > 0) | "\(.path) \(.reads)"]')"
+}
+
 cases=(
   "read-count counts each harness's sessions that read a file in the last 30 days|t_rc_each_harness"
   "read-count counts older sessions from the since day|t_rc_since"
@@ -134,4 +146,5 @@ cases=(
   "read-count counts reads through links, worktrees, helpers, and shell commands|t_rc_paths"
   "read-count counts a skill run from each harness's sign|t_rc_skill_runs"
   "read-count counts other projects' sessions only for files a skill link reaches|t_rc_everywhere"
+  "read-count reads every shell call a Codex exec wrapper makes, with JavaScript arguments|t_rc_codex_exec"
 )
