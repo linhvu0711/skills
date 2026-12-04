@@ -375,6 +375,20 @@ _Avoid_: covered PR
 The scripts in `core/sessions/<harness>/` that find, extract, and read the uses of one harness's sessions: the files a session read, the shell commands it ran, and the skills it ran. `core/sessions/find_all.py` runs every adapter's find in one call, and `core/sessions/read_count.py` counts the uses.
 _Avoid_: translator, parser
 
+## File sweep
+
+**File sweep**:
+A run of audit-agent-files on one repo. It reads every agent file there and puts each line in one of three groups: it repeats the code, a program owns it, or it needs judgment. It edits nothing, and each find becomes a ticket.
+_Avoid_: text audit, doc lint
+
+**Read count**:
+How many sessions opened a file in a window, across all three harnesses. The window is 30 days unless the user names another. A file that loads in every project counts sessions from every project. A file that only one repo loads counts that repo's sessions.
+_Avoid_: usage, hits
+
+**Never opened**:
+A file whose read count is zero. It becomes a card, and the user decides whether the file stays. No rule deletes it. A file that loads without a read, such as AGENTS.md, CLAUDE.md, a rule, a hook, or an agent file, never gets this card.
+_Avoid_: dead file, unused doc
+
 ## Ship
 
 **Ship mode**:

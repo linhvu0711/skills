@@ -33,6 +33,7 @@ If nothing is worth changing, or every card is already fixed, it says `Nothing w
 
 - Use it after a build worth learning from, such as one run with [ship](../ship/) or a run of [orchestrate-in-t3](../orchestrate-in-t3/).
 - Fixes it proposes often land through [audit-coding-standards](../audit-coding-standards/), and through [write-for-agents](../write-for-agents/) for any skill or steering text.
+- A large `AGENTS.md` or `CLAUDE.md`, and steering lines that change nothing, go to [audit-agent-files](../audit-agent-files/).
 
 ## Credits
 

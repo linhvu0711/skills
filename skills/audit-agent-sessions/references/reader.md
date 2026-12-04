@@ -33,7 +33,7 @@ Read: <characters read> of <total characters>
    Where: <file name and the turn number, timestamp, or section>
    Quote: "<the exact words from the file that show it, 200 characters at most>"
    Cost: <what it took: tool calls, user turns, review rounds, CI runs, or time, as the file shows>
-   Kind: <navigation | automated check | coding standards | steering file | tool economy | no-op | information access | skill problem | missed skill | other>
+   Kind: <navigation | automated check | coding standards | tool economy | information access | skill problem | missed skill | other>
    Fix guess: <the change to the shared environment that would have stopped it: a check, a pointer, a rule, a skill line; or "none seen">
 
 ## Repeated corrections

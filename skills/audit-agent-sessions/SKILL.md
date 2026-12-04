@@ -122,15 +122,15 @@ Each kind names where its fix lands. The setup map decides the exact file. A fix
 - **Navigation**: the agent took long to find a file or fact. Fix: a navigation pointer from a file it already reads.
 - **Automated check**: a mistake a tool could catch: lint rule, type, test, hook, CI job. A repo with no guardrail (no hook and no CI job running its checks) is a finding of its own.
 - **Coding standards**: the reviewer missed a judgement call. Fix: a rule in the Standard, the setup map's coding standards file, added through `audit-coding-standards`. A mechanical rule (a fixed pattern, a banned API, an import shape, a file location) is an automated check instead.
-- **Steering file**: the repo's `AGENTS.md` or `CLAUDE.md` is large. Fix: move its steering to standards or checks.
 - **Tool economy**: a tool call was expensive for what it returned. Fix: streamline the tool or replace it.
-- **No-op**: a steering line that changes nothing. Fix: delete it.
 - **Information access**: the agent needed something it could not reach. Fix: widen its access, such as teeing a dev server log to a file or read-only access to a service.
 - **Skill problem**: a skill's text led the agent wrong. Fix: a change to that skill, named by path.
 - **Missed skill**: a skill should have run and did not: the task matched it, and the agent did the work another way or the user had to name the skill. Fix: that skill's `description`, so it names the task and the words of that moment. A skill with `disable-model-invocation: true` starts only when the user types it, so it is never a missed skill.
 - **Repeated manual work**: the user did the same steps by hand in two or more items. Fix: a proposed new skill that runs those steps: its name, its `description`, and the steps, from the items. Look first for a skill that already does the job. One the agent can start on its own is a missed skill. One the user must type (`disable-model-invocation: true`) needs no new skill and no change: its card is a **tip** that names the skill and its command, so the user types it next time. A tip is never filed.
 - **Repeated correction**: the same thing the user or a reviewer said in two or more items. Fix, in this order: delete the old code or the old way the agent keeps copying; then a check that fails; then a skill fix; a steering line last.
 - **Worth sharing**: a way of working that went well in two or more items: a prompt, a sequence of steps, a review habit. Fix: the shared file that gives it to the team: a skill, a doc line, or a rule.
+
+A large `AGENTS.md` or `CLAUDE.md`, or a steering line that changes nothing, is a find of `audit-agent-files`: the report names it in one line with `/audit-agent-files`, and makes no card.
 
 ## Unhappy states
 

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Audit Agent Files"
+  short_description: "Sweep agent files for lines that repeat the code, rules a program owns, and files no agent opened"
+  default_prompt: "$audit-agent-files"
+policy:
+  allow_implicit_invocation: false
