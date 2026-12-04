@@ -1,6 +1,6 @@
 """The adapter contract every harness folder under sessions/ keeps.
 
-A harness folder with an ``adapter.py`` is one harness audit-agent-setup can read. Its
+A harness folder with an ``adapter.py`` is one harness audit-agent-sessions can read. Its
 adapter calls this module's ``main`` with its Harness, whose ``find(scope, query)``
 runs in this process and returns rows in the shared shape that ``session_row``
 and ``unreadable_row`` build, and gets the same two subcommands as every other
@@ -21,8 +21,10 @@ in, "prompts" counts its prompts, "age" reads as "3h ago", and "active" is its
 last activity in epoch seconds, for sorting. ``extract --summary`` renders
 only the prompts and the replies; ``--after-compact`` starts at the last
 compaction summary in a harness that has one, and a harness with none renders
-the whole session. find_all.py, next to this file, runs every adapter's find
-in one call through ``find`` and ``installed``. ``load`` loads a sibling
+the whole session. ``uses(path)`` gives the ``Uses`` of one session log: the
+files it read, the shell commands it ran, and the skills it ran. find_all.py,
+next to this file, runs every adapter's find in one call through ``find`` and
+``installed``, and read_count.py counts every adapter's uses. ``load`` loads a sibling
 module by its path, and ``injected`` says whether a user message starts with
 one of a harness's markers.
 """
@@ -42,15 +44,29 @@ from dataclasses import dataclass
 from typing import Callable
 
 
+@dataclass
+class Uses:
+    """What one session log shows it used: the absolute paths a read tool
+    opened, each shell command with the folder it ran in, and the skills the
+    harness's own run sign names."""
+
+    reads: list[str]
+    commands: list[tuple[str, str]]
+    skills: set[str]
+
+
 class Harness:
     """One harness: its name and its name for people, the folders it keeps
-    sessions in, its find(scope, query), its extractor script, and the extract
-    flags its extractor takes, --max-result-chars among them."""
+    sessions in, its find(scope, query), its extractor script, the extract
+    flags its extractor takes, --max-result-chars among them, its
+    uses(path), the Uses of one session log, and the folders it loads skills
+    from in every project."""
 
     def __init__(self, name: str, label: str, data: list, find: Callable[["Scope", str], list[dict]],
-                 extractor: str, extract_flags: tuple[str, ...]):
+                 extractor: str, extract_flags: tuple[str, ...], uses: Callable[[str], Uses], skill_dirs: list[str]):
         self.name, self.label, self.data, self.find = name, label, data, find
-        self.extractor, self.extract_flags = extractor, extract_flags
+        self.extractor, self.extract_flags, self.uses = extractor, extract_flags, uses
+        self.skill_dirs = skill_dirs
 
 
 @dataclass

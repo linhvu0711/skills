@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Codex CLI's adapter: find and extract, per ../adapter_lib.py.
+"""Codex CLI's adapter: find, extract, and uses, per ../adapter_lib.py.
 
 Reads ~/.codex/sessions/ and ~/.codex/archived_sessions/ through
 find_session.py and extract_session.py, next to this file. Headless
@@ -25,6 +25,12 @@ def find(scope, query):
     return finder.find(scope, query)
 
 
+def uses(path):
+    # Loaded when a count runs, as the finder is.
+    reader = lib.load(f"{os.path.basename(here)}_uses", os.path.join(here, "uses.py"))
+    return reader.uses(path)
+
+
 HARNESS = lib.Harness(
     name=os.path.basename(here),
     label="Codex",
@@ -32,6 +38,8 @@ HARNESS = lib.Harness(
     find=find,
     extractor=os.path.join(here, "extract_session.py"),
     extract_flags=("--summary", "--max-result-chars"),
+    uses=uses,
+    skill_dirs=[os.path.expanduser("~/.agents/skills")],
 )
 
 

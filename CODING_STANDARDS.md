@@ -41,7 +41,7 @@ This file is the Standard: the rules for how code is written in this repo. Read 
 - A skill folder holds `SKILL.md` and, when it needs them, `scripts/`, `references/`, `assets/`, and `agents/`; references sit one level deep (agentskills-spec). Its tests live in the top-level `tests/` folder, in `tests/skills/<name>/`, since `scripts/link.sh` links the whole skill folder into every harness.
   Why: `docs/adr/0057-tests-outside-skills.md`.
 - A skill copied or adapted from another repo keeps its upstream's `LICENSE` in its folder, and each copied or adapted file has a row in `THIRD_PARTY_NOTICES.md`.
-- Each harness has one session adapter in `core/sessions/<harness>/` with `find` and `extract`, and `core/sessions/find_all.py` runs each installed adapter's `find`.
+- Each harness has one session adapter in `core/sessions/<harness>/` with `find`, `extract`, and `uses`, and `core/sessions/find_all.py` runs each installed adapter's `find`.
   Why: `docs/adr/0016-retro-finds-harnesses-through-adapters.md`, as `docs/adr/0037-one-find-all-call-finds-every-harness.md` and `docs/adr/0072-a-session-finder-has-no-command-line-of-its-own.md` amend it.
 
 ## Errors

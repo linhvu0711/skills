@@ -7,7 +7,10 @@ format by hand and knows the field paths:
 - `steps.step_type` 14 is a user prompt: text at payload field 19 then 2,
   workspaces at 19 then 12, then that message's repeated field 12.
 - 15 is an assistant step: its visible text at payload field 20 then 1, absent
-  when the step holds only thinking or tool calls. Other types are skipped.
+  when the step holds only thinking or tool calls.
+- 132 is a tool call: the tool's name at payload field 5, then 4, then 2, and
+  its JSON args at 5, then 4, then 3, as `read_file` with `{"Path": ...}` or
+  `run_command` with `{"CommandLine": ...}`. Other types are skipped.
 - `steps.metadata` fields 1, 6, 7, 8, 32 are Timestamps {1: seconds, 2: nanos}.
 
 `read`, `roots`, `folders`, and `locate` are the whole interface; the adapter,
@@ -17,6 +20,7 @@ the finder, and the extractor next to this file use it.
 from __future__ import annotations
 
 import dataclasses
+import json
 import os
 import sqlite3
 import urllib.parse
@@ -33,6 +37,7 @@ class Chat:
     cwd: str
     title: str
     turns: list[tuple[str, str]]  # (role, text), role "user" or "assistant", in step order
+    calls: list[tuple[str, dict]]  # (tool name, its args), in step order; args that are not JSON give {}
     first: float  # epoch seconds of the first and last activity
     last: float
     size: int
@@ -85,6 +90,15 @@ def _seconds(blob: bytes) -> float:
     return _first(t, 1, 0) + _first(t, 2, 0) / 1e9
 
 
+def _args(raw: bytes) -> dict:
+    """A tool call's JSON args, or {} when they are not a JSON object."""
+    try:
+        args = json.loads(raw.decode("utf-8", "replace"))
+    except ValueError:
+        return {}
+    return args if isinstance(args, dict) else {}
+
+
 def _prompt(text: str) -> str:
     """The user's own words: T3 wraps a chat's first prompt in its instructions."""
     start, end = "<user_request>\n", "\n</user_request>"
@@ -125,7 +139,7 @@ def read(path: str) -> Chat | None:
         raise Unreadable("not an Antigravity chat")
     if not steps:
         return None
-    turns, uris, starts, times = [], [], [], []
+    turns, calls, uris, starts, times = [], [], [], [], []
     try:
         for kind, meta, payload in steps:
             m = _message(meta)
@@ -141,12 +155,17 @@ def read(path: str) -> Chat | None:
                 text = _first(_message(_first(p, 20)), 1)
                 if text:
                     turns.append(("assistant", text.decode("utf-8", "replace")))
+            elif kind == 132:
+                call = _message(_first(_message(_first(p, 5)), 4))
+                name = _first(call, 2)
+                if name:
+                    calls.append((name.decode("utf-8", "replace"), _args(_first(call, 3))))
     except (ValueError, AttributeError, TypeError):
         raise Unreadable("not an Antigravity chat")
     first = min(starts or times or [os.path.getmtime(path)])
     last = max(times or [first])
     title, notes = _title(path, cid)
-    return Chat(id=cid, path=path, cwd=_cwd(uris), title=title, turns=turns,
+    return Chat(id=cid, path=path, cwd=_cwd(uris), title=title, turns=turns, calls=calls,
                 first=first, last=last, size=os.path.getsize(path), notes=notes)
 
 

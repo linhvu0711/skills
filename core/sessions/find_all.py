@@ -42,23 +42,31 @@ def unread(scope):
     return out
 
 
+def adapters():
+    """Every harness folder's Harness, by folder name."""
+    folders = sorted(f for f in os.listdir(HERE) if os.path.isfile(os.path.join(HERE, f, "adapter.py")))
+    return [lib.load(f"{folder}_adapter", os.path.join(HERE, folder, "adapter.py")).HARNESS for folder in folders]
+
+
+def collect(scope, query, ids):
+    """The dict main prints, for a scope, a query, and id prefixes."""
+    harnesses, rows = [], []
+    for h in adapters():
+        entry = {"harness": h.name, "label": h.label, "installed": lib.installed(h)}
+        if entry["installed"]:
+            try:
+                rows += lib.find(h, scope, query, ids)
+            except lib.Failed as e:
+                entry["error"] = str(e)
+        harnesses.append(entry)
+    return {"harnesses": harnesses, "sessions": rows, "unread": unread(scope)}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     lib.find_args(ap)
     args = ap.parse_args()
-    scope = lib.scope_of(args)
-    folders = sorted(f for f in os.listdir(HERE) if os.path.isfile(os.path.join(HERE, f, "adapter.py")))
-    harnesses, rows = [], []
-    for folder in folders:
-        h = lib.load(f"{folder}_adapter", os.path.join(HERE, folder, "adapter.py")).HARNESS
-        entry = {"harness": h.name, "label": h.label, "installed": lib.installed(h)}
-        if entry["installed"]:
-            try:
-                rows += lib.find(h, scope, args.query, args.id)
-            except lib.Failed as e:
-                entry["error"] = str(e)
-        harnesses.append(entry)
-    lib.print_json({"harnesses": harnesses, "sessions": rows, "unread": unread(scope)})
+    lib.print_json(collect(lib.scope_of(args), args.query, args.id))
 
 
 if __name__ == "__main__":

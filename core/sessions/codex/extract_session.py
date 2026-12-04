@@ -99,21 +99,34 @@ def user_message_of(row):
     return None
 
 
-def summarize_exec_input(input_text):
-    """One-line summary of an `exec` custom_tool_call.
+TOOL_CALL = re.compile(r"tools\.(\w+)\(")
 
-    Since Codex 0.150 the input is JS that wraps the real tool call, e.g.
-        const r = await tools.exec_command({"cmd":"ls","workdir":"..."}); text(r.output);
-    Pull out the wrapped tool name and its JSON argument; fall back to the JS.
+
+def wrapped_calls(input_text):
+    """Each tool call an `exec` custom_tool_call wraps, in order, as (name,
+    its object argument text or None).
+
+    Since Codex 0.150 the input is JS that wraps the real tool calls, one or
+    more, with keys quoted or not, e.g.
+        const r = await tools.exec_command({cmd:"ls",workdir:"..."}); text(r.output);
     """
     if not isinstance(input_text, str):
-        return str(input_text)[:200]
-    m = re.search(r"tools\.(\w+)\(", input_text)
-    if not m:
-        first = input_text.strip().splitlines()[0] if input_text.strip() else ""
-        return f"js: {first[:180]}"
-    name = m.group(1)
-    start = m.end()
+        return
+    pos = 0
+    while m := TOOL_CALL.search(input_text, pos):
+        arg = _object_at(input_text, m.end())
+        yield m.group(1), arg
+        pos = m.end() + len(arg or "")
+
+
+def wrapped_call(input_text):
+    """The first tool call an `exec` custom_tool_call wraps, per wrapped_calls,
+    or None when the input names no `tools.<name>(`."""
+    return next(wrapped_calls(input_text), None)
+
+
+def _object_at(input_text, start):
+    """The `{...}` text that starts at start, or None."""
     arg = None
     if start < len(input_text) and input_text[start] == "{":
         depth = 0
@@ -138,6 +151,20 @@ def summarize_exec_input(input_text):
                 if depth == 0:
                     arg = input_text[start:i + 1]
                     break
+    return arg
+
+
+def summarize_exec_input(input_text):
+    """One-line summary of an `exec` custom_tool_call: the wrapped tool name
+    and its JSON argument, per wrapped_call; the JS when it wraps none."""
+    if not isinstance(input_text, str):
+        return str(input_text)[:200]
+    call = wrapped_call(input_text)
+    if call is None:
+        first = input_text.strip().splitlines()[0] if input_text.strip() else ""
+        return f"js: {first[:180]}"
+    name, arg = call
+    start = re.search(r"tools\.(\w+)\(", input_text).end()
     if name == "apply_patch":
         # the patch usually sits in a JS string const; read the file headers straight from the JS
         files = patch_files(input_text)

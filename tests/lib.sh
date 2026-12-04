@@ -338,3 +338,50 @@ hook_check() {
   [ -n "$4" ] || eq stdout "" "$out"
   [ -z "${5:-}" ] || has stdout "$5" "$out"
 }
+
+# agy_call <db> <tool> <json args>: one more step in an agy_chat chat, of type
+# 132, a tool call: the tool name at payload field 5, then 4, then 2, and its
+# JSON args at 5, then 4, then 3, as agy 1.5.12 stores them.
+agy_call() {
+  python3 -I - "$@" <<'PY'
+import sqlite3, sys
+
+def varint(n):
+    out = b""
+    while True:
+        b = n & 0x7F; n >>= 7
+        out += bytes([b | (0x80 if n else 0)])
+        if not n:
+            return out
+
+def field(num, value):
+    data = value.encode() if isinstance(value, str) else value
+    return varint(num << 3 | 2) + varint(len(data)) + data
+
+path, tool, args = sys.argv[1:4]
+db = sqlite3.connect(path)
+idx = db.execute("select coalesce(max(idx), -1) + 1 from steps").fetchone()[0]
+db.execute("insert into steps values (?, 132, ?, ?)", (idx, b"", field(5, field(4, field(2, tool) + field(3, args)))))
+db.commit()
+PY
+}
+
+# fa_fake <find source>: a copy of the sessions folder at $T/sessions with one
+# more harness, `fake`, whose adapter defines `find(scope, query)` with this
+# source. The find-all and read-count tests both build one.
+fa_fake() {
+  cp -R "$tests_dir/../core/sessions" "$T/sessions"; mkdir -p "$T/sessions/fake"
+  {
+    cat <<'EOF'
+import os, sys, time
+here = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(here))
+import adapter_lib as lib
+EOF
+    printf '%s\n' "$1"
+    printf '%s\n' 'HARNESS = lib.Harness(name="fake", label="Fake", data=[here], find=find, extractor="", extract_flags=(), uses=lambda path: lib.Uses([], [], set()), skill_dirs=[])'
+  } > "$T/sessions/fake/adapter.py"
+}
+
+# days_ago <n>: the local date n days back, YYYY-MM-DD.
+days_ago() { python3 -c 'import datetime as d,sys; print(d.date.today()-d.timedelta(days=int(sys.argv[1])))' "$1"; }

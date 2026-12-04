@@ -360,20 +360,34 @@ For one repo, the file that does each job for its agents (steering, coding stand
 _Avoid_: config list
 
 **Home repo**:
-The repo that holds the file a retro card's fix changes. audit-agent-setup finds it from that file's real place on disk and files the card there. An issue filed in any repo but the project's own leaves out the project's name.
+The repo that holds the file a retro card's fix changes. audit-agent-sessions finds it from that file's real place on disk and files the card there. An issue filed in any repo but the project's own leaves out the project's name.
 _Avoid_: target repo, destination
 
 **Open question**:
-A problem retro's readers saw but no session found the cause of, so audit-agent-setup can name no fix. The report lists it in one line, not as a card.
+A problem retro's readers saw but no session found the cause of, so audit-agent-sessions can name no fix. The report lists it in one line, not as a card.
 _Avoid_: unknown card
 
 **Touched PR**:
-A PR that a session in scope names by number or URL. audit-agent-setup does not read it.
+A PR that a session in scope names by number or URL. audit-agent-sessions does not read it.
 _Avoid_: covered PR
 
 **Session adapter**:
-The scripts in `core/sessions/<harness>/` that find and extract one harness's sessions. `core/sessions/find_all.py` runs every adapter's find in one call.
+The scripts in `core/sessions/<harness>/` that find, extract, and read the uses of one harness's sessions: the files a session read, the shell commands it ran, and the skills it ran. `core/sessions/find_all.py` runs every adapter's find in one call, and `core/sessions/read_count.py` counts the uses.
 _Avoid_: translator, parser
+
+## File sweep
+
+**File sweep**:
+A run of audit-agent-files on one repo. It reads every agent file there and puts each line in one of three groups: it repeats the code, a program owns it, or it needs judgment. It edits nothing, and each find becomes a ticket.
+_Avoid_: text audit, doc lint
+
+**Read count**:
+How many sessions opened a file in a window, across all three harnesses. The window is 30 days unless the user names another. A file that loads in every project counts sessions from every project. A file that only one repo loads counts that repo's sessions.
+_Avoid_: usage, hits
+
+**Never opened**:
+A file whose read count is zero. It becomes a card, and the user decides whether the file stays. No rule deletes it. A file that loads without a read, such as AGENTS.md, CLAUDE.md, a rule, a hook, or an agent file, never gets this card.
+_Avoid_: dead file, unused doc
 
 ## Ship
 

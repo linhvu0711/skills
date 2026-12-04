@@ -1,5 +1,5 @@
 ---
-name: audit-agent-setup
+name: audit-agent-sessions
 description: "Look back over coding sessions from every harness, and PRs no session touched, find where the agent struggled and what worked, and turn the patterns into shared fixes to the repo's agent setup. One session by default; a time range, session IDs, a topic, or an orchestrate-in-t3 run reads many. Use when the user asks for a retro, or where agents struggled in past sessions."
 disable-model-invocation: true
 ---
@@ -30,7 +30,7 @@ Words from `CONTEXT.md` § Retro: **evidence list**, **pattern**, **one-time pro
 
    It prints `harnesses`, `sessions`, and `unread`. Keep the `sessions` rows whose `harness` the sources keep.
 
-   A topic score counts words, not meaning, so read each row's title and first prompt, and drop a row that shares only passing words with the topic, as a row titled "fix the login page" for the topic "login rate limit". Leave out the session running this retro when its first prompt starts with `/audit-agent-setup` or `$audit-agent-setup`. A row with `unreadable` is listed as not read, with its reason. Each `unread` line goes to the report as it is. A `harnesses` entry the sources keep that has an `error` is a harness not read: its error goes to the report.
+   A topic score counts words, not meaning, so read each row's title and first prompt, and drop a row that shares only passing words with the topic, as a row titled "fix the login page" for the topic "login rate limit". Leave out the session running this retro when its first prompt starts with `/audit-agent-sessions` or `$audit-agent-sessions`. A row with `unreadable` is listed as not read, with its reason. Each `unread` line goes to the report as it is. A `harnesses` entry the sources keep that has an `error` is a harness not read: its error goes to the report.
 
    Done when every row is kept or dropped with a reason, and every `unread` line and every `error` of a harness the sources keep is held for the report.
 
@@ -107,7 +107,7 @@ Words from `CONTEXT.md` § Retro: **evidence list**, **pattern**, **one-time pro
 
 ## Run scope
 
-`/audit-agent-setup run <folder>`: an orchestrate-in-t3 run. The folder holds the run's `state.json`; read `repo`, `path`, `started_at`, `set`, `removed`, and each `threads[].thread` and `threads[].path`. `set` and `removed` hold refs, `owner/repo#n`; an old run's bare number is an issue in the run's `repo`.
+`/audit-agent-sessions run <folder>`: an orchestrate-in-t3 run. The folder holds the run's `state.json`; read `repo`, `path`, `started_at`, `set`, `removed`, and each `threads[].thread` and `threads[].path`. `set` and `removed` hold refs, `owner/repo#n`; an old run's bare number is an issue in the run's `repo`.
 
 - **Sessions.** `python3 ../../core/sessions/t3/thread_session.py <thread>...` prints the harness and session behind each thread. Find each with that harness's adapter, `find --root <folder> --since <started_at day> --id <session>`, with one `--root` for each distinct folder: the run's `path` and each `threads[].path`. An `error` row is a session not found, named in the report. The run's sessions are the scope: skip `find_all.py`, and keep its `unread` lines out.
 - **GitHub.** `scripts/github.py list <repo> --transcripts <scratch> --issues <numbers>`, once per repo in the set minus removed, with that repo's numbers; the lists join.
@@ -122,15 +122,15 @@ Each kind names where its fix lands. The setup map decides the exact file. A fix
 - **Navigation**: the agent took long to find a file or fact. Fix: a navigation pointer from a file it already reads.
 - **Automated check**: a mistake a tool could catch: lint rule, type, test, hook, CI job. A repo with no guardrail (no hook and no CI job running its checks) is a finding of its own.
 - **Coding standards**: the reviewer missed a judgement call. Fix: a rule in the Standard, the setup map's coding standards file, added through `audit-coding-standards`. A mechanical rule (a fixed pattern, a banned API, an import shape, a file location) is an automated check instead.
-- **Steering file**: the repo's `AGENTS.md` or `CLAUDE.md` is large. Fix: move its steering to standards or checks.
 - **Tool economy**: a tool call was expensive for what it returned. Fix: streamline the tool or replace it.
-- **No-op**: a steering line that changes nothing. Fix: delete it.
 - **Information access**: the agent needed something it could not reach. Fix: widen its access, such as teeing a dev server log to a file or read-only access to a service.
 - **Skill problem**: a skill's text led the agent wrong. Fix: a change to that skill, named by path.
 - **Missed skill**: a skill should have run and did not: the task matched it, and the agent did the work another way or the user had to name the skill. Fix: that skill's `description`, so it names the task and the words of that moment. A skill with `disable-model-invocation: true` starts only when the user types it, so it is never a missed skill.
 - **Repeated manual work**: the user did the same steps by hand in two or more items. Fix: a proposed new skill that runs those steps: its name, its `description`, and the steps, from the items. Look first for a skill that already does the job. One the agent can start on its own is a missed skill. One the user must type (`disable-model-invocation: true`) needs no new skill and no change: its card is a **tip** that names the skill and its command, so the user types it next time. A tip is never filed.
 - **Repeated correction**: the same thing the user or a reviewer said in two or more items. Fix, in this order: delete the old code or the old way the agent keeps copying; then a check that fails; then a skill fix; a steering line last.
 - **Worth sharing**: a way of working that went well in two or more items: a prompt, a sequence of steps, a review habit. Fix: the shared file that gives it to the team: a skill, a doc line, or a rule.
+
+A large `AGENTS.md` or `CLAUDE.md`, or a steering line that changes nothing, is a find of `audit-agent-files`: the report names it in one line with `/audit-agent-files`, and makes no card.
 
 ## Unhappy states
 

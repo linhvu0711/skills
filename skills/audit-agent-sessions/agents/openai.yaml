@@ -1,6 +1,6 @@
 interface:
-  display_name: "Audit Agent Setup"
+  display_name: "Audit Agent Sessions"
   short_description: "Read sessions from every harness and untouched PRs, and turn the patterns into shared fixes"
-  default_prompt: "$audit-agent-setup"
+  default_prompt: "$audit-agent-sessions"
 policy:
   allow_implicit_invocation: false

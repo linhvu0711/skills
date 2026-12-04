@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Antigravity's adapter: find and extract, per ../adapter_lib.py.
+"""Antigravity's adapter: find, extract, and uses, per ../adapter_lib.py.
 
 Reads the chats in store.folders() through find_session.py and
 extract_session.py, next to this file.
@@ -23,6 +23,18 @@ def find(scope, query):
     return finder.find(scope, query)
 
 
+def uses(path):
+    """The files a chat read and the commands it ran, from its type 132 steps."""
+    out = lib.Uses([], [], set())
+    chat = store.read(path)
+    for name, args in chat.calls if chat else []:
+        if name == "read_file" and args.get("Path"):
+            out.reads.append(args["Path"])
+        elif name == "run_command" and args.get("CommandLine"):
+            out.commands.append((args["CommandLine"], chat.cwd))
+    return out
+
+
 HARNESS = lib.Harness(
     name=os.path.basename(here),
     label="Antigravity",
@@ -32,6 +44,8 @@ HARNESS = lib.Harness(
     find=find,
     extractor=os.path.join(here, "extract_session.py"),
     extract_flags=(),
+    uses=uses,
+    skill_dirs=[os.path.expanduser("~/.gemini/config/skills")],
 )
 
 

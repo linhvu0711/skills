@@ -1,0 +1,3 @@
+# The file sweep is a skill of its own
+
+audit-agent-files reads every agent file and judges it line by line. audit-agent-sessions reads session logs. We weighed two other shapes: one skill with a `text` mode, and one skill that does both jobs on every run and caches its verdict for each file. A mode would put a branch in every step, because the two jobs share only the report and the filing, and the shared clean-codebase run already gives both. The cache would save almost nothing. In the 30 days before 2026-12-04, 703 of 1,234 commits touched scripts, hooks, or core, and any such change can make a cached "no check covers this" verdict wrong. So the sweep is a separate skill on the clean-codebase run, and a quick look back still starts one reader agent.
