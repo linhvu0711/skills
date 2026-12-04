@@ -2,9 +2,12 @@
 """How many sessions read each file of a repo, across every harness.
 
 Every installed harness's sessions of every project in the window are read
-through its adapter's uses(path): the files a read tool opened, and the files
-a shell command read with cat. A path counts for a file of the repo when its
-real path is that tracked file. A session counts once per file.
+through its adapter's uses(path), with its helper agents' logs: the files a
+read tool opened, and the files a shell command read with cat, head, or sed -n.
+A path counts for a file of the repo when its real path is that tracked file,
+in the repo, in a live worktree of it, or in the folder checkout.sh keeps its
+worktrees in, one branch folder deep. A session and its helpers count once per
+file, and only when the session ran in the repo or one of those worktrees.
 
     read_count.py [--root R] [--since D] [--until D]
 
@@ -29,6 +32,7 @@ sys.path.insert(0, HERE)
 import adapter_lib as lib  # noqa: E402  # adapter_lib imports only after the sys.path line above
 
 find_all = lib.load("find_all", os.path.join(HERE, "find_all.py"))
+CHECKOUT = os.path.join(HERE, "..", "git", "checkout.sh")
 
 WINDOW_DAYS = 30
 SPLIT = ("\n", "&&", "||", ";", "|")
@@ -56,7 +60,19 @@ def shell_reads(command: str, folder: str) -> list[str]:
             folder = os.path.join(folder, words[1])
         elif words[0] == "cat":
             out += [os.path.join(folder, w) for w in words[1:] if not w.startswith("-")]
+        elif words[0] == "head":
+            args = [w for i, w in enumerate(words[1:], 1) if not w.startswith("-") and words[i - 1] != "-n"]
+            out += [os.path.join(folder, w) for w in args]
+        elif words[0] == "sed" and "-n" in words:
+            args = [w for w in words[1:] if not w.startswith("-")]
+            out += [os.path.join(folder, w) for w in args[1:]]
     return out
+
+
+def checkout(*args: str) -> str | None:
+    """checkout.sh's output, or None when it stops, as on a repo with no GitHub origin."""
+    done = subprocess.run(["bash", CHECKOUT, *args], capture_output=True, text=True)
+    return done.stdout if done.returncode == 0 else None
 
 
 class Repo:
@@ -65,15 +81,24 @@ class Repo:
     def __init__(self, root: str):
         self.root = os.path.realpath(root)
         self.files = set(git(self.root, "ls-files", "-z").split("\0")) - {""}
+        listed = checkout("worktrees", self.root) or ""
+        self.trees = [os.path.realpath(line.split("WORKTREE=", 1)[1]) for line in listed.splitlines() if "WORKTREE=" in line]
+        slug = (checkout("slug", self.root) or "").strip()
+        held = (checkout("folder", slug) or "").strip() if slug else ""
+        self.held = os.path.realpath(held) if held else None
 
     def place(self, path: str) -> str | None:
-        """The path from the repo root of a folder or file at path, or None
-        when it is outside the repo."""
+        """The path from the repo root of a folder or file at path, in the
+        repo or one of its worktrees, or None when it is in none of them."""
         real = os.path.realpath(os.path.expanduser(path))
-        if real == self.root:
-            return ""
-        if real.startswith(self.root + os.sep):
-            return real[len(self.root) + 1:]
+        for top in [self.root, *self.trees]:
+            if real == top:
+                return ""
+            if real.startswith(top + os.sep):
+                return real[len(top) + 1:]
+        if self.held and real.startswith(self.held + os.sep):
+            branch, _, rest = real[len(self.held) + 1:].partition(os.sep)
+            return rest if branch else None
         return None
 
     def file(self, path: str) -> str | None:
@@ -82,11 +107,13 @@ class Repo:
 
 
 def session_reads(h, row: dict, repo: Repo) -> set[str]:
-    """The tracked files one session read."""
-    u = h.uses(row["path"])
-    paths = list(u.reads)
-    for command, folder in u.commands:
-        paths += shell_reads(command, folder)
+    """The tracked files one session and its helper agents read."""
+    paths = []
+    for log in [row["path"], *row.get("subagents", [])]:
+        u = h.uses(log)
+        paths += u.reads
+        for command, folder in u.commands:
+            paths += shell_reads(command, folder)
     return {f for f in (repo.file(p) for p in paths) if f}
 
 

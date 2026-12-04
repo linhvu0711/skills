@@ -76,8 +76,28 @@ t_rc_failed_harness() {
   eq failed '0 fake finder failed: RuntimeError: boom 3' "$code $(printf '%s' "$out" | jq -r '.harnesses[] | select(.harness == "fake") | .error') $(rc_reads docs/a.md)"
 }
 
+t_rc_paths() {
+  # Given
+  repo; export WORKTREES_ROOT="$T/wts"; git remote add origin https://github.com/acme/shop.git
+  mkdir -p docs skills/demo/references
+  for f in b c d e f g h; do printf '%s\n' "$f" > "docs/$f.md"; done
+  printf 'Demo.\n' > skills/demo/SKILL.md; printf 'R.\n' > skills/demo/references/r.md
+  git add docs skills; git commit -qm docs; git worktree add -q "$T/wt" -b wt
+  mkdir -p "$HOME/.claude/skills"; ln -s "$R/skills/demo" "$HOME/.claude/skills/demo"
+  local p="$HOME/.claude/projects/-repo"
+  rc_claude "$p/s1.jsonl" "$R" "$HOME/.claude/skills/demo/references/r.md" "$T/wt/docs/b.md" "$R/docs/c.md" "$T/wts/acme/shop/feat-x/docs/f.md"
+  rc_claude "$p/s1/subagents/agent-1.jsonl" "$R" "$R/docs/c.md" "$R/docs/g.md"
+  rc_claude "$p/s3.jsonl" "$T/wt" "$T/wt/docs/h.md"
+  rc_codex c1 "$R" "cd docs && sed -n 1,5p d.md" "head -n 3 docs/e.md"
+  # When
+  run python3 "$RC" --root "$R"
+  # Then
+  eq reads '["docs/b.md 1","docs/c.md 1","docs/d.md 1","docs/e.md 1","docs/f.md 1","docs/g.md 1","docs/h.md 1","skills/demo/references/r.md 1"]' "$(printf '%s' "$out" | jq -c '[.files[] | select(.reads > 0) | "\(.path) \(.reads)"]')"
+}
+
 cases=(
   "read-count counts each harness's sessions that read a file in the last 30 days|t_rc_each_harness"
   "read-count counts older sessions from the since day|t_rc_since"
   "read-count names a harness whose finder failed|t_rc_failed_harness"
+  "read-count counts reads through links, worktrees, helpers, and shell commands|t_rc_paths"
 )
