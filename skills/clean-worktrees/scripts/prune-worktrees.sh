@@ -254,7 +254,7 @@ sort_repo() {
     verdict "$main" "$slug" "$branch" "$ref"
     if [ -n "$flag" ]; then branch_dels+=("$main$sep$branch$sep$flag")
     else case "$reason" in "PR #"*" merged, tip is not its last commit") branch_kept+=("$branch$sep$reason") ;; esac; fi
-  done < <(git -C "$main" for-each-ref --format='%(refname:short)' refs/heads/)
+  done < <(git -C "$main" for-each-ref --format='%(refname:lstrip=2)' refs/heads/)
 }
 
 # is_held <branch> <held>...: whether a worktree has the branch checked out.
