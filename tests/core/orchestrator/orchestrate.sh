@@ -2232,6 +2232,19 @@ t_fs_pass_rechecks_lower() {
   eq at 0 "$(fs_state '.stack.pass.at')"
 }
 
+t_fs_pass_rechecks_ready() {
+  # Given: #42 and #43 placed and ready, and a check that passed both; then
+  # #42's last run goes red
+  fs_two_ready; fs_go check acme/app
+  eq "first done" true "$(jq -c .done <<<"$out")"
+  fs_ready CLEAN FAILURE
+  # When
+  fs_go check acme/app
+  # Then
+  eq done false "$(jq -c .done <<<"$out")"
+  eq at 0 "$(fs_state '.stack.pass.at')"
+}
+
 t_fs_stack_empty_done() {
   # Given: a ship-stack run whose one issue already has an open PR, so the
   # start leaves it out and no Layer is ever placed
@@ -2449,6 +2462,7 @@ cases=(
   "a Layer that clashes in the pass gets /ready-pr and holds the pass|t_fs_pass_clash"
   "the Run is done when every Layer is ready and none is behind|t_fs_stack_done"
   "a pass that reached the top catches up a Layer that fell behind again|t_fs_pass_rechecks_lower"
+  "a pass that reached the top goes back to a Layer that is no longer ready|t_fs_pass_rechecks_ready"
   "a ship-stack Run with no Layer is done|t_fs_stack_empty_done"
   "finish before the merge lists the open PRs|t_fs_finish_before_merge"
   "finish after the merge closes the epic and updates main|t_fs_finish_after_merge"

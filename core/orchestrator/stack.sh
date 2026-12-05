@@ -204,10 +204,10 @@ stack_onto() {
 # it clashed at this head; one that clashed, or whose last run is not green,
 # gets `/ready-pr <url> --leave-above` in its thread; a ready one moves the
 # pass on. Being behind is read first, since ready.sh counts a PR behind its
-# base as ready. The base branch can move while the pass is above the
-# bottom, so a pass that reached the top looks once more from the bottom and
-# goes back to the lowest Layer that is behind. A Run with no Layer passes at
-# once. It writes S, and observe's catch_up, sends, and sent.
+# base as ready. The base branch can move, and a passed Layer's run or
+# review can turn, while the pass is above it, so a pass that reached the
+# top looks once more from the bottom and goes back to the lowest Layer that
+# is behind or not ready. A Run with no Layer passes at once. It writes S, and observe's catch_up, sends, and sent.
 stack_pass() {
   local n at i ref branch onto pr head path
   n="$(jq '.stack.layers | length' <<<"$S")"
@@ -245,10 +245,11 @@ stack_pass() {
     done
     [ "$at" -eq "$n" ] || break
     for ((i = 0; i < n; i++)); do
-      branch="$(jq -r --argjson i "$i" '.stack.layers[$i].branch' <<<"$S")"
+      IFS=$'\t' read -r ref branch < <(jq -r --argjson i "$i" '.stack.layers[$i] | [.ref, .branch] | @tsv' <<<"$S")
       onto="$(stack_onto "$i")"
       stack_fetch "$path" "$onto" "$branch" || die "could not fetch $branch: $(tail -1 "$errf")"
       git -C "$path" merge-base --is-ancestor "origin/$onto" "origin/$branch" || { at="$i"; break; }
+      [ "$(stack_ready "$(jq -r --arg r "$ref" '.[$r].number' <<<"$layer_prs")")" = READY ] || { at="$i"; break; }
     done
     [ "$at" -lt "$n" ] || break
   done
