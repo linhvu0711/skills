@@ -155,7 +155,7 @@ t_fs_start_uses_default_home() {
   run env -u ORCHESTRATE_HOME HOME="$T" T3CODE_CLI_PATH="$T/bin/t3" KICKOFF_DEV_ROOT="$T/dev" KICKOFF_REPO_MAP="$T/map.tsv" GH_ISSUE_STORE="$T/conv.json" \
     GIT_ALLOW_PROTOCOL=file bash "$F" start acme/app --skill ship-set --name "#42" --thread f1 --env e1 42
   # Then
-  eq runs 1 "$(ls -1 "$T/.agents/orchestrate-in-t3/acme-app" 2>/dev/null | wc -l | tr -d ' ')"
+  eq runs 1 "$(ls -1 "$T/.config/ship-runs/acme-app" 2>/dev/null | wc -l | tr -d ' ')"
 }
 
 t_fs_ticket_starts_ship() {

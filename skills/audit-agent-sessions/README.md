@@ -6,7 +6,7 @@ Looks back over your coding sessions, from every harness it can read, and over t
 
 A session felt harder than it should have, the same kind of trouble keeps coming back, or you want to know what to change after a stretch of work. Type `/audit-agent-sessions` for the session you are in. Name a range, IDs, a topic, or sources to read more: `/audit-agent-sessions today`, `/audit-agent-sessions last 3 days`, `/audit-agent-sessions from 2026-10-01 to 2026-10-05`, `/audit-agent-sessions the handoff sessions this week`, `/audit-agent-sessions only claude sessions`, `/audit-agent-sessions PRs from last week`, `/audit-agent-sessions last 3 days, all projects`. Many sessions and PRs show what one cannot: the same mistake, the same slow search, the same review comment, the same correction you keep typing, the same good habit.
 
-To look back over a [ship-set](../ship-set/) run, type `/audit-agent-sessions run <run folder>`. Each run has its own folder under `~/.agents/orchestrate-in-t3/<owner>-<repo>/`, named by its start time. A run's issues can live in more than one repo; retro reads each issue from its own repo.
+To look back over a [ship-set](../ship-set/) run, type `/audit-agent-sessions run <run folder>`. Each run has its own folder under `~/.config/ship-runs/<owner>-<repo>/`, named by its start time. A run's issues can live in more than one repo; retro reads each issue from its own repo.
 
 ## What you get
 

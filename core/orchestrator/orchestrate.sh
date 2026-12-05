@@ -16,7 +16,7 @@
 #        orchestrate.sh close-epics <owner/repo>
 #        orchestrate.sh watch <owner/repo> [--once [--token <t>] | --loop <run-dir> <token>]
 #
-# A run lives in ${ORCHESTRATE_HOME:-~/.agents/orchestrate-in-t3}/<owner>-<repo>/<run-id>/,
+# A run lives in ${ORCHESTRATE_HOME:-~/.config/ship-runs}/<owner>-<repo>/<run-id>/,
 # outside every checkout, and holds one state.json: only what GitHub and T3
 # do not hold. Every command works on the repo's newest run. A good check
 # also writes board.json there, the board page's data, and start and resume
@@ -77,7 +77,7 @@ usage="usage: orchestrate.sh start|check|started|settled|proposed|change|timer|r
 cmd="$1"; slug="$2"; shift 2
 [[ "$slug" =~ ^([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)$ ]] || die_usage "$usage" "the repo must be owner/repo, got: $slug"
 owner="${BASH_REMATCH[1]}"; repo="${BASH_REMATCH[2]}"
-home="${ORCHESTRATE_HOME:-$HOME/.agents/orchestrate-in-t3}"
+home="${ORCHESTRATE_HOME:-$HOME/.config/ship-runs}"
 runs="$home/$owner-$repo"
 
 # in_t3: t3, the chat's t3 command, from the shared T3 lookup, which stops
