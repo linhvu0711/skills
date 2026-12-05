@@ -260,7 +260,7 @@
     var doneN = counted.filter(function (x) { return x.column === 'done' }).length
     var youN = loading ? 0 : B.issues.filter(function (x) { return x.mark === 'you' }).length
     var st = B ? B.status : ''
-    if (B) { $('run').textContent = B.name; $('repo').textContent = B.repo; document.title = B.repo.split('/').pop() }
+    if (B) { $('run').textContent = B.name; $('repo').textContent = B.repo; document.title = B.name }
     var pill = $('pill')
     pill.className = 'pill ' + st
     pill.innerHTML = (st === 'running' ? '<span class="dot agent"></span>' : '') + esc(st)
