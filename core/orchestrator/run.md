@@ -2,22 +2,22 @@
 
 The steps a set skill shares. ship-set reads this file whole and follows it, with its own name as `<set-skill>`. Paths in this file are relative to its own folder, after links are followed.
 
-This thread is the orchestrator. A script, `orchestrate.sh`, owns the run's state file, decides what to start, and runs the watcher: a background loop that checks every few minutes with no chat turn and sends this thread `/<set-skill> check` only when you must act. You start each thread with T3's tools, snooze this thread, and report. Every `orchestrate.sh` call takes the repo as `<owner/repo>`, from `gh repo view --json nameWithOwner` in this thread's folder. Exit 1 from it: the last stderr line starts with `stop:`; show it as is, and that command ends there. Exit 64: a wrong command line, the usage after the `stop:` line; fix the call.
+This thread is the orchestrator. A script, `orchestrate.sh`, owns the run's state file, decides what to start, and runs the watcher: a background loop that checks every few minutes with no chat turn and sends this thread `/<set-skill> check` only when you must act. You start each thread with T3's tools, snooze this thread, and report. Every `orchestrate.sh` call takes the repo as `<owner/repo>`, from `gh repo view --json nameWithOwner` in this thread's folder, then `--thread <lead>`, this thread's id from § Start step 2. Each call acts on the run this thread leads; in a thread that leads no run, it stops with a line that lists the live runs. Exit 1 from it: the last stderr line starts with `stop:`; show it as is, and that command ends there. Exit 64: a wrong command line, the usage after the `stop:` line; fix the call.
 
 ## Start
 
 `/<set-skill> <set>`, in a T3 Code thread.
 
 1. **Set.** Turn the user's words into issue words, once: `n` for an issue in this repo, `owner/repo#n` for one in another repo, per `../route/target.md` § Resolving the target from the session, steps 1 and 2. A list stays a list; an epic is its number; a rule is a search, as `assigned to me` is `gh issue list --assignee @me --state open --json number`. Name the set in a few words: `#12 #14`, `epic #70 Order export`, `assigned to me`.
-2. **Thread.** `t3_thread_update` with `action: rename`, no `threadId`, `title: 🧭 <name>`. Then `t3_thread_list` with `titleContains` that title, and hold the `threadId` of the thread with that exact title: no environment variable names this thread. Then `t3_environment_read`, and hold its `environmentId`: the board's thread links need it, and no `t3` command prints it.
+2. **Thread.** `t3_thread_update` with `action: rename`, no `threadId`, `title: 🧭 <name>`. Then `t3_thread_list`, and hold its `currentThreadId` as `<lead>`: the id of this thread, the one that called it. Then `t3_environment_read`, and hold its `environmentId`: the board's thread links need it, and no `t3` command prints it.
 3. **Run.**
 
    ```bash
-   orchestrate.sh start <owner/repo> --skill <set-skill> --name "<name>" --thread <threadId> --env <environmentId> <issue>...
+   orchestrate.sh start <owner/repo> --thread <lead> --skill <set-skill> --name "<name>" --env <environmentId> <issue>...
    ```
 
    Its stops: `not inside T3 Code`, `this thread leads the live Run <link>` (show the link: start the new run in another thread), `<name> has no open issue`, and the checkout resolver's.
-4. **Watcher.** `orchestrate.sh watch <owner/repo>`. A stop from it: post its line; the run has no checks until `resume`.
+4. **Watcher.** `orchestrate.sh watch <owner/repo> --thread <lead>`. A stop from it: post its line; the run has no checks until `resume`.
 5. **Board, show, and start.** Serve the board from the run folder, `run` in step 3's JSON line:
 
    ```bash
@@ -31,7 +31,7 @@ This thread is the orchestrator. A script, `orchestrate.sh`, owns the run's stat
 `/<set-skill> check` (the watcher's prompt), and `check now`.
 
 ```bash
-orchestrate.sh check <owner/repo>
+orchestrate.sh check <owner/repo> --thread <lead>
 ```
 
 Exit 1: post the `stop:` line in this thread as it is. One that says `You must act` gets one more line: what the user can do, from its reason (`gh auth login`, wait out the rate limit, check the network, or open T3 Code). Nothing started.
@@ -39,8 +39,8 @@ Exit 1: post the `stop:` line in this thread as it is. One that says `You must a
 Exit 0: one JSON line. For each item of `starts`, in order:
 
 1. Follow `../launch/launch-t3.md` with the item as its line. Its stop lines end this item only.
-2. Started: `orchestrate.sh started <owner/repo> <ref> <stage> <threadId> "<link>"`.
-   Not started: `orchestrate.sh started <owner/repo> <ref> <stage> --failed "<the stop line>"`.
+2. Started: `orchestrate.sh started <owner/repo> --thread <lead> <ref> <stage> <threadId> "<link>"`.
+   Not started: `orchestrate.sh started <owner/repo> --thread <lead> <ref> <stage> --failed "<the stop line>"`.
    `<ref>` is the item's `ref`.
 
 Then § Settle, for each item of `settles`.
@@ -65,7 +65,7 @@ Each item of `settles` is a /grill or /triage thread that finished or failed, is
 
 1. **Read.** `status` is `failed`: the problem is `thread failed`; go to step 3. Else `"$T3CODE_CLI_PATH" thread show <thread> --messages 5 --json`: its latest messages. `t3_thread_read` starts at the first message, so it misses the last turn.
 2. **Judge.** A problem is anything that still needs the user: a question or a choice left for them, an error or a `stop:` line the thread did not get past, work it says it left undone, or a step it asks the user to do. Judge by reading; no fixed words.
-3. **Act.** No problem: `t3_thread_organize` with `action: settle` and the thread as `threadId`, then `orchestrate.sh settled <owner/repo> <thread> <run>`. A problem, or the settle failed: `orchestrate.sh settled <owner/repo> <thread> <run> --kept "<why in a few words>"`.
+3. **Act.** No problem: `t3_thread_organize` with `action: settle` and the thread as `threadId`, then `orchestrate.sh settled <owner/repo> --thread <lead> <thread> <run>`. A problem, or the settle failed: `orchestrate.sh settled <owner/repo> --thread <lead> <thread> <run> --kept "<why in a few words>"`.
 
 Post one line per item:
 
@@ -93,7 +93,7 @@ The refs in `propose` are unlabeled issues with no proposal yet. For each, in or
 
 1. **Read.** `gh issue view <n> --repo <the ref's owner/repo> --json number,title,body,labels,comments`.
 2. **Route and size.** Per `../route/propose.md`. A read that fails: the route is `unsure`, and the line is `<label> · not sure: could not read <label>: <gh's last stderr line>`.
-3. **Record.** `orchestrate.sh proposed <owner/repo> <ref> <route>`, with `<route>` one of `grill`, `triage`, `ship`, `ready-pr`, `task`, `close`, `xxl`, or `unsure`, plus `--size <size>` when step 2 gave one below XXL. It prints one JSON line: the `model` and `effort` the thread would get, from the same Router the launch asks, or both `null` with a `why`.
+3. **Record.** `orchestrate.sh proposed <owner/repo> --thread <lead> <ref> <route>`, with `<route>` one of `grill`, `triage`, `ship`, `ready-pr`, `task`, `close`, `xxl`, or `unsure`, plus `--size <size>` when step 2 gave one below XXL. It prints one JSON line: the `model` and `effort` the thread would get, from the same Router the launch asks, or both `null` with a `why`.
 
 Then post one list:
 
@@ -110,23 +110,23 @@ Proposals. Answer in one reply: all yes, <label> <skill>, <label> yes, or skip <
 A live run takes these, said in this thread. Each runs one `orchestrate.sh` call, posts one line, and changes no other run state; `add` and the answers then run § Check. The turn ends per § Snooze. Below, `#n` stands for any issue word: `#n` in this repo, `repo#n`, or `owner/repo#n`, and `<n>` passes that word to `orchestrate.sh` in single quotes, as `'#12'`: a bare `#` starts a shell comment and drops the rest.
 
 - `check now`: § Check.
-- `check every <n> min`: `timer <owner/repo> --every <n>`. The watcher reads it before its next wait.
-- `pause`: `timer <owner/repo> pause`, which ends the watcher. Running threads go on.
-- `resume`: `timer <owner/repo> resume`, `watch <owner/repo>`, then § Check.
-- `stop`: `timer <owner/repo> stop`, which ends the watcher. The state file stays for `/<set-skill> resume`.
-- `add #n ...`: `change <owner/repo> add <n>...`, then § Check, so a new unlabeled issue gets its proposal.
-- `remove #n ...`: `change <owner/repo> remove <n>...`. A removed issue's thread runs on.
-- `restart #n`: `change <owner/repo> restart <n>`, then § Check.
-- `resume #n` on an issue at stage `waiting`: `gh issue edit <number> --repo <the issue's owner/repo> --remove-label waiting`, then `change <owner/repo> restart <n>`, then § Check, so a new ready thread starts when the task turn is free. A restart that stops with `has no thread to restart` is fine: go on.
-- `skip #n` on an issue at stage `task`: `change <owner/repo> remove <n>`, then § Check, so the next task takes the task turn. Its thread runs on.
-- Answers to § Propose: `all yes`, `all skip`, `#n yes`, `#n <skill>`, `skip #n`, many in one reply. One `change <owner/repo> answer <n>|all <word>` per part, the per-issue parts first, so `all` fills only the rest; then § Check. Post each line the answer prints: `labeled #n <label>`, with `, took off <old label>` when a changed answer swapped its label, and ` (made the label)` when the repo lacked it; `took <label> off #n`; or `not labeled #n: <why>`, after which the thread still starts. `#n ship` on a proposal with no size: size it per `../route/propose.md` § Size first, then `change <owner/repo> answer <n> ship --size <size>`. The words are `yes`, `skip`, `grill`, `triage`, `ready-pr`, `task`, `close`, and `xxl`; `ship`, `ship review`, `ship ready`, or `ship merge` is `ship`, and a ship mode also runs `change <owner/repo> ship review|ready|merge <n>`, so the issue ships the way the user said, whatever the run's default. A new answer reaches an issue whose thread started only after `restart #n`.
-- `ship review #n`, `ship ready #n`, `ship merge #n`, or the same with `all` (also `ship --merge #n`): `change <owner/repo> ship review|ready|merge <n>|all`. Only issues whose ticket thread has not started take it. With no ship mode set, the `/ship` thread picks it.
-- `#n with <model> <effort>`, `all with <model> <effort>`, either part alone: `change <owner/repo> use <n>|all --model <model> --effort <effort>`. It wins over the model and effort a proposal named.
+- `check every <n> min`: `timer <owner/repo> --thread <lead> --every <n>`. The watcher reads it before its next wait.
+- `pause`: `timer <owner/repo> --thread <lead> pause`, which ends the watcher. Running threads go on.
+- `resume`: `timer <owner/repo> --thread <lead> resume`, `watch <owner/repo> --thread <lead>`, then § Check.
+- `stop`: `timer <owner/repo> --thread <lead> stop`, which ends the watcher. The state file stays for `/<set-skill> resume`.
+- `add #n ...`: `change <owner/repo> --thread <lead> add <n>...`, then § Check, so a new unlabeled issue gets its proposal.
+- `remove #n ...`: `change <owner/repo> --thread <lead> remove <n>...`. A removed issue's thread runs on.
+- `restart #n`: `change <owner/repo> --thread <lead> restart <n>`, then § Check.
+- `resume #n` on an issue at stage `waiting`: `gh issue edit <number> --repo <the issue's owner/repo> --remove-label waiting`, then `change <owner/repo> --thread <lead> restart <n>`, then § Check, so a new ready thread starts when the task turn is free. A restart that stops with `has no thread to restart` is fine: go on.
+- `skip #n` on an issue at stage `task`: `change <owner/repo> --thread <lead> remove <n>`, then § Check, so the next task takes the task turn. Its thread runs on.
+- Answers to § Propose: `all yes`, `all skip`, `#n yes`, `#n <skill>`, `skip #n`, many in one reply. One `change <owner/repo> --thread <lead> answer <n>|all <word>` per part, the per-issue parts first, so `all` fills only the rest; then § Check. Post each line the answer prints: `labeled #n <label>`, with `, took off <old label>` when a changed answer swapped its label, and ` (made the label)` when the repo lacked it; `took <label> off #n`; or `not labeled #n: <why>`, after which the thread still starts. `#n ship` on a proposal with no size: size it per `../route/propose.md` § Size first, then `change <owner/repo> --thread <lead> answer <n> ship --size <size>`. The words are `yes`, `skip`, `grill`, `triage`, `ready-pr`, `task`, `close`, and `xxl`; `ship`, `ship review`, `ship ready`, or `ship merge` is `ship`, and a ship mode also runs `change <owner/repo> --thread <lead> ship review|ready|merge <n>`, so the issue ships the way the user said, whatever the run's default. A new answer reaches an issue whose thread started only after `restart #n`.
+- `ship review #n`, `ship ready #n`, `ship merge #n`, or the same with `all` (also `ship --merge #n`): `change <owner/repo> --thread <lead> ship review|ready|merge <n>|all`. Only issues whose ticket thread has not started take it. With no ship mode set, the `/ship` thread picks it.
+- `#n with <model> <effort>`, `all with <model> <effort>`, either part alone: `change <owner/repo> --thread <lead> use <n>|all --model <model> --effort <effort>`. It wins over the model and effort a proposal named.
 
 ## Resume
 
 `/<set-skill> resume`, in any thread of the repo's project.
 
-1. Rename this thread to `🧭 resume` and hold its `threadId` and the `environmentId`, as § Start step 2.
-2. `orchestrate.sh resume <owner/repo> --thread <threadId> --env <environmentId>`. It prints the run's `run`, `name`, and `every`, and puts the newest board page in the run folder. Rename this thread to `🧭 <name>`.
+1. Rename this thread to `🧭 resume` and hold `<lead>` and the `environmentId`, as § Start step 2.
+2. `orchestrate.sh resume <owner/repo> --thread <lead> --env <environmentId>`. It prints the run's `run`, `name`, and `every`, and puts the newest board page in the run folder. Rename this thread to `🧭 <name>`.
 3. Every run: the watcher as § Start step 4, then serve, post, and open the board, § Check, and § Snooze, as § Start step 5.

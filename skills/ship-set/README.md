@@ -11,7 +11,7 @@ You have more issues than you want to start by hand, and you work in T3 Code. Na
 - `/ship-set epic 70`, where a sub-issue lives in another repo: that issue shows as `repo#n` and starts in its own repo's T3 project.
 - `/ship-set assigned to me`: your open issues, read once at the start.
 
-The thread you type it in becomes the orchestrator. It takes the title `🧭 <the set>`, and stays the place where you steer the run. It runs when you call it, or when its watcher wakes it.
+The thread you type it in becomes the orchestrator. It takes the title `🧭 <the set>`, and stays the place where you steer the run. It runs when you call it, or when its watcher wakes it. Each command acts on the run whose thread you say it in. In a thread that leads no run, it stops with one line that lists the live runs.
 
 ## What you get
 

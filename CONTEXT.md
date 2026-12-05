@@ -412,7 +412,7 @@ The skill, and its T3 thread, that starts one thread for each issue in a Set whe
 _Avoid_: factory, autopilot, scheduler
 
 **Run**:
-One orchestrator pass over one Set, from `/ship-set` until every issue in the Set is closed or the user stops it. One live Run for each repo.
+One orchestrator pass over one Set, from `/ship-set` until every issue in the Set is closed or the user stops it. A repo can hold several live Runs, and a command reaches a Run through the lead thread that started it.
 _Avoid_: session, job, batch
 
 **Run repo**:

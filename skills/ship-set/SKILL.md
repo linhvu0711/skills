@@ -23,6 +23,6 @@ A check printed `"done": true`.
    <label> <title> · <stages joined by →> · PR #<n> <state> · threads <links>
    ```
 
-3. `../../core/orchestrator/orchestrate.sh close-epics <owner/repo>`, and post its lines as they are, one per epic of the run that was still open. Each closes that epic on GitHub as completed, since the done rule waited for every sub-issue. A `not closed` line leaves that epic open; go on.
-4. `../../core/orchestrator/orchestrate.sh sync <owner/repo>`, and post its lines as they are, one per repo the run worked in. Each fast-forwards the default branch of that repo's main checkout to origin's, so clean-worktrees judges by the merged work. A `not updated` line leaves the branch as it was; go on.
+3. `../../core/orchestrator/orchestrate.sh close-epics <owner/repo> --thread <lead>`, and post its lines as they are, one per epic of the run that was still open. Each closes that epic on GitHub as completed, since the done rule waited for every sub-issue. A `not closed` line leaves that epic open; go on.
+4. `../../core/orchestrator/orchestrate.sh sync <owner/repo> --thread <lead>`, and post its lines as they are, one per repo the run worked in. Each fast-forwards the default branch of that repo's main checkout to origin's, so clean-worktrees judges by the merged work. A `not updated` line leaves the branch as it was; go on.
 5. From each folder in the check line's `paths` (the main checkouts), run `bash ../clean-worktrees/scripts/prune-worktrees.sh` and post its lines as they are, as `/ship` does after its merges.
