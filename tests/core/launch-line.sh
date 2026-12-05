@@ -84,9 +84,20 @@ t_ll_ship_on() {
   eq stdout "{\"path\":\"$T/repo\",\"command\":\"ship\",\"mode\":\"\",\"slash_command\":\"/ship\",\"message\":\"/ship #42 on #80\"}" "$out"
 }
 
+t_ll_ship_on_branch() {
+  # Given: a checkout of acme/app; gh names acme/app
+  ll_setup; ll_clone
+  # When
+  ll_run https://github.com/acme/app/issues/42 ship on feat/teams
+  # Then
+  eq exit 0 "$code"
+  eq stdout "$(jq -cn --arg path "$T/repo" '{path: $path, command: "ship", mode: "", slash_command: "/ship", message: "/ship #42 on feat/teams"}')" "$out"
+}
+
 cases=(
   "ship takes the run's tickets|t_ll_ship_run"
   "ship on a stack names the PR|t_ll_ship_on"
+  "ship on a branch names the branch|t_ll_ship_on_branch"
   "ship with a mode names the issue by number|t_ll_ship_mode"
   "ready-pr names the PR|t_ll_ready_pr"
   "complete-task starts at once|t_ll_complete_task"
