@@ -89,7 +89,7 @@ effort_of() {
   case "$1" in
     ship)
       if [ "$3" = 1 ]; then echo medium; return; fi
-      case "$2" in XS|S) echo medium ;; M|L) echo high ;; XL) echo xhigh ;; esac ;;
+      case "$2" in XS|S) echo medium ;; M|L|XL) echo high ;; esac ;;
     triage|grill) echo "$analysis_effort" ;;
     ready-pr|complete-task) echo medium ;;
   esac
