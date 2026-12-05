@@ -1290,9 +1290,10 @@ watch_loop() {
   done
 }
 
-# watch_start: a new watcher for a running run, in place of any old one,
-# detached so it outlives this shell and the chat turn. Its token is in the
-# state before it runs, so its first check finds itself the live watcher.
+# watch_start: a new watcher for a running run, in place of any old one. It
+# runs outside the session's process tree, through ../detach/detach.sh, so it
+# outlives this shell and the lead thread's idle. Its token is in the state
+# before it runs, so its first check finds itself the live watcher.
 watch_start() {
   in_t3
   led_run
@@ -1303,8 +1304,7 @@ watch_start() {
   token="$(date -u +%Y%m%dT%H%M%SZ)-$$-$RANDOM"
   S="$(jq -c --arg t "$token" '.timer.watcher = {token: $t, pid: null}' <<<"$S")"
   save
-  nohup bash "$here/orchestrate.sh" watch "$slug" --thread "$thread" --loop "$run" "$token" </dev/null >>"$run/watch.log" 2>&1 &
-  pid=$!
+  pid="$(bash "$core/detach/detach.sh" "$run/watch.log" bash "$here/orchestrate.sh" watch "$slug" --thread "$thread" --loop "$run" "$token")"
   S="$(jq -c --argjson p "$pid" '.timer.watcher.pid = $p' <<<"$S")"
   save
   jq -cn --argjson p "$pid" '{pid: $p}'
