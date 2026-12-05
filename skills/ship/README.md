@@ -83,6 +83,7 @@ Each fact it states carries an evidence label (Seen, Inferred, Guess, or Unknown
 - A failed readiness gate sends you to [grill](../grill/) first.
 - Runs [clean-worktrees](../clean-worktrees/) at the end of a merge.
 - [run-in-t3](../run-in-t3/) starts it in a new thread, and [ship-set](../ship-set/) starts it for each ticket it runs; else you run it.
+- [ship-stack](../ship-stack/) starts it for each ticket with a place command: the thread asks the run for its place in the stack, and leaves the PRs above it to the run.
 
 ## Credits
 

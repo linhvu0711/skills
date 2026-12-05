@@ -123,6 +123,7 @@ Solid line: starts the next skill by itself. Long dashes: you run the next skill
 |---|---|
 | [run-in-t3](skills/run-in-t3/) | Starts the skill each issue needs in a new T3 Code thread: /ship, /triage, /grill, /ready-pr, or /complete-task. |
 | [ship-set](skills/ship-set/) | Runs a set of issues to closed from one pinned T3 Code thread, starting one thread per issue at each new stage. |
+| [ship-stack](skills/ship-stack/) | Runs a set of issues into one stack of PRs from one T3 Code thread, each PR on the last one done, and stops with the whole stack ready to merge. |
 | [ship](skills/ship/) | Takes an issue from plan to a pull request in one run. After the plan it picks how far to go: wait for your review of the plan, stop at a ready PR, or merge it. You can pick it yourself. |
 | [make-plan](skills/make-plan/) | Turns a ready issue, several tickets, or an epic, into a plan a coding agent can follow cold: seams, tests, slices, doc updates, UI walks. |
 | [build-and-prove](skills/build-and-prove/) | Builds a plan on your machine. For a plan with UI walks, it runs the app and the Gates CI does not run in one proofbox Sandbox and has a walker film the walks as proof; a plan with no UI runs its Gates on your machine and in CI. |

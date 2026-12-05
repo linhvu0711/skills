@@ -1,0 +1,6 @@
+interface:
+  display_name: "Ship stack"
+  short_description: "Run a set of issues into one stack of PRs, ready to merge"
+  default_prompt: "$ship-stack"
+policy:
+  allow_implicit_invocation: false

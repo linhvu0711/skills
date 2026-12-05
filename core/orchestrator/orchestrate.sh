@@ -63,15 +63,20 @@
 # A ship-stack Run ends with its tickets as Layers of one Stack of PRs. A
 # thread of it asks for its Place with place, which prints `BASE <branch>`
 # once it pushed the branch as the new Top, or `MOVE <branch>` when the
-# branch must move onto the Top first. The Stack's git work and GitHub calls
-# are in stack.sh.
+# branch must move onto the Top first. judged records the orchestrator's
+# judgment of a new issue, catch-up moves the Layer the Catch-up pass
+# reached, and finish, after the user merged the Stack, closes the epics and
+# syncs. The Stack's git work and GitHub calls are in stack.sh.
 #
 # A live run is running or paused; a repo holds any number, and a thread
 # leads at most one. A stopped run goes on with resume; a done run is over.
 #
 # Exit 0: one JSON line on stdout for start, check, proposed, timer, and
 # resume; one line of text per repo for sync and per epic for close-epics;
-# nothing for started and change, but one line per label for change answer.
+# nothing for started and change, but one line per label for change answer;
+# one line for place, judged, and catch-up; and for finish, one `open <url>`
+# line per PR not merged yet, or close-epics' and sync's lines. catch-up
+# exits 1 when the Layer did not move, its line on stdout.
 # Exit 1: something stopped us; the reason is the last line on stderr.
 # Exit 64: a wrong command line, `stop: <why>` when there is one, then the
 # usage, on stderr.
