@@ -11,7 +11,7 @@
 #                          | ship review|ready|merge <n>|all | use <n>|all [--model M] [--effort E]
 #                          | answer <n>|all yes|skip|grill|triage|ship|ready-pr|task|close|xxl [--size S]
 #        orchestrate.sh timer <owner/repo> --thread <thread-id> --every <min> | pause | resume | stop
-#        orchestrate.sh resume <owner/repo> --thread <thread-id> --env <environment-id>
+#        orchestrate.sh resume <owner/repo> --thread <thread-id> --env <environment-id> [--run <run-id>]
 #        orchestrate.sh sync <owner/repo> --thread <thread-id>
 #        orchestrate.sh close-epics <owner/repo> --thread <thread-id>
 #        orchestrate.sh watch <owner/repo> --thread <thread-id> [--once [--token <t>] | --loop <run-dir> <token>]
@@ -507,6 +507,18 @@ write_board() {
   fi
 }
 
+# lead_free <run-dir>: stop when this thread leads a live Run other than
+# <run-dir>, since a thread leads at most one.
+lead_free() {
+  local d
+  for d in "$runs"/*/; do
+    [ "${d%/}" != "$1" ] && [ -f "$d/state.json" ] || continue
+    if jq -e --arg t "$thread" '.thread == $t and (.status == "running" or .status == "paused")' "$d/state.json" >/dev/null; then
+      die "this thread leads the live Run $(jq -r .link "$d/state.json"); use another thread"
+    fi
+  done
+}
+
 cmd_start() {
   local skill="" name="" env="" refs=() a
   while [ $# -gt 0 ]; do
@@ -521,12 +533,8 @@ cmd_start() {
   [ -n "$skill" ] && [ -n "$name" ] && [ -n "$env" ] && [ "${#refs[@]}" -gt 0 ] \
     || die_usage "usage: orchestrate.sh start <owner/repo> --thread <thread-id> --skill <name> --name <words> --env <environment-id> <n>..."
   in_t3
-  local d found path got
-  for d in "$runs"/*/; do
-    [ -f "$d/state.json" ] || continue
-    jq -e --arg t "$thread" '.thread == $t and (.status == "running" or .status == "paused")' "$d/state.json" >/dev/null \
-      && die "this thread leads the live Run $(jq -r .link "$d/state.json"); start the new Run in another thread"
-  done
+  lead_free ""
+  local found path got
   got="$(read_issues "${refs[@]}")" || die "gh could not read the set: $(tail -1 "$errf")"
   [ "$(jq '[.[] | select(.state == "OPEN" or any(.subIssues.nodes[]; .state == "OPEN"))] | length' <<<"$got")" -gt 0 ] \
     || die "$name has no open issue"
@@ -1084,22 +1092,36 @@ cmd_timer() {
   jq -c '{status, every: .timer.every}' <<<"$S"
 }
 
-# resume --env <id>: the newest run of the repo that is not done goes on
-# from this thread. Prints the run's name, which the thread takes as its
-# title, and the check interval.
+# resume --env <id> [--run <run-id>]: the repo's unfinished run, one that is
+# not done, goes on from this thread; with several, --run names it. Prints
+# the run's name, which the thread takes as its title, and the check interval.
 cmd_resume() {
-  [ "${1:-}" = --env ] && [ -n "${2:-}" ] \
-    || die_usage "usage: orchestrate.sh resume <owner/repo> --thread <thread-id> --env <environment-id>"
+  local rusage="usage: orchestrate.sh resume <owner/repo> --thread <thread-id> --env <environment-id> [--run <run-id>]"
+  local env="" pick="" d found=() list=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --env) env="${2:-}"; shift 2 ;;
+      --run) pick="${2:-}"; shift 2 ;;
+      *) die_usage "$rusage" "unexpected argument: $1" ;;
+    esac
+  done
+  [ -n "$env" ] || die_usage "$rusage"
   in_t3
-  local d
-  run=""
-  while IFS= read -r d; do
-    [ "$(jq -r .status "$d/state.json")" = done ] || { run="$d"; break; }
-  done < <(find "$runs" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -r)
-  [ -n "$run" ] || die "no run to resume in $slug"
+  for d in "$runs"/*/; do
+    [ -f "$d/state.json" ] && [ "$(jq -r .status "$d/state.json")" != done ] || continue
+    [ -z "$pick" ] || [ "$(basename "$d")" = "$pick" ] || continue
+    found+=("${d%/}")
+  done
+  [ "${#found[@]}" -gt 0 ] || die "no run ${pick:+$pick }to resume in $slug"
+  if [ "${#found[@]}" -gt 1 ]; then
+    for d in "${found[@]}"; do list="${list:+$list, }$(basename "$d") $(jq -r '"\(.link) \(.status)"' "$d/state.json")"; done
+    die "several unfinished Runs in $slug; say which, then resume --run <run-id>: $list"
+  fi
+  run="${found[0]}"
+  lead_free "$run"
   lock_run
   S="$(jq -c "$to_refs_jq"'to_refs(.repo)' "$run/state.json")"
-  S="$(jq -c --arg l "$(thread_link "$(jq -r .name <<<"$S")" "$thread")" --arg thread "$thread" --arg env "$2" \
+  S="$(jq -c --arg l "$(thread_link "$(jq -r .name <<<"$S")" "$thread")" --arg thread "$thread" --arg env "$env" \
     '.thread = $thread | .link = $l | .env = $env | .status = "running" | .timer.fails = 0 | .timer.alerted = false' <<<"$S")"
   save
   copy_page

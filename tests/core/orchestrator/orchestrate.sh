@@ -1275,7 +1275,7 @@ t_fs_stop_keeps_state() {
   eq status stopped "$(fs_state -r .status)"
 }
 
-t_fs_resume_newest() {
+t_fs_resume_one() {
   # Given: a stopped run of #42
   fs_setup; fs_issue 42 OPEN '["size/S"]'; fs_start 42
   fs_go timer acme/app stop
@@ -1285,6 +1285,36 @@ t_fs_resume_newest() {
   eq exit 0 "$code"
   has stdout '"name":"#42","every":5}' "$out"
   eq state '{"status":"running","link":"[🧭 #42](t3-thread://v1/f2)"}' "$(fs_state '{status, link}')"
+}
+
+# fs_two_stopped: run A of #42 led by f1, stopped, its folder
+# 20200101T000000Z, and run B of #43 led by f2, stopped, its folder
+# 20200102T000000Z.
+fs_two_stopped() {
+  fs_issue 42 OPEN '["size/S"]'; fs_issue 43 OPEN '["size/S"]'
+  fs_start 42; fs_go timer acme/app stop; mv "$(fs_run)" "$T/orchestrate/acme-app/20200101T000000Z"
+  fs_in f2 start acme/app --skill ship-set --name "#43" --env e1 43; fs_in f2 timer acme/app stop
+  mv "$(fs_run)" "$T/orchestrate/acme-app/20200102T000000Z"
+}
+
+t_fs_resume_several_stops() {
+  # Given: two stopped runs, A led by f1 and B led by f2
+  fs_setup; fs_two_stopped
+  # When: said in f3, with no run named
+  fs_in f3 resume acme/app --env e1
+  # Then
+  eq result '1 [{"thread":"f1","status":"stopped"},{"thread":"f2","status":"stopped"}]' \
+    "$code $(jq -sc 'map({thread, status})' "$T"/orchestrate/acme-app/*/state.json)"
+}
+
+t_fs_resume_named() {
+  # Given: two stopped runs, A led by f1 and B led by f2
+  fs_setup; fs_two_stopped
+  # When: said in f3, naming run A
+  fs_in f3 resume acme/app --env e1 --run 20200101T000000Z
+  # Then
+  eq runs '[{"thread":"f3","status":"running"},{"thread":"f2","status":"stopped"}]' \
+    "$(jq -sc 'map({thread, status})' "$T"/orchestrate/acme-app/*/state.json)"
 }
 
 t_fs_unlabeled_listed() {
@@ -1798,7 +1828,9 @@ cases=(
   "stop ends the watcher|t_fs_stop_ends_watcher"
   "the watcher loop ends when the run is not running|t_fs_watch_loop_ends"
   "stop keeps the state file|t_fs_stop_keeps_state"
-  "resume takes the newest run that is not done|t_fs_resume_newest"
+  "resume takes the one unfinished run|t_fs_resume_one"
+  "resume with several unfinished runs stops and changes nothing|t_fs_resume_several_stops"
+  "resume --run takes the named run|t_fs_resume_named"
   "resume clears the failure alert|t_fs_resume_clears_alert"
   "an unlabeled issue is listed to propose|t_fs_unlabeled_listed"
   "an added unlabeled issue is listed to propose|t_fs_added_unlabeled_listed"

@@ -53,7 +53,7 @@ A watcher on this machine checks every few minutes with no chat turn. It updates
 Say these in the orchestrator thread:
 
 - `check now`, `check every 10 min` (1 minute at least; the start is 5).
-- `pause`, `resume`, `stop`. Pause stops new starts and lets running threads go on. Pause and stop end the watcher. Stop keeps the run, so `/ship-set resume` in any thread picks it up again.
+- `pause`, `resume`, `stop`. Pause stops new starts and lets running threads go on. Pause and stop end the watcher. Stop keeps the run, so `/ship-set resume` in any thread picks it up again; with several stopped runs, it lists them and asks which.
 - `add #16`, `remove #14`, `restart #12`.
 - `ship merge #12` or `ship merge all`, and `ship review` and `ship ready` the same way, to set the ship mode: `review` waits for your `go` on the plan, `ready` stops at a ready PR, `merge` merges it. With none set, each `/ship` thread picks its own. A change reaches only issues whose ticket thread has not started.
 - `#12 with sonnet xhigh`, or `all with opus high`. This wins over the table, and over the model a proposal named.

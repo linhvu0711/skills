@@ -128,5 +128,5 @@ A live run takes these, said in this thread. Each runs one `orchestrate.sh` call
 `/<set-skill> resume`, in any thread of the repo's project.
 
 1. Rename this thread to `🧭 resume` and hold `<lead>` and the `environmentId`, as § Start step 2.
-2. `orchestrate.sh resume <owner/repo> --thread <lead> --env <environmentId>`. It prints the run's `run`, `name`, and `every`, and puts the newest board page in the run folder. Rename this thread to `🧭 <name>`.
+2. `orchestrate.sh resume <owner/repo> --thread <lead> --env <environmentId>`. It prints the run's `run`, `name`, and `every`, and puts the newest board page in the run folder. Rename this thread to `🧭 <name>`. A stop that lists several unfinished runs: post it as is, ask the user which, then run this step again with `--run <run-id>` at the end.
 3. Every run: the watcher as § Start step 4, then serve, post, and open the board, § Check, and § Snooze, as § Start step 5.
