@@ -10,7 +10,7 @@ Size is the number of changed lines: the lines a change adds and removes.
 | XL | 500 to 999 |
 | XXL | 1,000 or more |
 
-What does not count: test files, unless the change touches only tests, and then its test lines are the count; lines whose only change is whitespace, and blank lines added or removed; lockfiles (`*.lock`, `package-lock.json`, `pnpm-lock.yaml`, `npm-shrinkwrap.json`, `bun.lockb`, `go.sum`, `packages.lock.json`, `Package.resolved`, `conda-lock.yml`, `pylock.toml`, `pylock.*.toml`, `*.lockfile`); and files that `.gitattributes` marks `linguist-generated`. A test file sits under a `test/`, `tests/`, or `__tests__/` folder, or is named `*.test.*` or `*.spec.*`.
+What does not count: test files, unless the change touches only tests, and then its test lines are the count; lines whose only change is whitespace, and blank lines added or removed; lockfiles (`*.lock`, `package-lock.json`, `pnpm-lock.yaml`, `npm-shrinkwrap.json`, `bun.lockb`, `go.sum`, `packages.lock.json`, `Package.resolved`, `conda-lock.yml`, `pylock.toml`, `pylock.*.toml`, `*.lockfile`); and files that `.gitattributes` marks `linguist-generated`. A test file sits under a `test/`, `tests/`, or `__tests__/` folder, or is named `*.test.*`, `*.spec.*`, `*.browser.*`, `*.integration.*`, or `*.e2e.*`.
 
 A PR: the script `size.py` counts its diff against its base. Run `python3 size.py <base>` in the PR's checkout, with the base as `origin/<branch>`; it prints the size.
 

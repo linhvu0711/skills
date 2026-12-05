@@ -64,7 +64,7 @@ A **proof folder** is what `/build-and-prove` leaves: `demo.md`, the finished `#
 
    Done when `gh pr view -R <repo> <n> --json title,body` shows what you wrote.
 
-10. **Label.** Find the repo's size labels per `../../core/github/issue-rules.md` § Repo convention, PR size label. Run `python3 ../../core/sizing/size.py origin/<base>` in the checkout, and label the PR per `../../core/github/pr-shape.md` § Label. Done when the PR has the one size label the script gives, the repo has no size labels, or the report says the label was not set.
+10. **Label.** Read `../../core/github/issue-rules.md` § Repo convention, PR size label. A size workflow owns the label: put on none, and read the PR's size from its label as that section says. Else find the repo's size labels there, run `python3 ../../core/sizing/size.py origin/<base>` in the checkout, and label the PR per `../../core/github/pr-shape.md` § Label. Done when the PR's size is the size workflow's label or the report says why it was not read, the PR has the one size label the script gives, the repo has no size labels, or the report says the label was not set.
 
 11. **Report.** Chat gets this and nothing more:
 
@@ -74,7 +74,7 @@ A **proof folder** is what `/build-and-prove` leaves: `demo.md`, the finished `#
     Next: /ready-pr
     ```
 
-    An open PR that you updated: `PR (updated): …`. A size label that was not set: `size S, label not set: <why>` in place of `size S`.
+    An open PR that you updated: `PR (updated): …`. A size label that was not set: `size S, label not set: <why>` in place of `size S`. A size workflow's size that was not read: `size not read: <why>` in place of `size S`.
 
 ## Examples
 
