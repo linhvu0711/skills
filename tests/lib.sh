@@ -81,8 +81,9 @@ agent() {
 # `api repos/…/rules/branches/…` rules, `api repos/…/branches/…` branch,
 # `api repos/…/status` status, `api repos/…/check-runs` check-runs,
 # `api repos/…/actions/jobs/…` job, `api repos/…/attempts/…/jobs` attempt-jobs,
-# `api repos/…/actions/runs/…/jobs` run-jobs, `api repos/…/labels/…` label, any other
-# `api repos/…` repo, and `pr merge` pr-merge. Each
+# `api repos/…/actions/runs/…/jobs` run-jobs, `api repos/…/labels/…` label,
+# `api repos/…/stacks…` stacks, any other `api repos/…` repo, `pr merge`
+# pr-merge, and `pr comment` pr-comment. Each
 # route counts its calls in <route>.calls and logs their args in
 # <route>.args, one line per call (a newline inside an arg becomes a space).
 # `api graphql … -F r=<r>` prints graphql.<r>.fail to stderr and fails, or
@@ -122,6 +123,7 @@ case "$args" in
   " repo view"*) key=repo-view ;;
   " api graphql"*) key=graphql ;;
   " api user"*) key=user ;;
+  " api repos/"*/stacks*) key=stacks ;;
   " auth token"*) key=auth-token ;;
   " api repos/"*/rules/branches/*) key=rules ;;
   " api repos/"*/branches/*) key=branch ;;
@@ -136,6 +138,7 @@ case "$args" in
   " api repos/"*/pulls/*/reviews*) key=reviews ;;
   " api repos/"*) key=repo ;;
   " pr merge"*) key=pr-merge ;;
+  " pr comment"*) key=pr-comment ;;
   *) printf 'fake gh: no route for%s\n' "$args" >&2; exit 2 ;;
 esac
 n=$(( $(cat "$FAKE_GH/$key.calls" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$FAKE_GH/$key.calls"

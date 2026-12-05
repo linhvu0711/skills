@@ -124,3 +124,40 @@ stack_judge() {
     fi
   done < <(jq -r '.[]' <<<"$1")
 }
+
+# stack_link: GitHub's stack of the Layers' open PRs, bottom first, made
+# once two are open and grown by each new one, per
+# https://docs.github.com/en/rest/pulls/stacks. The Run goes on without it: a
+# failure keeps gh's line in .stack.link.why, and is tried again only once
+# more PRs are open. It reads observe's `layer_prs` and writes S.
+stack_link() {
+  local open count number new n flags=()
+  open="$(jq -c --argjson lp "$layer_prs" '[.stack.layers[] | $lp[.ref] | select(. != null and .state == "OPEN") | .number]' <<<"$S")"
+  count="$(jq length <<<"$open")"
+  [ "$count" -ge 2 ] || return 0
+  new="$(jq -c --argjson o "$open" '$o - (.stack.link.prs // [])' <<<"$S")"
+  [ "$new" != "[]" ] || return 0
+  [ "$(jq --argjson c "$count" '.stack.link.why != null and (.stack.link.tried // 0) >= $c' <<<"$S")" = false ] || return 0
+  number="$(jq -r '.stack.link.number // empty' <<<"$S")"
+  [ -n "$number" ] || new="$open"
+  for n in $(jq -r '.[]' <<<"$new"); do flags+=(-F "pull_requests[]=$n"); done
+  if gh_out api "repos/$slug/stacks${number:+/$number/add}" --method POST -H 'X-GitHub-Api-Version: 2026-03-10' "${flags[@]}"; then
+    [ -n "$number" ] || number="$(jq -r .number <<<"$out")"
+    S="$(jq -c --argjson n "$number" --argjson o "$open" '.stack.link = {number: $n, prs: $o}' <<<"$S")"
+  else
+    S="$(jq -c --arg w "$err" --argjson c "$count" '.stack.link.why = $w | .stack.link.tried = $c' <<<"$S")"
+  fi
+}
+
+# stack_comment: one comment, `Repairs <pr>`, on the open PR of each Layer
+# that repairs another, since make-pr writes the PR body anew on each update.
+# A failed comment is tried again on the next check. It reads observe's
+# `layer_prs` and writes S.
+stack_comment() {
+  local url rep
+  while IFS=$'\t' read -r url rep; do
+    gh_out pr comment "$url" --body "Repairs $rep" || continue
+    S="$(jq -c --arg u "$url" '.stack.commented += [$u]' <<<"$S")"
+  done < <(jq -r --argjson lp "$layer_prs" '.stack as $st | $st.layers[] | .ref as $r | ($st.repairs[$r] // empty) as $rep
+    | $lp[$r] | select(. != null and .state == "OPEN" and (.url as $u | $st.commented | index([$u]) | not)) | [.url, $rep] | @tsv' <<<"$S")
+}

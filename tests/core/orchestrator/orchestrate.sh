@@ -2047,6 +2047,48 @@ t_fs_layer_clash_leave_above() {
   eq pr 53 "$(fs_board '.issues[] | select(.ref == "acme/app#43") | .pr.number')"
 }
 
+t_fs_stack_link_once() {
+  # Given: #42 and #43 placed, PRs 52 and 53 open; GitHub makes stack 7;
+  # the watcher's token is t
+  fs_two_layers
+  echo '{"number":7}' > "$FAKE_GH/stacks.json"
+  fs_set_state '.timer.watcher = {token: "t", pid: null}'
+  # When
+  fs_go watch acme/app --once --token t
+  fs_go watch acme/app --once --token t
+  # Then
+  eq calls 1 "$(cat "$FAKE_GH/stacks.calls")"
+  has args "pull_requests[]=52" "$(cat "$FAKE_GH/stacks.args")"
+  has args "pull_requests[]=53" "$(cat "$FAKE_GH/stacks.args")"
+  eq number 7 "$(fs_state '.stack.link.number')"
+}
+
+t_fs_stack_link_fails() {
+  # Given: #42 and #43 placed, PRs 52 and 53 open; GitHub has no stacks API
+  fs_two_layers
+  echo 'HTTP 404: Not Found' > "$FAKE_GH/stacks.fail"
+  # When
+  fs_go check acme/app
+  # Then
+  eq exit 0 "$code"
+  eq why '"HTTP 404: Not Found"' "$(fs_state '.stack.link.why')"
+}
+
+t_fs_repair_comment() {
+  # Given: #60 judged in as a repair of PR 52, placed on fix/60-exit, its PR 54 open
+  fs_stack_run 42 60
+  fs_set_state '.stack.repairs["acme/app#60"] = "https://github.com/acme/app/pull/52"'
+  fs_wt 60 fix/60-exit; fs_go place acme/app 60 "$T/wt60" fix/60-exit
+  eq "place exit" 0 "$code"
+  fs_layer_pr fix/60-exit 54 main
+  echo 'https://github.com/acme/app/pull/54#issuecomment-1' > "$FAKE_GH/pr-comment.json"
+  # When
+  fs_go check acme/app
+  fs_go check acme/app
+  # Then
+  eq args "pr comment https://github.com/acme/app/pull/54 --body Repairs https://github.com/acme/app/pull/52" "$(cat "$FAKE_GH/pr-comment.args")"
+}
+
 cases=(
   "start writes the run and its set|t_fs_start_writes_run"
   "start writes the run under the default home|t_fs_start_uses_default_home"
@@ -2188,4 +2230,7 @@ cases=(
   "remove after a Place changes nothing|t_fs_remove_after_place"
   "the watcher wakes the lead for a new issue to judge|t_fs_watch_wakes_judge"
   "a clashing Layer gets /ready-pr --leave-above|t_fs_layer_clash_leave_above"
+  "the second Layer's PR links the Stack once|t_fs_stack_link_once"
+  "a failed link leaves the Run going|t_fs_stack_link_fails"
+  "a repair Layer's PR names the PR it repairs|t_fs_repair_comment"
 )
