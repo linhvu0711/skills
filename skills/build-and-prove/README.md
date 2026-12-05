@@ -7,7 +7,7 @@ Builds a plan on your machine and proves it, the way a cloud agent would, withou
 You have a plan from [make-plan](../make-plan/) and want it built and proved with videos, with the full suite and the app kept off your machine. [ship](../ship/) runs it for you by default. Run it alone with:
 
 - `/build-and-prove <plan.md>`: the plan of one ticket.
-- `/build-and-prove <plan.md> --layer <n> --base <branch>`: one layer of a run.
+- `/build-and-prove <plan.md> --base <branch>`: the plan, its branch made from another base.
 - `/build-and-prove <plan.md> follow-up <change>`: more work on a branch it built, such as a change you ask for or review fixes. With no change, it picks up a build that stopped.
 
 It only runs when you call it.
@@ -48,7 +48,7 @@ On a `perf` plan it runs the plan's command in turns on the base and the head, i
 
 A delete slice, a plan's first, deletes code that no caller uses: its tests exist already and must pass before the delete and after it; with no test near that code, the search that found no caller must find nothing after the delete.
 
-The walks guide now has a heading for each of its three parts: start the app, walker, and sort. A step that needs one part names it, and a step that runs a whole round still reads the whole guide. A run reads only its own layer of the plan.
+The walks guide now has a heading for each of its three parts: start the app, walker, and sort. A step that needs one part names it, and a step that runs a whole round still reads the whole guide.
 
 Starting and stopping the app, and opening and closing the walker's browser, are now `box.sh` commands with tests: `start`, `stop`, `open`, and `close`. Before, the session and the walker copied long shell lines by hand, and the two copies had different wait times. The waits stay the same: 30 s for the app to stop, 10 s for the browser. `box.env` also notes whether the Sandbox holds the base or the branch, and `start` prints which one it runs.
 
