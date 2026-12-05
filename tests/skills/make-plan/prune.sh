@@ -16,12 +16,11 @@ ticket_plan() {
   printf '# Plan: #%s Export\n\n## Facts\nRepo: acme/shop        Base: main\n' "${1##*-}" > "$PLAN_DIR/plan-$1.md"
 }
 
-# run_plan <slug> <row>...: a run plan in $PLAN_DIR with these Stack rows.
-run_plan() {
-  local slug="$1"; shift
-  { printf '# Plan: #71 Teams\n\n## Stack\n| Layer | Issue | Base | Size | Points |\n|---|---|---|---|---|\n'
-    printf '%s\n' "$@"
-    printf '\n## Facts\nRepo: acme/shop        Base: main\n'; } > "$PLAN_DIR/plan-$slug.md"
+# tickets_plan <slug> <tickets>: a plan of several tickets in $PLAN_DIR, its
+# head issue the slug's last number and <tickets> its Tickets line.
+tickets_plan() {
+  printf '# Plan: #%s Teams\nSize: size/M    Date: 2026-12-01\nTickets: %s\n\n## Facts\nRepo: acme/shop        Base: main\n' \
+    "${1##*-}" "$2" > "$PLAN_DIR/plan-$1.md"
 }
 
 # closed <n>...: the fake gh lists these issues as closed.
@@ -68,18 +67,20 @@ t_prune_closed_plans() {
   eq "second stdout" "pruned 0, kept 1" "$out"
 }
 
-t_prune_run_plan() {
+t_prune_tickets_plan() {
   fake_gh; export PLAN_DIR="$T/plan"; mkdir -p "$PLAN_DIR"
-  # Given: run 71 has every Stack issue closed; run 74 has #75 open
-  run_plan acme-shop-71-run '| 1 | #71 Team entity | main | M | 4 |' '| 2 | #73 Add a member | layer 1 | S | 2 |'
-  run_plan acme-shop-74-run '| 1 | #74 Invite | main | S | 2 |' '| 2 | #75 Team switcher | layer 1 | S | 2 |'
+  # Given: plan 71 has every ticket closed; plan 74 has #75 open
+  tickets_plan acme-shop-71 '#71 #73'
+  tickets_plan acme-shop-74 '#74 #75'
   closed 71 73 74
   # When
   prune
   # Then
   eq exit 0 "$code"
-  eq stdout "$(printf 'pruned acme-shop-71-run\npruned 1, kept 1')" "$out"
-  eq left plan-acme-shop-74-run.md "$(ls "$PLAN_DIR")"
+  eq stdout "$(printf 'pruned acme-shop-71\npruned 1, kept 1')" "$out"
+  eq left plan-acme-shop-74.md "$(ls "$PLAN_DIR")"
+  prune
+  eq "second stdout" "pruned 0, kept 1" "$out"
 }
 
 t_prune_stray() {
@@ -125,7 +126,7 @@ cases=(
   "prune deletes a chat plan older than 30 days|t_prune_old_chat_plan"
   "prune keeps a new chat plan|t_prune_keeps_new_chat_plan"
   "prune deletes a plan whose issues are all closed and keeps one with an open issue|t_prune_closed_plans"
-  "prune deletes a run plan only when every Stack issue is closed|t_prune_run_plan"
+  "prune keeps a plan of several tickets until each is closed|t_prune_tickets_plan"
   "prune names a file that belongs to no plan as stray and keeps it|t_prune_stray"
   "prune keeps a plan when gh cannot list closed issues|t_prune_gh_error"
   "prune reads the default plan folder when PLAN_DIR is unset|t_prune_default_folder"
