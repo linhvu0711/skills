@@ -31,7 +31,7 @@ LOCKFILES = {
 }
 LOCK_PATTERNS = ("*.lock", "*.lockfile", "pylock.*.toml")
 TEST_FOLDERS = {"test", "tests", "__tests__"}
-TEST_PATTERNS = ("*.test.*", "*.spec.*")
+TEST_PATTERNS = ("*.test.*", "*.spec.*", "*.browser.*", "*.integration.*", "*.e2e.*")
 SCALE = ((10, "XS"), (30, "S"), (100, "M"), (500, "L"), (1000, "XL"))
 
 

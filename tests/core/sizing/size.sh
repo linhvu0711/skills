@@ -39,9 +39,10 @@ t_size_only_tests() {
 
 t_size_test_kinds() {
   # Given
-  base_repo; lines app.py 240 line
+  base_repo; lines app.py 450 line
   lines test/a.py 60 t; lines tests/b.py 60 t; lines web/__tests__/c.js 60 t
-  lines web/d.test.js 60 t; lines web/e.spec.ts 60 t
+  lines web/d.test.js 60 t; lines web/e.spec.ts 60 t; lines web/f.browser.tsx 60 t
+  lines server/g.integration.ts 60 t; lines e2e/h.e2e.ts 60 t
   commit_all "add app and tests"
   # When
   size base
@@ -107,7 +108,7 @@ t_size_not_utf8() {
 cases=(
   "size: 240 non-test lines print L|t_size_240_lines"
   "size: only tests count their test lines|t_size_only_tests"
-  "size: test files are the four kinds|t_size_test_kinds"
+  "size: test files are every kind size.md names|t_size_test_kinds"
   "size: whitespace and blank lines add nothing|t_size_whitespace"
   "size: lockfiles and generated files add nothing|t_size_lock_and_generated"
   "size: names with a space, a tab, a quote, or a carriage return are read whole|t_size_odd_names"
