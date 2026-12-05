@@ -95,7 +95,7 @@ t_rr_ship_efforts() {
     lines="$lines${lines:+ · }$(jq -r '"\(.step) \(.effort) \(.reason)"' <<<"$out")"
   done
   # Then
-  eq lines "ship medium size XS · ship medium size S · ship high size M · ship high size L · ship xhigh size XL" "$lines"
+  eq lines "ship medium size XS · ship medium size S · ship high size M · ship high size L · ship high size XL" "$lines"
 }
 
 t_rr_ready_to_build() {

@@ -27,8 +27,7 @@ The shared Router reads each issue's labels and open PRs and picks the skill and
 | one open PR closes it | `/ready-pr` on that PR | medium |
 | `manual` | `/complete-task`, which posts what the task is and starts at once | medium |
 | `ready-to-build`, or XS or S | `/ship` | medium |
-| M or L | `/ship` | high |
-| XL | `/ship` | xhigh |
+| M, L, or XL | `/ship` | high |
 
 Every thread runs on opus unless you name a model. Several `/ship` tickets share one thread, at the highest effort among them. Issues that need different skills each get their own thread, and when your words leave the grouping unclear, it asks before it starts anything.
 

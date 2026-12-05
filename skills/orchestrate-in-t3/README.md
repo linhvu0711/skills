@@ -37,8 +37,7 @@ An issue starts only when every issue that blocks it is closed. The Router, `../
 | Issue | Model | Effort |
 |---|---|---|
 | `ready-to-build`, XS, or S | opus | medium |
-| M or L | opus | high |
-| XL | opus | xhigh |
+| M, L, or XL | opus | high |
 | `/triage` or `/grill` | opus | high |
 | `/ready-pr` | opus | medium |
 | `/complete-task` | opus | medium |
