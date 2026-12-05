@@ -36,7 +36,7 @@ One run of a plan with walks has one proofbox Sandbox. It starts after Coding an
 ## Forms
 
 - `/build-and-prove <plan.md>`: the plan of one ticket.
-- `/build-and-prove <plan.md> --base <branch>`: the plan, its branch made from `<branch>` in place of its `Base:` line. `/ship` uses this form.
+- `/build-and-prove <plan.md> --base <branch>`: the plan, its branch made from `<branch>` in place of its `Base:` line.
 - `/build-and-prove <plan.md> [--base <branch>] follow-up
   <change>`: more work on the branch a build of this plan made
   (§ Follow-up). `/ship` uses it for a change, for review fixes, and after its place step moves the branch.
