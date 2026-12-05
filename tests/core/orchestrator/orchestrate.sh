@@ -2032,6 +2032,21 @@ t_fs_watch_wakes_judge() {
   eq judging '["acme/app#71"]' "$(fs_state '.stack.judging | keys')"
 }
 
+t_fs_layer_clash_leave_above() {
+  # Given: #42 and #43 placed; #43's thread t43 done with its turn; PR 53
+  # clashes with feat/42-a at head aaa; the watcher's token is t
+  fs_two_layers
+  fs_layer_pr feat/43-b 53 feat/42-a "" CONFLICTING aaa
+  fs_record 43 ticket t43 ship
+  echo '[{"threadId":"t43","status":"completed"}]' > "$T/t3-threads.json"
+  fs_set_state '.timer.watcher = {token: "t", pid: null}'
+  # When
+  fs_go watch acme/app --once --token t
+  # Then
+  has sends "thread send t43 /ready-pr https://github.com/acme/app/pull/53 --leave-above" "$(cat "$T/t3-sends.log" 2>/dev/null || true)"
+  eq pr 53 "$(fs_board '.issues[] | select(.ref == "acme/app#43") | .pr.number')"
+}
+
 cases=(
   "start writes the run and its set|t_fs_start_writes_run"
   "start writes the run under the default home|t_fs_start_uses_default_home"
@@ -2172,4 +2187,5 @@ cases=(
   "an asked issue waits and leaves the judge list|t_fs_asked_waits"
   "remove after a Place changes nothing|t_fs_remove_after_place"
   "the watcher wakes the lead for a new issue to judge|t_fs_watch_wakes_judge"
+  "a clashing Layer gets /ready-pr --leave-above|t_fs_layer_clash_leave_above"
 )

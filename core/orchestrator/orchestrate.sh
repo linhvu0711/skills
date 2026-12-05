@@ -635,7 +635,7 @@ observe() {
   done < <(jq -r "$run_repos_jq"'run_repos[].path' <<<"$S")
   statuses="$(jq -c 'map({key: .threadId, value: {status, createdAt, updatedAt, settled, run: .latestRunId}}) | from_entries' <<<"$t3list")"
 
-  local r j st sk free blocked rec prop line wait ask own gone row conf owners others stages turn route routes item rc
+  local r j st sk free blocked rec prop line wait ask own gone row conf owners others stages turn route routes item rc prs
   local starts rows claims cards gone_rows sends sent holders task_turn done propose settles
   starts="[]"; rows="[]"; claims="[]"; cards="{}"; gone_rows="[]"; sends="[]"; sent="[]"
   stages="{}"; routes="{}"
@@ -731,30 +731,37 @@ observe() {
     if [ "$gone" = false ] && [ -z "$line" ] && [ "$(jq -r .status <<<"$S")" = running ] \
        && [ "$(jq -r '.status // ""' <<<"$rec")" = started ] \
        && [ "$(jq -r --argjson ts "$statuses" 'if .thread then $ts[.thread].status // "" else "" end' <<<"$rec")" = completed ]; then
-      conf="$(jq -c --argjson S "$S" --argjson rec "$rec" --argjson owners "$owners" --arg label "$(label_of "$r")" '
-        [.closedByPullRequestsReferences.nodes[]
+      # A Layer's PR is its own ticket's, and its fix moves no Layer above:
+      # the Run catches those up at its end.
+      conf="$(jq -c --argjson S "$S" --argjson rec "$rec" --argjson owners "$owners" --arg label "$(label_of "$r")" \
+        --argjson stack "$stack" --argjson lp "$(jq -c --arg r "$r" '.[$r]' <<<"$layer_prs")" '
+        [if $stack then ($lp // empty) else .closedByPullRequestsReferences.nodes[] end
          | select(.state == "OPEN" and .mergeable == "CONFLICTING")
          | . as $p | select(($S.conflicts // []) | any(.pr == $p.number and .head == $p.headRefOid) | not)
-         | select($owners[$p.url] == $rec.ref)
+         | select($stack or $owners[$p.url] == $rec.ref)
          | {ref: $rec.ref, label: $label, pr: .number, url, head: .headRefOid, thread: $rec.thread, link: $rec.link,
-            message: "/ready-pr \(.url)"}][:1]' <<<"$j")"
+            message: "/ready-pr \(.url)\(if $stack then " --leave-above" else "" end)"}][:1]' <<<"$j")"
       sends="$(jq -c --argjson c "$conf" '. + $c' <<<"$sends")"
       sent="$(jq -c --argjson c "$conf" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
         '. + [$c[] | {ref, pr, head, thread, at: $at}]' <<<"$sent")"
     fi
     # The head goes in the card, not the row: a row change posts a chat line,
     # and a push to a PR must not.
-    cards="$(jq -c --arg r "$r" --arg chip "$(chip "$j")" --argjson j "$j" \
-      '.[$r] = {chip: $chip, head: ([$j.closedByPullRequestsReferences.nodes[] | select(.state == "OPEN")] | first | .headRefOid // null)}' <<<"$cards")"
+    # A Layer above the bottom closes no issue on GitHub, so its PR comes
+    # from layer_prs; it leads, since it is the one the ticket works in.
+    prs="$(jq -c --argjson lp "$(jq -c --arg r "$r" '.[$r]' <<<"$layer_prs")" \
+      '[($lp // empty), .closedByPullRequestsReferences.nodes[]] | reduce .[] as $p ([]; if any(.[]; .url == $p.url) then . else . + [$p] end)' <<<"$j")"
+    cards="$(jq -c --arg r "$r" --arg chip "$(chip "$j")" --argjson prs "$prs" \
+      '.[$r] = {chip: $chip, head: ([$prs[] | select(.state == "OPEN")] | first | .headRefOid // null)}' <<<"$cards")"
     row="$(jq -cn --argjson j "$j" --arg st "$st" --arg sk "$sk" --argjson free "$free" --argjson b "$blocked" \
       --argjson rec "$rec" --argjson ts "$statuses" --arg wait "$wait" --arg ask "$ask" --argjson prop "$prop" \
-      --arg r "$r" --arg label "$(label_of "$r")" --arg url "$(issue_url "$r")" \
+      --arg r "$r" --arg label "$(label_of "$r")" --arg url "$(issue_url "$r")" --argjson prs "$prs" \
       '{ref: $r, number: $j.number, repo: ($r | split("#")[0]), label: $label, url: $url,
              title: $j.title, stage: $st, free: $free, blocked_by: $b,
              skill: (if $sk == "" then null else $sk end),
              thread: $rec.thread, thread_status: (if $rec.thread then $ts[$rec.thread].status else null end),
              claim: $rec.status, why: $rec.why,
-             prs: [$j.closedByPullRequestsReferences.nodes[] | {number, url, state}],
+             prs: [$prs[] | {number, url, state}],
              proposal: $prop.route, answer: $prop.answer, link: $rec.link}
            + (if $wait == "" then {} else {wait: $wait} end) + (if $ask == "" then {} else {ask: $ask} end)')"
     if [ "$gone" = true ]; then gone_rows="$(jq -c --argjson r "$row" '. + [$r]' <<<"$gone_rows")"
