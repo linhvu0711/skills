@@ -318,14 +318,21 @@ run_prs() {
 
 # launch_for <ref> <route json>: the launch line for the route's step, with
 # the ship mode the user set for a /ship thread, and ready mode for a
-# /complete-task thread, so it waits for go. Its stop line is left in errf.
+# /complete-task thread, so it waits for go. A ship-stack Run's /ship thread
+# starts on the Top, and asks this script for its Place. Its stop line is
+# left in errf.
 launch_for() {
-  local flags=() step mode pr
+  local flags=() step mode pr top
   step="$(jq -r .step <<<"$2")"
   pr="$(jq -r '.pr // empty' <<<"$2")"
   if [ "$step" = ship ]; then
     mode="$(ship_mode "$1")"
     [ -z "$mode" ] || flags+=(--mode "$mode")
+    if [ "$(jq -r .skill <<<"$S")" = ship-stack ]; then
+      top="$(jq -r '.stack.layers | last | .branch // empty' <<<"$S")"
+      [ -z "$top" ] || flags+=(on "$top")
+      flags+=(--place "bash $here/orchestrate.sh place $slug --thread $(jq -r .thread <<<"$S") $1")
+    fi
   elif [ "$step" = complete-task ]; then
     flags+=(--mode ready)
   fi
@@ -441,7 +448,8 @@ next_jq='
       elif .stage == "epic" then held("done when its sub-issues close")
       elif .ask then you(.ask)
       elif .stage == "too-big" or (.stage == "unlabeled" and .answer == "xxl") then you("Cut it with /file-epic")
-      elif .blocked_by != [] then held("blocked by " + (.blocked_by | map(ref_label($S.repo)) | join(" ")))
+      elif .blocked_by != [] then held((if $S.skill == "ship-stack" then "waits for a Place: " else "blocked by " end)
+          + (.blocked_by | map(ref_label($S.repo)) | join(" ")))
       elif $rec.status == "failed" then you("Launch failed: say restart \(.label)")
       elif $rec.status == "pending" then agent("starting /\($rec.command // .skill)\(if ($rec.mode // "") != "" then " --\($rec.mode)" else "" end)")
       elif $t.status == "waiting" then you("Answer the thread")
@@ -555,7 +563,8 @@ cmd_start() {
     '{repo: $repo, skill: $skill, name: $name, env: $env, thread: $thread, link: $link, path: $path, started_at: $at, status: "running",
       set: $set, removed: [], made: [], ship: {}, use: {}, proposals: {},
       threads: [], timer: {every: 5, fails: 0}}
-    + if $skill == "ship-stack" then {stack: {layers: [], judging: {}, repairs: {}, why: {}, link: {}, pass: null, commented: []}} else {} end')"
+    + if $skill == "ship-stack" then {ship: {default: "ready"},
+        stack: {layers: [], judging: {}, repairs: {}, why: {}, link: {}, pass: null, commented: []}} else {} end')"
   save
   copy_page
   jq -cn --arg run "$run" --argjson set "$(jq -c .set <<<"$S")" '{run: $run, set: $set}'
@@ -646,7 +655,10 @@ observe() {
     # The stage stays unlabeled; the user's answer only picks the skill.
     route="$(jq -c --arg r "$r" '.[$r]' <<<"$routes")"
     sk="$(jq -r '.step // empty' <<<"$route")"
-    blocked="$(jq -c '[.blockedBy.nodes[] | select(.state == "OPEN") | "\(.repository.nameWithOwner)#\(.number)"]' <<<"$j")"
+    # In a ship-stack Run a blocker with its Place frees the ticket: it
+    # starts on the Top. A held blocker gets no Place here, so it waits.
+    blocked="$(jq -c --argjson S "$S" '[.blockedBy.nodes[] | select(.state == "OPEN") | "\(.repository.nameWithOwner)#\(.number)"
+      | select(. as $b | $S.skill != "ship-stack" or ($S.stack.layers | any(.ref == $b) | not))]' <<<"$j")"
     if [ "$blocked" = "[]" ]; then free=true; else free=false; fi
     # A run started before proposals existed has no key; it reads as none.
     prop="$(jq -c --arg r "$r" '(.proposals // {})[$r]' <<<"$S")"
@@ -1018,6 +1030,7 @@ cmd_change() {
       one_of "$ship_mode_list" "${2:-}" && [ -n "${3:-}" ] \
         || die_usage "usage: orchestrate.sh change <owner/repo> --thread <thread-id> ship $ship_mode_list <issue>|all"
       local mode="$2"
+      [ "$mode" != merge ] || [ "$(jq -r .skill <<<"$S")" != ship-stack ] || die "a ship-stack Run merges nothing; say ship ready or ship review"
       # shellcheck disable=SC2016 # the $ names are jq variables
       local shipped='(.stage == "ticket" or (.stage == "unlabeled" and ($S.proposals // {})[.ref].answer == "ship"))'
       if [ "$3" = all ]; then

@@ -1848,6 +1848,57 @@ t_fs_place_again_keeps_place() {
   eq layers 1 "$(fs_state '.stack.layers | length')"
 }
 
+# fs_blocked_43 <state>: a ship-stack run of #42 and #43, #43 blocked by
+# #42 in <state>, with #42's thread t42 started.
+fs_blocked_43() {
+  fs_setup; fs_issue 42 OPEN '["size/S"]'; fs_issue 43 OPEN '["size/S"]' "[{\"number\":42,\"state\":\"$1\"}]"
+  fs_remote
+  fs_go start acme/app --skill ship-stack --name "#42" --env e1 42 43
+  eq "start exit" 0 "$code"
+  fs_record 42 ticket t42 ship
+}
+
+t_fs_blocked_by_placed_starts_on_top() {
+  # Given: #43 blocked by open #42; #42 placed on feat/42-a
+  fs_blocked_43 OPEN
+  fs_wt 42 feat/42-a; fs_go place acme/app 42 "$T/wt42" feat/42-a
+  eq "place exit" 0 "$code"
+  # When
+  fs_go check acme/app
+  # Then
+  local msg; msg="$(jq -r '.starts[0].message' <<<"$out")"
+  has message "/ship --ready #43 on feat/42-a --place 'bash " "$msg"
+  eq "message end" " place acme/app --thread f1 acme/app#43'" "${msg##*orchestrate.sh}"
+}
+
+t_fs_blocked_by_held_waits() {
+  # Given: #43 blocked by open #42, which another run started first owns
+  fs_setup; fs_issue 42 OPEN '["size/S"]'; fs_issue 43 OPEN '["size/S"]' '[{"number":42,"state":"OPEN"}]'
+  fs_in f2 start acme/app --skill ship-set --name "#42" --env e1 42
+  eq "other start exit" 0 "$code"
+  fs_set_state '.started_at = "2026-10-01T00:00:00Z"'
+  mv "$(fs_run)" "$T/orchestrate/acme-app/20200101T000000Z"
+  fs_go start acme/app --skill ship-stack --name "#43" --env e1 42 43
+  eq "start exit" 0 "$code"
+  # When
+  fs_go check acme/app
+  # Then
+  eq starts '[]' "$(jq -c .starts <<<"$out")"
+  eq action "waits for a Place: #42" "$(jq -r '.issues[] | select(.ref == "acme/app#43") | .action' <<<"$out")"
+}
+
+t_fs_stack_ship_merge_stops() {
+  # Given: a ship-stack run of #42; ship ready is taken
+  fs_stack_run 42
+  fs_go change acme/app ship ready 42
+  eq "ready exit" 0 "$code"
+  # When
+  fs_go change acme/app ship merge 42
+  # Then
+  eq exit 1 "$code"
+  has stderr "a ship-stack Run merges nothing" "$err"
+}
+
 cases=(
   "start writes the run and its set|t_fs_start_writes_run"
   "start writes the run under the default home|t_fs_start_uses_default_home"
@@ -1978,4 +2029,7 @@ cases=(
   "place answers MOVE for a branch off the Top|t_fs_place_move"
   "place waits for the run lock and sees the new Top|t_fs_place_waits_for_lock"
   "a placed ticket asks again and keeps its Place|t_fs_place_again_keeps_place"
+  "a ticket blocked by a placed ticket starts on the Top|t_fs_blocked_by_placed_starts_on_top"
+  "a ticket blocked by a held issue waits|t_fs_blocked_by_held_waits"
+  "ship merge stops in a ship-stack run|t_fs_stack_ship_merge_stops"
 )

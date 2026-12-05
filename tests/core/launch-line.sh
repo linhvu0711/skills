@@ -94,10 +94,21 @@ t_ll_ship_on_branch() {
   eq stdout "$(jq -cn --arg path "$T/repo" '{path: $path, command: "ship", mode: "", slash_command: "/ship", message: "/ship #42 on feat/teams"}')" "$out"
 }
 
+t_ll_ship_place() {
+  # Given: a checkout of acme/app; gh names acme/app
+  ll_setup; ll_clone
+  # When
+  ll_run https://github.com/acme/app/issues/43 ship on feat/42-a --mode ready --place 'bash /x/orchestrate.sh place acme/app --thread f1 acme/app#43'
+  # Then
+  eq exit 0 "$code"
+  eq message "/ship --ready #43 on feat/42-a --place 'bash /x/orchestrate.sh place acme/app --thread f1 acme/app#43'" "$(jq -r .message <<<"$out")"
+}
+
 cases=(
   "ship takes the run's tickets|t_ll_ship_run"
   "ship on a stack names the PR|t_ll_ship_on"
   "ship on a branch names the branch|t_ll_ship_on_branch"
+  "ship line carries the place command|t_ll_ship_place"
   "ship with a mode names the issue by number|t_ll_ship_mode"
   "ready-pr names the PR|t_ll_ready_pr"
   "complete-task starts at once|t_ll_complete_task"

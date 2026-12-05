@@ -3,7 +3,7 @@
 # first message. The orchestrator asks it after the Router picked the step;
 # launch-t3.md then starts the thread from the line.
 #
-# Usage: line.sh <issue-url> <step> [#n ...] [on <pr|branch>] [--mode review|ready|merge] [--pr <pr-url>]
+# Usage: line.sh <issue-url> <step> [#n ...] [on <pr|branch>] [--mode review|ready|merge] [--pr <pr-url>] [--place <command>]
 #
 # <step> is ship, triage, grill, ready-pr, or complete-task. --mode is
 # /ship's ship mode; with none, the /ship thread picks it. complete-task
@@ -12,7 +12,8 @@
 # --pr, the open PR that closes the issue. Only ship takes more words, in
 # /ship's forms: #n adds a ticket after <issue-url>, the tickets under that
 # epic or a set after that first ticket, and `on <pr|branch>` names the PR's
-# base: that PR's branch, or that branch.
+# base: that PR's branch, or that branch. --place, with ship alone, ends
+# the message with /ship's place command form, ` --place '<command>'`.
 #
 # Exit 0: one JSON line: path, command, mode, slash_command, message.
 # slash_command is the step as the thread runs it, with its ship mode or
@@ -31,18 +32,23 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 . "$here/on.sh"
 . "$here/../die.sh"
 step_list='ship|triage|grill|ready-pr|complete-task'
-usage="usage: line.sh <issue-url> $step_list [#n ...] [on <pr|branch>] [--mode $ship_mode_list] [--pr <pr-url>]"
+usage="usage: line.sh <issue-url> $step_list [#n ...] [on <pr|branch>] [--mode $ship_mode_list] [--pr <pr-url>] [--place <command>]"
 lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
 
 for c in git gh jq; do command -v "$c" >/dev/null || die "$c is not installed"; done
 
-args=(); mode=""; pr_url=""
+args=(); mode=""; pr_url=""; place=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --mode)
       one_of "$ship_mode_list" "${2:-}" || die_usage "$usage" "--mode must be $(spelled "$ship_mode_list"), got: ${2:-nothing}"
       mode="$2"; shift 2 ;;
     --pr) [ -n "${2:-}" ] || die_usage "$usage" "--pr needs a PR URL"; pr_url="$2"; shift 2 ;;
+    --place)
+      [ -n "${2:-}" ] || die_usage "$usage" "--place needs a command"
+      # The message quotes the command in single quotes.
+      [[ "$2" != *"'"* ]] || die_usage "$usage" "--place cannot hold a single quote"
+      place="$2"; shift 2 ;;
     -*) die_usage "$usage" "unexpected argument: $1" ;;
     *) args+=("$1"); shift ;;
   esac
@@ -56,6 +62,7 @@ one_of "$step_list" "$step" || die_usage "$usage" "step must be $(spelled "$step
 [ -z "$mode" ] || [ "$step" = ship ] || { [ "$step" = complete-task ] && [ "$mode" = ready ]; } \
   || die_usage "$usage" "--mode goes only with ship, or as ready with complete-task"
 [ "$step" != ready-pr ] || [ -n "$pr_url" ] || die_usage "$usage" "ready-pr needs --pr <pr-url>"
+[ -z "$place" ] || [ "$step" = ship ] || die_usage "$usage" "--place goes only with ship"
 
 # /ship's extra words: tickets after the first, or the base named with on.
 tickets=(); on_url_rest=""; on_num_rest=""
@@ -101,6 +108,8 @@ if [ "$(lower "$here_repo")" = "$(lower "$slug")" ]; then
     target="#$number$num_rest"
   fi
 fi
+
+[ -z "$place" ] || target="$target --place '$place'"
 
 jq -cn --arg path "$path" --arg command "$step" --arg mode "$mode" --arg target "$target" \
   '("/\($command)" + (if $mode != "" then " --\($mode)" else "" end)) as $slash
