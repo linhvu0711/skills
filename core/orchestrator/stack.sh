@@ -10,6 +10,15 @@ stack_default() {
   printf '%s\n' "$out"
 }
 
+# stack_fetch <checkout> <branch>...: each branch fetched into its origin
+# tracking ref; 1 when the fetch fails.
+stack_fetch() {
+  local path="$1" b specs=()
+  shift
+  for b in "$@"; do specs+=("+refs/heads/$b:refs/remotes/origin/$b"); done
+  GIT_TERMINAL_PROMPT=0 git -C "$path" fetch -q --no-write-fetch-head origin "${specs[@]}" 2>"$errf"
+}
+
 # stack_place <ref> <worktree> <branch>: the Place step, run under the run's
 # lock. The Top is the last Layer's branch, or the default branch while the
 # Stack is empty; a ref that has its Place already keeps its own base. A
@@ -82,12 +91,12 @@ stack_facts() {
 # made it, and layer_pr is its PR. in_diff is true when one line is inside,
 # false when none is, and null when a fetch or a blame fails.
 stack_blame() {
-  local path def top b l commit ref pr="" inside=false specs=()
+  local path def top b l commit ref pr="" inside=false
   path="$(jq -r .path <<<"$S")"
   def="$(stack_default)"
   top="$(jq -r '.stack.layers | last | .branch' <<<"$S")"
-  for b in "$def" $(jq -r '.stack.layers[].branch' <<<"$S"); do specs+=("+refs/heads/$b:refs/remotes/origin/$b"); done
-  if ! GIT_TERMINAL_PROMPT=0 git -C "$path" fetch -q --no-write-fetch-head origin "${specs[@]}" 2>/dev/null; then
+  # shellcheck disable=SC2046 # one word per branch
+  if ! stack_fetch "$path" "$def" $(jq -r '.stack.layers[].branch' <<<"$S"); then
     echo '{"in_diff":null,"layer_pr":null}'; return
   fi
   while IFS= read -r l; do
@@ -160,4 +169,123 @@ stack_comment() {
     S="$(jq -c --arg u "$url" '.stack.commented += [$u]' <<<"$S")"
   done < <(jq -r --argjson lp "$layer_prs" '.stack as $st | $st.layers[] | .ref as $r | ($st.repairs[$r] // empty) as $rep
     | $lp[$r] | select(. != null and .state == "OPEN" and (.url as $u | $st.commented | index([$u]) | not)) | [.url, $rep] | @tsv' <<<"$S")
+}
+
+# stack_ready <n>: the first word of ready-pr's verdict on PR <n>: READY,
+# WAITING, or BLOCKED. ready.sh is the one rule for a ready PR.
+stack_ready() {
+  bash "$here/../../skills/ready-pr/scripts/ready.sh" "$slug" "$1" 2>/dev/null | awk 'NR == 1 {print $1}' || true
+}
+
+# stack_built: true when every Layer's own loop is done: each open issue of
+# the set that is no epic has its Place, each Layer has an open PR, no
+# Layer's thread is starting or running, and no issue waits for a judgment.
+# It reads observe's `stages`, `statuses`, and `layer_prs`.
+stack_built() {
+  jq -e --argjson st "$stages" --argjson ts "$statuses" --argjson lp "$layer_prs" '. as $S
+    | [.stack.layers[].ref] as $L
+    | all(.set[]; . as $r | $st[$r] == "epic" or $st[$r] == "done" or ($L | index([$r])) != null)
+    and all(.stack.layers[]; $lp[.ref].state == "OPEN")
+    and ((.stack.judging // {}) == {})
+    and all(.stack.layers[]; .ref as $r | ([$S.threads[] | select(.ref == $r)] | last) as $rec
+      | $rec.status != "pending" and (if $rec.thread then ($ts[$rec.thread].status // "") != "running" else true end))' <<<"$S" >/dev/null
+}
+
+# stack_onto <index>: the branch Layer <index> sits on: the default branch
+# for the bottom, else the Layer below.
+stack_onto() {
+  if [ "$1" -eq 0 ]; then stack_default
+  else jq -r --argjson i "$1" '.stack.layers[$i - 1].branch' <<<"$S"; fi
+}
+
+# stack_pass: the Catch-up pass, once every Layer's own loop is done and
+# each Layer's PR is ready: bottom up, from .stack.pass.at, a Layer behind
+# the branch it sits on is due to catch up, in observe's `catch_up`, unless
+# it clashed at this head; one that clashed, or whose last run is not green,
+# gets `/ready-pr <url> --leave-above` in its thread; a ready one moves the
+# pass on. Being behind is read first, since ready.sh counts a PR behind its
+# base as ready. It writes S, and observe's catch_up, sends, and sent.
+stack_pass() {
+  local n at ref branch onto pr head path
+  n="$(jq '.stack.layers | length' <<<"$S")"
+  [ "$n" -gt 0 ] || return 0
+  if [ "$(jq '.stack.pass == null' <<<"$S")" = true ]; then
+    stack_built || return 0
+    while IFS= read -r pr; do
+      [ "$(stack_ready "$pr")" = READY ] || return 0
+    done < <(jq -r --argjson lp "$layer_prs" '.stack.layers[] | $lp[.ref].number' <<<"$S")
+    S="$(jq -c '.stack.pass = {at: 0, moved: {}, clash: {}}' <<<"$S")"
+  fi
+  path="$(jq -r .path <<<"$S")"
+  at="$(jq '.stack.pass.at' <<<"$S")"
+  while [ "$at" -lt "$n" ]; do
+    IFS=$'\t' read -r ref branch < <(jq -r --argjson i "$at" '.stack.layers[$i] | [.ref, .branch] | @tsv' <<<"$S")
+    onto="$(stack_onto "$at")"
+    pr="$(jq -c --arg r "$ref" '.[$r]' <<<"$layer_prs")"
+    [ "$(jq -r '.state // ""' <<<"$pr")" = OPEN ] || break
+    stack_fetch "$path" "$onto" "$branch" || die "could not fetch $branch: $(tail -1 "$errf")"
+    head="$(git -C "$path" rev-parse "origin/$branch")"
+    if ! git -C "$path" merge-base --is-ancestor "origin/$onto" "origin/$branch"; then
+      if [ "$(jq -r --arg r "$ref" '.stack.pass.clash[$r] // ""' <<<"$S")" = "$head" ]; then
+        stack_send "$ref" "$pr" "$head"
+      else
+        catch_up="$(jq -cn --arg r "$ref" --arg l "$(label_of "$ref")" --argjson p "$pr" --arg b "$branch" --arg o "$onto" \
+          '{ref: $r, label: $l, pr: $p.url, branch: $b, onto: $o}')"
+      fi
+      break
+    fi
+    case "$(stack_ready "$(jq -r .number <<<"$pr")")" in
+      READY) at=$((at + 1)) ;;
+      BLOCKED) stack_send "$ref" "$pr" "$head"; break ;;
+      *) break ;;
+    esac
+  done
+  S="$(jq -c --argjson at "$at" '.stack.pass.at = $at' <<<"$S")"
+}
+
+# stack_send <ref> <pr json> <head>: `/ready-pr <url> --leave-above` for the
+# Layer's thread, claimed once per head as a conflict send is, so a failed
+# send shows on its card and is not sent again. It writes observe's sends
+# and sent.
+stack_send() {
+  local rec
+  rec="$(jq -c --arg r "$1" '[.threads[] | select(.ref == $r)] | last' <<<"$S")"
+  [ "$(jq -r '.thread // ""' <<<"$rec")" != "" ] || return 0
+  jq -e --argjson p "$2" --arg h "$3" --argjson sent "$sent" '((.conflicts // []) + $sent) | any(.pr == $p.number and .head == $h)' <<<"$S" >/dev/null && return 0
+  sends="$(jq -c --argjson rec "$rec" --argjson p "$2" --arg h "$3" --arg l "$(label_of "$1")" \
+    '. + [{ref: $rec.ref, label: $l, pr: $p.number, url: $p.url, head: $h, thread: $rec.thread, link: $rec.link,
+           message: "/ready-pr \($p.url) --leave-above"}]' <<<"$sends")"
+  sent="$(jq -c --argjson rec "$rec" --argjson p "$2" --arg h "$3" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    '. + [{ref: $rec.ref, pr: $p.number, head: $h, thread: $rec.thread, at: $at}]' <<<"$sent")"
+}
+
+# stack_catch_up: the move of the Layer the pass holds at, when it is behind
+# the branch it sits on and did not clash at this head, by
+# core/git/move-branch.sh, from the tip that branch had when the Layer last
+# sat on it. Records the new head and base tip, or the clash, and prints the
+# script's line; 1 when it did not move.
+stack_catch_up() {
+  local at ref branch on onto path head line rc=0 layer_prs
+  [ "$(jq '.stack.pass != null' <<<"$S")" = true ] || die "no Layer is due to catch up"
+  at="$(jq '.stack.pass.at' <<<"$S")"
+  [ "$at" -lt "$(jq '.stack.layers | length' <<<"$S")" ] || die "no Layer is due to catch up"
+  IFS=$'\t' read -r ref branch on < <(jq -r --argjson i "$at" '.stack.layers[$i] | [.ref, .branch, .on] | @tsv' <<<"$S")
+  onto="$(stack_onto "$at")"
+  path="$(jq -r .path <<<"$S")"
+  stack_fetch "$path" "$onto" "$branch" || die "could not fetch $branch: $(tail -1 "$errf")"
+  head="$(git -C "$path" rev-parse "origin/$branch")"
+  ! git -C "$path" merge-base --is-ancestor "origin/$onto" "origin/$branch" || die "no Layer is due to catch up"
+  [ "$(jq -r --arg r "$ref" '.stack.pass.clash[$r] // ""' <<<"$S")" != "$head" ] || die "no Layer is due to catch up"
+  layer_prs="$(stack_prs)"
+  line="$(bash "$core/git/move-branch.sh" "$path" "$branch" "$onto" "$on" "$(jq -r --arg r "$ref" '.[$r].url' <<<"$layer_prs")")" || rc=$?
+  case "$line" in
+    MOVED*)
+      stack_fetch "$path" "$onto" "$branch" || die "could not fetch $branch: $(tail -1 "$errf")"
+      S="$(jq -c --arg r "$ref" --argjson i "$at" --arg new "$(git -C "$path" rev-parse "origin/$branch")" --arg on "$(git -C "$path" rev-parse "origin/$onto")" \
+        '.stack.pass.moved[$r] = $new | .stack.layers[$i].on = $on' <<<"$S")" ;;
+    CLASH*) S="$(jq -c --arg r "$ref" --arg h "$head" '.stack.pass.clash[$r] = $h' <<<"$S")" ;;
+  esac
+  save
+  printf '%s\n' "$line"
+  return "$rc"
 }

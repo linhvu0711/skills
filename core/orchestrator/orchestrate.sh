@@ -17,6 +17,7 @@
 #        orchestrate.sh watch <owner/repo> --thread <thread-id> [--once [--token <t>] | --loop <run-dir> <token>]
 #        orchestrate.sh place <owner/repo> --thread <thread-id> <n> <worktree> <branch>
 #        orchestrate.sh judged <owner/repo> --thread <thread-id> <n> in|out|ask <why>
+#        orchestrate.sh catch-up <owner/repo> --thread <thread-id>
 #
 # A run lives in ${ORCHESTRATE_HOME:-~/.config/ship-runs}/<owner>-<repo>/<run-id>/,
 # outside every checkout, and holds one state.json: only what GitHub and T3
@@ -82,7 +83,7 @@ core="$(dirname "$here")"
 . "$core/die.sh"
 . "$here/stack.sh"
 
-usage="usage: orchestrate.sh start|check|started|settled|proposed|change|timer|resume|sync|close-epics|watch|place|judged <owner/repo> --thread <thread-id> ..."
+usage="usage: orchestrate.sh start|check|started|settled|proposed|change|timer|resume|sync|close-epics|watch|place|judged|catch-up <owner/repo> --thread <thread-id> ..."
 [ $# -ge 2 ] || die_usage "$usage"
 cmd="$1"; slug="$2"; shift 2
 [[ "$slug" =~ ^([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)$ ]] || die_usage "$usage" "the repo must be owner/repo, got: $slug"
@@ -590,7 +591,8 @@ cmd_start() {
 # joined, statuses, starts, claims, sends, sent, rows, gone_rows, cards,
 # propose, settles, done, holders, and task_turn; and for a ship-stack Run
 # judge, the issues that wait for a judgment, left, the ones this read left
-# out, and layer_prs, each Layer's PR. A read that fails stops it,
+# out, layer_prs, each Layer's PR, and catch_up, the Layer due to catch up,
+# or null. A read that fails stops it,
 # with the reason as the last line on stderr.
 observe() {
   # The set first, then each round of issues it brings: the open sub-issues
@@ -798,13 +800,15 @@ observe() {
          and ($r.settle.verdict // "") != "settled"
          and (($r.settle.verdict // "") != "kept" or $r.settle.run != $t.run))
      | {ref, label: $row.label, stage, command, thread, link, status: $t.status, run: $t.run, now: $now}] end' <<<"$S")"
+  local catch_up=null
+  [ "$stack" = false ] || stack_pass
   local judge
   judge="$(jq -c '[(.stack.judging // {}) | to_entries[] | select(.value.asked == null) | {ref: .key} + (.value | {label, title, sub_of, lines, in_diff, layer_pr})]' <<<"$S")"
   jq -cn --argjson state "$S" --argjson joined "$joined" --argjson statuses "$statuses" --argjson starts "$starts" \
     --argjson claims "$claims" --argjson sends "$sends" --argjson sent "$sent" --argjson rows "$rows" \
     --argjson gone_rows "$gone_rows" --argjson cards "$cards" --argjson propose "$propose" --argjson settles "$settles" \
     --argjson done "$done" --argjson holders "$holders" --argjson task_turn "$task_turn" \
-    --argjson judge "$judge" --argjson left "$left" --argjson layer_prs "$layer_prs" \
+    --argjson judge "$judge" --argjson left "$left" --argjson layer_prs "$layer_prs" --argjson catch_up "$catch_up" \
     '$ARGS.named'
 }
 
@@ -875,9 +879,9 @@ cmd_check() {
     ($rows | map(. as $r | . + {changed: (($starts | any(.ref == $r.ref))
       or (($seen.issues // {})[$r.ref] != $r))} + next)) as $marked
     | {run: $run, status: $S.status, starts: $starts, settles: $settles, issues: $marked, joined: $joined, done: $done,
-       propose: $propose, judge: $o.judge, left: $o.left}
+       propose: $propose, judge: $o.judge, left: $o.left, catch_up: $o.catch_up}
     | . + {changed: (any($marked[]; .changed) or $joined != [] or .propose != [] or $settles != [] or $done or $seen.status != $S.status
-        or .judge != [] or .left != [])}
+        or .judge != [] or .left != [] or .catch_up != null)}
     + if $done then {summary: [$rows[] | .ref as $r | {ref, label, number, title,
         stages: (reduce ($S.threads[] | select(.ref == $r) | .stage) as $x ([]; if index([$x]) then . else . + [$x] end)),
         prs, threads: [$S.threads[] | select(.ref == $r and .link != null) | .link]}],
@@ -919,6 +923,15 @@ cmd_place() {
   [ "$(jq -r .skill <<<"$S")" = ship-stack ] || die "place is only for a ship-stack Run"
   [ "$(jq --arg r "$r" '.set | index([$r]) != null' <<<"$S")" = true ] || die "$(label_of "$r") is not in the set"
   stack_place "$r" "$2" "$3"
+}
+
+# catch-up: the Catch-up pass's move of the Layer a check named in
+# catch_up, per stack_catch_up.
+cmd_catch_up() {
+  [ $# -eq 0 ] || die_usage "usage: orchestrate.sh catch-up <owner/repo> --thread <thread-id>"
+  led_run
+  [ "$(jq -r .skill <<<"$S")" = ship-stack ] || die "catch-up is only for a ship-stack Run"
+  stack_catch_up
 }
 
 # judged <issue> in|out|ask <why>: the orchestrator's judgment of an issue a
@@ -1491,7 +1504,8 @@ cmd_watch() {
   fi
   reasons="$(jq -c --arg h "$slug" "$label_jq"'
     [.starts[] | "start \(.label)"] + [.propose[] | "propose \(ref_label($h))"] + [.settles[] | "settle \(.label)"]
-    + [.judge[] | "judge \(.label)"] + [.left[] | "left \(.label)"] + (if .done then ["done"] else [] end)' <<<"$obs")"
+    + [.judge[] | "judge \(.label)"] + [.left[] | "left \(.label)"] + (if .catch_up then ["catch-up \(.catch_up.label)"] else [] end)
+    + (if .done then ["done"] else [] end)' <<<"$obs")"
   [ "$reasons" = "[]" ] || woke="$(wake "$(jq -c .statuses <<<"$obs")")"
   watch_sync "${3:-}"
   jq -cn --argjson w "$reasons" --argjson woke "$woke" --argjson o "$obs" \
@@ -1512,5 +1526,6 @@ case "$cmd" in
   watch) cmd_watch "$@" ;;
   place) cmd_place "$@" ;;
   judged) cmd_judged "$@" ;;
+  catch-up) cmd_catch_up "$@" ;;
   *) die_usage "$usage" ;;
 esac

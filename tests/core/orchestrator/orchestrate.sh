@@ -2089,6 +2089,131 @@ t_fs_repair_comment() {
   eq args "pr comment https://github.com/acme/app/pull/54 --body Repairs https://github.com/acme/app/pull/52" "$(cat "$FAKE_GH/pr-comment.args")"
 }
 
+# fs_ready [merge state] [conclusion]: the fake gh answers ready.sh reads for
+# every PR: open, mergeable, the merge state, CLEAN unless given, one check
+# of the conclusion, SUCCESS unless given, no required checks, and no review
+# threads, comments, reviews, or reactions. The threads go into the same
+# graphql.json as the issues, so it comes after the last fs_issue.
+fs_ready() {
+  jq -n --arg ms "${1:-CLEAN}" --arg c "${2:-SUCCESS}" '{url: "https://github.com/acme/app/pull/52", state: "OPEN", isDraft: false,
+    baseRefName: "main", headRefOid: "abc1234def5678", mergeable: "MERGEABLE", mergeStateStatus: $ms, reviewDecision: "",
+    statusCheckRollup: [{__typename: "CheckRun", name: "check", status: "COMPLETED", conclusion: $c}]}' > "$FAKE_GH/pr-view.json"
+  echo '{"protection":{"required_status_checks":{"contexts":[]}}}' > "$FAKE_GH/branch.json"
+  echo '[]' > "$FAKE_GH/rules.json"
+  echo '{"login":"author"}' > "$FAKE_GH/user.json"
+  local k
+  for k in issue-comments reviews reactions; do echo '[]' > "$FAKE_GH/$k.json"; done
+  jq '.data.repository.pullRequest = {reviewThreads: {pageInfo: {hasNextPage: false, endCursor: null}, nodes: []}}' \
+    "$FAKE_GH/graphql.json" > "$FAKE_GH/graphql.new" && mv "$FAKE_GH/graphql.new" "$FAKE_GH/graphql.json"
+}
+
+# fs_done_threads <n>...: each issue's ticket thread t<n> started and done
+# with its turn.
+fs_done_threads() {
+  local n ts="[]"
+  for n in "$@"; do
+    fs_record "$n" ticket "t$n" ship
+    ts="$(jq -c --arg t "t$n" '. + [{threadId: $t, status: "completed"}]' <<<"$ts")"
+  done
+  echo "$ts" > "$T/t3-threads.json"
+}
+
+# fs_one_layer [text]: a ship-stack run of #42, placed on feat/42-a with PR
+# 52 open, its thread done, every PR ready; with text, feat/42-a also writes
+# main.txt with it.
+fs_one_layer() {
+  fs_stack_run 42; fs_wt 42 feat/42-a
+  [ -z "${1:-}" ] || fs_commit "$T/wt42" main.txt "$1"
+  fs_go place acme/app 42 "$T/wt42" feat/42-a
+  eq "place exit" 0 "$code"
+  fs_layer_pr feat/42-a 52 main
+  fs_done_threads 42; fs_ready CLEAN
+  fs_set_state '.timer.watcher = {token: "t", pid: null}'
+}
+
+# fs_two_ready: a ship-stack run of #42 and #43, placed on feat/42-a and
+# feat/43-b, one commit each, PRs 52 and 53 open, threads done, every PR
+# ready.
+fs_two_ready() {
+  fs_stack_run 42 43
+  fs_wt 42 feat/42-a; fs_go place acme/app 42 "$T/wt42" feat/42-a
+  eq "place 42 exit" 0 "$code"
+  fs_wt 43 feat/43-b feat/42-a; fs_go place acme/app 43 "$T/wt43" feat/43-b
+  eq "place 43 exit" 0 "$code"
+  fs_layer_pr feat/42-a 52 main; fs_layer_pr feat/43-b 53 feat/42-a
+  fs_done_threads 42 43; fs_ready CLEAN
+}
+
+t_fs_pass_due_bottom() {
+  # Given: #42 placed and ready; then main moves on
+  fs_one_layer; fs_push main.txt "main moves"
+  # When
+  fs_go check acme/app
+  # Then
+  eq catch_up '{"ref":"acme/app#42","label":"#42","pr":"https://github.com/acme/app/pull/52","branch":"feat/42-a","onto":"main"}' \
+    "$(jq -c .catch_up <<<"$out")"
+}
+
+t_fs_catch_up_bottom() {
+  # Given: #42 placed and ready, main moved on, and a check found it due
+  fs_one_layer; fs_push main.txt "main moves"; fs_go check acme/app
+  # When
+  fs_go catch-up acme/app
+  local first="$out" first_code="$code"
+  fs_go catch-up acme/app
+  # Then
+  eq "first exit" 0 "$first_code"
+  has "first stdout" "MOVED https://github.com/acme/app/pull/52 " "$first"
+  eq "second exit" 1 "$code"
+  eq "second stderr" "stop: no Layer is due to catch up" "$err"
+  git -C "$T/remote.git" merge-base --is-ancestor main feat/42-a
+  eq head "${first##*..}" "$(git -C "$T/remote.git" rev-parse --short=7 feat/42-a)"
+}
+
+t_fs_catch_up_upper() {
+  # Given: #42 and #43 placed and ready; a commit pushed to feat/42-a after
+  # #43 took its Place
+  fs_two_ready
+  fs_commit "$T/wt42" fix.txt "a fix"; git -C "$T/wt42" push -q origin feat/42-a
+  # When
+  fs_go check acme/app
+  local due; due="$(jq -r .catch_up.ref <<<"$out")"
+  fs_go catch-up acme/app
+  # Then
+  eq due acme/app#43 "$due"
+  has stdout "MOVED https://github.com/acme/app/pull/53 " "$out"
+  git -C "$T/remote.git" merge-base --is-ancestor feat/42-a feat/43-b
+  eq ahead 1 "$(git -C "$T/remote.git" rev-list --count feat/42-a..feat/43-b)"
+}
+
+t_fs_pass_red_layer() {
+  # Given: #42 caught up onto main's new tip; then its last run goes red
+  fs_one_layer; fs_push main.txt "main moves"; fs_go check acme/app
+  fs_go catch-up acme/app
+  eq "catch-up exit" 0 "$code"
+  fs_ready CLEAN FAILURE
+  # When
+  fs_go watch acme/app --once --token t
+  # Then
+  has sends "thread send t42 /ready-pr https://github.com/acme/app/pull/52 --leave-above" "$(cat "$T/t3-sends.log" 2>/dev/null || true)"
+  eq at 0 "$(fs_state '.stack.pass.at')"
+}
+
+t_fs_pass_clash() {
+  # Given: feat/42-a and main's new commit both write line 1 of main.txt; a
+  # check found #42 due
+  fs_one_layer "the layer's line"; fs_push main.txt "main moves"; fs_go check acme/app
+  # When
+  fs_go catch-up acme/app
+  local moved="$out" moved_code="$code"
+  fs_go watch acme/app --once --token t
+  # Then
+  eq "catch-up exit" 1 "$moved_code"
+  eq "catch-up stdout" "CLASH https://github.com/acme/app/pull/52: main.txt" "$moved"
+  has sends "thread send t42 /ready-pr https://github.com/acme/app/pull/52 --leave-above" "$(cat "$T/t3-sends.log" 2>/dev/null || true)"
+  eq at 0 "$(fs_state '.stack.pass.at')"
+}
+
 cases=(
   "start writes the run and its set|t_fs_start_writes_run"
   "start writes the run under the default home|t_fs_start_uses_default_home"
@@ -2233,4 +2358,9 @@ cases=(
   "the second Layer's PR links the Stack once|t_fs_stack_link_once"
   "a failed link leaves the Run going|t_fs_stack_link_fails"
   "a repair Layer's PR names the PR it repairs|t_fs_repair_comment"
+  "a behind bottom Layer is due to catch up once all are ready|t_fs_pass_due_bottom"
+  "catch-up moves the Layer onto the base branch's tip|t_fs_catch_up_bottom"
+  "catch-up moves an upper Layer onto the Layer below|t_fs_catch_up_upper"
+  "a red Layer in the pass gets /ready-pr and holds the pass|t_fs_pass_red_layer"
+  "a Layer that clashes in the pass gets /ready-pr and holds the pass|t_fs_pass_clash"
 )
