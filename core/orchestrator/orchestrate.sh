@@ -15,6 +15,7 @@
 #        orchestrate.sh sync <owner/repo> --thread <thread-id>
 #        orchestrate.sh close-epics <owner/repo> --thread <thread-id>
 #        orchestrate.sh watch <owner/repo> --thread <thread-id> [--once [--token <t>] | --loop <run-dir> <token>]
+#        orchestrate.sh place <owner/repo> --thread <thread-id> <n> <worktree> <branch>
 #
 # A run lives in ${ORCHESTRATE_HOME:-~/.config/ship-runs}/<owner>-<repo>/<run-id>/,
 # outside every checkout, and holds one state.json: only what GitHub and T3
@@ -56,6 +57,12 @@
 # close-epics closes, at the end of a done run, each epic of the run that is
 # still open, since the done rule waits for its sub-issues to close.
 #
+# A ship-stack Run ends with its tickets as Layers of one Stack of PRs. A
+# thread of it asks for its Place with place, which prints `BASE <branch>`
+# once it pushed the branch as the new Top, or `MOVE <branch>` when the
+# branch must move onto the Top first. The Stack's git work and GitHub calls
+# are in stack.sh.
+#
 # A live run is running or paused; a repo holds any number, and a thread
 # leads at most one. A stopped run goes on with resume; a done run is over.
 #
@@ -72,8 +79,9 @@ core="$(dirname "$here")"
 . "$core/route/labels.sh"
 . "$core/github/gh.sh"
 . "$core/die.sh"
+. "$here/stack.sh"
 
-usage="usage: orchestrate.sh start|check|started|settled|proposed|change|timer|resume|sync|close-epics|watch <owner/repo> --thread <thread-id> ..."
+usage="usage: orchestrate.sh start|check|started|settled|proposed|change|timer|resume|sync|close-epics|watch|place <owner/repo> --thread <thread-id> ..."
 [ $# -ge 2 ] || die_usage "$usage"
 cmd="$1"; slug="$2"; shift 2
 [[ "$slug" =~ ^([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)$ ]] || die_usage "$usage" "the repo must be owner/repo, got: $slug"
@@ -546,7 +554,8 @@ cmd_start() {
     --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --argjson set "$(printf '%s\n' "${refs[@]}" | jq -Rcs 'split("\n") | map(select(. != "")) | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end)')" \
     '{repo: $repo, skill: $skill, name: $name, env: $env, thread: $thread, link: $link, path: $path, started_at: $at, status: "running",
       set: $set, removed: [], made: [], ship: {}, use: {}, proposals: {},
-      threads: [], timer: {every: 5, fails: 0}}')"
+      threads: [], timer: {every: 5, fails: 0}}
+    + if $skill == "ship-stack" then {stack: {layers: [], judging: {}, repairs: {}, why: {}, link: {}, pass: null, commented: []}} else {} end')"
   save
   copy_page
   jq -cn --arg run "$run" --argjson set "$(jq -c .set <<<"$S")" '{run: $run, set: $set}'
@@ -844,6 +853,19 @@ cmd_started() {
     | .threads[$i] += $u
     | if $u.status == "failed" then free_turn($r) else . end' <<<"$S")"
   save
+}
+
+# place <issue> <worktree> <branch>: a ship-stack thread asks for its Place,
+# per stack_place. The whole step runs under the run's lock, so two threads
+# that ask at once get two Places.
+cmd_place() {
+  [ $# -eq 3 ] || die_usage "usage: orchestrate.sh place <owner/repo> --thread <thread-id> <issue> <worktree> <branch>"
+  led_run
+  local r
+  r="$(to_ref "$1")" || exit
+  [ "$(jq -r .skill <<<"$S")" = ship-stack ] || die "place is only for a ship-stack Run"
+  [ "$(jq --arg r "$r" '.set | index([$r]) != null' <<<"$S")" = true ] || die "$(label_of "$r") is not in the set"
+  stack_place "$r" "$2" "$3"
 }
 
 # settled <thread-id> <run-id> [--kept <why>]: what the agent did with a
@@ -1402,5 +1424,6 @@ case "$cmd" in
   sync) cmd_sync "$@" ;;
   close-epics) cmd_close_epics "$@" ;;
   watch) cmd_watch "$@" ;;
+  place) cmd_place "$@" ;;
   *) die_usage "$usage" ;;
 esac

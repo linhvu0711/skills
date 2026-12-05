@@ -1756,6 +1756,98 @@ t_fs_watch_wakes_settle() {
   eq sends "thread send f1 /ship-set check" "$(fs_sends)"
 }
 
+# fs_stack_run <n>...: a ship-stack run of these issues, each open and
+# size/S, named after the first, with fs_remote's bare repo as origin.
+fs_stack_run() {
+  fs_setup; local n
+  for n in "$@"; do fs_issue "$n" OPEN '["size/S"]'; done
+  fs_remote
+  fs_go start acme/app --skill ship-stack --name "#$1" --env e1 "$@"
+  eq "start exit" 0 "$code"
+}
+
+# fs_wt <n> <branch> [<from>]: a clone $T/wt<n> of $T/remote.git on a new
+# branch made from origin/<from>, main when left out, with one commit that
+# writes <n>.txt.
+fs_wt() {
+  git clone -q "$T/remote.git" "$T/wt$1"
+  git -C "$T/wt$1" checkout -q -b "$2" "origin/${3:-main}"
+  printf '%s\n' "$1" > "$T/wt$1/$1.txt"
+  git -C "$T/wt$1" add "$1.txt"
+  git -C "$T/wt$1" -c user.email=t@example.invalid -c user.name=t commit -q -m "$2"
+}
+
+# fs_placed_42: a ship-stack run of #42 and #43; #42's feat/42-a placed on
+# main; #43's feat/43-b in $T/wt43, made from main, not placed.
+fs_placed_42() {
+  fs_stack_run 42 43
+  fs_wt 42 feat/42-a; fs_go place acme/app 42 "$T/wt42" feat/42-a
+  eq "place exit" 0 "$code"
+  fs_wt 43 feat/43-b
+}
+
+# fs_on_remote <branch>: yes when $T/remote.git has the branch, else no.
+fs_on_remote() { if git -C "$T/remote.git" rev-parse -q --verify "refs/heads/$1" >/dev/null; then echo yes; else echo no; fi; }
+
+t_fs_place_empty_stack() {
+  # Given: a ship-stack run of #42; feat/42-a in $T/wt42 is one commit on main
+  fs_stack_run 42; fs_wt 42 feat/42-a
+  # When
+  fs_go place acme/app 42 "$T/wt42" feat/42-a
+  # Then
+  eq exit 0 "$code"
+  eq "last line" "BASE main" "$(tail -1 <<<"$out")"
+  eq pushed yes "$(fs_on_remote feat/42-a)"
+  eq layers '["feat/42-a"]' "$(fs_state '[.stack.layers[].branch]')"
+}
+
+t_fs_place_move() {
+  # Given: #42 placed on feat/42-a; #43's feat/43-b made from main
+  fs_placed_42
+  # When
+  fs_go place acme/app 43 "$T/wt43" feat/43-b
+  # Then
+  eq exit 0 "$code"
+  eq "last line" "MOVE feat/42-a" "$(tail -1 <<<"$out")"
+  eq pushed no "$(fs_on_remote feat/43-b)"
+  eq layers '["feat/42-a"]' "$(fs_state '[.stack.layers[].branch]')"
+}
+
+t_fs_place_waits_for_lock() {
+  # Given: feat/42-a pushed with no layer yet; another holder holds the run's
+  # lock, and the first sleep of its wait writes #42's layer and frees it
+  fs_stack_run 42 43
+  fs_wt 42 feat/42-a; git -C "$T/wt42" push -q origin feat/42-a
+  fs_wt 43 feat/43-b
+  local rd; rd="$(fs_run)"
+  mkdir "$rd/.lock"; echo $$ > "$rd/.lock/pid"
+  cat > "$T/bin/sleep" <<EOF
+#!/usr/bin/env bash
+[ ! -e "$T/waited" ] || exit 0
+echo waited > "$T/waited"
+jq -c '.stack.layers += [{ref: "acme/app#42", branch: "feat/42-a", base: "main"}]' "$rd/state.json" > "$rd/state.json.new"
+mv "$rd/state.json.new" "$rd/state.json"
+rm -rf "$rd/.lock"
+EOF
+  # When
+  fs_go place acme/app 43 "$T/wt43" feat/43-b
+  # Then
+  eq waited waited "$(cat "$T/waited" 2>/dev/null || true)"
+  eq exit 0 "$code"
+  eq "last line" "MOVE feat/42-a" "$(tail -1 <<<"$out")"
+}
+
+t_fs_place_again_keeps_place() {
+  # Given: #42 placed on main, #43 not placed
+  fs_placed_42
+  # When
+  fs_go place acme/app 42 "$T/wt42" feat/42-a
+  # Then
+  eq exit 0 "$code"
+  eq "last line" "BASE main" "$(tail -1 <<<"$out")"
+  eq layers 1 "$(fs_state '.stack.layers | length')"
+}
+
 cases=(
   "start writes the run and its set|t_fs_start_writes_run"
   "start writes the run under the default home|t_fs_start_uses_default_home"
@@ -1882,4 +1974,8 @@ cases=(
   "a finished grill thread whose issue moved on is listed to settle|t_fs_settle_grill_listed"
   "a settled thread is not listed again|t_fs_settle_once"
   "the watcher wakes the orchestrator to settle|t_fs_watch_wakes_settle"
+  "place pushes a branch on an empty Stack|t_fs_place_empty_stack"
+  "place answers MOVE for a branch off the Top|t_fs_place_move"
+  "place waits for the run lock and sees the new Top|t_fs_place_waits_for_lock"
+  "a placed ticket asks again and keeps its Place|t_fs_place_again_keeps_place"
 )
