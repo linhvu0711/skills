@@ -1,5 +1,6 @@
 #!/bin/sh
-# Serve a page on 127.0.0.1 and print its URL.
+# Serve a page on 127.0.0.1 and print its URL. The server starts through
+# ../detach/detach.sh, so it outlives the agent session that ran this.
 #
 #   serve.sh <dir> <file.html>
 #
@@ -24,7 +25,7 @@ for port in $(seq 8765 8784); do
     echo "http://127.0.0.1:$port/$file"; exit 0
   fi
   lsof -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1 && continue
-  (cd "$dir" && exec nohup python3 -m http.server "$port" --bind 127.0.0.1 </dev/null >/dev/null 2>&1) &
+  (cd "$dir" && bash "$here/../detach/detach.sh" /dev/null python3 -m http.server "$port" --bind 127.0.0.1 >/dev/null) || exit 1
   for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
     serves "$port" && { echo "http://127.0.0.1:$port/$file"; exit 0; }
     sleep 0.2

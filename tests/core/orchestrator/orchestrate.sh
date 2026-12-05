@@ -1,10 +1,10 @@
-# orchestrate.sh: the cases for orchestrate-in-t3's orchestrate.sh, the check script
+# orchestrate.sh: the cases for core/orchestrator's orchestrate.sh, the check script
 # and the one writer of a run's state file, seen through the fake gh and a
 # fake t3. tests/run.sh sources this file after lib.sh and runs its cases.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
-F="$here/../../../skills/orchestrate-in-t3/scripts/orchestrate.sh"
+F="$here/../../../core/orchestrator/orchestrate.sh"
 
 # fs_setup: a fresh temp folder T, the fake gh (its `repo view` names main),
 # one checkout of acme/app at $T/dev/app, and a fake t3 in $T/bin. t3's
@@ -65,17 +65,23 @@ fs_issue() {
     > "$FAKE_GH/graphql${FS_REPO:+.$FS_REPO}.json"
 }
 
-# fs_go <args...>: orchestrate.sh from T, inside T3 Code, with the search root,
-# the repo map, the orchestrator home, and the issue conventions store inside T.
-fs_go() {
+# fs_in <thread> <command> <owner/repo> <args...>: orchestrate.sh from T, inside
+# T3 Code, said in that thread, with the search root, the repo map, the
+# orchestrator home, and the issue conventions store inside T.
+fs_in() {
+  local th="$1" c="$2" r="$3"
+  shift 3
   cd "$T"
   run env T3CODE_CLI_PATH="$T/bin/t3" KICKOFF_DEV_ROOT="$T/dev" KICKOFF_REPO_MAP="$T/map.tsv" GH_ISSUE_STORE="$T/conv.json" \
-    ORCHESTRATE_HOME="$T/orchestrate" GIT_ALLOW_PROTOCOL=file bash "$F" "$@"
+    ORCHESTRATE_HOME="$T/orchestrate" GIT_ALLOW_PROTOCOL=file bash "$F" "$c" "$r" --thread "$th" "$@"
 }
+
+# fs_go <command> <owner/repo> <args...>: the command said in the lead thread f1.
+fs_go() { fs_in f1 "$@"; }
 
 # fs_start <n>...: a run of these issues, named after the first.
 fs_start() {
-  fs_go start acme/app --name "#$1" --thread f1 --env e1 "$@"
+  fs_go start acme/app --skill ship-set --name "#$1" --env e1 "$@"
   eq "start exit" 0 "$code"
 }
 
@@ -140,7 +146,7 @@ t_fs_start_writes_run() {
   # Given: #42 "Export orders", open, size/L
   fs_setup; fs_issue 42 OPEN '["size/L"]'
   # When
-  fs_go start acme/app --name "#42" --thread f1 --env e1 42
+  fs_go start acme/app --skill ship-set --name "#42" --env e1 42
   # Then
   eq exit 0 "$code"
   eq runs 1 "$(ls -1 "$T/orchestrate/acme-app" | wc -l | tr -d ' ')"
@@ -153,9 +159,9 @@ t_fs_start_uses_default_home() {
   # When
   cd "$T"
   run env -u ORCHESTRATE_HOME HOME="$T" T3CODE_CLI_PATH="$T/bin/t3" KICKOFF_DEV_ROOT="$T/dev" KICKOFF_REPO_MAP="$T/map.tsv" GH_ISSUE_STORE="$T/conv.json" \
-    GIT_ALLOW_PROTOCOL=file bash "$F" start acme/app --name "#42" --thread f1 --env e1 42
+    GIT_ALLOW_PROTOCOL=file bash "$F" start acme/app --thread f1 --skill ship-set --name "#42" --env e1 42
   # Then
-  eq runs 1 "$(ls -1 "$T/.agents/orchestrate-in-t3/acme-app" 2>/dev/null | wc -l | tr -d ' ')"
+  eq runs 1 "$(ls -1 "$T/.config/ship-runs/acme-app" 2>/dev/null | wc -l | tr -d ' ')"
 }
 
 t_fs_ticket_starts_ship() {
@@ -653,7 +659,7 @@ t_fs_no_checkout_asks() {
 # thread is not "".
 fs_lib_run() {
   local f
-  fs_go start acme/lib --name "#5" --thread f2 --env e1 5; eq "lib start exit" 0 "$code"
+  fs_in f2 start acme/lib --skill ship-set --name "#5" --env e1 5; eq "lib start exit" 0 "$code"
   f="$(ls -1d "$T"/orchestrate/acme-lib/*/ | sort | tail -1)state.json"
   jq -c --arg t "${1:-}" --arg at "${2:-2026-11-01T00:00:00Z}" '.started_at = $at
     | if $t == "" then . else .threads += [{ref: "acme/lib#5", stage: "ticket", thread: $t, status: "started", command: "ship"}] end' \
@@ -675,10 +681,34 @@ t_fs_two_runs_one_start() {
   fs_lib_epic; fs_lib_run
   # When
   fs_go check acme/app; local app="$out"
-  fs_go check acme/lib
+  fs_in f2 check acme/lib
   # Then
   eq "app starts" '[]' "$(jq -c .starts <<<"$app")"
   eq "lib starts" '["acme/lib#5"]' "$(jq -c '[.starts[].ref]' <<<"$out")"
+}
+
+t_fs_second_start_second_run() {
+  # Given: #42 and #43, open, size/S; a running run of #42 led by f1, its
+  # folder renamed so the second start has its own second
+  fs_setup; fs_issue 42 OPEN '["size/S"]'; fs_issue 43 OPEN '["size/S"]'; fs_start 42
+  mv "$(fs_run)" "$T/orchestrate/acme-app/20200101T000000Z"
+  # When
+  fs_in f2 start acme/app --skill ship-set --name "#43" --env e1 43
+  # Then
+  eq runs 2 "$(ls -1 "$T/orchestrate/acme-app" | wc -l | tr -d ' ')"
+}
+
+t_fs_one_repo_first_run_owns() {
+  # Given: #42, open, size/S; run A of #42 led by f1, checked once, so it
+  # claimed #42's ship thread, its folder renamed; then run B of #42 in f2
+  fs_setup; fs_issue 42 OPEN '["size/S"]'; fs_start 42; fs_go check acme/app
+  mv "$(fs_run)" "$T/orchestrate/acme-app/20200101T000000Z"
+  fs_in f2 start acme/app --skill ship-set --name "#42" --env e1 42
+  # When: B, the newest run, checks
+  fs_in f2 check acme/app
+  # Then
+  eq row '{"starts":[],"mark":"blocked","action":"waits: owned by [🧭 #42](t3-thread://v1/f1)"}' \
+    "$(jq -c '{starts, mark: .issues[0].mark, action: .issues[0].action}' <<<"$out")"
 }
 
 t_fs_same_second_runs_one_owner() {
@@ -687,7 +717,7 @@ t_fs_same_second_runs_one_owner() {
   fs_lib_epic; fs_go timer acme/app pause; fs_go check acme/app
   fs_lib_run "" "$(fs_state -r .started_at)"
   # When
-  fs_go check acme/lib
+  fs_in f2 check acme/lib
   # Then: acme/app sorts first, so the lib run waits on it
   eq starts '[]' "$(jq -c .starts <<<"$out")"
   has wait 'owned by [🧭 #70]' "$(jq -r '.issues[] | select(.ref == "acme/lib#5") | .wait' <<<"$out")"
@@ -1128,7 +1158,7 @@ t_fs_watch_wakes_start() {
   fs_go watch acme/app --once
   # Then
   eq line '{"wake":["start #42"],"woke":true,"sent":[]}' "$out"
-  eq sends "thread send f1 /orchestrate-in-t3 check" "$(fs_sends)"
+  eq sends "thread send f1 /ship-set check" "$(fs_sends)"
   eq threads '[]' "$(fs_state .threads)"
 }
 
@@ -1150,7 +1180,7 @@ t_fs_watch_third_fail_wakes() {
   # When
   fs_go watch acme/app --once; fs_go watch acme/app --once
   # Then
-  eq sends "thread send f1 /orchestrate-in-t3 check" "$(fs_sends)"
+  eq sends "thread send f1 /ship-set check" "$(fs_sends)"
   eq state '{"fails":4,"alerted":true}' "$(fs_state '{fails: .timer.fails, alerted: .timer.alerted}')"
 }
 
@@ -1159,7 +1189,7 @@ t_fs_resume_clears_alert() {
   fs_setup; fs_issue 42 OPEN '["manual"]'; fs_start 42
   fs_set_state '.timer.fails = 3 | .timer.alerted = true'; fs_go timer acme/app stop
   # When
-  fs_go resume acme/app --thread f1 --env e1
+  fs_go resume acme/app --env e1
   # Then
   eq state '{"fails":0,"alerted":false}' "$(fs_state '{fails: .timer.fails, alerted: .timer.alerted}')"
 }
@@ -1230,7 +1260,7 @@ t_fs_thread_kept() {
   eq before '"f1"' "$(fs_state .thread)"
   fs_go timer acme/app stop
   # When
-  fs_go resume acme/app --thread f2 --env e1
+  fs_in f2 resume acme/app --env e1
   # Then
   eq after '"f2"' "$(fs_state .thread)"
 }
@@ -1245,16 +1275,46 @@ t_fs_stop_keeps_state() {
   eq status stopped "$(fs_state -r .status)"
 }
 
-t_fs_resume_newest() {
+t_fs_resume_one() {
   # Given: a stopped run of #42
   fs_setup; fs_issue 42 OPEN '["size/S"]'; fs_start 42
   fs_go timer acme/app stop
   # When
-  fs_go resume acme/app --thread f2 --env e1
+  fs_in f2 resume acme/app --env e1
   # Then
   eq exit 0 "$code"
   has stdout '"name":"#42","every":5}' "$out"
   eq state '{"status":"running","link":"[🧭 #42](t3-thread://v1/f2)"}' "$(fs_state '{status, link}')"
+}
+
+# fs_two_stopped: run A of #42 led by f1, stopped, its folder
+# 20200101T000000Z, and run B of #43 led by f2, stopped, its folder
+# 20200102T000000Z.
+fs_two_stopped() {
+  fs_issue 42 OPEN '["size/S"]'; fs_issue 43 OPEN '["size/S"]'
+  fs_start 42; fs_go timer acme/app stop; mv "$(fs_run)" "$T/orchestrate/acme-app/20200101T000000Z"
+  fs_in f2 start acme/app --skill ship-set --name "#43" --env e1 43; fs_in f2 timer acme/app stop
+  mv "$(fs_run)" "$T/orchestrate/acme-app/20200102T000000Z"
+}
+
+t_fs_resume_several_stops() {
+  # Given: two stopped runs, A led by f1 and B led by f2
+  fs_setup; fs_two_stopped
+  # When: said in f3, with no run named
+  fs_in f3 resume acme/app --env e1
+  # Then
+  eq result '1 [{"thread":"f1","status":"stopped"},{"thread":"f2","status":"stopped"}]' \
+    "$code $(jq -sc 'map({thread, status})' "$T"/orchestrate/acme-app/*/state.json)"
+}
+
+t_fs_resume_named() {
+  # Given: two stopped runs, A led by f1 and B led by f2
+  fs_setup; fs_two_stopped
+  # When: said in f3, naming run A
+  fs_in f3 resume acme/app --env e1 --run 20200101T000000Z
+  # Then
+  eq runs '[{"thread":"f3","status":"running"},{"thread":"f2","status":"stopped"}]' \
+    "$(jq -sc 'map({thread, status})' "$T"/orchestrate/acme-app/*/state.json)"
 }
 
 t_fs_unlabeled_listed() {
@@ -1514,9 +1574,9 @@ t_fs_close_answer() {
 t_fs_answers_survive_resume() {
   # Given: #42 proposed task and answered yes; the run stopped and resumed
   fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42; fs_go proposed acme/app 42 task; fs_go change acme/app answer 42 yes
-  fs_go timer acme/app stop; fs_go resume acme/app --thread f2 --env e1
+  fs_go timer acme/app stop; fs_in f2 resume acme/app --env e1
   # When
-  fs_go check acme/app
+  fs_in f2 check acme/app
   # Then
   has stdout '"propose":[]' "$out"
   has stdout '"answer":"task"' "$out"
@@ -1536,7 +1596,7 @@ t_fs_start_copies_page() {
   # Given: #42 open, size/S
   fs_setup; fs_issue 42 OPEN '["size/S"]'
   # When
-  fs_go start acme/app --name "#42" --thread f1 --env e1 42
+  fs_go start acme/app --skill ship-set --name "#42" --env e1 42
   # Then
   eq page "1 e1" "$(grep -c "<meta name=\"orchestrate-run\" content=\"acme/app/$(basename "$(fs_run)")\">" "$(fs_run)/board.html") $(fs_state -r .env)"
 }
@@ -1584,16 +1644,60 @@ t_fs_resume_copies_page() {
   fs_setup; fs_issue 42 OPEN '["size/S"]'; fs_start 42; fs_go timer acme/app stop
   printf 'old\n' > "$(fs_run)/board.html"
   # When
-  fs_go resume acme/app --thread f2 --env e2
+  fs_in f2 resume acme/app --env e2
   # Then
   eq page "1 e2" "$(grep -c "<meta name=\"orchestrate-run\" content=\"acme/app/$(basename "$(fs_run)")\">" "$(fs_run)/board.html") $(fs_state -r .env)"
+}
+
+# fs_two_runs: run A of #42 led by f1, its folder 20200101T000000Z, and run B
+# of #43 led by f2, the newest.
+fs_two_runs() {
+  fs_start 42; mv "$(fs_run)" "$T/orchestrate/acme-app/20200101T000000Z"
+  fs_in f2 start acme/app --skill ship-set --name "#43" --env e1 43; eq "B start exit" 0 "$code"
+}
+
+# fs_sets: each run's set, oldest run first.
+fs_sets() { jq -sc 'map(.set)' "$T"/orchestrate/acme-app/*/state.json; }
+
+t_fs_lead_thread_run() {
+  # Given: #42, #43, and #44, open, size/S; run A of #42 led by f1, run B of #43 led by f2
+  fs_setup; fs_issue 42 OPEN '["size/S"]'; fs_issue 43 OPEN '["size/S"]'; fs_issue 44 OPEN '["size/S"]'; fs_two_runs
+  # When: said in f1
+  fs_go change acme/app add 44
+  # Then
+  eq sets '[["acme/app#42","acme/app#44"],["acme/app#43"]]' "$(fs_sets)"
+}
+
+t_fs_no_lead_stops() {
+  # Given: #42, #43, and #44, open, size/S; run A of #42 led by f1, run B of #43 led by f2
+  fs_setup; fs_issue 42 OPEN '["size/S"]'; fs_issue 43 OPEN '["size/S"]'; fs_issue 44 OPEN '["size/S"]'; fs_two_runs
+  # When: said in f9, which leads no run
+  fs_in f9 change acme/app add 44
+  # Then
+  eq result '1 [["acme/app#42"],["acme/app#43"]]' "$code $(fs_sets)"
+}
+
+t_fs_watcher_own_run() {
+  # Given: #42 and #43, open, size/S; run A of #42 led by f1, its watcher
+  # token t; run B of #43 led by f2, the newest; T3 lists f1 as completed; the
+  # loop's wait returns once and fails the second time, so the loop runs one pass
+  fs_setup; fs_issue 42 OPEN '["size/S"]'; fs_issue 43 OPEN '["size/S"]'
+  fs_start 42; fs_set_state '.timer.watcher = {token: "t", pid: null}'
+  mv "$(fs_run)" "$T/orchestrate/acme-app/20200101T000000Z"
+  fs_in f2 start acme/app --skill ship-set --name "#43" --env e1 43; eq "B start exit" 0 "$code"
+  fs_orchestrator completed
+  printf '#!/usr/bin/env bash\n[ "${1%%%%.*}" -ge 60 ] || exit 0\n[ ! -e "%s/slept" ] || exit 1\n: > "%s/slept"\n' "$T" "$T" > "$T/bin/sleep"
+  # When
+  fs_go watch acme/app --loop "$T/orchestrate/acme-app/20200101T000000Z" t
+  # Then
+  eq sends "thread send f1 /ship-set check" "$(fs_sends)"
 }
 
 t_fs_two_runs_two_pages() {
   # Given: a run of #42, stopped, then a second run of #42
   fs_setup; fs_issue 42 OPEN '["size/S"]'; fs_start 42; fs_go timer acme/app stop
   local first="$T/orchestrate/acme-app/20200101T000000Z"; mv "$(fs_run)" "$first"
-  fs_go resume acme/app --thread f1 --env e1; fs_go timer acme/app stop; fs_start 42
+  fs_go resume acme/app --env e1; fs_go timer acme/app stop; fs_start 42
   # When
   local diff=same; cmp -s "$first/board.html" "$(fs_run)/board.html" || diff=differ
   # Then
@@ -1649,7 +1753,7 @@ t_fs_watch_wakes_settle() {
   fs_go watch acme/app --once
   # Then
   eq line '{"wake":["settle #42"],"woke":true,"sent":[]}' "$out"
-  eq sends "thread send f1 /orchestrate-in-t3 check" "$(fs_sends)"
+  eq sends "thread send f1 /ship-set check" "$(fs_sends)"
 }
 
 cases=(
@@ -1683,6 +1787,8 @@ cases=(
   "an issue another live run owns waits with its link|t_fs_owned_by_other_run"
   "two runs that hold one issue start it once|t_fs_two_runs_one_start"
   "two runs started in the same second have one owner|t_fs_same_second_runs_one_owner"
+  "a second start in a repo with a live run makes a second run|t_fs_second_start_second_run"
+  "an issue in two runs of one repo is worked by the run that took it first|t_fs_one_repo_first_run_owns"
   "a check waits while another run's check holds the claims lock|t_fs_check_waits_for_claims_lock"
   "an issue word names a run's repo in any case|t_fs_ref_any_case"
   "add puts an issue in the set|t_fs_add_to_set"
@@ -1722,7 +1828,9 @@ cases=(
   "stop ends the watcher|t_fs_stop_ends_watcher"
   "the watcher loop ends when the run is not running|t_fs_watch_loop_ends"
   "stop keeps the state file|t_fs_stop_keeps_state"
-  "resume takes the newest run that is not done|t_fs_resume_newest"
+  "resume takes the one unfinished run|t_fs_resume_one"
+  "resume with several unfinished runs stops and changes nothing|t_fs_resume_several_stops"
+  "resume --run takes the named run|t_fs_resume_named"
   "resume clears the failure alert|t_fs_resume_clears_alert"
   "an unlabeled issue is listed to propose|t_fs_unlabeled_listed"
   "an added unlabeled issue is listed to propose|t_fs_added_unlabeled_listed"
@@ -1757,6 +1865,9 @@ cases=(
   "a good check records its time|t_fs_check_records_time"
   "resume copies the board page again|t_fs_resume_copies_page"
   "two runs get two different pages|t_fs_two_runs_two_pages"
+  "a command acts on the run its thread leads|t_fs_lead_thread_run"
+  "a thread that leads no run stops and changes nothing|t_fs_no_lead_stops"
+  "the watcher checks the run it was started for|t_fs_watcher_own_run"
   "a conflicting PR of a finished thread gets /ready-pr|t_fs_conflict_listed"
   "a conflict is sent once per head|t_fs_conflict_once_per_head"
   "a failed /ready-pr send shows on the board|t_fs_conflict_send_failed"

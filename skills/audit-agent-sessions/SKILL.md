@@ -1,6 +1,6 @@
 ---
 name: audit-agent-sessions
-description: "Look back over coding sessions from every harness, and PRs no session touched, find where the agent struggled and what worked, and turn the patterns into shared fixes to the repo's agent setup. One session by default; a time range, session IDs, a topic, or an orchestrate-in-t3 run reads many. Use when the user asks for a retro, or where agents struggled in past sessions."
+description: "Look back over coding sessions from every harness, and PRs no session touched, find where the agent struggled and what worked, and turn the patterns into shared fixes to the repo's agent setup. One session by default; a time range, session IDs, a topic, or a ship-set run reads many. Use when the user asks for a retro, or where agents struggled in past sessions."
 disable-model-invocation: true
 ---
 
@@ -13,7 +13,7 @@ Words from `CONTEXT.md` § Retro: **evidence list**, **pattern**, **one-time pro
 ## Steps
 
 1. **Scope.** Read the user's words for four things. Hold them as flags for the scripts below.
-   - **Sessions.** Nothing named: the current session alone. Session IDs: those, each as `--id <prefix>`. A window: `today` is `--since <today>`; `last N days` is `--since <today minus N-1 days>`; `since Monday` is `--since` that day; `from X to Y` is `--since X --until Y`; dates as `YYYY-MM-DD`. A topic ("the handoff sessions"): `--query "<topic>"`. `run <folder>`: an orchestrate-in-t3 run, § Run scope. A window and a topic mix.
+   - **Sessions.** Nothing named: the current session alone. Session IDs: those, each as `--id <prefix>`. A window: `today` is `--since <today>`; `last N days` is `--since <today minus N-1 days>`; `since Monday` is `--since` that day; `from X to Y` is `--since X --until Y`; dates as `YYYY-MM-DD`. A topic ("the handoff sessions"): `--query "<topic>"`. `run <folder>`: a ship-set run, § Run scope. A window and a topic mix.
    - **Where.** This project by default. "All projects": `--all-projects` in place of the roots.
    - **Sources.** Every harness that has sessions, and GitHub, unless the user names some. A harness name is the name of its adapter folder; `PRs` and `issues` name GitHub. Words like "only Claude Code sessions" keep that harness and drop GitHub.
    - **Repo.** `gh repo view --json nameWithOwner -q .nameWithOwner`.
@@ -107,7 +107,7 @@ Words from `CONTEXT.md` § Retro: **evidence list**, **pattern**, **one-time pro
 
 ## Run scope
 
-`/audit-agent-sessions run <folder>`: an orchestrate-in-t3 run. The folder holds the run's `state.json`; read `repo`, `path`, `started_at`, `set`, `removed`, and each `threads[].thread` and `threads[].path`. `set` and `removed` hold refs, `owner/repo#n`; an old run's bare number is an issue in the run's `repo`.
+`/audit-agent-sessions run <folder>`: a ship-set run. The folder holds the run's `state.json`; read `repo`, `path`, `started_at`, `set`, `removed`, and each `threads[].thread` and `threads[].path`. `set` and `removed` hold refs, `owner/repo#n`; an old run's bare number is an issue in the run's `repo`.
 
 - **Sessions.** `python3 ../../core/sessions/t3/thread_session.py <thread>...` prints the harness and session behind each thread. Find each with that harness's adapter, `find --root <folder> --since <started_at day> --id <session>`, with one `--root` for each distinct folder: the run's `path` and each `threads[].path`. An `error` row is a session not found, named in the report. The run's sessions are the scope: skip `find_all.py`, and keep its `unread` lines out.
 - **GitHub.** `scripts/github.py list <repo> --transcripts <scratch> --issues <numbers>`, once per repo in the set minus removed, with that repo's numbers; the lists join.

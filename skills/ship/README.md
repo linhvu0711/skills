@@ -82,7 +82,7 @@ Each fact it states carries an evidence label (Seen, Inferred, Guess, or Unknown
 - Calls [make-plan](../make-plan/), then [build-and-prove](../build-and-prove/) and [make-pr](../make-pr/), or [build-in-cloud](../build-in-cloud/) when you name the cloud, then [ready-pr](../ready-pr/), which runs [review-pr](../review-pr/) when the PR has no review tool.
 - A failed readiness gate sends you to [grill](../grill/) first.
 - Runs [clean-worktrees](../clean-worktrees/) at the end of a merge.
-- [run-in-t3](../run-in-t3/) starts it in a new thread, and [orchestrate-in-t3](../orchestrate-in-t3/) starts it for each ticket it runs; else you run it.
+- [run-in-t3](../run-in-t3/) starts it in a new thread, and [ship-set](../ship-set/) starts it for each ticket it runs; else you run it.
 
 ## Credits
 

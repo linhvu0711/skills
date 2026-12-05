@@ -1,24 +1,25 @@
 #!/usr/bin/env bash
 # orchestrate.sh: the orchestrator's check, and the one writer of a run's state file.
 #
-# Usage: orchestrate.sh start <owner/repo> --name <words> --thread <thread-id> --env <environment-id> <n>...
-#        orchestrate.sh check <owner/repo>
-#        orchestrate.sh started <owner/repo> <n> <stage> <thread-id> <link>
-#        orchestrate.sh started <owner/repo> <n> <stage> --failed <why>
-#        orchestrate.sh settled <owner/repo> <thread-id> <run-id> [--kept <why>]
-#        orchestrate.sh proposed <owner/repo> <n> grill|triage|ship|ready-pr|task|close|xxl|unsure [--size S]
-#        orchestrate.sh change <owner/repo> add <n>... | remove <n>... | restart <n>
+# Usage: orchestrate.sh start <owner/repo> --thread <thread-id> --skill <name> --name <words> --env <environment-id> <n>...
+#        orchestrate.sh check <owner/repo> --thread <thread-id>
+#        orchestrate.sh started <owner/repo> --thread <thread-id> <n> <stage> <thread-id> <link>
+#        orchestrate.sh started <owner/repo> --thread <thread-id> <n> <stage> --failed <why>
+#        orchestrate.sh settled <owner/repo> --thread <thread-id> <thread-id> <run-id> [--kept <why>]
+#        orchestrate.sh proposed <owner/repo> --thread <thread-id> <n> grill|triage|ship|ready-pr|task|close|xxl|unsure [--size S]
+#        orchestrate.sh change <owner/repo> --thread <thread-id> add <n>... | remove <n>... | restart <n>
 #                          | ship review|ready|merge <n>|all | use <n>|all [--model M] [--effort E]
 #                          | answer <n>|all yes|skip|grill|triage|ship|ready-pr|task|close|xxl [--size S]
-#        orchestrate.sh timer <owner/repo> --every <min> | pause | resume | stop
-#        orchestrate.sh resume <owner/repo> --thread <thread-id> --env <environment-id>
-#        orchestrate.sh sync <owner/repo>
-#        orchestrate.sh close-epics <owner/repo>
-#        orchestrate.sh watch <owner/repo> [--once [--token <t>] | --loop <run-dir> <token>]
+#        orchestrate.sh timer <owner/repo> --thread <thread-id> --every <min> | pause | resume | stop
+#        orchestrate.sh resume <owner/repo> --thread <thread-id> --env <environment-id> [--run <run-id>]
+#        orchestrate.sh sync <owner/repo> --thread <thread-id>
+#        orchestrate.sh close-epics <owner/repo> --thread <thread-id>
+#        orchestrate.sh watch <owner/repo> --thread <thread-id> [--once [--token <t>] | --loop <run-dir> <token>]
 #
-# A run lives in ${ORCHESTRATE_HOME:-~/.agents/orchestrate-in-t3}/<owner>-<repo>/<run-id>/,
+# A run lives in ${ORCHESTRATE_HOME:-~/.config/ship-runs}/<owner>-<repo>/<run-id>/,
 # outside every checkout, and holds one state.json: only what GitHub and T3
-# do not hold. Every command works on the repo's newest run. A good check
+# do not hold. The thread-id after the repo is the thread the command is said
+# in, and every command works on the Run that thread leads. A good check
 # also writes board.json there, the board page's data, and start and resume
 # copy the page in as board.html, so one folder serves both.
 #
@@ -55,8 +56,8 @@
 # close-epics closes, at the end of a done run, each epic of the run that is
 # still open, since the done rule waits for its sub-issues to close.
 #
-# A live run is running or paused; a repo has at most one. A stopped run goes
-# on with resume; a done run is over.
+# A live run is running or paused; a repo holds any number, and a thread
+# leads at most one. A stopped run goes on with resume; a done run is over.
 #
 # Exit 0: one JSON line on stdout for start, check, proposed, timer, and
 # resume; one line of text per repo for sync and per epic for close-epics;
@@ -67,17 +68,19 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-core="$here/../../../core"
+core="$(dirname "$here")"
 . "$core/route/labels.sh"
 . "$core/github/gh.sh"
 . "$core/die.sh"
 
-usage="usage: orchestrate.sh start|check|started|settled|proposed|change|timer|resume|sync|close-epics|watch <owner/repo> ..."
+usage="usage: orchestrate.sh start|check|started|settled|proposed|change|timer|resume|sync|close-epics|watch <owner/repo> --thread <thread-id> ..."
 [ $# -ge 2 ] || die_usage "$usage"
 cmd="$1"; slug="$2"; shift 2
 [[ "$slug" =~ ^([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)$ ]] || die_usage "$usage" "the repo must be owner/repo, got: $slug"
 owner="${BASH_REMATCH[1]}"; repo="${BASH_REMATCH[2]}"
-home="${ORCHESTRATE_HOME:-$HOME/.agents/orchestrate-in-t3}"
+[ "${1:-}" = --thread ] && [ -n "${2:-}" ] || die_usage "$usage" "say --thread <thread-id> after the repo"
+thread="$2"; shift 2
+home="${ORCHESTRATE_HOME:-$HOME/.config/ship-runs}"
 runs="$home/$owner-$repo"
 
 # in_t3: t3, the chat's t3 command, from the shared T3 lookup, which stops
@@ -143,12 +146,24 @@ run_repo_named() {
      | if length == 1 then .[0] else empty end' <<<"${S:-null}"
 }
 
-# The run-id is the UTC start time, so the newest run sorts last.
-newest_run() {
-  local d
-  d="$(find "$runs" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -1)"
-  [ -n "$d" ] || die "no run in $slug; say /orchestrate-in-t3 <set>"
-  run="$d"; lock_run; S="$(jq -c "$to_refs_jq"'to_refs(.repo)' "$run/state.json")"
+# led_run: the Run this thread leads: its live one, else its newest. A
+# run-id is the UTC start time, so the newest sorts last. A thread that leads
+# no Run stops before any lock, with the links of the repo's live Runs.
+led_run() {
+  local d mine live link lead="" newest="" links=""
+  for d in "$runs"/*/; do
+    [ -f "$d/state.json" ] || continue
+    IFS=$'\t' read -r mine live link < <(jq -r --arg t "$thread" \
+      '[.thread == $t, .status == "running" or .status == "paused", .link] | @tsv' "$d/state.json")
+    if [ "$mine" = true ]; then
+      newest="${d%/}"
+      if [ "$live" = true ]; then lead="${d%/}"; fi
+    fi
+    if [ "$live" = true ]; then links="${links:+$links, }$link"; fi
+  done
+  run="${lead:-$newest}"
+  [ -n "$run" ] || die "this thread leads no Run in $slug; live Runs: ${links:-none}"
+  lock_run; S="$(jq -c "$to_refs_jq"'to_refs(.repo)' "$run/state.json")"
 }
 
 # take_lock <dir> <busy line>: a lock held until this script exits. mkdir
@@ -205,9 +220,11 @@ save() {
 # copy_page: the board page into the run folder, by put, so a resume
 # brings a newer page to an old run. The page names its run: serve.sh reuses
 # a server that gives back the same bytes, so two runs' pages, of any repo, must differ.
+# It names the run's skill too, for its resume line, even with no board.json to read.
 copy_page() {
-  put "$run/board.html" sed "s#<meta name=\"orchestrate-run\" content=\"\">#<meta name=\"orchestrate-run\" content=\"$slug/$(basename "$run")\">#" \
-    "$here/../assets/board.html"
+  put "$run/board.html" sed -e "s#<meta name=\"orchestrate-run\" content=\"\">#<meta name=\"orchestrate-run\" content=\"$slug/$(basename "$run")\">#" \
+    -e "s#<meta name=\"orchestrate-skill\" content=\"\">#<meta name=\"orchestrate-skill\" content=\"$(jq -r .skill <<<"$S")\">#" \
+    "$here/board.html"
 }
 
 fields='number title state createdAt labels(first:50){nodes{name}} subIssues(first:100){nodes{number state repository{nameWithOwner}}} blockedBy(first:50){nodes{number state repository{nameWithOwner}}} closedByPullRequestsReferences(first:20,includeClosedPrs:false){nodes{number url state createdAt body mergeable headRefOid}}'
@@ -490,26 +507,34 @@ write_board() {
   fi
 }
 
+# lead_free <run-dir>: stop when this thread leads a live Run other than
+# <run-dir>, since a thread leads at most one.
+lead_free() {
+  local d
+  for d in "$runs"/*/; do
+    [ "${d%/}" != "$1" ] && [ -f "$d/state.json" ] || continue
+    if jq -e --arg t "$thread" '.thread == $t and (.status == "running" or .status == "paused")' "$d/state.json" >/dev/null; then
+      die "this thread leads the live Run $(jq -r .link "$d/state.json"); use another thread"
+    fi
+  done
+}
+
 cmd_start() {
-  local name="" thread="" env="" refs=() a
+  local skill="" name="" env="" refs=() a
   while [ $# -gt 0 ]; do
     case "$1" in
+      --skill) skill="${2:-}"; shift 2 ;;
       --name) name="${2:-}"; shift 2 ;;
-      --thread) thread="${2:-}"; shift 2 ;;
       --env) env="${2:-}"; shift 2 ;;
-      -*) die_usage "usage: orchestrate.sh start <owner/repo> --name <words> --thread <thread-id> --env <environment-id> <n>..." "unexpected argument: $1" ;;
+      -*) die_usage "usage: orchestrate.sh start <owner/repo> --thread <thread-id> --skill <name> --name <words> --env <environment-id> <n>..." "unexpected argument: $1" ;;
       *) a="$(to_ref "$1")" || exit; refs+=("$a"); shift ;;
     esac
   done
-  [ -n "$name" ] && [ -n "$thread" ] && [ -n "$env" ] && [ "${#refs[@]}" -gt 0 ] \
-    || die_usage "usage: orchestrate.sh start <owner/repo> --name <words> --thread <thread-id> --env <environment-id> <n>..."
+  [ -n "$skill" ] && [ -n "$name" ] && [ -n "$env" ] && [ "${#refs[@]}" -gt 0 ] \
+    || die_usage "usage: orchestrate.sh start <owner/repo> --thread <thread-id> --skill <name> --name <words> --env <environment-id> <n>..."
   in_t3
-  local d st found path got
-  for d in "$runs"/*/; do
-    [ -f "$d/state.json" ] || continue
-    st="$(jq -r .status "$d/state.json")"
-    case "$st" in running|paused) die "a live run in $slug: $(jq -r .link "$d/state.json")" ;; esac
-  done
+  lead_free ""
+  local found path got
   got="$(read_issues "${refs[@]}")" || die "gh could not read the set: $(tail -1 "$errf")"
   [ "$(jq '[.[] | select(.state == "OPEN" or any(.subIssues.nodes[]; .state == "OPEN"))] | length' <<<"$got")" -gt 0 ] \
     || die "$name has no open issue"
@@ -517,9 +542,9 @@ cmd_start() {
   path="${found#* MAIN=}"
   run="$runs/$(date -u +%Y%m%dT%H%M%SZ)"
   mkdir -p "$runs"; mkdir "$run" || die "a run of $slug started this second; try again"
-  S="$(jq -n --arg repo "$slug" --arg name "$name" --arg env "$env" --arg thread "$thread" --arg link "$(thread_link "$name" "$thread")" --arg path "$path" \
+  S="$(jq -n --arg repo "$slug" --arg skill "$skill" --arg name "$name" --arg env "$env" --arg thread "$thread" --arg link "$(thread_link "$name" "$thread")" --arg path "$path" \
     --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --argjson set "$(printf '%s\n' "${refs[@]}" | jq -Rcs 'split("\n") | map(select(. != "")) | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end)')" \
-    '{repo: $repo, name: $name, env: $env, thread: $thread, link: $link, path: $path, started_at: $at, status: "running",
+    '{repo: $repo, skill: $skill, name: $name, env: $env, thread: $thread, link: $link, path: $path, started_at: $at, status: "running",
       set: $set, removed: [], made: [], ship: {}, use: {}, proposals: {},
       threads: [], timer: {every: 5, fails: 0}}')"
   save
@@ -757,8 +782,8 @@ watch_at_limit() {
 
 cmd_check() {
   in_t3
-  newest_run
-  [ "$(jq -r .status <<<"$S")" != stopped ] || die "the run in $slug is stopped; say /orchestrate-in-t3 resume"
+  led_run
+  [ "$(jq -r .status <<<"$S")" != stopped ] || die "the run in $slug is stopped; say /$(jq -r .skill <<<"$S") resume"
   local obs seen sr sp why
   lock_claims
   read_run check_at_limit
@@ -803,8 +828,8 @@ cmd_check() {
 # launch. A failed one is never started again; `restart` clears it. A failed
 # task launch frees the task turn now, so other runs need not wait a check.
 cmd_started() {
-  [ $# -eq 4 ] || die_usage "usage: orchestrate.sh started <owner/repo> <issue> <stage> <thread-id> <link> | --failed <why>"
-  newest_run
+  [ $# -eq 4 ] || die_usage "usage: orchestrate.sh started <owner/repo> --thread <thread-id> <issue> <stage> <thread-id> <link> | --failed <why>"
+  led_run
   local r st="$2" upd
   r="$(to_ref "$1")" || exit
   [ "$(jq --arg r "$r" --arg s "$st" '[.threads[] | select(.ref == $r and .stage == $s and .status == "pending")] | length' <<<"$S")" -gt 0 ] \
@@ -825,9 +850,9 @@ cmd_started() {
 # /grill or /triage thread a check listed in settles: settled it at that
 # turn, or kept it open for the user, with why.
 cmd_settled() {
-  local susage="usage: orchestrate.sh settled <owner/repo> <thread-id> <run-id> [--kept <why>]"
+  local susage="usage: orchestrate.sh settled <owner/repo> --thread <thread-id> <thread-id> <run-id> [--kept <why>]"
   [ $# -eq 2 ] || { [ $# -eq 4 ] && [ "$3" = --kept ] && [ -n "$4" ]; } || die_usage "$susage"
-  newest_run
+  led_run
   local id="$1" upd
   [ "$(jq --arg t "$id" '[.threads[] | select(.thread == $t and .status == "started" and (.command == "grill" or .command == "triage"))] | length' <<<"$S")" -gt 0 ] \
     || die "$id is no grill or triage thread of this run"
@@ -846,7 +871,7 @@ cmd_settled() {
 # and effort the thread would get, from the Router. A Router stop, or an
 # issue it could not read, keeps the proposal and prints the reason as `why`.
 cmd_proposed() {
-  local pusage="usage: orchestrate.sh proposed <owner/repo> <issue> $route_list|unsure [--size $size_list]"
+  local pusage="usage: orchestrate.sh proposed <owner/repo> --thread <thread-id> <issue> $route_list|unsure [--size $size_list]"
   [ $# -ge 2 ] && [[ "$2" =~ ^($route_list|unsure)$ ]] || die_usage "$pusage"
   local word="$1" r route="$2" size="" got j line why=""
   shift 2
@@ -859,7 +884,7 @@ cmd_proposed() {
     ship) [ -n "$size" ] || die "a ship proposal needs --size $size_list" ;;
     task|close|xxl) [ -z "$size" ] || die "a $route proposal takes no --size" ;;
   esac
-  newest_run
+  led_run
   r="$(to_ref "$word")" || exit
   [ "$(jq --arg r "$r" '.set | index([$r]) != null' <<<"$S")" = true ] || die "$(label_of "$r") is not in the set"
   S="$(jq -c --arg i "$r" --arg r "$route" --arg z "$size" \
@@ -946,11 +971,11 @@ label_answers() {
 # change use <n>|all: the model and effort a thread gets, for one issue or
 # for all; one issue's value wins, field by field.
 cmd_change() {
-  newest_run
+  led_run
   local what="${1:-}" refs a r
   case "$what" in
     add|remove)
-      shift; [ $# -gt 0 ] || die_usage "usage: orchestrate.sh change <owner/repo> $what <issue>..."
+      shift; [ $# -gt 0 ] || die_usage "usage: orchestrate.sh change <owner/repo> --thread <thread-id> $what <issue>..."
       refs=""
       for a in "$@"; do r="$(to_ref "$a")" || exit; refs="$refs$r"$'\n'; done
       refs="$(printf '%s' "$refs" | jq -Rcs 'split("\n") | map(select(. != ""))')"
@@ -961,7 +986,7 @@ cmd_change() {
       fi
       ;;
     restart)
-      [ -n "${2:-}" ] || die_usage "usage: orchestrate.sh change <owner/repo> restart <issue>"
+      [ -n "${2:-}" ] || die_usage "usage: orchestrate.sh change <owner/repo> --thread <thread-id> restart <issue>"
       r="$(to_ref "$2")" || exit
       [ "$(jq --arg r "$r" '[.threads[] | select(.ref == $r)] | length' <<<"$S")" -gt 0 ] \
         || die "$(label_of "$r") has no thread to restart"
@@ -969,7 +994,7 @@ cmd_change() {
       ;;
     ship)
       one_of "$ship_mode_list" "${2:-}" && [ -n "${3:-}" ] \
-        || die_usage "usage: orchestrate.sh change <owner/repo> ship $ship_mode_list <issue>|all"
+        || die_usage "usage: orchestrate.sh change <owner/repo> --thread <thread-id> ship $ship_mode_list <issue>|all"
       local mode="$2"
       # shellcheck disable=SC2016 # the $ names are jq variables
       local shipped='(.stage == "ticket" or (.stage == "unlabeled" and ($S.proposals // {})[.ref].answer == "ship"))'
@@ -986,7 +1011,7 @@ cmd_change() {
       fi
       ;;
     use)
-      local uusage="usage: orchestrate.sh change <owner/repo> use <issue>|all [--model M] [--effort E]"
+      local uusage="usage: orchestrate.sh change <owner/repo> --thread <thread-id> use <issue>|all [--model M] [--effort E]"
       [ -n "${2:-}" ] || die_usage "$uusage"
       local key="all" pick="{}"
       [ "$2" = all ] || { key="$(to_ref "$2")" || exit; }
@@ -1003,7 +1028,7 @@ cmd_change() {
       S="$(jq -c --arg k "$key" --argjson p "$pick" '.use[$k] = ((.use[$k] // {}) + $p)' <<<"$S")"
       ;;
     answer)
-      local ausage="usage: orchestrate.sh change <owner/repo> answer <issue>|all yes|skip|$route_list [--size $size_list]"
+      local ausage="usage: orchestrate.sh change <owner/repo> --thread <thread-id> answer <issue>|all yes|skip|$route_list [--size $size_list]"
       local size=""
       if [ $# -eq 5 ] && [ "$4" = --size ]; then
         size="$(printf '%s' "$5" | tr '[:lower:]' '[:upper:]')"
@@ -1043,7 +1068,7 @@ cmd_change() {
       [ -z "$set_refs" ] || label_answers "$before" "$set_refs"
       return
       ;;
-    *) die_usage "usage: orchestrate.sh change <owner/repo> add|remove|restart|ship|use|answer ..." ;;
+    *) die_usage "usage: orchestrate.sh change <owner/repo> --thread <thread-id> add|remove|restart|ship|use|answer ..." ;;
   esac
   save
 }
@@ -1052,37 +1077,51 @@ cmd_change() {
 # and the run's status. Pause and stop end the watcher; the watcher reads the
 # interval before each wait. Prints the status and interval as one JSON line.
 cmd_timer() {
-  newest_run
+  led_run
   case "${1:-}" in
     --every)
-      [[ "${2:-}" =~ ^[0-9]+$ ]] && [ "$2" -ge 1 ] || die_usage "usage: orchestrate.sh timer <owner/repo> --every <min> | pause | resume | stop" "check every takes 1 minute or more"
+      [[ "${2:-}" =~ ^[0-9]+$ ]] && [ "$2" -ge 1 ] || die_usage "usage: orchestrate.sh timer <owner/repo> --thread <thread-id> --every <min> | pause | resume | stop" "check every takes 1 minute or more"
       S="$(jq -c --argjson e "$2" '.timer.every = $e' <<<"$S")" ;;
     pause|resume|stop)
       case "$(jq -r .status <<<"$S")" in done) die "the run in $slug is done" ;; esac
       case "$1" in pause) st=paused; stop_watcher ;; resume) st=running ;; stop) st=stopped; stop_watcher ;; esac
       S="$(jq -c --arg s "$st" '.status = $s' <<<"$S")" ;;
-    *) die_usage "usage: orchestrate.sh timer <owner/repo> --every <min> | pause | resume | stop" ;;
+    *) die_usage "usage: orchestrate.sh timer <owner/repo> --thread <thread-id> --every <min> | pause | resume | stop" ;;
   esac
   save
   jq -c '{status, every: .timer.every}' <<<"$S"
 }
 
-# resume --thread <id> --env <id>: the newest run of the repo that is not done goes on
-# from that thread. Prints the run's name, which the thread takes as its
-# title, and the check interval.
+# resume --env <id> [--run <run-id>]: the repo's unfinished run, one that is
+# not done, goes on from this thread; with several, --run names it. Prints
+# the run's name, which the thread takes as its title, and the check interval.
 cmd_resume() {
-  [ "${1:-}" = --thread ] && [ -n "${2:-}" ] && [ "${3:-}" = --env ] && [ -n "${4:-}" ] \
-    || die_usage "usage: orchestrate.sh resume <owner/repo> --thread <thread-id> --env <environment-id>"
+  local rusage="usage: orchestrate.sh resume <owner/repo> --thread <thread-id> --env <environment-id> [--run <run-id>]"
+  local env="" pick="" d found=() list=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --env) env="${2:-}"; shift 2 ;;
+      --run) pick="${2:-}"; shift 2 ;;
+      *) die_usage "$rusage" "unexpected argument: $1" ;;
+    esac
+  done
+  [ -n "$env" ] || die_usage "$rusage"
   in_t3
-  local d
-  run=""
-  while IFS= read -r d; do
-    [ "$(jq -r .status "$d/state.json")" = done ] || { run="$d"; break; }
-  done < <(find "$runs" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -r)
-  [ -n "$run" ] || die "no run to resume in $slug"
+  for d in "$runs"/*/; do
+    [ -f "$d/state.json" ] && [ "$(jq -r .status "$d/state.json")" != done ] || continue
+    [ -z "$pick" ] || [ "$(basename "$d")" = "$pick" ] || continue
+    found+=("${d%/}")
+  done
+  [ "${#found[@]}" -gt 0 ] || die "no run ${pick:+$pick }to resume in $slug"
+  if [ "${#found[@]}" -gt 1 ]; then
+    for d in "${found[@]}"; do list="${list:+$list, }$(basename "$d") $(jq -r '"\(.link) \(.status)"' "$d/state.json")"; done
+    die "several unfinished Runs in $slug; say which, then resume --run <run-id>: $list"
+  fi
+  run="${found[0]}"
+  lead_free "$run"
   lock_run
   S="$(jq -c "$to_refs_jq"'to_refs(.repo)' "$run/state.json")"
-  S="$(jq -c --arg l "$(thread_link "$(jq -r .name <<<"$S")" "$2")" --arg thread "$2" --arg env "$4" \
+  S="$(jq -c --arg l "$(thread_link "$(jq -r .name <<<"$S")" "$thread")" --arg thread "$thread" --arg env "$env" \
     '.thread = $thread | .link = $l | .env = $env | .status = "running" | .timer.fails = 0 | .timer.alerted = false' <<<"$S")"
   save
   copy_page
@@ -1095,8 +1134,8 @@ cmd_resume() {
 # commits, and edits stay. A branch that cannot move exits 0 with a
 # `not updated` line, since the done run goes on to prune anyway.
 cmd_sync() {
-  [ $# -eq 0 ] || die_usage "usage: orchestrate.sh sync <owner/repo>"
-  newest_run
+  [ $# -eq 0 ] || die_usage "usage: orchestrate.sh sync <owner/repo> --thread <thread-id>"
+  led_run
   local rr p state text
   while IFS=$'\t' read -r rr p; do
     IFS=$'\t' read -r state text <<<"$(sync_one "$rr" "$p")"
@@ -1154,8 +1193,8 @@ sync_move() {
 
 # The last check's rows hold each open epic at stage epic; a closed one is at done.
 cmd_close_epics() {
-  [ $# -eq 0 ] || die_usage "usage: orchestrate.sh close-epics <owner/repo>"
-  newest_run
+  [ $# -eq 0 ] || die_usage "usage: orchestrate.sh close-epics <owner/repo> --thread <thread-id>"
+  led_run
   # An epic stays at stage epic all run long, with open sub-issues; only a done run makes the close safe.
   [ "$(jq -r .status <<<"$S")" = done ] || die "the run in $slug is not done; close-epics runs only at its end"
   local pending left got r kind val closed out err
@@ -1201,7 +1240,7 @@ cmd_close_epics() {
   done
 }
 
-# wake <statuses>: send the orchestrator thread `/orchestrate-in-t3 check`, unless T3's statuses show it
+# wake <statuses>: send the orchestrator thread `/<skill> check`, the run's skill, unless T3's statuses show it
 # busy: mid-turn, or waiting on the user, where a message would land as the
 # answer to its question. Prints true when it sent. A failed send is left on
 # stderr and not recorded, so the next watcher check tries again.
@@ -1212,7 +1251,7 @@ wake() {
   case "$st" in
     preparing|queued|starting|running|waiting) echo false; return ;;
   esac
-  if "$t3" thread send "$thread" "/orchestrate-in-t3 check" >/dev/null 2>"$errf"; then echo true
+  if "$t3" thread send "$thread" "/$(jq -r .skill <<<"$S") check" >/dev/null 2>"$errf"; then echo true
   else printf 'wake failed: %s\n' "$(tail -1 "$errf")" >&2; echo false; fi
 }
 
@@ -1244,19 +1283,20 @@ watch_loop() {
     every="$(jq -r --arg t "$token" 'if .status == "running" and .timer.watcher.token == $t then .timer.every else "" end' "$dir/state.json")"
     [ -n "$every" ] || exit 0
     sleep $((every * 60))
-    rc=0; line="$(bash "$here/orchestrate.sh" watch "$slug" --once --token "$token")" || rc=$?
+    rc=0; line="$(bash "$here/orchestrate.sh" watch "$slug" --thread "$thread" --once --token "$token")" || rc=$?
     [ "$rc" -ne 3 ] || exit 0
     if [ "$rc" -ne 0 ]; then printf '%s exit %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$rc"
     elif jq -e '.woke or .sent != []' <<<"$line" >/dev/null; then printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$line"; fi
   done
 }
 
-# watch_start: a new watcher for a running run, in place of any old one,
-# detached so it outlives this shell and the chat turn. Its token is in the
-# state before it runs, so its first check finds itself the live watcher.
+# watch_start: a new watcher for a running run, in place of any old one. It
+# runs outside the session's process tree, through ../detach/detach.sh, so it
+# outlives this shell and the lead thread's idle. Its token is in the state
+# before it runs, so its first check finds itself the live watcher.
 watch_start() {
   in_t3
-  newest_run
+  led_run
   local st token pid
   st="$(jq -r .status <<<"$S")"
   [ "$st" = running ] || die "the run in $slug is $st; say resume"
@@ -1264,8 +1304,7 @@ watch_start() {
   token="$(date -u +%Y%m%dT%H%M%SZ)-$$-$RANDOM"
   S="$(jq -c --arg t "$token" '.timer.watcher = {token: $t, pid: null}' <<<"$S")"
   save
-  nohup bash "$here/orchestrate.sh" watch "$slug" --loop "$run" "$token" </dev/null >>"$run/watch.log" 2>&1 &
-  pid=$!
+  pid="$(bash "$core/detach/detach.sh" "$run/watch.log" bash "$here/orchestrate.sh" watch "$slug" --thread "$thread" --loop "$run" "$token")"
   S="$(jq -c --argjson p "$pid" '.timer.watcher.pid = $p' <<<"$S")"
   save
   jq -cn --argjson p "$pid" '{pid: $p}'
@@ -1306,7 +1345,7 @@ watch_sync() {
 # each line that is not `up to date` on stderr. Prints what it woke and sent
 # as one JSON line.
 cmd_watch() {
-  local wusage="usage: orchestrate.sh watch <owner/repo> [--once [--token <t>] | --loop <run-dir> <token>]"
+  local wusage="usage: orchestrate.sh watch <owner/repo> --thread <thread-id> [--once [--token <t>] | --loop <run-dir> <token>]"
   case "${1:-}" in
     "") watch_start; return ;;
     --loop) [ $# -eq 3 ] || die_usage "$wusage"; watch_loop "$2" "$3" ;;
@@ -1314,7 +1353,7 @@ cmd_watch() {
     *) die_usage "$wusage" ;;
   esac
   in_t3
-  newest_run
+  led_run
   [ "$(jq -r .status <<<"$S")" = running ] || exit 3
   [ $# -eq 1 ] || [ "$(jq -r '.timer.watcher.token // ""' <<<"$S")" = "$3" ] || exit 3
   local obs at view reasons woke=false
