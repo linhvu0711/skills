@@ -149,7 +149,7 @@ By: plan-correctness-checker · <n> round(s); plan-design-checker · <n> round(s
 
 ## Chat plan
 
-A chat plan (`../../skills/make-plan/SKILL.md` § Six forms) has no issue. It takes the shape of one ticket, with two changes. The head line has no number: `# Plan: <brief title>`. And a `## Brief` block comes after Out of scope, last but for a `## Plan check` block: the brief's `Task` and `Done when` lines from `../../skills/make-plan/SKILL.md` step 2, word for word, since there is no issue for the build prompt to quote.
+A chat plan (`../../skills/make-plan/SKILL.md` § Forms) has no issue. It takes the shape of one ticket, with two changes. The head line has no number: `# Plan: <brief title>`. And a `## Brief` block comes after Out of scope, last but for a `## Plan check` block: the brief's `Task` and `Done when` lines from `../../skills/make-plan/SKILL.md` step 2, word for word, since there is no issue for the build prompt to quote.
 
 ```markdown
 ## Brief

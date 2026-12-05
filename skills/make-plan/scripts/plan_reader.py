@@ -324,7 +324,7 @@ def read(path):
         "size": head.get("size", ""),
         "date": head.get("date", ""),
         "tickets": [int(n) for n in re.findall(r"#(\d+)", head.get("tickets", ""))],
-        # A plan written when several tickets made a stack of PRs; build_page.py refuses it.
+        # An old plan, from when each ticket got its own PR, holds one; build_page.py refuses it.
         "stack": "Stack" in top,
         # A chat plan has no issue: its `# Plan:` line has a title and no `#<n>`.
         "chat": bool(h1) and not h1.group(1) and h1.group(2)[:1] not in ("", "#"),
