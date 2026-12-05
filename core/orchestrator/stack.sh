@@ -204,11 +204,13 @@ stack_onto() {
 # it clashed at this head; one that clashed, or whose last run is not green,
 # gets `/ready-pr <url> --leave-above` in its thread; a ready one moves the
 # pass on. Being behind is read first, since ready.sh counts a PR behind its
-# base as ready. It writes S, and observe's catch_up, sends, and sent.
+# base as ready. The base branch can move while the pass is above the
+# bottom, so a pass that reached the top looks once more from the bottom and
+# goes back to the lowest Layer that is behind. A Run with no Layer passes at
+# once. It writes S, and observe's catch_up, sends, and sent.
 stack_pass() {
-  local n at ref branch onto pr head path
+  local n at i ref branch onto pr head path
   n="$(jq '.stack.layers | length' <<<"$S")"
-  [ "$n" -gt 0 ] || return 0
   if [ "$(jq '.stack.pass == null' <<<"$S")" = true ]; then
     stack_built || return 0
     while IFS= read -r pr; do
@@ -218,27 +220,37 @@ stack_pass() {
   fi
   path="$(jq -r .path <<<"$S")"
   at="$(jq '.stack.pass.at' <<<"$S")"
-  while [ "$at" -lt "$n" ]; do
-    IFS=$'\t' read -r ref branch < <(jq -r --argjson i "$at" '.stack.layers[$i] | [.ref, .branch] | @tsv' <<<"$S")
-    onto="$(stack_onto "$at")"
-    pr="$(jq -c --arg r "$ref" '.[$r]' <<<"$layer_prs")"
-    [ "$(jq -r '.state // ""' <<<"$pr")" = OPEN ] || break
-    stack_fetch "$path" "$onto" "$branch" || die "could not fetch $branch: $(tail -1 "$errf")"
-    head="$(git -C "$path" rev-parse "origin/$branch")"
-    if ! git -C "$path" merge-base --is-ancestor "origin/$onto" "origin/$branch"; then
-      if [ "$(jq -r --arg r "$ref" '.stack.pass.clash[$r] // ""' <<<"$S")" = "$head" ]; then
-        stack_send "$ref" "$pr" "$head"
-      else
-        catch_up="$(jq -cn --arg r "$ref" --arg l "$(label_of "$ref")" --argjson p "$pr" --arg b "$branch" --arg o "$onto" \
-          '{ref: $r, label: $l, pr: $p.url, branch: $b, onto: $o}')"
+  while :; do
+    while [ "$at" -lt "$n" ]; do
+      IFS=$'\t' read -r ref branch < <(jq -r --argjson i "$at" '.stack.layers[$i] | [.ref, .branch] | @tsv' <<<"$S")
+      onto="$(stack_onto "$at")"
+      pr="$(jq -c --arg r "$ref" '.[$r]' <<<"$layer_prs")"
+      [ "$(jq -r '.state // ""' <<<"$pr")" = OPEN ] || break
+      stack_fetch "$path" "$onto" "$branch" || die "could not fetch $branch: $(tail -1 "$errf")"
+      head="$(git -C "$path" rev-parse "origin/$branch")"
+      if ! git -C "$path" merge-base --is-ancestor "origin/$onto" "origin/$branch"; then
+        if [ "$(jq -r --arg r "$ref" '.stack.pass.clash[$r] // ""' <<<"$S")" = "$head" ]; then
+          stack_send "$ref" "$pr" "$head"
+        else
+          catch_up="$(jq -cn --arg r "$ref" --arg l "$(label_of "$ref")" --argjson p "$pr" --arg b "$branch" --arg o "$onto" \
+            '{ref: $r, label: $l, pr: $p.url, branch: $b, onto: $o}')"
+        fi
+        break
       fi
-      break
-    fi
-    case "$(stack_ready "$(jq -r .number <<<"$pr")")" in
-      READY) at=$((at + 1)) ;;
-      BLOCKED) stack_send "$ref" "$pr" "$head"; break ;;
-      *) break ;;
-    esac
+      case "$(stack_ready "$(jq -r .number <<<"$pr")")" in
+        READY) at=$((at + 1)) ;;
+        BLOCKED) stack_send "$ref" "$pr" "$head"; break ;;
+        *) break ;;
+      esac
+    done
+    [ "$at" -eq "$n" ] || break
+    for ((i = 0; i < n; i++)); do
+      branch="$(jq -r --argjson i "$i" '.stack.layers[$i].branch' <<<"$S")"
+      onto="$(stack_onto "$i")"
+      stack_fetch "$path" "$onto" "$branch" || die "could not fetch $branch: $(tail -1 "$errf")"
+      git -C "$path" merge-base --is-ancestor "origin/$onto" "origin/$branch" || { at="$i"; break; }
+    done
+    [ "$at" -lt "$n" ] || break
   done
   S="$(jq -c --argjson at "$at" '.stack.pass.at = $at' <<<"$S")"
 }

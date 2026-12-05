@@ -2217,6 +2217,35 @@ t_fs_pass_clash() {
   eq at 0 "$(fs_state '.stack.pass.at')"
 }
 
+t_fs_pass_rechecks_lower() {
+  # Given: #42 caught up onto main's new tip and the pass moved on to #43;
+  # then main moves again while #43 catches up
+  fs_two_ready; fs_push main.txt "main moves"; fs_go check acme/app
+  fs_go catch-up acme/app; fs_go check acme/app
+  fs_push main2.txt "main moves again"
+  fs_go catch-up acme/app
+  # When
+  fs_go check acme/app
+  # Then
+  eq done false "$(jq -c .done <<<"$out")"
+  eq due acme/app#42 "$(jq -r .catch_up.ref <<<"$out")"
+  eq at 0 "$(fs_state '.stack.pass.at')"
+}
+
+t_fs_stack_empty_done() {
+  # Given: a ship-stack run whose one issue already has an open PR, so the
+  # start leaves it out and no Layer is ever placed
+  fs_setup
+  fs_issue 44 OPEN '["size/S"]' '[]' '[{"number":45,"url":"https://github.com/acme/app/pull/45","state":"OPEN","createdAt":"2026-10-01T00:00:00Z","body":""}]'
+  fs_remote
+  fs_go start acme/app --skill ship-stack --name "#44" --env e1 44
+  eq "start exit" 0 "$code"
+  # When
+  fs_go check acme/app
+  # Then
+  eq done true "$(jq -c .done <<<"$out")"
+}
+
 # fs_stack_done: fs_two_ready with #61 left out as a new idea, checked once.
 fs_stack_done() {
   fs_two_ready
@@ -2419,6 +2448,8 @@ cases=(
   "a red Layer in the pass gets /ready-pr and holds the pass|t_fs_pass_red_layer"
   "a Layer that clashes in the pass gets /ready-pr and holds the pass|t_fs_pass_clash"
   "the Run is done when every Layer is ready and none is behind|t_fs_stack_done"
+  "a pass that reached the top catches up a Layer that fell behind again|t_fs_pass_rechecks_lower"
+  "a ship-stack Run with no Layer is done|t_fs_stack_empty_done"
   "finish before the merge lists the open PRs|t_fs_finish_before_merge"
   "finish after the merge closes the epic and updates main|t_fs_finish_after_merge"
 )
