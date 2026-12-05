@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="orchestrate-run" content="">
+<meta name="orchestrate-skill" content="">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3.5' fill='%2318181b'/><rect x='2.5' y='3' width='3' height='4' rx='.8' fill='%23fb923c'/><rect x='2.5' y='8' width='3' height='3' rx='.8' fill='%23fb923c'/><rect x='6.5' y='3' width='3' height='6' rx='.8' fill='%2360a5fa'/><rect x='10.5' y='3' width='3' height='3' rx='.8' fill='%234ade80'/><rect x='10.5' y='7' width='3' height='4' rx='.8' fill='%234ade80'/></svg>">
 <title>board</title>
 <style>
@@ -205,6 +206,8 @@
     ['done', 'Done', 'Closed'],
   ]
   var EVERY = 5000
+  // The run's skill, for its resume line; copy_page fills it in, so it shows with no board.json.
+  var SKILL = document.querySelector('meta[name=orchestrate-skill]').content
   var B = null, good = null, stale = false, focus = false, openN = null, seen = ''
 
   var ICON_THREAD = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>'
@@ -281,11 +284,11 @@
     $('board').classList.toggle('focus', focus)
 
     var b = $('banner'), bh = '', bc = ''
-    if (stale && B) { bc = 'bad'; bh = '<b>Cannot read the page data.</b><span>The page server or the run folder is gone. Showing the last good data from ' + (good ? hhmm(good) : 'never') + '. Run <code>/orchestrate-in-t3 resume</code> in a thread.</span>' }
+    if (stale && B) { bc = 'bad'; bh = '<b>Cannot read the page data.</b><span>The page server or the run folder is gone. Showing the last good data from ' + (good ? hhmm(good) : 'never') + '. Run <code>/' + esc(SKILL) + ' resume</code> in a thread.</span>' }
     else if (t && t.must_act) { bc = 'bad'; bh = '<b>Checks keep failing.</b><span>' + esc(t.why) + ', ' + t.fails + ' checks in a row. Fix it, then say <code>check now</code> in the orchestrator thread.</span>' }
     else if (t && t.fails > 0) { bc = 'warn'; bh = '<b>Check failing.</b><span>' + esc(t.why) + '. Nothing new starts until a check passes.</span>' }
     else if (st === 'paused') { bc = 'info'; bh = '<b>Paused.</b><span>Running threads keep going; nothing new starts. Say <code>resume</code> in the orchestrator thread.</span>' }
-    else if (st === 'stopped') { bc = 'info'; bh = '<b>Stopped.</b><span>No more checks. The board shows the last state. Say <code>/orchestrate-in-t3 resume</code> to go on.</span>' }
+    else if (st === 'stopped') { bc = 'info'; bh = '<b>Stopped.</b><span>No more checks. The board shows the last state. Say <code>/' + esc(SKILL) + ' resume</code> to go on.</span>' }
     else if (st === 'done') { bc = 'done'; bh = '<b>Done.</b><span>Every issue is closed. The summary is in the orchestrator thread.</span>' }
     b.className = 'banner' + (bh ? ' on ' + bc : ''); b.innerHTML = bh
   }
@@ -301,7 +304,7 @@
     document.body.classList.toggle('stale', stale && !!B)
     top()
     if (stale && !B) {
-      $('board').innerHTML = '<div class="nothing failed"><b>Cannot read the page data.</b> The page server or the run folder is gone. Run <code>/orchestrate-in-t3 resume</code> in a thread.</div>'
+      $('board').innerHTML = '<div class="nothing failed"><b>Cannot read the page data.</b> The page server or the run folder is gone. Run <code>/' + esc(SKILL) + ' resume</code> in a thread.</div>'
       return
     }
     var loading = !B || !B.issues

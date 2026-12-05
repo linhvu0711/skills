@@ -1,6 +1,6 @@
 # Resolve the target
 
-Used by run-in-t3 and orchestrate-in-t3. It turns the issues the user names, in words or by number, into the repo and the issue numbers a skill works on.
+Used by run-in-t3 and ship-set. It turns the issues the user names, in words or by number, into the repo and the issue numbers a skill works on.
 
 ## Resolving the target from the session
 

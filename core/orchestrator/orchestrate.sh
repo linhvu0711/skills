@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # orchestrate.sh: the orchestrator's check, and the one writer of a run's state file.
 #
-# Usage: orchestrate.sh start <owner/repo> --name <words> --thread <thread-id> --env <environment-id> <n>...
+# Usage: orchestrate.sh start <owner/repo> --skill <name> --name <words> --thread <thread-id> --env <environment-id> <n>...
 #        orchestrate.sh check <owner/repo>
 #        orchestrate.sh started <owner/repo> <n> <stage> <thread-id> <link>
 #        orchestrate.sh started <owner/repo> <n> <stage> --failed <why>
@@ -67,7 +67,7 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-core="$here/../../../core"
+core="$(dirname "$here")"
 . "$core/route/labels.sh"
 . "$core/github/gh.sh"
 . "$core/die.sh"
@@ -147,7 +147,7 @@ run_repo_named() {
 newest_run() {
   local d
   d="$(find "$runs" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -1)"
-  [ -n "$d" ] || die "no run in $slug; say /orchestrate-in-t3 <set>"
+  [ -n "$d" ] || die "no run in $slug"
   run="$d"; lock_run; S="$(jq -c "$to_refs_jq"'to_refs(.repo)' "$run/state.json")"
 }
 
@@ -205,9 +205,11 @@ save() {
 # copy_page: the board page into the run folder, by put, so a resume
 # brings a newer page to an old run. The page names its run: serve.sh reuses
 # a server that gives back the same bytes, so two runs' pages, of any repo, must differ.
+# It names the run's skill too, for its resume line, even with no board.json to read.
 copy_page() {
-  put "$run/board.html" sed "s#<meta name=\"orchestrate-run\" content=\"\">#<meta name=\"orchestrate-run\" content=\"$slug/$(basename "$run")\">#" \
-    "$here/../assets/board.html"
+  put "$run/board.html" sed -e "s#<meta name=\"orchestrate-run\" content=\"\">#<meta name=\"orchestrate-run\" content=\"$slug/$(basename "$run")\">#" \
+    -e "s#<meta name=\"orchestrate-skill\" content=\"\">#<meta name=\"orchestrate-skill\" content=\"$(jq -r .skill <<<"$S")\">#" \
+    "$here/board.html"
 }
 
 fields='number title state createdAt labels(first:50){nodes{name}} subIssues(first:100){nodes{number state repository{nameWithOwner}}} blockedBy(first:50){nodes{number state repository{nameWithOwner}}} closedByPullRequestsReferences(first:20,includeClosedPrs:false){nodes{number url state createdAt body mergeable headRefOid}}'
@@ -491,18 +493,19 @@ write_board() {
 }
 
 cmd_start() {
-  local name="" thread="" env="" refs=() a
+  local skill="" name="" thread="" env="" refs=() a
   while [ $# -gt 0 ]; do
     case "$1" in
+      --skill) skill="${2:-}"; shift 2 ;;
       --name) name="${2:-}"; shift 2 ;;
       --thread) thread="${2:-}"; shift 2 ;;
       --env) env="${2:-}"; shift 2 ;;
-      -*) die_usage "usage: orchestrate.sh start <owner/repo> --name <words> --thread <thread-id> --env <environment-id> <n>..." "unexpected argument: $1" ;;
+      -*) die_usage "usage: orchestrate.sh start <owner/repo> --skill <name> --name <words> --thread <thread-id> --env <environment-id> <n>..." "unexpected argument: $1" ;;
       *) a="$(to_ref "$1")" || exit; refs+=("$a"); shift ;;
     esac
   done
-  [ -n "$name" ] && [ -n "$thread" ] && [ -n "$env" ] && [ "${#refs[@]}" -gt 0 ] \
-    || die_usage "usage: orchestrate.sh start <owner/repo> --name <words> --thread <thread-id> --env <environment-id> <n>..."
+  [ -n "$skill" ] && [ -n "$name" ] && [ -n "$thread" ] && [ -n "$env" ] && [ "${#refs[@]}" -gt 0 ] \
+    || die_usage "usage: orchestrate.sh start <owner/repo> --skill <name> --name <words> --thread <thread-id> --env <environment-id> <n>..."
   in_t3
   local d st found path got
   for d in "$runs"/*/; do
@@ -517,9 +520,9 @@ cmd_start() {
   path="${found#* MAIN=}"
   run="$runs/$(date -u +%Y%m%dT%H%M%SZ)"
   mkdir -p "$runs"; mkdir "$run" || die "a run of $slug started this second; try again"
-  S="$(jq -n --arg repo "$slug" --arg name "$name" --arg env "$env" --arg thread "$thread" --arg link "$(thread_link "$name" "$thread")" --arg path "$path" \
+  S="$(jq -n --arg repo "$slug" --arg skill "$skill" --arg name "$name" --arg env "$env" --arg thread "$thread" --arg link "$(thread_link "$name" "$thread")" --arg path "$path" \
     --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --argjson set "$(printf '%s\n' "${refs[@]}" | jq -Rcs 'split("\n") | map(select(. != "")) | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end)')" \
-    '{repo: $repo, name: $name, env: $env, thread: $thread, link: $link, path: $path, started_at: $at, status: "running",
+    '{repo: $repo, skill: $skill, name: $name, env: $env, thread: $thread, link: $link, path: $path, started_at: $at, status: "running",
       set: $set, removed: [], made: [], ship: {}, use: {}, proposals: {},
       threads: [], timer: {every: 5, fails: 0}}')"
   save
@@ -758,7 +761,7 @@ watch_at_limit() {
 cmd_check() {
   in_t3
   newest_run
-  [ "$(jq -r .status <<<"$S")" != stopped ] || die "the run in $slug is stopped; say /orchestrate-in-t3 resume"
+  [ "$(jq -r .status <<<"$S")" != stopped ] || die "the run in $slug is stopped; say /$(jq -r .skill <<<"$S") resume"
   local obs seen sr sp why
   lock_claims
   read_run check_at_limit
@@ -1201,7 +1204,7 @@ cmd_close_epics() {
   done
 }
 
-# wake <statuses>: send the orchestrator thread `/orchestrate-in-t3 check`, unless T3's statuses show it
+# wake <statuses>: send the orchestrator thread `/<skill> check`, the run's skill, unless T3's statuses show it
 # busy: mid-turn, or waiting on the user, where a message would land as the
 # answer to its question. Prints true when it sent. A failed send is left on
 # stderr and not recorded, so the next watcher check tries again.
@@ -1212,7 +1215,7 @@ wake() {
   case "$st" in
     preparing|queued|starting|running|waiting) echo false; return ;;
   esac
-  if "$t3" thread send "$thread" "/orchestrate-in-t3 check" >/dev/null 2>"$errf"; then echo true
+  if "$t3" thread send "$thread" "/$(jq -r .skill <<<"$S") check" >/dev/null 2>"$errf"; then echo true
   else printf 'wake failed: %s\n' "$(tail -1 "$errf")" >&2; echo false; fi
 }
 

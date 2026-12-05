@@ -1,10 +1,10 @@
-# orchestrate.sh: the cases for orchestrate-in-t3's orchestrate.sh, the check script
+# orchestrate.sh: the cases for core/orchestrator's orchestrate.sh, the check script
 # and the one writer of a run's state file, seen through the fake gh and a
 # fake t3. tests/run.sh sources this file after lib.sh and runs its cases.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
-F="$here/../../../skills/orchestrate-in-t3/scripts/orchestrate.sh"
+F="$here/../../../core/orchestrator/orchestrate.sh"
 
 # fs_setup: a fresh temp folder T, the fake gh (its `repo view` names main),
 # one checkout of acme/app at $T/dev/app, and a fake t3 in $T/bin. t3's
@@ -75,7 +75,7 @@ fs_go() {
 
 # fs_start <n>...: a run of these issues, named after the first.
 fs_start() {
-  fs_go start acme/app --name "#$1" --thread f1 --env e1 "$@"
+  fs_go start acme/app --skill ship-set --name "#$1" --thread f1 --env e1 "$@"
   eq "start exit" 0 "$code"
 }
 
@@ -140,7 +140,7 @@ t_fs_start_writes_run() {
   # Given: #42 "Export orders", open, size/L
   fs_setup; fs_issue 42 OPEN '["size/L"]'
   # When
-  fs_go start acme/app --name "#42" --thread f1 --env e1 42
+  fs_go start acme/app --skill ship-set --name "#42" --thread f1 --env e1 42
   # Then
   eq exit 0 "$code"
   eq runs 1 "$(ls -1 "$T/orchestrate/acme-app" | wc -l | tr -d ' ')"
@@ -153,7 +153,7 @@ t_fs_start_uses_default_home() {
   # When
   cd "$T"
   run env -u ORCHESTRATE_HOME HOME="$T" T3CODE_CLI_PATH="$T/bin/t3" KICKOFF_DEV_ROOT="$T/dev" KICKOFF_REPO_MAP="$T/map.tsv" GH_ISSUE_STORE="$T/conv.json" \
-    GIT_ALLOW_PROTOCOL=file bash "$F" start acme/app --name "#42" --thread f1 --env e1 42
+    GIT_ALLOW_PROTOCOL=file bash "$F" start acme/app --skill ship-set --name "#42" --thread f1 --env e1 42
   # Then
   eq runs 1 "$(ls -1 "$T/.agents/orchestrate-in-t3/acme-app" 2>/dev/null | wc -l | tr -d ' ')"
 }
@@ -653,7 +653,7 @@ t_fs_no_checkout_asks() {
 # thread is not "".
 fs_lib_run() {
   local f
-  fs_go start acme/lib --name "#5" --thread f2 --env e1 5; eq "lib start exit" 0 "$code"
+  fs_go start acme/lib --skill ship-set --name "#5" --thread f2 --env e1 5; eq "lib start exit" 0 "$code"
   f="$(ls -1d "$T"/orchestrate/acme-lib/*/ | sort | tail -1)state.json"
   jq -c --arg t "${1:-}" --arg at "${2:-2026-11-01T00:00:00Z}" '.started_at = $at
     | if $t == "" then . else .threads += [{ref: "acme/lib#5", stage: "ticket", thread: $t, status: "started", command: "ship"}] end' \
@@ -1128,7 +1128,7 @@ t_fs_watch_wakes_start() {
   fs_go watch acme/app --once
   # Then
   eq line '{"wake":["start #42"],"woke":true,"sent":[]}' "$out"
-  eq sends "thread send f1 /orchestrate-in-t3 check" "$(fs_sends)"
+  eq sends "thread send f1 /ship-set check" "$(fs_sends)"
   eq threads '[]' "$(fs_state .threads)"
 }
 
@@ -1150,7 +1150,7 @@ t_fs_watch_third_fail_wakes() {
   # When
   fs_go watch acme/app --once; fs_go watch acme/app --once
   # Then
-  eq sends "thread send f1 /orchestrate-in-t3 check" "$(fs_sends)"
+  eq sends "thread send f1 /ship-set check" "$(fs_sends)"
   eq state '{"fails":4,"alerted":true}' "$(fs_state '{fails: .timer.fails, alerted: .timer.alerted}')"
 }
 
@@ -1536,7 +1536,7 @@ t_fs_start_copies_page() {
   # Given: #42 open, size/S
   fs_setup; fs_issue 42 OPEN '["size/S"]'
   # When
-  fs_go start acme/app --name "#42" --thread f1 --env e1 42
+  fs_go start acme/app --skill ship-set --name "#42" --thread f1 --env e1 42
   # Then
   eq page "1 e1" "$(grep -c "<meta name=\"orchestrate-run\" content=\"acme/app/$(basename "$(fs_run)")\">" "$(fs_run)/board.html") $(fs_state -r .env)"
 }
@@ -1649,7 +1649,7 @@ t_fs_watch_wakes_settle() {
   fs_go watch acme/app --once
   # Then
   eq line '{"wake":["settle #42"],"woke":true,"sent":[]}' "$out"
-  eq sends "thread send f1 /orchestrate-in-t3 check" "$(fs_sends)"
+  eq sends "thread send f1 /ship-set check" "$(fs_sends)"
 }
 
 cases=(

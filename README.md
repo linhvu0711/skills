@@ -42,7 +42,7 @@ flowchart LR
   subgraph starters ["a thread per issue, by its labels"]
     direction TB
     t3[run-in-t3]
-    orch[orchestrate-in-t3]
+    orch[ship-set]
   end
   starters -->|ready to build| ship
   starters -->|manual| task[complete-task]
@@ -68,11 +68,11 @@ Solid line: starts the next skill by itself. Long dashes: you run the next skill
 Not drawn: when an issue is not ready, make-plan stops and names grill or triage for you to run.
 
 - [ship](skills/ship/) runs the four steps in one run: plan, build and prove, open the PR, and ready it. After the plan it picks a ship mode: `review` opens the plan as a page and builds only after you say `go`, `ready` stops at a PR that is ready to merge, and `merge` merges it. Type `--review`, `--ready`, or `--merge` to pick the mode yourself. It builds on your machine by default; add `devin` or `cursor` to build in the cloud with [build-in-cloud](skills/build-in-cloud/).
-- [run-in-t3](skills/run-in-t3/) starts the next skill for each issue in a new T3 Code thread. [orchestrate-in-t3](skills/orchestrate-in-t3/) does the same for a whole set of issues from one pinned thread, every few minutes, until all are closed. Both pick the skill from the issue's labels: ship, [complete-task](skills/complete-task/) for a manual task, [ready-pr](skills/ready-pr/) for an open PR, or grill and triage for a seed or a bug.
+- [run-in-t3](skills/run-in-t3/) starts the next skill for each issue in a new T3 Code thread. [ship-set](skills/ship-set/) does the same for a whole set of issues from one pinned thread, every few minutes, until all are closed. Both pick the skill from the issue's labels: ship, [complete-task](skills/complete-task/) for a manual task, [ready-pr](skills/ready-pr/) for an open PR, or grill and triage for a seed or a bug.
 - To go step by step, run [make-plan](skills/make-plan/) yourself. Then build the plan on your machine with [build-and-prove](skills/build-and-prove/), which films the walks in one proofbox Sandbox when the plan has any, or send it to Devin or Cursor with build-in-cloud, which watches the session until the PR is ready.
 - After build-and-prove, [make-pr](skills/make-pr/) opens the PR with its proof folder, and ready-pr takes it through review. ready-pr checks each review comment with [validate-pr-reviews](skills/validate-pr-reviews/) and resolves a stuck rebase by the shared conflict rules.
 - Built it yourself? Run make-pr, then ready-pr.
-- [review-pr](skills/review-pr/) is a separate review you run by hand on any PR. [clean-worktrees](skills/clean-worktrees/) removes the worktrees of merged PRs; ship and orchestrate-in-t3 run it after a merge.
+- [review-pr](skills/review-pr/) is a separate review you run by hand on any PR. [clean-worktrees](skills/clean-worktrees/) removes the worktrees of merged PRs; ship and ship-set run it after a merge.
 
 ### 3. Keep the codebase healthy
 
@@ -122,7 +122,7 @@ Solid line: starts the next skill by itself. Long dashes: you run the next skill
 | Skill | What it does |
 |---|---|
 | [run-in-t3](skills/run-in-t3/) | Starts the skill each issue needs in a new T3 Code thread: /ship, /triage, /grill, /ready-pr, or /complete-task. |
-| [orchestrate-in-t3](skills/orchestrate-in-t3/) | Runs a set of issues to closed from one pinned T3 Code thread, starting one thread per issue at each new stage. |
+| [ship-set](skills/ship-set/) | Runs a set of issues to closed from one pinned T3 Code thread, starting one thread per issue at each new stage. |
 | [ship](skills/ship/) | Takes an issue from plan to a pull request in one run. After the plan it picks how far to go: wait for your review of the plan, stop at a ready PR, or merge it. You can pick it yourself. |
 | [make-plan](skills/make-plan/) | Turns a ready issue, several tickets, or an epic, into a plan a coding agent can follow cold: seams, tests, slices, doc updates, UI walks. |
 | [build-and-prove](skills/build-and-prove/) | Builds a plan on your machine. For a plan with UI walks, it runs the app and the Gates CI does not run in one proofbox Sandbox and has a walker film the walks as proof; a plan with no UI runs its Gates on your machine and in CI. |
@@ -176,12 +176,12 @@ Each helper a skill starts, a skill agent or the explorer or the runner, names a
 ## Needs
 
 - `gh`, signed in, for every skill that reads or writes GitHub issues and pull requests.
-- `jq`, for the skills that call an API: [ship](skills/ship/), [run-in-t3](skills/run-in-t3/), [orchestrate-in-t3](skills/orchestrate-in-t3/), [build-in-cloud](skills/build-in-cloud/), [ready-pr](skills/ready-pr/), [sync-harnesses](skills/sync-harnesses/), and `scripts/link.sh` and the [subagent gate](hooks/subagent-gate.md).
+- `jq`, for the skills that call an API: [ship](skills/ship/), [run-in-t3](skills/run-in-t3/), [ship-set](skills/ship-set/), [build-in-cloud](skills/build-in-cloud/), [ready-pr](skills/ready-pr/), [sync-harnesses](skills/sync-harnesses/), and `scripts/link.sh` and the [subagent gate](hooks/subagent-gate.md).
 - `python3`, for the skills that ship a script or build an HTML page.
 
 Optional, only for the skills that name them:
 
-- T3 Code and its `t3` command: [run-in-t3](skills/run-in-t3/), [orchestrate-in-t3](skills/orchestrate-in-t3/).
+- T3 Code and its `t3` command: [run-in-t3](skills/run-in-t3/), [ship-set](skills/ship-set/).
 - proofbox: [build-and-prove](skills/build-and-prove/), and [ship](skills/ship/) on its local route, for a plan with UI walks.
 - Devin: [build-in-cloud](skills/build-in-cloud/), and [ship](skills/ship/) when you name it, and Devin Review, or another review tool, for [ready-pr](skills/ready-pr/).
 - Cursor: [build-in-cloud](skills/build-in-cloud/).
