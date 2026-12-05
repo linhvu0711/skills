@@ -9,7 +9,8 @@
 # is not walked, and a head already listed is not walked again. More than 100
 # open PRs on one branch is a stop, not a short list.
 #
-# Then each PR, in that order, is rebased in its own temp worktree of
+# Then each PR, in that order, is moved by core/git/move-branch.sh: rebased
+# in its own temp worktree of
 # origin/<head> onto origin/<base>, dropping the commits its base had before
 # (`--onto`, from the merge base with the base's old tip), and pushed with
 # `--force-with-lease` against its own old tip. A local branch of that name
@@ -40,7 +41,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 . "$here/../../../core/die.sh"
 
 usage='usage: restack.sh <owner/repo> <checkout> <branch> <old-sha> [--own <n>[,<n>...]]'
-checkout="$here/../../../core/git/checkout.sh"
+core="$here/../../../core"
 . "$here/../../../core/github/gh.sh"
 
 # children <branch>: the open PRs on <branch>, one line each, by number.
@@ -80,54 +81,17 @@ old_of() {
   return 1
 }
 
-# drop_tmp: remove the current PR's temp worktree, `pwt`, if one is held.
-drop_tmp() {
-  local err
-  [ -n "$pwt" ] || return 0
-  if ! err="$(g worktree remove --force "$pwt" 2>&1)"; then
-    printf 'WARN %s: %s\n' "$pwt" "$(printf '%s\n' "$err" | tail -1)" >&2
-  fi
-  pwt=""
-}
-
 # move_one: move the PR in base, head, url, fork. Sets `result`; 1 is a stop.
 move_one() {
-  local parent_old child_old n hold up files new err
+  local parent_old child_old
   [ "$fork" = "fork=false" ] || { result="SKIP $url: fork PR, not mine"; return 1; }
   parent_old="$(old_of "$base")" || { result="SKIP $url: $base was not moved"; return 1; }
-  g fetch -q origin "$base" "$head" 2>/dev/null || { result="SKIP $url: cannot fetch $head"; return 1; }
+  # The old tip, read before the move: a PR stacked on this one finds its
+  # fork point from it.
+  g fetch -q origin "$head" 2>/dev/null || { result="SKIP $url: cannot fetch $head"; return 1; }
   child_old="$(g rev-parse "origin/$head")"
-  if g show-ref -q --verify "refs/heads/$head"; then
-    n="$(g rev-list --count "origin/$head..$head")"
-    [ "$n" -eq 0 ] || { result="SKIP $url: $head has $n commit(s) not on origin"; return 1; }
-  fi
-  hold="$(bash "$checkout" holder "$wt" "$head")"
-  if [ -n "$hold" ] && [ -n "$(git -C "$hold" status --porcelain)" ]; then
-    result="SKIP $url: worktree $hold has uncommitted changes"; return 1
-  fi
-  pwt=""
-  g worktree add -q --detach "$tmp/wt-$num" "origin/$head" 2>/dev/null || { result="SKIP $url: cannot check out $head"; return 1; }
-  pwt="$tmp/wt-$num"
-  up="$(git -C "$pwt" merge-base "$parent_old" HEAD)" || { drop_tmp; result="SKIP $url: no commit in common with $base"; return 1; }
-  # A rebase drops merge commits, and with them any resolution made there.
-  if [ "$(git -C "$pwt" rev-list --merges --count "$up..HEAD")" -gt 0 ]; then
-    drop_tmp; result="SKIP $url: $head has merge commits; move it by hand"; return 1
-  fi
-  if ! git -C "$pwt" rebase -q --onto "origin/$base" "$up" >/dev/null 2>&1; then
-    files="$(git -C "$pwt" diff --name-only --diff-filter=U | tr '\n' ',' | sed 's/,$//; s/,/, /g')"
-    git -C "$pwt" rebase --abort; drop_tmp
-    result="CLASH $url: $files"; return 1
-  fi
-  new="$(git -C "$pwt" rev-parse HEAD)"
-  if ! err="$(git -C "$pwt" push -q --force-with-lease="refs/heads/$head:$child_old" origin "HEAD:refs/heads/$head" 2>&1)"; then
-    drop_tmp; result="SKIP $url: push refused: $(printf '%s\n' "$err" | tail -1)"; return 1
-  fi
-  drop_tmp
-  if [ -n "$hold" ]; then git -C "$hold" reset -q --keep "$new"
-  elif g show-ref -q --verify "refs/heads/$head"; then g branch -f "$head" "$new" >/dev/null
-  fi
+  result="$(bash "$core/git/move-branch.sh" "$wt" "$head" "$base" "$parent_old" "$url")" || return 1
   olds_b+=("$head"); olds_s+=("$child_old")
-  result="MOVED $url ${child_old:0:7}..${new:0:7}"
 }
 
 own=""
@@ -137,8 +101,6 @@ fi
 repo="$1"; wt="$2"; seen=" $3 "; stack=()
 walk "$3"
 olds_b=("$3"); olds_s=("$4"); left=" "
-# rmdir, not rm -rf: a worktree git could not remove stays where its WARN points.
-tmp="$(mktemp -d)"; pwt=""; trap 'drop_tmp; rmdir "$tmp" 2>/dev/null || true' EXIT
 moved=0; stopped=0
 for line in ${stack[@]+"${stack[@]}"}; do
   read -r num base head url fork <<<"$line"

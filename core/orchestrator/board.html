@@ -129,6 +129,23 @@
   .owner.done .what a { color: var(--muted); }
   .ref { font-family: var(--mono); font-size: 11.5px; padding: 0 4px; border-radius: 4px; background: var(--col); color: var(--ink); }
 
+  /* A ship-stack Run's Stack, above the columns: the Layers bottom first, the held issues, and the ones left out. */
+  .stack { display: none; flex-wrap: wrap; gap: 14px; padding: 16px 20px 0; }
+  .stack.on { display: flex; }
+  .sbox { flex: 1 1 260px; min-width: 0; background: var(--col); border-radius: 12px; padding: 10px; }
+  .sbox.layers { flex: 2 1 440px; }
+  .sbox .colhint { padding-bottom: 8px; }
+  .srows { list-style: none; padding: 4px; display: flex; flex-direction: column; gap: 6px; max-height: 190px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--thumb) transparent; margin: -4px; }
+  .srow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); padding: 7px 10px; font-size: 12.5px; color: var(--muted); }
+  .srow .pos { font-family: var(--mono); font-size: 11.5px; color: var(--faint); min-width: 14px; }
+  .srow .t { flex: 1 1 140px; min-width: 0; color: var(--ink); font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .srow .why { flex-basis: 100%; }
+  .state { font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 4px; line-height: 18px; background: var(--col); color: var(--muted); white-space: nowrap; }
+  .state.ready { background: var(--done-soft); color: var(--done); }
+  .state.catching, .state.building { background: var(--agent-soft); color: var(--agent); }
+  .state.waits { background: var(--you-soft); color: var(--you); }
+  .state.nopr { background: var(--warn-soft); color: var(--warn); }
+
   .skel { height: 84px; border-radius: 8px; background: linear-gradient(90deg, var(--card) 0%, var(--col) 50%, var(--card) 100%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; opacity: .8; }
   @keyframes shimmer { to { background-position: -200% 0; } }
 
@@ -167,6 +184,9 @@
 
   @media (max-width: 760px) {
     .top { gap: 10px 14px; padding: 10px 14px; }
+    .stack { padding: 12px 14px 0; gap: 10px; flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x mandatory; flex: none; }
+    .sbox, .sbox.layers { flex: 0 0 84vw; scroll-snap-align: start; }
+    .srows { max-height: 150px; }
     .progress .track { width: 80px; }
     .board { grid-template-columns: repeat(4, 84vw); scroll-snap-type: x mandatory; padding: 12px 14px 20px; }
     .col { scroll-snap-align: start; }
@@ -185,6 +205,7 @@
   <button class="needbtn" id="needbtn" aria-pressed="false"></button>
 </div>
 <div class="banner" id="banner"></div>
+<section class="stack" id="stack" aria-label="Stack"></section>
 <main class="board" id="board"></main>
 
 <div class="scrim" id="scrim"></div>
@@ -254,6 +275,36 @@
       '<div class="title">' + esc(x.title) + '</div>' + ownerHtml(x) + '</div>'
   }
 
+  // stackHtml: a ship-stack Run's Stack, from board.json's stack, or '' for
+  // any other Run.
+  var STATE = { 'ready': 'ready', 'catching up': 'catching', 'building': 'building', 'waits for its thread': 'waits', 'no PR yet': 'nopr' }
+  function prNum(u) { return '#' + String(u).split('/').pop() }
+  function prLink(u) { return '<a class="num" href="' + esc(u) + '" target="_blank" rel="noopener">PR ' + esc(prNum(u)) + '</a>' }
+  // An owner is the other Run's thread link, `[name](t3-thread://…)`, as the state keeps it.
+  function owner(o) { var m = /^\[(.*)\]\((.*)\)$/.exec(o || ''); return m ? esc(m[1]) : esc(o) }
+  function box(cls, title, hint, rows) {
+    return '<div class="sbox ' + cls + '"><div class="colhead"><h2>' + title + '</h2><span class="count">' + rows.length + '</span></div>' +
+      '<div class="colhint">' + hint + '</div>' +
+      (rows.length ? '<ol class="srows">' + rows.join('') + '</ol>' : '<div class="nothing">None</div>') + '</div>'
+  }
+  function stackHtml(d) {
+    var s = d && d.stack
+    if (!s) return ''
+    var link = s.link && s.link.number ? 'Linked on GitHub as stack ' + esc(s.link.number) : s.link && s.link.why ? 'Not linked on GitHub: ' + esc(s.link.why) : 'Not linked on GitHub yet'
+    var layers = s.layers.map(function (l, i) {
+      return '<li class="srow"><span class="pos">' + (i + 1) + '</span>' + num(l) + '<span class="t" title="' + esc(l.title) + '">' + esc(l.title) + '</span>' +
+        (l.pr ? prLink(l.pr.url) : '') + (l.repairs ? '<span>repairs ' + prLink(l.repairs) + '</span>' : '') +
+        '<span class="state ' + (STATE[l.state] || '') + '">' + esc(l.state) + '</span></li>'
+    })
+    var held = s.held.map(function (h) {
+      return '<li class="srow">' + num(h) + '<span class="t" title="' + esc(h.title) + '">' + esc(h.title) + '</span><span class="why">owned by ' + owner(h.owner) + '</span></li>'
+    })
+    var left = s.left_out.map(function (o) {
+      return '<li class="srow">' + num(o) + '<span class="t" title="' + esc(o.title || '') + '">' + esc(o.title || '') + '</span><span class="why">' + esc(o.why) + '</span></li>'
+    })
+    return box('layers', 'Stack, bottom first', link, layers) + box('', 'Held', 'Another Run owns these', held) + box('', 'Left out', 'Not this Stack\'s work', left)
+  }
+
   function top() {
     var loading = !B || !B.issues
     var counted = loading ? [] : B.issues.filter(function (x) { return !x.removed })
@@ -303,6 +354,9 @@
     document.querySelectorAll('.col').forEach(function (s) { scrolled[s.getAttribute('data-col')] = s.querySelector('.cards').scrollTop })
     document.body.classList.toggle('stale', stale && !!B)
     top()
+    var sh = B ? stackHtml(B) : ''
+    $('stack').className = 'stack' + (sh ? ' on' : '')
+    $('stack').innerHTML = sh
     if (stale && !B) {
       $('board').innerHTML = '<div class="nothing failed"><b>Cannot read the page data.</b> The page server or the run folder is gone. Run <code>/' + esc(SKILL) + ' resume</code> in a thread.</div>'
       return

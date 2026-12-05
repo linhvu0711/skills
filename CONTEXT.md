@@ -408,11 +408,11 @@ _Avoid_: draft thread, idle thread
 ## Orchestrator
 
 **Orchestrator**:
-The skill, and its T3 thread, that starts one thread for each issue in a Set when the issue has no open blocker and reaches a new Stage. It never builds or merges, and in the threads it starts it only sends `/ready-pr` to a thread whose PR has conflicts and settles a finished /grill or /triage thread whose issue moved on. The user handles each thread.
+A skill, and its T3 thread, that runs a Set from one lead thread. There are two, `ship-set` and `ship-stack`. It starts one thread for each issue in the Set when the issue is free to start and reaches a new Stage, and it never builds or merges. In the threads it starts it only sends `/ready-pr` to a thread whose PR has conflicts and settles a finished /grill or /triage thread whose issue moved on. In a `ship-stack` Run it also judges each new issue and runs the Catch-up pass. The user handles each thread.
 _Avoid_: factory, autopilot, scheduler
 
 **Run**:
-One orchestrator pass over one Set, from `/ship-set` until every issue in the Set is closed or the user stops it. A repo can hold several live Runs, and a command reaches a Run through the lead thread that started it.
+One orchestrator pass over one Set. A `ship-set` Run ends when every issue in the Set is closed, and a `ship-stack` Run ends when its Stack is ready to merge. The user can stop either. A repo can hold several live Runs, and a command reaches a Run through the lead thread that started it.
 _Avoid_: session, job, batch
 
 **Run repo**:
@@ -420,11 +420,11 @@ The repo a Run starts in. Its issues show as `#n`; issues from other repos show 
 _Avoid_: home repo (that is a retro card's repo), main repo
 
 **Owner run**:
-The Run that took an issue first. Another Run that holds the same issue only shows it and waits.
+The Run that took an issue first. Another Run that holds the same issue only shows it and waits. In a `ship-stack` Run that issue is no Layer, and a ticket it blocks waits until it is closed.
 _Avoid_: first run, main run
 
 **Set**:
-The issues a Run must close. It is fixed at the start, from a list, an epic, or a rule such as "assigned to me". The user adds or removes issues. Issues the Run makes (sub-issues, follow-ups) join by themselves. Its issues can live in any repo.
+The issues a Run works through. It is fixed at the start, from a list, an epic, or a rule such as "assigned to me". The user adds or removes issues. In a `ship-set` Run, issues the Run makes (sub-issues, Fix-later issues) join by themselves. In a `ship-stack` Run the orchestrator judges each one. A `ship-set` Set can hold issues from any repo, and a `ship-stack` Set holds issues of one repo.
 _Avoid_: queue, backlog, scope
 
 **Router**:
@@ -454,3 +454,29 @@ _Avoid_: daemon, poller, timer
 **Board**:
 The local page that shows one Run: each issue of the Set as a card in a column by Stage, and who has the ball. It only reads.
 _Avoid_: dashboard, kanban
+
+## Stack
+
+**Stack**:
+The one line of PRs that a `ship-stack` Run ends as. Each PR has the PR below it as its base, and the bottom PR has the base branch. It merges bottom up in one go, and the Run merges none of it.
+_Avoid_: chain, train, PR tree
+
+**Layer**:
+One ticket's PR in a Stack. Each ticket the Run builds is a Layer.
+_Avoid_: slice, level, step
+
+**Top**:
+The newest Layer in the Stack. The next ticket to finish takes its Place above it.
+_Avoid_: tip, head
+
+**Place**:
+Where a Layer sits in the Stack. A ticket takes it when its build, tests, and proof are done, first built first in, and the script hands it out in one locked step that pushes the branch.
+_Avoid_: slot, turn, position
+
+**Catch-up pass**:
+The one pass at the end of a `ship-stack` Run that moves each Layer that is behind onto the Layer below it, bottom up, with one last check run each. The bottom Layer moves onto the base branch's new tip.
+_Avoid_: final rebase, sync, restack round
+
+**Fix-later issue**:
+An issue filed during a Run for work that a PR leaves for later, named under that PR's `## Follow-ups`.
+_Avoid_: follow-up, deferred issue

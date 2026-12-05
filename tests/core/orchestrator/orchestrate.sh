@@ -21,7 +21,10 @@ fs_setup() {
   printf '{"defaultBranchRef":{"name":"main"},"nameWithOwner":"acme/app"}\n' > "$FAKE_GH/repo-view.json"
   echo '[]' > "$FAKE_GH/label-list.json"
   git init -q -b main "$T/dev/app"
-  git -C "$T/dev/app" -c user.email=t@example.invalid -c user.name=t commit -q --allow-empty -m init
+  # A Catch-up move rebases in this checkout, so git needs a committer here;
+  # Linux, unlike macOS, guesses none from the host.
+  git -C "$T/dev/app" config user.email t@example.invalid; git -C "$T/dev/app" config user.name t
+  git -C "$T/dev/app" commit -q --allow-empty -m init
   git -C "$T/dev/app" remote add origin https://github.com/acme/app.git
   cat > "$T/bin/t3" <<'EOF'
 #!/usr/bin/env bash
@@ -47,18 +50,18 @@ EOF
   export FAKE_T3_DIR="$T"
 }
 
-# fs_issue <n> <state> <labels> [blocked-by] [prs] [subs] [title]: issue #n
+# fs_issue <n> <state> <labels> [blocked-by] [prs] [subs] [title] [body]: issue #n
 # in the GraphQL answer of acme/app, or of acme/$FS_REPO when that is set.
 # <labels> is a JSON list of names; the rest are JSON lists of nodes, empty
 # when left out. A blocker or sub-issue node with no repository is in the
-# issue's repo. The title is "Export orders" unless given.
+# issue's repo. The title is "Export orders" unless given; the body is empty.
 fs_issue() {
   local title="${7:-Export orders}" dir="$T/issues${FS_REPO:+-$FS_REPO}"
   mkdir -p "$dir"
   jq -cn --argjson n "$1" --arg s "$2" --argjson l "$3" --argjson b "${4:-[]}" \
-    --argjson p "${5:-[]}" --argjson u "${6:-[]}" --arg t "$title" --arg repo "acme/${FS_REPO:-app}" \
+    --argjson p "${5:-[]}" --argjson u "${6:-[]}" --arg t "$title" --arg body "${8:-}" --arg repo "acme/${FS_REPO:-app}" \
     'def inrepo: map(.repository //= {nameWithOwner: $repo});
-     {number: $n, title: $t, state: $s, createdAt: "2026-10-01T00:00:00Z",
+     {number: $n, title: $t, state: $s, body: $body, createdAt: "2026-10-01T00:00:00Z",
       labels: {nodes: [$l[] | {name: .}]}, subIssues: {nodes: ($u | inrepo)},
       blockedBy: {nodes: ($b | inrepo)}, closedByPullRequestsReferences: {nodes: $p}}' > "$dir/$1.json"
   jq -s '{data: {repository: (map({key: "i\(.number)", value: .}) | from_entries)}}' "$dir"/*.json \
@@ -1756,6 +1759,581 @@ t_fs_watch_wakes_settle() {
   eq sends "thread send f1 /ship-set check" "$(fs_sends)"
 }
 
+# fs_stack_run <n>...: a ship-stack run of these issues, each open and
+# size/S, named after the first, with fs_remote's bare repo as origin.
+fs_stack_run() {
+  fs_setup; local n
+  for n in "$@"; do fs_issue "$n" OPEN '["size/S"]'; done
+  fs_remote
+  fs_go start acme/app --skill ship-stack --name "#$1" --env e1 "$@"
+  eq "start exit" 0 "$code"
+}
+
+# fs_wt <n> <branch> [<from>]: a clone $T/wt<n> of $T/remote.git on a new
+# branch made from origin/<from>, main when left out, with one commit that
+# writes <n>.txt.
+fs_wt() {
+  git clone -q "$T/remote.git" "$T/wt$1"
+  git -C "$T/wt$1" checkout -q -b "$2" "origin/${3:-main}"
+  printf '%s\n' "$1" > "$T/wt$1/$1.txt"
+  git -C "$T/wt$1" add "$1.txt"
+  git -C "$T/wt$1" -c user.email=t@example.invalid -c user.name=t commit -q -m "$2"
+}
+
+# fs_placed_42: a ship-stack run of #42 and #43; #42's feat/42-a placed on
+# main; #43's feat/43-b in $T/wt43, made from main, not placed.
+fs_placed_42() {
+  fs_stack_run 42 43
+  fs_wt 42 feat/42-a; fs_go place acme/app 42 "$T/wt42" feat/42-a
+  eq "place exit" 0 "$code"
+  fs_wt 43 feat/43-b
+}
+
+# fs_on_remote <branch>: yes when $T/remote.git has the branch, else no.
+fs_on_remote() { if git -C "$T/remote.git" rev-parse -q --verify "refs/heads/$1" >/dev/null; then echo yes; else echo no; fi; }
+
+t_fs_place_empty_stack() {
+  # Given: a ship-stack run of #42; feat/42-a in $T/wt42 is one commit on main
+  fs_stack_run 42; fs_wt 42 feat/42-a
+  # When
+  fs_go place acme/app 42 "$T/wt42" feat/42-a
+  # Then
+  eq exit 0 "$code"
+  eq "last line" "BASE main" "$(tail -1 <<<"$out")"
+  eq pushed yes "$(fs_on_remote feat/42-a)"
+  eq layers '["feat/42-a"]' "$(fs_state '[.stack.layers[].branch]')"
+}
+
+t_fs_place_move() {
+  # Given: #42 placed on feat/42-a; #43's feat/43-b made from main
+  fs_placed_42
+  # When
+  fs_go place acme/app 43 "$T/wt43" feat/43-b
+  # Then
+  eq exit 0 "$code"
+  eq "last line" "MOVE feat/42-a" "$(tail -1 <<<"$out")"
+  eq pushed no "$(fs_on_remote feat/43-b)"
+  eq layers '["feat/42-a"]' "$(fs_state '[.stack.layers[].branch]')"
+}
+
+t_fs_place_waits_for_lock() {
+  # Given: feat/42-a pushed with no layer yet; another holder holds the run's
+  # lock, and the first sleep of its wait writes #42's layer and frees it
+  fs_stack_run 42 43
+  fs_wt 42 feat/42-a; git -C "$T/wt42" push -q origin feat/42-a
+  fs_wt 43 feat/43-b
+  local rd; rd="$(fs_run)"
+  mkdir "$rd/.lock"; echo $$ > "$rd/.lock/pid"
+  cat > "$T/bin/sleep" <<EOF
+#!/usr/bin/env bash
+[ ! -e "$T/waited" ] || exit 0
+echo waited > "$T/waited"
+jq -c '.stack.layers += [{ref: "acme/app#42", branch: "feat/42-a", base: "main"}]' "$rd/state.json" > "$rd/state.json.new"
+mv "$rd/state.json.new" "$rd/state.json"
+rm -rf "$rd/.lock"
+EOF
+  # When
+  fs_go place acme/app 43 "$T/wt43" feat/43-b
+  # Then
+  eq waited waited "$(cat "$T/waited" 2>/dev/null || true)"
+  eq exit 0 "$code"
+  eq "last line" "MOVE feat/42-a" "$(tail -1 <<<"$out")"
+}
+
+t_fs_place_again_keeps_place() {
+  # Given: #42 placed on main, #43 not placed
+  fs_placed_42
+  # When
+  fs_go place acme/app 42 "$T/wt42" feat/42-a
+  # Then
+  eq exit 0 "$code"
+  eq "last line" "BASE main" "$(tail -1 <<<"$out")"
+  eq layers 1 "$(fs_state '.stack.layers | length')"
+}
+
+# fs_blocked_43 <state>: a ship-stack run of #42 and #43, #43 blocked by
+# #42 in <state>, with #42's thread t42 started.
+fs_blocked_43() {
+  fs_setup; fs_issue 42 OPEN '["size/S"]'; fs_issue 43 OPEN '["size/S"]' "[{\"number\":42,\"state\":\"$1\"}]"
+  fs_remote
+  fs_go start acme/app --skill ship-stack --name "#42" --env e1 42 43
+  eq "start exit" 0 "$code"
+  fs_record 42 ticket t42 ship
+}
+
+t_fs_blocked_by_placed_starts_on_top() {
+  # Given: #43 blocked by open #42; #42 placed on feat/42-a
+  fs_blocked_43 OPEN
+  fs_wt 42 feat/42-a; fs_go place acme/app 42 "$T/wt42" feat/42-a
+  eq "place exit" 0 "$code"
+  # When
+  fs_go check acme/app
+  # Then
+  local msg; msg="$(jq -r '.starts[0].message' <<<"$out")"
+  has message "/ship --ready #43 on feat/42-a --place 'bash " "$msg"
+  eq "message end" " place acme/app --thread f1 acme/app#43'" "${msg##*orchestrate.sh}"
+}
+
+t_fs_blocked_by_held_waits() {
+  # Given: #43 blocked by open #42, which another run started first owns
+  fs_setup; fs_issue 42 OPEN '["size/S"]'; fs_issue 43 OPEN '["size/S"]' '[{"number":42,"state":"OPEN"}]'
+  fs_in f2 start acme/app --skill ship-set --name "#42" --env e1 42
+  eq "other start exit" 0 "$code"
+  fs_set_state '.started_at = "2026-10-01T00:00:00Z"'
+  mv "$(fs_run)" "$T/orchestrate/acme-app/20200101T000000Z"
+  fs_go start acme/app --skill ship-stack --name "#43" --env e1 42 43
+  eq "start exit" 0 "$code"
+  # When
+  fs_go check acme/app
+  # Then
+  eq starts '[]' "$(jq -c .starts <<<"$out")"
+  eq action "waits for a Place: #42" "$(jq -r '.issues[] | select(.ref == "acme/app#43") | .action' <<<"$out")"
+}
+
+t_fs_stack_ship_merge_stops() {
+  # Given: a ship-stack run of #42; ship ready is taken
+  fs_stack_run 42
+  fs_go change acme/app ship ready 42
+  eq "ready exit" 0 "$code"
+  # When
+  fs_go change acme/app ship merge 42
+  # Then
+  eq exit 1 "$code"
+  has stderr "a ship-stack Run merges nothing" "$err"
+}
+
+t_fs_stack_start_leaves_out() {
+  # Given: #42 open; #44 open with open PR 45; acme/lib#5 open
+  fs_setup; fs_lib
+  fs_issue 42 OPEN '["size/S"]'
+  fs_issue 44 OPEN '["size/S"]' '[]' '[{"number":45,"url":"https://github.com/acme/app/pull/45","state":"OPEN","createdAt":"2026-10-01T00:00:00Z","body":""}]'
+  FS_REPO=lib fs_issue 5 OPEN '["size/S"]'
+  # When
+  fs_go start acme/app --skill ship-stack --name "#42" --env e1 42 44 acme/lib#5
+  # Then
+  eq left_out '[{"ref":"acme/app#44","why":"has an open PR https://github.com/acme/app/pull/45"},{"ref":"acme/lib#5","why":"in another repo; a Stack holds one repo"}]' \
+    "$(jq -c .left_out <<<"$out")"
+}
+
+# fs_stack_epic: a ship-stack run of epic #70, whose open sub-issue #71 is
+# size/S.
+fs_stack_epic() {
+  fs_setup; fs_issue 70 OPEN '[]' '[]' '[]' '[{"number":71,"state":"OPEN"}]' "Order export"
+  fs_issue 71 OPEN '["size/S"]'
+  fs_go start acme/app --skill ship-stack --name "#70" --env e1 70
+  eq "start exit" 0 "$code"
+}
+
+t_fs_stack_sub_issue_judged() {
+  # Given: a ship-stack run of epic #70 with open sub-issue #71
+  fs_stack_epic
+  # When
+  fs_go check acme/app
+  # Then
+  eq judge '{"ref":"acme/app#71","sub_of":"acme/app#70"}' "$(jq -c '.judge[0] | {ref, sub_of}' <<<"$out")"
+  eq changed true "$(jq -c .changed <<<"$out")"
+  eq set '["acme/app#70"]' "$(fs_state .set)"
+}
+
+# fs_commit <dir> <file> <text>: a commit in <dir> that writes the file.
+fs_commit() {
+  printf '%s\n' "$3" > "$1/$2"
+  git -C "$1" add "$2"
+  git -C "$1" -c user.email=t@example.invalid -c user.name=t commit -q -m "$2"
+}
+
+# fs_layer_pr <branch> <n> <base> [body] [mergeable] [head] [state]: PR <n>
+# of the branch, as `gh pr list --head <branch>` answers: open, mergeable,
+# its head the branch's tip on $T/remote.git unless given.
+fs_layer_pr() {
+  local head="${6:-}"
+  [ -n "$head" ] || head="$(git -C "$T/remote.git" rev-parse "$1")"
+  jq -cn --arg b "$1" --argjson n "$2" --arg base "$3" --arg body "${4:-}" --arg m "${5:-MERGEABLE}" --arg h "$head" --arg st "${7:-OPEN}" \
+    '[{number: $n, url: "https://github.com/acme/app/pull/\($n)", state: $st, baseRefName: $base, headRefOid: $h, mergeable: $m, body: $body}]' \
+    > "$FAKE_GH/pr-list.$(printf '%s' "$1" | tr / _).json"
+}
+
+# fs_two_layers [body]: a ship-stack run of #42 and #43; #42 placed on
+# feat/42-a with PR 52 on main; #43 placed on feat/43-b, whose second commit
+# writes app.sh lines 1 to 3, with PR 53 on feat/42-a and the body given.
+fs_two_layers() {
+  fs_stack_run 42 43
+  fs_wt 42 feat/42-a; fs_go place acme/app 42 "$T/wt42" feat/42-a
+  eq "place 42 exit" 0 "$code"
+  fs_wt 43 feat/43-b feat/42-a; fs_commit "$T/wt43" app.sh $'a\nb\nc'
+  fs_go place acme/app 43 "$T/wt43" feat/43-b
+  eq "place 43 exit" 0 "$code"
+  fs_layer_pr feat/42-a 52 main
+  fs_layer_pr feat/43-b 53 feat/42-a "${1:-}"
+}
+
+t_fs_followup_names_layer() {
+  # Given: PR 53 lists follow-up #60, a bug on app.sh:2, a line #43 wrote
+  fs_two_layers $'## Follow-ups\n- #60: wrong exit code'
+  fs_issue 60 OPEN '["bug"]' '[]' '[]' '[]' "Wrong exit code" 'Seen: app.sh:2 exits 0 on a bad flag.'
+  # When
+  fs_go check acme/app
+  # Then
+  eq judge '{"ref":"acme/app#60","lines":["app.sh:2"],"in_diff":true,"layer_pr":"https://github.com/acme/app/pull/53"}' \
+    "$(jq -c '.judge[0] | {ref, lines, in_diff, layer_pr}' <<<"$out")"
+}
+
+t_fs_judged_in_and_out() {
+  # Given: PR 53 lists follow-ups #60, a bug on a line #43 wrote, and #61, a seed; checked once
+  fs_two_layers $'## Follow-ups\n- #60: wrong exit code\n- #61: dark mode'
+  fs_issue 60 OPEN '["bug"]' '[]' '[]' '[]' "Wrong exit code" 'Seen: app.sh:2 exits 0 on a bad flag.'
+  fs_issue 61 OPEN '["seed"]' '[]' '[]' '[]' "Dark mode" 'Dark mode for the board.'
+  fs_go check acme/app
+  # When
+  fs_go judged acme/app 60 in "a flaw #43 made"
+  eq "in exit" 0 "$code"
+  fs_go judged acme/app 61 out "a new idea"
+  # Then
+  eq exit 0 "$code"
+  eq set '["acme/app#60"]' "$(fs_state '[.set[] | select(. == "acme/app#60")]')"
+  eq repairs '"https://github.com/acme/app/pull/53"' "$(fs_state '.stack.repairs["acme/app#60"]')"
+  eq why '"a new idea"' "$(fs_state '.stack.why["acme/app#61"]')"
+  eq removed true "$(fs_state '.removed | index(["acme/app#61"]) != null')"
+}
+
+t_fs_asked_waits() {
+  # Given: a ship-stack run of epic #70 with open sub-issue #71, checked once
+  fs_stack_epic; fs_go check acme/app
+  # When
+  fs_go judged acme/app 71 ask "is the CSV menu part of this Stack?"
+  eq "ask exit" 0 "$code"
+  fs_go check acme/app
+  # Then
+  eq judge '[]' "$(jq -c .judge <<<"$out")"
+  eq asked '"is the CSV menu part of this Stack?"' "$(fs_state '.stack.judging["acme/app#71"].asked')"
+  eq set '["acme/app#70"]' "$(fs_state .set)"
+}
+
+t_fs_remove_after_place() {
+  # Given: #42 placed on feat/42-a; #43, with no Place, removed
+  fs_placed_42
+  fs_go change acme/app remove 43
+  eq "remove 43 exit" 0 "$code"
+  # When
+  fs_go change acme/app remove 42
+  # Then
+  eq exit 1 "$code"
+  has stderr "#42 has its Place in the Stack; it stays" "$err"
+  eq set '["acme/app#42"]' "$(fs_state .set)"
+}
+
+t_fs_watch_wakes_judge() {
+  # Given: a ship-stack run of epic #70 with open sub-issue #71; the lead
+  # thread f1 is done with its turn; the watcher's token is t
+  fs_stack_epic
+  echo '[{"threadId":"f1","status":"completed"}]' > "$T/t3-threads.json"
+  fs_set_state '.timer.watcher = {token: "t", pid: null}'
+  # When
+  fs_go watch acme/app --once --token t
+  # Then
+  has sends "thread send f1 /ship-stack check" "$(cat "$T/t3-sends.log" 2>/dev/null || true)"
+  eq judging '["acme/app#71"]' "$(fs_state '.stack.judging | keys')"
+}
+
+t_fs_layer_clash_leave_above() {
+  # Given: #42 and #43 placed; #43's thread t43 done with its turn; PR 53
+  # clashes with feat/42-a at head aaa; the watcher's token is t
+  fs_two_layers
+  fs_layer_pr feat/43-b 53 feat/42-a "" CONFLICTING aaa
+  fs_record 43 ticket t43 ship
+  echo '[{"threadId":"t43","status":"completed"}]' > "$T/t3-threads.json"
+  fs_set_state '.timer.watcher = {token: "t", pid: null}'
+  # When
+  fs_go watch acme/app --once --token t
+  # Then
+  has sends "thread send t43 /ready-pr https://github.com/acme/app/pull/53 --leave-above" "$(cat "$T/t3-sends.log" 2>/dev/null || true)"
+  eq pr 53 "$(fs_board '.issues[] | select(.ref == "acme/app#43") | .pr.number')"
+}
+
+t_fs_stack_link_once() {
+  # Given: #42 and #43 placed, PRs 52 and 53 open; GitHub makes stack 7;
+  # the watcher's token is t
+  fs_two_layers
+  echo '{"number":7}' > "$FAKE_GH/stacks.json"
+  fs_set_state '.timer.watcher = {token: "t", pid: null}'
+  # When
+  fs_go watch acme/app --once --token t
+  fs_go watch acme/app --once --token t
+  # Then
+  eq calls 1 "$(cat "$FAKE_GH/stacks.calls")"
+  has args "pull_requests[]=52" "$(cat "$FAKE_GH/stacks.args")"
+  has args "pull_requests[]=53" "$(cat "$FAKE_GH/stacks.args")"
+  eq number 7 "$(fs_state '.stack.link.number')"
+}
+
+t_fs_stack_link_fails() {
+  # Given: #42 and #43 placed, PRs 52 and 53 open; GitHub has no stacks API
+  fs_two_layers
+  echo 'HTTP 404: Not Found' > "$FAKE_GH/stacks.fail"
+  # When
+  fs_go check acme/app
+  # Then
+  eq exit 0 "$code"
+  eq why '"HTTP 404: Not Found"' "$(fs_state '.stack.link.why')"
+}
+
+t_fs_repair_comment() {
+  # Given: #60 judged in as a repair of PR 52, placed on fix/60-exit, its PR 54 open
+  fs_stack_run 42 60
+  fs_set_state '.stack.repairs["acme/app#60"] = "https://github.com/acme/app/pull/52"'
+  fs_wt 60 fix/60-exit; fs_go place acme/app 60 "$T/wt60" fix/60-exit
+  eq "place exit" 0 "$code"
+  fs_layer_pr fix/60-exit 54 main
+  echo 'https://github.com/acme/app/pull/54#issuecomment-1' > "$FAKE_GH/pr-comment.json"
+  # When
+  fs_go check acme/app
+  fs_go check acme/app
+  # Then
+  eq args "pr comment https://github.com/acme/app/pull/54 --body Repairs https://github.com/acme/app/pull/52" "$(cat "$FAKE_GH/pr-comment.args")"
+}
+
+# fs_ready [merge state] [conclusion]: the fake gh answers ready.sh reads for
+# every PR: open, mergeable, the merge state, CLEAN unless given, one check
+# of the conclusion, SUCCESS unless given, no required checks, and no review
+# threads, comments, reviews, or reactions. The threads go into the same
+# graphql.json as the issues, so it comes after the last fs_issue.
+fs_ready() {
+  jq -n --arg ms "${1:-CLEAN}" --arg c "${2:-SUCCESS}" '{url: "https://github.com/acme/app/pull/52", state: "OPEN", isDraft: false,
+    baseRefName: "main", headRefOid: "abc1234def5678", mergeable: "MERGEABLE", mergeStateStatus: $ms, reviewDecision: "",
+    statusCheckRollup: [{__typename: "CheckRun", name: "check", status: "COMPLETED", conclusion: $c}]}' > "$FAKE_GH/pr-view.json"
+  echo '{"protection":{"required_status_checks":{"contexts":[]}}}' > "$FAKE_GH/branch.json"
+  echo '[]' > "$FAKE_GH/rules.json"
+  echo '{"login":"author"}' > "$FAKE_GH/user.json"
+  local k
+  for k in issue-comments reviews reactions; do echo '[]' > "$FAKE_GH/$k.json"; done
+  jq '.data.repository.pullRequest = {reviewThreads: {pageInfo: {hasNextPage: false, endCursor: null}, nodes: []}}' \
+    "$FAKE_GH/graphql.json" > "$FAKE_GH/graphql.new" && mv "$FAKE_GH/graphql.new" "$FAKE_GH/graphql.json"
+}
+
+# fs_done_threads <n>...: each issue's ticket thread t<n> started and done
+# with its turn.
+fs_done_threads() {
+  local n ts="[]"
+  for n in "$@"; do
+    fs_record "$n" ticket "t$n" ship
+    ts="$(jq -c --arg t "t$n" '. + [{threadId: $t, status: "completed"}]' <<<"$ts")"
+  done
+  echo "$ts" > "$T/t3-threads.json"
+}
+
+# fs_one_layer [text]: a ship-stack run of #42, placed on feat/42-a with PR
+# 52 open, its thread done, every PR ready; with text, feat/42-a also writes
+# main.txt with it.
+fs_one_layer() {
+  fs_stack_run 42; fs_wt 42 feat/42-a
+  [ -z "${1:-}" ] || fs_commit "$T/wt42" main.txt "$1"
+  fs_go place acme/app 42 "$T/wt42" feat/42-a
+  eq "place exit" 0 "$code"
+  fs_layer_pr feat/42-a 52 main
+  fs_done_threads 42; fs_ready CLEAN
+  fs_set_state '.timer.watcher = {token: "t", pid: null}'
+}
+
+# fs_two_ready: a ship-stack run of #42 and #43, placed on feat/42-a and
+# feat/43-b, one commit each, PRs 52 and 53 open, threads done, every PR
+# ready.
+fs_two_ready() {
+  fs_stack_run 42 43
+  fs_wt 42 feat/42-a; fs_go place acme/app 42 "$T/wt42" feat/42-a
+  eq "place 42 exit" 0 "$code"
+  fs_wt 43 feat/43-b feat/42-a; fs_go place acme/app 43 "$T/wt43" feat/43-b
+  eq "place 43 exit" 0 "$code"
+  fs_layer_pr feat/42-a 52 main; fs_layer_pr feat/43-b 53 feat/42-a
+  fs_done_threads 42 43; fs_ready CLEAN
+}
+
+t_fs_pass_due_bottom() {
+  # Given: #42 placed and ready; then main moves on
+  fs_one_layer; fs_push main.txt "main moves"
+  # When
+  fs_go check acme/app
+  # Then
+  eq catch_up '{"ref":"acme/app#42","label":"#42","pr":"https://github.com/acme/app/pull/52","branch":"feat/42-a","onto":"main"}' \
+    "$(jq -c .catch_up <<<"$out")"
+}
+
+t_fs_catch_up_bottom() {
+  # Given: #42 placed and ready, main moved on, and a check found it due
+  fs_one_layer; fs_push main.txt "main moves"; fs_go check acme/app
+  # When
+  fs_go catch-up acme/app
+  local first="$out" first_code="$code"
+  fs_go catch-up acme/app
+  # Then
+  eq "first exit" 0 "$first_code"
+  has "first stdout" "MOVED https://github.com/acme/app/pull/52 " "$first"
+  eq "second exit" 1 "$code"
+  eq "second stderr" "stop: no Layer is due to catch up" "$err"
+  git -C "$T/remote.git" merge-base --is-ancestor main feat/42-a
+  eq head "${first##*..}" "$(git -C "$T/remote.git" rev-parse --short=7 feat/42-a)"
+}
+
+t_fs_catch_up_upper() {
+  # Given: #42 and #43 placed and ready; a commit pushed to feat/42-a after
+  # #43 took its Place
+  fs_two_ready
+  fs_commit "$T/wt42" fix.txt "a fix"; git -C "$T/wt42" push -q origin feat/42-a
+  # When
+  fs_go check acme/app
+  local due; due="$(jq -r .catch_up.ref <<<"$out")"
+  fs_go catch-up acme/app
+  # Then
+  eq due acme/app#43 "$due"
+  has stdout "MOVED https://github.com/acme/app/pull/53 " "$out"
+  git -C "$T/remote.git" merge-base --is-ancestor feat/42-a feat/43-b
+  eq ahead 1 "$(git -C "$T/remote.git" rev-list --count feat/42-a..feat/43-b)"
+}
+
+t_fs_pass_red_layer() {
+  # Given: #42 caught up onto main's new tip; then its last run goes red
+  fs_one_layer; fs_push main.txt "main moves"; fs_go check acme/app
+  fs_go catch-up acme/app
+  eq "catch-up exit" 0 "$code"
+  fs_ready CLEAN FAILURE
+  # When
+  fs_go watch acme/app --once --token t
+  # Then
+  has sends "thread send t42 /ready-pr https://github.com/acme/app/pull/52 --leave-above" "$(cat "$T/t3-sends.log" 2>/dev/null || true)"
+  eq at 0 "$(fs_state '.stack.pass.at')"
+}
+
+t_fs_pass_clash() {
+  # Given: feat/42-a and main's new commit both write line 1 of main.txt; a
+  # check found #42 due
+  fs_one_layer "the layer's line"; fs_push main.txt "main moves"; fs_go check acme/app
+  # When
+  fs_go catch-up acme/app
+  local moved="$out" moved_code="$code"
+  fs_go watch acme/app --once --token t
+  # Then
+  eq "catch-up exit" 1 "$moved_code"
+  eq "catch-up stdout" "CLASH https://github.com/acme/app/pull/52: main.txt" "$moved"
+  has sends "thread send t42 /ready-pr https://github.com/acme/app/pull/52 --leave-above" "$(cat "$T/t3-sends.log" 2>/dev/null || true)"
+  eq at 0 "$(fs_state '.stack.pass.at')"
+}
+
+t_fs_pass_rechecks_lower() {
+  # Given: #42 caught up onto main's new tip and the pass moved on to #43;
+  # then main moves again while #43 catches up
+  fs_two_ready; fs_push main.txt "main moves"; fs_go check acme/app
+  fs_go catch-up acme/app; fs_go check acme/app
+  fs_push main2.txt "main moves again"
+  fs_go catch-up acme/app
+  # When
+  fs_go check acme/app
+  # Then
+  eq done false "$(jq -c .done <<<"$out")"
+  eq due acme/app#42 "$(jq -r .catch_up.ref <<<"$out")"
+  eq at 0 "$(fs_state '.stack.pass.at')"
+}
+
+t_fs_catch_up_after_own_rebase() {
+  # Given: #42 and #43 placed and ready; #42 adds obsolete.txt and #43's own
+  # thread rebases onto it; a check runs; then #42 deletes the file
+  fs_two_ready
+  fs_commit "$T/wt42" obsolete.txt old; git -C "$T/wt42" push -q origin feat/42-a
+  git -C "$T/wt43" fetch -q origin feat/42-a
+  git -C "$T/wt43" -c user.email=t@example.invalid -c user.name=t rebase -q origin/feat/42-a
+  git -C "$T/wt43" push -q --force-with-lease origin feat/43-b
+  fs_go check acme/app
+  git -C "$T/wt42" rm -q obsolete.txt
+  git -C "$T/wt42" -c user.email=t@example.invalid -c user.name=t commit -q -m "drop obsolete"
+  git -C "$T/wt42" push -q origin feat/42-a
+  fs_go check acme/app
+  local due; due="$(jq -r .catch_up.ref <<<"$out")"
+  # When
+  fs_go catch-up acme/app
+  # Then
+  eq due acme/app#43 "$due"
+  has stdout "MOVED https://github.com/acme/app/pull/53 " "$out"
+  eq obsolete no "$(git -C "$T/remote.git" cat-file -e feat/43-b:obsolete.txt 2>/dev/null && echo yes || echo no)"
+  eq ahead 1 "$(git -C "$T/remote.git" rev-list --count feat/42-a..feat/43-b)"
+}
+
+t_fs_pass_rechecks_ready() {
+  # Given: #42 and #43 placed and ready, and a check that passed both; then
+  # #42's last run goes red
+  fs_two_ready; fs_go check acme/app
+  eq "first done" true "$(jq -c .done <<<"$out")"
+  fs_ready CLEAN FAILURE
+  # When
+  fs_go check acme/app
+  # Then
+  eq done false "$(jq -c .done <<<"$out")"
+  eq at 0 "$(fs_state '.stack.pass.at')"
+}
+
+t_fs_stack_empty_done() {
+  # Given: a ship-stack run whose one issue already has an open PR, so the
+  # start leaves it out and no Layer is ever placed
+  fs_setup
+  fs_issue 44 OPEN '["size/S"]' '[]' '[{"number":45,"url":"https://github.com/acme/app/pull/45","state":"OPEN","createdAt":"2026-10-01T00:00:00Z","body":""}]'
+  fs_remote
+  fs_go start acme/app --skill ship-stack --name "#44" --env e1 44
+  eq "start exit" 0 "$code"
+  # When
+  fs_go check acme/app
+  # Then
+  eq done true "$(jq -c .done <<<"$out")"
+}
+
+# fs_stack_done: fs_two_ready with #61 left out as a new idea, checked once.
+fs_stack_done() {
+  fs_two_ready
+  fs_set_state '.removed += ["acme/app#61"] | .stack.why["acme/app#61"] = "a new idea"'
+  fs_go check acme/app
+}
+
+t_fs_stack_done() {
+  # Given: #42 and #43 placed, PRs ready, none behind; #61 left out as a new idea
+  fs_two_ready
+  fs_set_state '.removed += ["acme/app#61"] | .stack.why["acme/app#61"] = "a new idea"'
+  # When
+  fs_go check acme/app
+  # Then
+  eq done true "$(jq -c .done <<<"$out")"
+  eq prs '["https://github.com/acme/app/pull/52","https://github.com/acme/app/pull/53"]' "$(jq -c '.stack.layers | map(.pr)' <<<"$out")"
+  eq left_out '[{"label":"#61","why":"a new idea"}]' "$(jq -c .stack.left_out <<<"$out")"
+  eq states '["ready","ready"]' "$(fs_board '.stack.layers | map(.state)')"
+  eq whys '["a new idea"]' "$(fs_board '.stack.left_out | map(.why)')"
+}
+
+t_fs_finish_before_merge() {
+  # Given: a done ship-stack run whose PRs 52 and 53 are open
+  fs_stack_done
+  # When
+  fs_go finish acme/app
+  # Then
+  eq exit 0 "$code"
+  eq stdout $'open https://github.com/acme/app/pull/52\nopen https://github.com/acme/app/pull/53' "$out"
+  eq "close calls" no "$([ -e "$FAKE_GH/issue-close.calls" ] && echo yes || echo no)"
+}
+
+t_fs_finish_after_merge() {
+  # Given: a done ship-stack run of epic #70, its sub-issues #71 and #72
+  # closed, their Layers' PRs 81 and 82 merged; main moved on since
+  fs_setup; fs_issue 70 OPEN '[]' '[]' '[]' '[{"number":71,"state":"CLOSED"},{"number":72,"state":"CLOSED"}]' "Order export"
+  fs_issue 71 CLOSED '["size/S"]'; fs_issue 72 CLOSED '["size/S"]'
+  fs_remote
+  fs_go start acme/app --skill ship-stack --name "#70" --env e1 70 71 72
+  eq "start exit" 0 "$code"
+  fs_set_state '.status = "done" | .seen.issues = {"acme/app#70": {ref: "acme/app#70", stage: "epic"}}
+    | .stack.layers = [{ref: "acme/app#71", branch: "feat/71-a", base: "main"}, {ref: "acme/app#72", branch: "feat/72-b", base: "feat/71-a"}]'
+  fs_layer_pr feat/71-a 81 main "" MERGEABLE aaa MERGED; fs_layer_pr feat/72-b 82 feat/71-a "" MERGEABLE bbb MERGED
+  printf '' > "$FAKE_GH/issue-close.json"
+  fs_push main.txt "the Stack, merged"
+  # When
+  fs_go finish acme/app
+  # Then
+  has stdout "#70 closed" "$out"
+  has stdout "main fast-forwarded" "$out"
+}
+
 cases=(
   "start writes the run and its set|t_fs_start_writes_run"
   "start writes the run under the default home|t_fs_start_uses_default_home"
@@ -1882,4 +2460,34 @@ cases=(
   "a finished grill thread whose issue moved on is listed to settle|t_fs_settle_grill_listed"
   "a settled thread is not listed again|t_fs_settle_once"
   "the watcher wakes the orchestrator to settle|t_fs_watch_wakes_settle"
+  "place pushes a branch on an empty Stack|t_fs_place_empty_stack"
+  "place answers MOVE for a branch off the Top|t_fs_place_move"
+  "place waits for the run lock and sees the new Top|t_fs_place_waits_for_lock"
+  "a placed ticket asks again and keeps its Place|t_fs_place_again_keeps_place"
+  "a ticket blocked by a placed ticket starts on the Top|t_fs_blocked_by_placed_starts_on_top"
+  "a ticket blocked by a held issue waits|t_fs_blocked_by_held_waits"
+  "ship merge stops in a ship-stack run|t_fs_stack_ship_merge_stops"
+  "ship-stack start leaves out another repo and an open PR|t_fs_stack_start_leaves_out"
+  "a new sub-issue waits for a judgment with its parent|t_fs_stack_sub_issue_judged"
+  "a follow-up on an upper Layer's line names that Layer|t_fs_followup_names_layer"
+  "judged in joins the set and judged out is left out with its reason|t_fs_judged_in_and_out"
+  "an asked issue waits and leaves the judge list|t_fs_asked_waits"
+  "remove after a Place changes nothing|t_fs_remove_after_place"
+  "the watcher wakes the lead for a new issue to judge|t_fs_watch_wakes_judge"
+  "a clashing Layer gets /ready-pr --leave-above|t_fs_layer_clash_leave_above"
+  "the second Layer's PR links the Stack once|t_fs_stack_link_once"
+  "a failed link leaves the Run going|t_fs_stack_link_fails"
+  "a repair Layer's PR names the PR it repairs|t_fs_repair_comment"
+  "a behind bottom Layer is due to catch up once all are ready|t_fs_pass_due_bottom"
+  "catch-up moves the Layer onto the base branch's tip|t_fs_catch_up_bottom"
+  "catch-up moves an upper Layer onto the Layer below|t_fs_catch_up_upper"
+  "a red Layer in the pass gets /ready-pr and holds the pass|t_fs_pass_red_layer"
+  "a Layer that clashes in the pass gets /ready-pr and holds the pass|t_fs_pass_clash"
+  "the Run is done when every Layer is ready and none is behind|t_fs_stack_done"
+  "a pass that reached the top catches up a Layer that fell behind again|t_fs_pass_rechecks_lower"
+  "a pass that reached the top goes back to a Layer that is no longer ready|t_fs_pass_rechecks_ready"
+  "catch-up replays only the Layer's own commits after its thread rebased it|t_fs_catch_up_after_own_rebase"
+  "a ship-stack Run with no Layer is done|t_fs_stack_empty_done"
+  "finish before the merge lists the open PRs|t_fs_finish_before_merge"
+  "finish after the merge closes the epic and updates main|t_fs_finish_after_merge"
 )
