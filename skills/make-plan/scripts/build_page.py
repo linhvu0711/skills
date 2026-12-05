@@ -26,7 +26,7 @@ def text(values):
     return " ".join(v.strip() for v in values if v.strip())
 
 
-def top_review(parts):
+def page_review(parts):
     rv = {k: text(parts.get(p, [])) for k, p in
           [("change", "Change"), ("approach", "Approach"), ("in", "In"), ("out", "Out")]}
     blast = parts.get("Blast radius", {})
@@ -34,14 +34,9 @@ def top_review(parts):
                    [("dependency", "Dependency"), ("schema", "Schema"), ("api", "API"), ("config", "Config"), ("ci", "CI")]}
     rv["blast"]["touches"] = blast.get("Touches", [])
     rv["risks"] = [{"belief": r["belief"], "ifWrong": r["ifWrong"], "proved": r["proved"]} for r in parts.get("Risks", [])]
+    rv["choices"] = [{"ref": c["ref"], "text": c["text"]} for c in parts.get("Choices", [])]
+    rv["works"] = [w["text"] for w in parts.get("Works when", [])]
     return rv
-
-
-def layer_review(parts):
-    choices = parts.get("Choices", [])
-    return ({"choices": [{"ref": c["ref"], "text": c["text"]} for c in choices],
-             "works": [w["text"] for w in parts.get("Works when", [])]},
-            [pick(c["fork"], ("question", "pick")) for c in choices if c["fork"]])
 
 
 def page_maps(maps):
@@ -50,9 +45,9 @@ def page_maps(maps):
         if m["none"]:
             continue
         parts = [{"ref": p["ref"], "name": p["name"], "job": p["job"], "change": p["change"], "group": p["group"],
-                  "kind": p["kind"], "at": p["at"], "x": p["x"] or 0, "y": p["y"] or 0, "layer": p["layer"]}
+                  "kind": p["kind"], "at": p["at"], "x": p["x"] or 0, "y": p["y"] or 0}
                  for p in m["parts"]]
-        flows = [pick(f, ("from", "to", "label", "change", "layer")) for f in m["flows"]]
+        flows = [pick(f, ("from", "to", "label", "change")) for f in m["flows"]]
         got.append({"area": m["area"], "parts": parts, "flows": flows})
     return got
 
@@ -78,52 +73,28 @@ def page_video(v):
     return pick(v, ("title", "setup", "walks", "steps", "shows"))
 
 
-def page_layer(layer, issue):
-    review, forks = layer_review(layer["review"])
-    proof = [{k: r[k] for k in ("line", "test", "walk", "video", "artifact")} for r in layer["proof"] if r["cells"] == 6]
-    gates = layer["gates"]
-    page = {"issue": issue, "title": layer["title"], "summary": " ".join(layer["summary"]), "review": review,
-            "forks": forks, "seams": [pick(s, ("name", "at", "why")) for s in layer["seams"]], "proof": proof,
-            "slices": [page_slice(s) for s in layer["slices"]],
-            "walks": [page_walk(w) for w in layer["walks"]], "videos": [page_video(v) for v in layer["videos"]],
-            "gates": {"slice": gates.get("slice done", ""), "task": gates.get("task done", "")},
-            "decided": [pick(d, ("what", "why")) for d in layer["decided"]], "out": layer["out"],
-            "files": [{k: f[k] for k in ("path", "from", "change", "generated", "slices", "note")} for f in layer["files"]]}
-    if layer["perf"] is not None:
-        page["perf"] = pick(layer["perf"], ("metric", "command", "before", "pass rule"))
-    return page
-
-
 def page_data(plan):
-    number, title, facts = plan["number"] or 0, plan["title"], plan["facts"]
+    number, facts, parts = plan["number"] or 0, plan["facts"], plan["review"]
     issue = {"size": plan["size"]}
     if number:
         issue = {"number": number, "url": f"https://github.com/{facts.get('repo', '')}/issues/{number}", **issue}
-    parts = plan["reviews"][0]["parts"] if plan["reviews"] else {}
-    proved = [{"fact": p["fact"], "ran": p["ran"], "date": p["date"], "usedBy": p["usedBy"]}
-              for p in plan["proved"] if p["fact"] is not None]
-    layers = []
-    if plan["run"]:
-        stack = {int(r["n"]): r for r in plan["stack"] if r["n"].isdecimal()}
-        for layer in plan["layers"]:
-            row = stack.get(layer["n"], {})
-            layer_issue = {"number": layer["issue"],
-                           "url": f"https://github.com/{facts.get('repo', '')}/issues/{layer['issue']}",
-                           "size": row.get("size") or ""}
-            page = page_layer(layer, layer_issue)
-            page["review"]["change"] = text(layer["review"].get("Change", []))
-            page["targets"] = row.get("base") or ""
-            page["points"] = row.get("points") or 0
-            layers.append(page)
-    else:
-        layers.append(page_layer(plan["layers"][0], dict(issue)))
     if plan["kind"]:
         issue["kind"] = plan["kind"]
-    data = {"title": title, "issue": issue, "date": plan["date"], "run": plan["run"],
-            "review": top_review(parts), "maps": page_maps(plan["maps"]), "facts": pick(facts, FACTS), "proved": proved,
-            "layers": layers}
-    if plan["run"]:
-        data["points"] = plan["points"]
+    proved = [{"fact": p["fact"], "ran": p["ran"], "date": p["date"], "usedBy": p["usedBy"]}
+              for p in plan["proved"] if p["fact"] is not None]
+    proof = [{k: r[k] for k in ("line", "test", "walk", "video", "artifact")} for r in plan["proof"] if r["cells"] == 6]
+    gates = plan["gates"]
+    data = {"title": plan["title"], "issue": issue, "date": plan["date"], "review": page_review(parts),
+            "forks": [pick(c["fork"], ("question", "pick")) for c in parts.get("Choices", []) if c["fork"]],
+            "maps": page_maps(plan["maps"]), "facts": pick(facts, FACTS), "proved": proved,
+            "summary": " ".join(plan["summary"]), "seams": [pick(s, ("name", "at", "why")) for s in plan["seams"]],
+            "proof": proof, "slices": [page_slice(s) for s in plan["slices"]],
+            "walks": [page_walk(w) for w in plan["walks"]], "videos": [page_video(v) for v in plan["videos"]],
+            "gates": {"slice": gates.get("slice done", ""), "task": gates.get("task done", "")},
+            "decided": [pick(d, ("what", "why")) for d in plan["decided"]], "out": plan["out"],
+            "files": [{k: f[k] for k in ("path", "from", "change", "generated", "slices", "note")} for f in plan["files"]]}
+    if plan["perf"] is not None:
+        data["perf"] = pick(plan["perf"], ("metric", "command", "before", "pass rule"))
     no_map = next((m["none"] for m in plan["maps"] if m["none"]), None)
     if no_map:
         data["noMap"] = no_map
@@ -152,6 +123,9 @@ def main():
     ap.add_argument("plan", help="the plan .md")
     path = ap.parse_args().plan
     plan = plan_reader.read(path)
+    if plan["stack"]:
+        sys.exit(f"stop: {os.path.basename(path)} has a ## Stack block, a stack of PRs no skill builds now;"
+                 " plan the work again with /make-plan")
     if not plan["reviews"]:
         sys.exit(f"stop: not a make-plan .md: {os.path.basename(path)}")
     data = page_data(plan)

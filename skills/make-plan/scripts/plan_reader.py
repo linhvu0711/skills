@@ -19,7 +19,6 @@ BLAST = ["Touches", "Dependency", "Schema", "API", "Config", "CI"]
 CHANGES = {"new", "changed", "removed", "same"}
 FILE_CHANGES = {"new", "edited", "deleted", "moved"}
 FLOW = re.compile(r"-\s*(M\d+)\s*(?:→|->)\s*(M\d+):\s*(.*?)\s*(?:\(([^)]*)\))?\s*$")
-LAYER = re.compile(r"Layer (\d+) · #(\d+) (.+)$")
 # A list of numbers as English writes it: `1, 2`, `1 and 2`, or `1, 2, and 3`.
 JOIN = r"(?:,\s*(?:and\s+)?|\s+and\s+)"
 REFS = rf"#\d+(?:{JOIN}#\d+)*"
@@ -29,16 +28,12 @@ RECORD = {
     "video": re.compile(rf"Video \d+, (Setup of walk (\d+)), shows walks? (\d+(?:{JOIN}\d+)*)"),
 }
 KINDS = {"part", "store", "outside"}
-NEEDS = {
-    "single": ["Change", "Approach", "Blast radius", "Choices", "Risks", "Works when", "In", "Out"],
-    "stack": ["Change", "Approach", "Blast radius", "Risks", "In", "Out"],
-    "layer": ["Change", "Choices", "Works when"],
-}
+NEEDS = ["Change", "Approach", "Blast radius", "Choices", "Risks", "Works when", "In", "Out"]
 PROVED = re.compile(r"P\d+ (.*): (.*), (\d{4}-\d{2}-\d{2})\. Used by (.+)\.$")
 # The longest text that fits a map box or a flow label in shell.html.
 NAME_MAX, JOB_MAX, LABEL_MAX = 20, 30, 20
-# The most lines a Review part, a run layer's Change, and a layer's Summary hold.
-LINES_MAX, LAYER_CHANGE_MAX, SUMMARY_MAX = 4, 2, 3
+# The most lines a Review part and the Summary hold.
+LINES_MAX, SUMMARY_MAX = 4, 3
 # The most Decided lines in Choices, Risks, maps, and parts in one map.
 # A Decided line marked (hard to undo) is not counted: Choices must hold
 # each one, since /ship reads them.
@@ -59,19 +54,6 @@ def blocks(lines):
         else:
             got[-1][1].append(line)
     return got
-
-
-def sections(lines):
-    top, layers, current = {}, [], None
-    for name, body in blocks(lines):
-        if (m := LAYER.fullmatch(name)):
-            current = {}
-            layers.append((m, current))
-        elif current is None:
-            top[name] = body
-        else:
-            current[name] = body
-    return top, layers
 
 
 def key_values(lines, keys):
@@ -106,19 +88,12 @@ def table_rows(lines):
             yield [c.strip().replace(r"\|", "|") for c in re.split(r"(?<!\\)\|", line.strip())[1:-1]]
 
 
-def stack_rows(lines):
-    return [r for r in table_rows(lines) if r and r[0] != "Layer" and not re.fullmatch(r":?-+:?", r[0])]
-
-
-def reviews(named, run):
-    got, layer = [], 0
+def reviews(named):
+    got = []
     for name, body in named:
-        if LAYER.fullmatch(name):
-            layer += 1
         if name.lower() != "review":
             continue
-        kind = "single" if not run else ("stack" if layer == 0 else "layer")
-        rv = {"kind": kind, "layer": layer, "parts": {}}
+        rv = {"parts": {}}
         got.append(rv)
         part, last = None, None
         for line in body:
@@ -210,8 +185,7 @@ def maps(named):
                     continue
                 tags = [x.strip() for x in (m.group(4) or "").split(",") if x.strip()]
                 cur["flows"].append({"from": m.group(1), "to": m.group(2), "label": m.group(3),
-                                     "change": next((x for x in tags if x in CHANGES), "same"),
-                                     "layer": next((x for x in tags if re.match(r"L\d+$", x)), None)})
+                                     "change": next((x for x in tags if x in CHANGES), "same")})
     return got
 
 
@@ -241,7 +215,7 @@ def map_part(row):
     x, y = (int(v) if v.is_integer() else v for v in xy) if xy else (None, None)
     return {"ref": row.get("Ref"), "name": row.get("Part"), "job": row.get("Job"), "change": row.get("Change"),
             "group": row.get("Group", ""), "kind": row.get("Kind"), "at": at, "cell": row.get("Grid"),
-            "x": x, "y": y, "layer": row.get("Layer") or None}
+            "x": x, "y": y}
 
 
 def proves(value):
@@ -288,14 +262,6 @@ def records(lines, kind):
     return got
 
 
-def stack_row(cells):
-    """One Stack row as its parts; `row` keeps the cells as written, for the check that quotes one."""
-    cell = lambda i: cells[i] if len(cells) > i else None
-    points = cell(4)
-    return {"n": cell(0), "issue": cell(1), "base": cell(2), "size": cell(3),
-            "points": int(points) if points and points.isdecimal() else None, "row": cells}
-
-
 def proved(item):
     m = PROVED.fullmatch(item)
     fact, ran, date, used = m.groups() if m else (None,) * 4
@@ -314,8 +280,8 @@ def proof_row(cells):
 
 
 def seam(item):
-    m = re.match(r"(.*?):\s*(?:`([^`]+)`|(layer \d+, slice \d+))\s*,\s*(.*)", item)
-    return {"name": m.group(1), "at": m.group(2) or m.group(3), "why": m.group(4)} if m else None
+    m = re.match(r"(.*?):\s*`([^`]+)`\s*,\s*(.*)", item)
+    return {"name": m.group(1), "at": m.group(2), "why": m.group(3)} if m else None
 
 
 def decided(item):
@@ -342,65 +308,48 @@ def brief(lines):
     return {"task": task, "done": list_items(lines[done + 1:]) if done is not None else []}
 
 
-def layer(section, n, issue, title, review):
-    return {
-        "n": n, "issue": issue, "title": title, "review": review,
-        "summary": [line.strip() for line in section.get("Summary", []) if line.strip()],
-        "proof": [proof_row(r) for r in table_rows(section.get("Proof", [])) if r and r[0].isdigit()],
-        "seams": [s for s in map(seam, list_items(section.get("Seams", []))) if s],
-        "decided": [decided(x) for x in list_items(section.get("Decided", []))],
-        "out": [re.sub(r"^O\d+ ", "", x) for x in list_items(section.get("Out of scope", []))],
-        "gates": key_values(section.get("Gates", []), ["Slice done", "Task done"]),
-        "perf": key_values(section["Perf"], PERF) if "Perf" in section else None,
-        "slices": records(section.get("Slices", []), "slice"),
-        "files": file_rows(section.get("File changes", [])),
-        "has_files": "File changes" in section,
-        "walks": records(section.get("UI walks", []), "walk"),
-        "videos": records(section.get("Videos", []), "video"),
-        "unread": unread(section),
-    }
-
-
 def read(path):
     with open(path, encoding="utf-8") as f:
         lines = f.read().splitlines()
     named = blocks(lines)
-    top, layer_sections = sections(lines)
-    head = key_values(top["head"], ["Size", "Date"])
+    top = dict(named)
+    head = key_values(top["head"], ["Size", "Date", "Tickets"])
     h1 = next((re.match(r"# Plan: (?:#(\d+) )?(.*)", l) for l in top["head"] if l.startswith("# Plan: ")), None)
-    run = "Stack" in top
-    got = reviews(named, run)
+    got = reviews(named)
     kind = re.match(r"\[([^]]+)\]", h1.group(2)) if h1 else None
-    stack = [stack_row(r) for r in stack_rows(top.get("Stack", []))]
-    plan = {
+    return {
         "title": h1.group(2) if h1 else "",
         "kind": kind.group(1) if kind else None,
         "number": int(h1.group(1)) if h1 and h1.group(1) else None,
         "size": head.get("size", ""),
         "date": head.get("date", ""),
-        "run": run,
+        "tickets": [int(n) for n in re.findall(r"#(\d+)", head.get("tickets", ""))],
+        # A plan written when several tickets made a stack of PRs; build_page.py refuses it.
+        "stack": "Stack" in top,
         # A chat plan has no issue: its `# Plan:` line has a title and no `#<n>`.
-        "chat": not run and bool(h1) and not h1.group(1) and h1.group(2)[:1] not in ("", "#"),
+        "chat": bool(h1) and not h1.group(1) and h1.group(2)[:1] not in ("", "#"),
         "facts": key_values(top.get("Facts", []), FACTS),
-        "stack": stack,
-        "stack_issues": [int(m.group(1)) for r in stack
-                         if r["n"].isdecimal() and (m := re.match(r"#(\d+)", r["issue"] or ""))],
-        "points": key_values(top.get("Stack", []), ["Points"]).get("points", ""),
         "reviews": got,
+        "review": got[0]["parts"] if got else {},
         "maps": maps(named),
         "proved": [proved(x) for x in list_items(top.get("Proved", []))],
         "brief": brief(top.get("Brief", [])),
         # A backtick span quotes code or output as it is, so only the text outside it is prose.
         "prose": [(n, re.sub(r"`[^`]*`", "``", line)) for n, line in enumerate(lines, 1)],
+        "summary": [line.strip() for line in top.get("Summary", []) if line.strip()],
+        "proof": [proof_row(r) for r in table_rows(top.get("Proof", [])) if r and r[0].isdigit()],
+        "seams": [s for s in map(seam, list_items(top.get("Seams", []))) if s],
+        "decided": [decided(x) for x in list_items(top.get("Decided", []))],
+        "out": [re.sub(r"^O\d+ ", "", x) for x in list_items(top.get("Out of scope", []))],
+        "gates": key_values(top.get("Gates", []), ["Slice done", "Task done"]),
+        "perf": key_values(top["Perf"], PERF) if "Perf" in top else None,
+        "slices": records(top.get("Slices", []), "slice"),
+        "files": file_rows(top.get("File changes", [])),
+        "has_files": "File changes" in top,
+        "walks": records(top.get("UI walks", []), "walk"),
+        "videos": records(top.get("Videos", []), "video"),
+        "unread": unread(top),
     }
-    if run:
-        plan["layers"] = [
-            layer(body, int(m.group(1)), int(m.group(2)), m.group(3),
-                  next((r["parts"] for r in got if r["kind"] == "layer" and r["layer"] == i), {}))
-            for i, (m, body) in enumerate(layer_sections, 1)]
-    else:
-        plan["layers"] = [layer(top, 1, plan["number"], plan["title"], got[0]["parts"] if got else {})]
-    return plan
 
 
 def grid(cell):
@@ -410,71 +359,63 @@ def grid(cell):
 
 
 def review_problems(plan):
-    reviews, is_run, layer_count = plan["reviews"], plan["run"], len(plan["layers"])
-    # A review's layer is 0 above the first layer heading; a ticket's Proof sits there.
-    proof_rows = [0 if is_run else len(plan["layers"][0]["proof"])] + [len(l["proof"]) for l in plan["layers"]]
-    run_name = f"run of {layer_count} layer{'s' if layer_count != 1 else ''}"
-    want = ["single"] if not is_run else ["stack"] + ["layer"] * layer_count
-    have = [r["kind"] for r in reviews]
-    if have != want:
-        yield f"review: the .md has {len(reviews)} `## Review` block(s), a {run_name if is_run else 'ticket'} needs {len(want)}"
+    reviews = plan["reviews"]
+    if len(reviews) != 1:
+        yield f"review: the .md has {len(reviews)} `## Review` block(s), a plan needs 1"
         return
-    for r in reviews:
-        name = "review" if r["kind"] == "single" else ("stack review" if r["kind"] == "stack" else f"layer {r['layer']} review")
-        parts = r["parts"]
-        for p in NEEDS[r["kind"]]:
-            if p not in parts:
-                yield f"{name}: no `{p}` part"
-        for p, cap in [("Change", LAYER_CHANGE_MAX if r["kind"] == "layer" else LINES_MAX), ("Approach", LINES_MAX),
-                       ("In", LINES_MAX), ("Out", LINES_MAX)]:
-            if p in parts and len(parts[p]) > cap:
-                yield f"{name}: `{p}` has {len(parts[p])} lines, the limit is {cap}"
-            if p in parts and not parts[p]:
-                yield f"{name}: `{p}` is empty"
-        if "Blast radius" in parts:
-            keys = parts["Blast radius"]
-            for k in BLAST:
-                if not keys.get(k):
-                    yield f"{name}: `Blast radius` has no `{k}` line"
-        if "Choices" in parts:
-            got = [c["line"] for c in parts["Choices"]]
-            odd = [x for x in got if not re.match(r"(Fork|D\d+):", x)]
-            if odd:
-                yield f"{name}: each `Choices` line starts `Fork:` or `D<n>:`, not: {odd[0][:60]}"
-            decided = [x for x in got
-                       if re.match(r"D\d+:", x) and not x.endswith("(hard to undo)")]
-            if len(decided) > DECIDED_MAX:
-                yield f"{name}: `Choices` has {len(decided)} `Decided` lines, the limit is {DECIDED_MAX}"
-        if "Risks" in parts:
-            got = [x["line"] for x in parts["Risks"]]
-            if len(got) > RISKS_MAX:
-                yield f"{name}: `Risks` has {len(got)} lines, the limit is {RISKS_MAX}"
-            for x in got:
-                if "If wrong:" not in x or "Proved:" not in x:
-                    yield f"{name}: a risk needs `If wrong:` and `Proved:`: {x[:60]}"
-        if "Works when" in parts:
-            got = [x["line"] for x in parts["Works when"]]
-            rows = proof_rows[r["layer"]]
-            if len(got) != rows:
-                yield f"{name}: `Works when` has {len(got)} lines, its Proof has {rows} rows"
-            for j, x in enumerate(got, 1):
-                if not x.startswith(f"#{j} "):
-                    yield f"{name}: `Works when` line {j} must start `#{j} `"
+    parts = reviews[0]["parts"]
+    for p in NEEDS:
+        if p not in parts:
+            yield f"review: no `{p}` part"
+    for p in ("Change", "Approach", "In", "Out"):
+        if p in parts and len(parts[p]) > LINES_MAX:
+            yield f"review: `{p}` has {len(parts[p])} lines, the limit is {LINES_MAX}"
+        if p in parts and not parts[p]:
+            yield f"review: `{p}` is empty"
+    if "Blast radius" in parts:
+        keys = parts["Blast radius"]
+        for k in BLAST:
+            if not keys.get(k):
+                yield f"review: `Blast radius` has no `{k}` line"
+    if "Choices" in parts:
+        got = [c["line"] for c in parts["Choices"]]
+        odd = [x for x in got if not re.match(r"(Fork|D\d+):", x)]
+        if odd:
+            yield f"review: each `Choices` line starts `Fork:` or `D<n>:`, not: {odd[0][:60]}"
+        decided = [x for x in got
+                   if re.match(r"D\d+:", x) and not x.endswith("(hard to undo)")]
+        if len(decided) > DECIDED_MAX:
+            yield f"review: `Choices` has {len(decided)} `Decided` lines, the limit is {DECIDED_MAX}"
+    if "Risks" in parts:
+        got = [x["line"] for x in parts["Risks"]]
+        if len(got) > RISKS_MAX:
+            yield f"review: `Risks` has {len(got)} lines, the limit is {RISKS_MAX}"
+        for x in got:
+            if "If wrong:" not in x or "Proved:" not in x:
+                yield f"review: a risk needs `If wrong:` and `Proved:`: {x[:60]}"
+    if "Works when" in parts:
+        got = [x["line"] for x in parts["Works when"]]
+        rows = len(plan["proof"])
+        if len(got) != rows:
+            yield f"review: `Works when` has {len(got)} lines, its Proof has {rows} rows"
+        for j, x in enumerate(got, 1):
+            if not x.startswith(f"#{j} "):
+                yield f"review: `Works when` line {j} must start `#{j} `"
 
 
-def file_problems(layer, n):
-    if not layer["has_files"]:
-        yield f"file changes: layer {n} has no `## File changes` block"
+def file_problems(plan):
+    if not plan["has_files"]:
+        yield "file changes: no `## File changes` block"
         return
-    if not layer["files"]:
-        yield f"file changes: layer {n} has no file row"
+    if not plan["files"]:
+        yield "file changes: no file row"
         return
     # A slice heading the reader could not read is named once by record_problems; its slice refs would only repeat it.
-    check_slices = not any(block == "Slices" for block, _ in layer["unread"])
-    slices = {s["n"]: s for s in layer["slices"]}
+    check_slices = not any(block == "Slices" for block, _ in plan["unread"])
+    slices = {s["n"]: s for s in plan["slices"]}
     seen = set()
-    for f in layer["files"]:
-        path, where = f["path"], f"file changes: layer {n} `{f['path']}`"
+    for f in plan["files"]:
+        path, where = f["path"], f"file changes: `{f['path']}`"
         named = [p.rsplit("/", 1)[-1] for p in (path, f["from"]) if p]
         missing = next((k for k in f["slices"] if k not in slices), None)
         silent = next((k for k in f["slices"] if k in slices and not any(
@@ -489,7 +430,7 @@ def file_problems(layer, n):
         elif not f["slices"]:
             yield f"{where} names no slice"
         elif check_slices and missing is not None:
-            yield f"{where} names S{missing}; layer {n} has no slice {missing}"
+            yield f"{where} names S{missing}; the plan has no slice {missing}"
         elif check_slices and not f["generated"] and silent is not None:
             yield f"{where} names S{silent}, and slice {silent} does not name it"
         elif path in seen:
@@ -497,7 +438,7 @@ def file_problems(layer, n):
         seen.add(path)
 
 
-def map_problems(blocks, is_run):
+def map_problems(blocks):
     if not blocks:
         yield "change map: the .md has no `## Change map` block; write a map, or `None: no part or flow changes.`"
         return
@@ -541,8 +482,6 @@ def map_problems(blocks, is_run):
                 yield f"{name}: {ref} and {cells[g]} share the grid cell {p['cell']}"
             else:
                 cells[g] = ref
-            if is_run and p["change"] != "same" and not re.match(r"L\d+$", p["layer"] or ""):
-                yield f"{name}: {ref} is {p['change']} but names no layer"
         # A group's gray area spans its cells; a part of no such group inside it misstates the map.
         groups = {}
         for p in parts:
@@ -567,8 +506,6 @@ def map_problems(blocks, is_run):
                 yield f"{name}: flow {f['from']} → {f['to']} label is {len(f['label'].strip())} characters, the limit is {LABEL_MAX}"
             if f["change"] != "same":
                 touched.update((f["from"], f["to"]))
-                if is_run and not f["layer"]:
-                    yield f"{name}: flow {f['from']} → {f['to']} is {f['change']} but names no layer"
         for ref, p in refs.items():
             if p["change"] == "same" and ref not in touched:
                 yield f"{name}: {ref} has no change and no changed flow touches it; leave it out"
@@ -585,9 +522,8 @@ def before_kind(value):
 
 
 def md_before_problems(walks):
-    runs = len({w["layer"] for w in walks}) > 1
     for w in walks:
-        name = f"layer {w['layer']} walk {w['n']}" if runs else f"walk {w['n']}"
+        name = f"walk {w['n']}"
         kind = w["kind"]
         if kind is None:
             yield f"{name}: the .md has no `Before` line"
@@ -595,9 +531,9 @@ def md_before_problems(walks):
             yield f"{name}: the .md `Before` line is blank"
         elif kind.startswith("as walk "):
             t = int(kind.split()[-1])
-            target = next((x for x in walks if x["layer"] == w["layer"] and x["n"] == t), None)
+            target = next((x for x in walks if x["n"] == t), None)
             if t >= w["n"] or target is None or target["kind"] != "steps":
-                yield f"{name}: `{kind}` must name an earlier walk of its layer whose `Before` names steps"
+                yield f"{name}: `{kind}` must name an earlier walk whose `Before` names steps"
 
 
 TYPED = re.compile(r"\btype\s+`([^`]+)`", re.I)
@@ -620,51 +556,26 @@ def typed_problems(name, step):
             yield f"{name}: `{cmd}` starts with `clear`; never clear the screen in a walk"
 
 
-def step_problems(layers, terminal):
-    for layer in layers:
-        name = f"layer {layer['n']} " if len(layers) > 1 else ""
-        for walk in layer["walks"]:
-            for step in walk["steps"]:
-                yield from typed_problems(f"{name}walk {walk['n']} steps", step)
-            yield from typed_problems(f"{name}walk {walk['n']} before", walk.get("before", ""))
-            # The walker runs a Setup as commands, so data never comes from clicks in the video.
-            setup = walk.get("setup", "").strip()
-            if "`" not in setup and setup != "none":
-                yield f"{name}walk {walk['n']} setup: names no command; write the seed or fixture command in backticks, or none"
-            # A terminal shows stdout and stderr mixed, so a walk can only check text on the screen.
-            if terminal and (m := re.search(r"\b(stderr|stdout)\b", walk.get("must not", ""), re.I)):
-                yield (f"{name}walk {walk['n']} must not: names `{m.group(1)}`; a terminal shows stdout and stderr"
-                       " mixed, so name text on the screen, as in `no line starting Error:`")
-        for video in layer["videos"]:
-            for k, step in enumerate(video["steps"], 1):
-                where = f"{name}video {video['n']} step {k}"
-                typed = len(TYPED.findall(step))
-                if typed > 1:
-                    yield f"{where}: types {typed} commands; type one command per step"
-                yield from typed_problems(where, step)
-
-
-def stack_problems(rows, layers):
-    if len(rows) != len(layers):
-        yield f"stack: {len(rows)} rows, {len(layers)} `## Layer` headings"
-        return
-    for n, (row, layer) in enumerate(zip((r["row"] for r in rows), layers), 1):
-        if layer["n"] != n:
-            yield f"stack: layer heading {layer['n']} is not layer {n}"
-        if len(row) != 5:
-            yield f"stack: row {n} has {len(row)} cells, needs 5"
-            continue
-        if row[0] != str(n):
-            yield f"stack: row {n} names layer {row[0]}, needs {n}"
-        issue = f"#{layer['issue']} {layer['title']}"
-        if row[1] != issue:
-            yield f"stack: row {n} issue `{row[1]}` is not `{issue}`"
-        if not row[2]:
-            yield f"stack: row {n} has no base"
-        if not re.fullmatch(r"XS|S|M|L|XL", row[3]):
-            yield f"stack: row {n} size `{row[3]}` is not XS, S, M, L, or XL"
-        if not row[4].isdecimal():
-            yield f"stack: row {n} points `{row[4]}` is not an integer"
+def step_problems(plan, terminal):
+    for walk in plan["walks"]:
+        for step in walk["steps"]:
+            yield from typed_problems(f"walk {walk['n']} steps", step)
+        yield from typed_problems(f"walk {walk['n']} before", walk.get("before", ""))
+        # The walker runs a Setup as commands, so data never comes from clicks in the video.
+        setup = walk.get("setup", "").strip()
+        if "`" not in setup and setup != "none":
+            yield f"walk {walk['n']} setup: names no command; write the seed or fixture command in backticks, or none"
+        # A terminal shows stdout and stderr mixed, so a walk can only check text on the screen.
+        if terminal and (m := re.search(r"\b(stderr|stdout)\b", walk.get("must not", ""), re.I)):
+            yield (f"walk {walk['n']} must not: names `{m.group(1)}`; a terminal shows stdout and stderr"
+                   " mixed, so name text on the screen, as in `no line starting Error:`")
+    for video in plan["videos"]:
+        for k, step in enumerate(video["steps"], 1):
+            where = f"video {video['n']} step {k}"
+            typed = len(TYPED.findall(step))
+            if typed > 1:
+                yield f"{where}: types {typed} commands; type one command per step"
+            yield from typed_problems(where, step)
 
 
 FORMS = {
@@ -674,8 +585,8 @@ FORMS = {
 }
 
 
-def record_problems(layer):
-    for block, t in layer["unread"]:
+def record_problems(plan):
+    for block, t in plan["unread"]:
         name = block if block == "UI walks" else block.lower()
         yield f"{name}: {t} is not a `{FORMS[block]}` heading"
 
@@ -707,15 +618,12 @@ def prose_problems(prose):
 def viewport_problems(plan):
     # Only the commands a walk runs: a note that quotes an old size opens nothing.
     places = [("facts open", plan["facts"].get("open", ""))]
-    layers = plan["layers"]
-    for layer in layers:
-        name = f"layer {layer['n']} " if len(layers) > 1 else ""
-        for walk in layer["walks"]:
-            places.append((f"{name}walk {walk['n']} setup", walk.get("setup", "")))
-            places += [(f"{name}walk {walk['n']} steps", step) for step in walk["steps"]]
-            places.append((f"{name}walk {walk['n']} before", walk.get("before", "")))
-        for video in layer["videos"]:
-            places += [(f"{name}video {video['n']} step {k}", step) for k, step in enumerate(video["steps"], 1)]
+    for walk in plan["walks"]:
+        places.append((f"walk {walk['n']} setup", walk.get("setup", "")))
+        places += [(f"walk {walk['n']} steps", step) for step in walk["steps"]]
+        places.append((f"walk {walk['n']} before", walk.get("before", "")))
+    for video in plan["videos"]:
+        places += [(f"video {video['n']} step {k}", step) for k, step in enumerate(video["steps"], 1)]
     platform = "macos-outpost" if plan["facts"].get("platform", "").strip() == "macos-outpost" else "linux"
     width_max, height_max, sizes = PAGE_MAX[platform]
     for where, text in places:
@@ -730,50 +638,44 @@ def viewport_problems(plan):
 def problems(plan):
     yield from prose_problems(plan["prose"])
     yield from viewport_problems(plan)
-    is_run, layers = plan["run"], plan["layers"]
-    if is_run and (plan["number"] is None or not plan["title"]):
-        yield "head: no `# Plan: #<n>` line"
-    if not is_run and not plan["title"]:
+    if not plan["title"]:
         yield "head: no `# Plan:` line"
     if plan["chat"]:
         yield from brief_problems(plan["brief"])
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", plan["date"]):
         yield "head: no `Date: YYYY-MM-DD` line under `# Plan:`"
-    if not is_run and not re.fullmatch(r"size/(XS|S|M|L|XL)", plan["size"]):
-        yield "head: a ticket needs `Size: size/<x>`"
-    if is_run:
-        yield from stack_problems(plan["stack"], layers)
+    if not re.fullmatch(r"size/(XS|S|M|L|XL|XXL)", plan["size"]):
+        yield "head: no `Size: size/<x>` line"
     yield from review_problems(plan)
-    yield from map_problems(plan["maps"], is_run)
-    for n, layer in enumerate(layers, 1):
-        yield from record_problems(layer)
-        for k, s in enumerate(layer["slices"], 1):
-            if s.get("deletes") and k > 1:
-                yield f"slices: layer {n} slice {k} deletes dead code; only slice 1 may"
-            elif s["n"] != k:
-                # The page names each slice card by its place, so a file row's `S<k>` must be the k-th slice.
-                yield f"slices: layer {n} slice {k} is headed `Slice {s['n']}`; number the slices 1, 2, 3 in order"
-        yield from file_problems(layer, n)
-        for row in layer["proof"]:
-            if row["cells"] != 6:
-                yield f"proof: layer {n} row {row['n']} has {row['cells']} cells, needs 6"
-        if not layer["summary"]:
-            yield f"summary: layer {n} has no `## Summary` block"
-        elif len(layer["summary"]) > SUMMARY_MAX:
-            yield f"summary: layer {n} has {len(layer['summary'])} lines, the limit is {SUMMARY_MAX}"
-        for key in ("Slice done", "Task done"):
-            if not layer["gates"].get(key.lower()):
-                yield f"gates: layer {n} has no `{key}:` line"
-        if re.sub(r"^#\d+ ", "", layer["title"]).startswith("[perf]") and layer["perf"] is None:
-            yield f"perf: layer {n} is a `[perf]` ticket with no `## Perf` block"
-        if layer["perf"] is not None:
-            for key in PERF:
-                if not layer["perf"].get(key.lower()):
-                    yield f"perf: layer {n} has no `{key}:` line"
+    yield from map_problems(plan["maps"])
+    yield from record_problems(plan)
+    for k, s in enumerate(plan["slices"], 1):
+        if s.get("deletes") and k > 1:
+            yield f"slices: slice {k} deletes dead code; only slice 1 may"
+        elif s["n"] != k:
+            # The page names each slice card by its place, so a file row's `S<k>` must be the k-th slice.
+            yield f"slices: slice {k} is headed `Slice {s['n']}`; number the slices 1, 2, 3 in order"
+    yield from file_problems(plan)
+    for row in plan["proof"]:
+        if row["cells"] != 6:
+            yield f"proof: row {row['n']} has {row['cells']} cells, needs 6"
+    if not plan["summary"]:
+        yield "summary: no `## Summary` block"
+    elif len(plan["summary"]) > SUMMARY_MAX:
+        yield f"summary: {len(plan['summary'])} lines, the limit is {SUMMARY_MAX}"
+    for key in ("Slice done", "Task done"):
+        if not plan["gates"].get(key.lower()):
+            yield f"gates: no `{key}:` line"
+    if plan["kind"] == "perf" and plan["perf"] is None:
+        yield "perf: a `[perf]` plan with no `## Perf` block"
+    if plan["perf"] is not None:
+        for key in PERF:
+            if not plan["perf"].get(key.lower()):
+                yield f"perf: no `{key}:` line"
     for item in plan["proved"]:
         if item["fact"] is None:
             yield f"proved: {item['ref']} needs `, <YYYY-MM-DD>. Used by <refs>.` at its end"
-    walks = [{"layer": n, "n": walk["n"], "kind": before_kind(walk["before"]) if "before" in walk else None}
-             for n, layer in enumerate(layers, 1) for walk in layer["walks"]]
+    walks = [{"n": walk["n"], "kind": before_kind(walk["before"]) if "before" in walk else None}
+             for walk in plan["walks"]]
     yield from md_before_problems(walks)
-    yield from step_problems(layers, plan["facts"].get("ui") == "terminal")
+    yield from step_problems(plan, plan["facts"].get("ui") == "terminal")

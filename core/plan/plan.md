@@ -17,7 +17,6 @@ The plan is what the executor follows; `../../skills/make-plan/references/execut
 - **Review block**: the plan in the words a person needs to approve it: what changes, how, what it touches, the choices, the risks, how we know it works, and the scope. The page shows it as the Review view, its first tab. Everything under it is for the executor.
 - **Change map**: the one diagram in the Review view. A box is a part with a job, named in the repo's own words (`CONTEXT.md` first); an arrow is what moves between parts, or who asks whom; a group is the app or package the parts live in. A store box names the tables, columns, or keys that change. Files are a box's details, never boxes, and an import is never an arrow.
 - **File changes**: every file the plan adds, edits, deletes, or moves, with the slices that change it. The Review view draws it as a file tree under the Change map.
-- **Run**: one path through an epic, or a set of plain tickets with no parent, landed as a stack of PRs. Each ticket is one **layer**; layer 1's PR targets the base, each later layer's PR targets the branch of the layer below.
 
 ## Shape
 
@@ -160,42 +159,14 @@ Done when:
 - <...>
 ```
 
-## Run
+## Several tickets
 
-A run is one plan with the blocks above written once per layer. These blocks come first and once:
+Several tickets of an epic, a set of plain tickets, or a whole epic make one plan in the shape above, built as one PR. Four changes:
 
-```markdown
-# Plan: #<first ticket or epic> <title>
-Date: YYYY-MM-DD
-
-## Stack
-| Layer | Issue | Base | Size | Points |
-|---|---|---|---|---|
-| 1 | #71 Team entity | main | M | 4 |
-| 2 | #73 Add a member | layer 1 | S | 2 |
-Points: 6 (XS 1, S 2, M 4, L 8, XL 16)
-
-## Review
-<the stack's: Change, Approach, Blast radius, Risks, In, Out, as above,
-for the whole stack>
-
-## Change map
-<as above, for the whole stack, with a Layer column>
-
-## Facts
-<as above, once; Base is the stack's base>
-
-## Proved
-<as above, once, every layer's probes; `Used by` names the layer, `L2 S1`>
-```
-
-Then, for each layer in stack order, a heading `## Layer n · #N <title>` and under it a small `## Review` block, then `## File changes`, `## Summary`, Proof, Seams, Slices, UI walks, Videos, Gates, Decided, Out of scope, exactly as for one ticket. The layer's Review holds three parts: `Change`, in brief, what this layer's PR adds to the stack; `Choices`, its forks and decisions; `Works when`, its Proof rows.
-
-A run has one Change map, after the stack's Review, for the whole stack. Each part and flow that is not `same` ends with the layer that makes it: a `Layer` column (`L1`) on the parts table, and `, L1` inside a flow's brackets, as in `(new, L1)`. The page lists each layer's refs under its small Review. Proof rows number from 1 in each layer. Each layer's videos are its own PR's proof.
-
-A seam or a `Change` in layer n may name code that an earlier layer's slice creates and the repo does not hold yet. Write the place as `layer 1, slice 2` where `file:line` would go, plus the name the earlier slice gives it. Nothing points at a later layer. The points line is information, not a cap: the user chose the run.
-
-A single ticket prepped `on` an open stack is a run of one layer whose Base is `PR #<n>`. It has both the stack Review and the layer Review. The H1 and Date come first and once; each layer has its own Summary.
+- The head line names the epic for a whole epic, else the first ticket: `# Plan: #<n> <its title>`. Under `Size`, a `Tickets:` line lists every ticket the plan builds, in build order, as `Tickets: #71 #73 #74`. The PR closes the head line's issue and each ticket.
+- `Size` is the size of the whole plan on the line scale of `../sizing/size.md`, up to `size/XXL`.
+- Proof rows go ticket by ticket, in `Tickets` order, numbered from 1 across the plan; each Done-when cell starts with its ticket, as `#73: <line verbatim>`.
+- Each ticket's rules of § Type variants hold for its own Proof rows and slices: a fix's Repro is the first row of its ticket, and the first slice of its ticket proves it.
 
 ## Ready-to-build
 
@@ -218,11 +189,11 @@ Two things end the short path:
 - **A stale step.** The code at a step's `file:line` is not what the step says: the line moved and still shows the same code, fix the `file:line` in `Change` and say so in the summary; the code, the name, or the pattern is gone, say which step and what is there now, and stop. The issue gets fixed, not the plan.
 - **A choice.** A step that needs a decision the issue did not make means the label was wrong. Say which step and why, then plan the ticket on the full path from `../../skills/make-plan/SKILL.md` step 4, with the Steps as input.
 
-In a run, a labelled layer is built the same way.
+In a plan of several tickets, each labelled ticket's Steps become its own slices, the same way.
 
 ## Type variants
 
-The shape above proves new behavior works, as a `feat` needs. Three types need other proof: a `fix` proves the old bug is gone, a `refactor` proves nothing changed, and a `perf` proves a number moved. The type is the leading word of the issue's title, per `../github/issue-rules.md` § Types. A repo that writes another word for a type keeps it in the `words` map of `python3 ../github/issue_conventions.py get <owner/repo>`, as `bug` for `fix`; that word is read as the type it stands for. A `fix`, `refactor`, or `perf` issue adds the rules of its type below to every other rule in this file, on the full path and the short one. In a run, each layer reads its own ticket's type. A Step of a `ready-to-build` issue that breaks one of these rules is a choice the issue got wrong, and ends the short path as § Ready-to-build says.
+The shape above proves new behavior works, as a `feat` needs. Three types need other proof: a `fix` proves the old bug is gone, a `refactor` proves nothing changed, and a `perf` proves a number moved. The type is the leading word of the issue's title, per `../github/issue-rules.md` § Types. A repo that writes another word for a type keeps it in the `words` map of `python3 ../github/issue_conventions.py get <owner/repo>`, as `bug` for `fix`; that word is read as the type it stands for. A `fix`, `refactor`, or `perf` issue adds the rules of its type below to every other rule in this file, on the full path and the short one. A Step of a `ready-to-build` issue that breaks one of these rules is a choice the issue got wrong, and ends the short path as § Ready-to-build says.
 
 ### fix
 
@@ -241,7 +212,7 @@ The structure changes and the behavior does not.
 - **Covering tests.** `Gates` names the existing tests that cover the code. They stay untouched and green from the first slice to the last.
 - **Lock test.** Where a behavior that the test rules give a test has no test that covers it, per test rule 10, Lock tests, and the repo rules do not give it none, the first slice after any delete slice is a lock test alone, with `Change: none, a lock test`. It passes on the base and stays green to the end; its commit body says it was green before any change. Since it passes on the base, it has a `Mutate:` line (§ Tests that can fail).
 - **Proof with no lock test.** A refactor with no screen proves the behavior that gets no lock test by the checks the repo already runs: the Proof row's Test column names the typecheck, the build, and the covering tests under `Gates`, each that the repo has, plus one run of the command the moved code serves, when it has one, as `bash scripts/check.sh`. Its artifact is that run's output.
-- **Callers.** Every caller moves to the new form, and the last slice deletes the old one, in the same PR. In a run, the old form is gone by the last layer.
+- **Callers.** Every caller moves to the new form, and the last slice deletes the old one, in the same PR.
 - **Rename.** The search for the old name is a whole-word or call pattern, as `rg -n '\bBaseState\b'` or `rg -n 'released\('`, so `FakeBaseState` is no hit; it is scoped to the files it is about, by path or `-g`, so a private step of the same name elsewhere is no hit; and it runs once on the base copy when the plan is written. Each hit of that run is a `Change` or a `Docs` line, or a `Decided` line that says why it stays. `Gates` holds the search command and the base hits that may stay; after the change, any other hit fails the gate.
 
 ### perf
@@ -265,7 +236,7 @@ Each Review part, map name, job, flow label, and count has a limit, and `../../s
 
 ### Summary
 
-A few lines: what changes, the path slice 1 takes, and the counts. The page shows it as the layer's Overview lead.
+A few lines: what changes, the path slice 1 takes, and the counts. The page shows it as the Overview lead.
 
 ### Review
 
@@ -283,7 +254,7 @@ Written last, from the blocks under it, and placed first. It is for a person who
 Drawn when a part is added or removed, a job moves from one part to another, or a flow is added, removed, or changes. A change inside one part's job draws no map: the block holds one line, `None: no part or flow changes.`, so the reader sees that the plan checked.
 - A part is named in the repo's words and carries its job, or how its job changes, short enough to fit the box; the builder names a `Part`, `Job`, or flow label over its limit. `Change` is `new`, `changed` (the job changes), `removed`, or `same`. A `same` part is on the map only when a changed flow touches it.
 - `Kind` is `part`, `store` (a table, a file, a cache: its `Job` names what changes in it), or `outside` (a tool, a service, a person, or an app the repo does not hold).
-- `At` is the files of a part that exists now, `file` or `file:line`, comma list, or the slice that makes a new one (`S2`, `L2 S1`). An `outside` part leaves it empty.
+- `At` is the files of a part that exists now, `file` or `file:line`, comma list, or the slice that makes a new one (`S2`). An `outside` part leaves it empty.
 - A flow names what moves or what is asked, never `imports`, in a few words. `(same)` may be left out.
 - Over the part limit: merge the `same` parts no changed flow needs, then parts of one group whose flows match. Still over: one map per area, each block headed `## Change map · <area>`.
 - `Grid` is `column,row`, both 0 or more, and no two parts share a cell. Flow goes left to right: people and outside callers on the left, stores on the right. The parts of one group sit in cells next to each other, with no other part inside the group's area.
@@ -293,10 +264,10 @@ Drawn when a part is added or removed, a job moves from one part to another, or 
 Every file the slices add, edit, delete, or move, one row each, written after the slices and before the Review.
 - `File` is the path from the repo root in backticks; a moved file is `` `old` → `new` ``.
 - `Change` is `new`, `edited`, `deleted`, or `moved`. A file a tool writes whole, such as a migration, a snapshot, or a lockfile, adds `, generated`, and a name the tool picks is written with a `<name>` part, as `` `migrations/0006_<name>.sql` ``.
-- `Slices` names each slice that changes the file, `S1, S3`; in a run, the layer's own slices.
+- `Slices` names each slice that changes the file, `S1, S3`.
 - `Note` says the file's job or what changes in it, in a few words, and may be empty.
 
-A run writes the block in each layer, after the layer's Review. The page draws it as a file tree under Blast radius. `../../skills/make-plan/scripts/build_page.py` refuses a plan with no block, a row with an unknown change, a moved row with no `→`, a row with no slice or a slice the layer lacks, a row whose slice does not name it (a generated row is not checked), and a file listed twice.
+The page draws it as a file tree under Blast radius. `../../skills/make-plan/scripts/build_page.py` refuses a plan with no block, a row with an unknown change, a moved row with no `→`, a row with no slice or a slice the plan lacks, a row whose slice does not name it (a generated row is not checked), and a file listed twice.
 
 ### Facts
 
@@ -378,7 +349,7 @@ never one step that types `clear; tally status; tally rules list`.
 
 ### Before shots
 
-A walk's `Before` line names steps when its screen exists on the base and the change alters what a person sees there: a fix for a bug on a screen, a new look, layout, or text, or new behavior on a screen that exists, such as a new sort order or a new button on an old page. The line names the steps, from the walk's `Setup`, that reach the same screen on the base, and what the screen shows there now, as exact as `See`; for a bug, the wrong state. A step that needs what the change adds is left out: the base has no `Undo` button, so the shot is the screen before that click. `Before: none` for a new page, a new dialog, or new output where there was none: there is nothing to compare. Two walks whose before shots would be the same picture: the first names the steps, the rest say `as walk n` and share its shot. The shot uses the walk's `Setup` data and the `Screen` size, so the two pictures line up. A Setup command that a slice adds is not on the base: the `Before` line starts with the base's own command for the same data, in backticks, or is `none` with a `Decided` line that says why. In a run, a layer's base is the branch of the layer below, so its before shot shows the screen as that layer left it.
+A walk's `Before` line names steps when its screen exists on the base and the change alters what a person sees there: a fix for a bug on a screen, a new look, layout, or text, or new behavior on a screen that exists, such as a new sort order or a new button on an old page. The line names the steps, from the walk's `Setup`, that reach the same screen on the base, and what the screen shows there now, as exact as `See`; for a bug, the wrong state. A step that needs what the change adds is left out: the base has no `Undo` button, so the shot is the screen before that click. `Before: none` for a new page, a new dialog, or new output where there was none: there is nothing to compare. Two walks whose before shots would be the same picture: the first names the steps, the rest say `as walk n` and share its shot. The shot uses the walk's `Setup` data and the `Screen` size, so the two pictures line up. A Setup command that a slice adds is not on the base: the `Before` line starts with the base's own command for the same data, in backticks, or is `none` with a `Decided` line that says why.
 
 ### Videos
 
@@ -386,7 +357,7 @@ The fewest recordings that show every walk. Walks that share a `Setup` go in one
 
 ### Gates
 
-Name the existing tests that cover the touched seams, so the executor keeps them green rather than editing them. `../../skills/make-plan/scripts/build_page.py` refuses a layer with no `Slice done:` or `Task done:` line.
+Name the existing tests that cover the touched seams, so the executor keeps them green rather than editing them. `../../skills/make-plan/scripts/build_page.py` refuses a plan with no `Slice done:` or `Task done:` line.
 
 ### Decided
 
@@ -403,13 +374,13 @@ The plan is done when every line below holds. A miss sends you back to facts or 
 - Every `Proved` line has its fact, what ran, the day, and a `Used by` that names a slice, a walk, or a `Decided` line. Every probe left the checkout's status as step 1 found it, and removed its own worktree.
 - Every doc the facts round or a probe named is a `Docs` line in a slice, a `Decided` line that says why it stays, or an `Out of scope` line when it covers code no slice touches. A slice whose change makes a doc stale carries its `Docs` line.
 - Every Done-when line has a Proof row; every row has a test, the repo rule or the test rule that gives it none, or a stated reason why no test can see it; every row on a screen also has a walk, or says `none: under 1 s, no hook` (§ UI walks).
-- Every seam is at a `file:line` seen this session, or at an earlier layer's slice.
+- Every seam is at a `file:line` seen this session, or at a file an earlier slice adds.
 - Every `Then` is a literal.
 - Every test green before its own change has a `Mutate:` line with a `file:line` and one edit; no test has both `Mutate:` and `Red:`; every race test has one of the two.
 - Every refusal test takes a passing case's `Given` with one input changed, and its `Then` is the literal only its own check gives.
 - Every Done-when line that an existing test already checks names that test: as its Proof row when it checks the whole `Then`, or as the file the new case joins. A `Then` checked at two seams has a `Decided` line that names the risk only the second seam has.
 - Every test a slice lists keeps the test rules, or the repo rule that wins on its topic, and every behavior the test rules give a test has one.
-- Every `Change` names a `file:line` seen this session, or an earlier layer's slice, and a pattern to copy, per § Slices: the Standard's way first, or, in a rebuild, a `Decided` line that says why no pattern fits.
+- Every `Change` names a `file:line` seen this session, or code an earlier slice adds, and a pattern to copy, per § Slices: the Standard's way first, or, in a rebuild, a `Decided` line that says why no pattern fits.
 - Every function, component, type, or file a `Change` adds has a `Decided` line naming the nearest existing one and why it does not serve, or saying the repo has never done this job. A new module's line says what it hides, so it passes the deletion test; a new seam that swaps one thing for another has two adapters.
 - Every `Change` that adds or changes data names its shape in the first slice that needs it, and no slice adds a flag or a branch at the side that the shape could hold (Shape first).
 - Every part a `Change` touches fits its design, or has a `Decided` line, marked `(user)`, for its fork per Right design first: the rebuild (the new form, each caller moved, the old form deleted last, in the same PR) or the patch.
@@ -421,15 +392,15 @@ The plan is done when every line below holds. A miss sends you back to facts or 
 - `Standards` names where the rules live, the Standard first when the repo has one; every `Change` follows them, copies the way the Standard names where the code shows an `Old way:`, and adds no second way for a job under its `One way for each job`; a rule the copied line breaks is quoted.
 - Every slice on a screen names its mockup frame and the component or screen it copies; every open look choice is under `Decided`.
 - Every walk step names an exact label, route, key, or element, and does one action, a typed command alone; every walk has a `Setup` of backticked commands or `none`, and a `Must not`; each `See` item is visible at the `Screen` size in the `Setup` state and names no value that follows the real clock; a terminal walk's `Must not` names screen text, never `stderr` or `stdout`; no two walks end in the same picture; every walk is named in a Proof row, and the row and the walk agree on which line it proves.
-- Every walk has a `Before` line: `none`, `as walk n` for an earlier walk of the same layer that names steps, or steps that work on the base and the exact state they reach.
+- Every walk has a `Before` line: `none`, `as walk n` for an earlier walk that names steps, or steps that work on the base and the exact state they reach.
 - Every walk is in exactly one video; no two videos share a `Setup`; every walk's Proof row names its video and step.
 - No Open line remains. Every big fork was put to the user and answered.
 - Every `Decided` line marked `(hard to undo)` names the `file:line` that settles it, and the Review lists it under `Choices`.
 - Every dependency a `Change` adds or bumps was asked as a big fork, and its `Decided` line is marked `(user)`.
 - Gates name the existing tests on the touched seams.
 - A `perf` plan: the `Perf` block has all four lines, its `Pass rule` names a run count of at least 5, and the Proof row of the Target line names the `Command`.
-- A run: the Stack block lists every layer with its base, and the order respects every `Blocked by` edge.
-- The Review block has every part, each in its limit: `Change`, `Approach`, `In`, and `Out`; `Blast radius` all six lines; `Choices` every big fork and its `Decided` lines; `Risks`; `Works when` one line per Proof row. A run: one stack Review, and one small Review per layer.
+- A plan of several tickets: its `Tickets:` line lists every ticket, in an order that respects every `Blocked by` edge.
+- The Review block has every part, each in its limit: `Change`, `Approach`, `In`, and `Out`; `Blast radius` all six lines; `Choices` every big fork and its `Decided` lines; `Risks`; `Works when` one line per Proof row.
 - A `fix` or `refactor` issue: every rule of § Type variants for its type holds.
-- The Change map block is there: a map, or the `None` line when no part, job, or flow changes. A map is within its part limit, each part with a job, a `Change`, and a free `Grid` cell outside other groups' areas; names, jobs, and flow labels fit their limits; every part but an `outside` one has an `At`; every `same` part is touched by a changed flow; every flow names what moves; in a run, every part and flow that is not `same` names its layer.
-- The File changes block is there, in each layer of a run: one row per file a `Change` or `Docs` line adds, edits, deletes, or moves, never a file a line only copies from; each row names every slice that changes it, and each of those slices names the file.
+- The Change map block is there: a map, or the `None` line when no part, job, or flow changes. A map is within its part limit, each part with a job, a `Change`, and a free `Grid` cell outside other groups' areas; names, jobs, and flow labels fit their limits; every part but an `outside` one has an `At`; every `same` part is touched by a changed flow; every flow names what moves.
+- The File changes block is there: one row per file a `Change` or `Docs` line adds, edits, deletes, or moves, never a file a line only copies from; each row names every slice that changes it, and each of those slices names the file.
