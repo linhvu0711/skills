@@ -809,6 +809,7 @@ observe() {
      | {ref, label: $row.label, stage, command, thread, link, status: $t.status, run: $t.run, now: $now}] end' <<<"$S")"
   local catch_up=null board_stack=null
   if [ "$stack" = true ]; then
+    stack_on
     stack_pass
     # A ship-stack Run is done when the pass has passed every Layer: its PRs
     # stay open, for the user to merge.

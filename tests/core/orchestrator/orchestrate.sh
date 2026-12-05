@@ -2232,6 +2232,29 @@ t_fs_pass_rechecks_lower() {
   eq at 0 "$(fs_state '.stack.pass.at')"
 }
 
+t_fs_catch_up_after_own_rebase() {
+  # Given: #42 and #43 placed and ready; #42 adds obsolete.txt and #43's own
+  # thread rebases onto it; a check runs; then #42 deletes the file
+  fs_two_ready
+  fs_commit "$T/wt42" obsolete.txt old; git -C "$T/wt42" push -q origin feat/42-a
+  git -C "$T/wt43" fetch -q origin feat/42-a
+  git -C "$T/wt43" -c user.email=t@example.invalid -c user.name=t rebase -q origin/feat/42-a
+  git -C "$T/wt43" push -q --force-with-lease origin feat/43-b
+  fs_go check acme/app
+  git -C "$T/wt42" rm -q obsolete.txt
+  git -C "$T/wt42" -c user.email=t@example.invalid -c user.name=t commit -q -m "drop obsolete"
+  git -C "$T/wt42" push -q origin feat/42-a
+  fs_go check acme/app
+  local due; due="$(jq -r .catch_up.ref <<<"$out")"
+  # When
+  fs_go catch-up acme/app
+  # Then
+  eq due acme/app#43 "$due"
+  has stdout "MOVED https://github.com/acme/app/pull/53 " "$out"
+  eq obsolete no "$(git -C "$T/remote.git" cat-file -e feat/43-b:obsolete.txt 2>/dev/null && echo yes || echo no)"
+  eq ahead 1 "$(git -C "$T/remote.git" rev-list --count feat/42-a..feat/43-b)"
+}
+
 t_fs_pass_rechecks_ready() {
   # Given: #42 and #43 placed and ready, and a check that passed both; then
   # #42's last run goes red
@@ -2463,6 +2486,7 @@ cases=(
   "the Run is done when every Layer is ready and none is behind|t_fs_stack_done"
   "a pass that reached the top catches up a Layer that fell behind again|t_fs_pass_rechecks_lower"
   "a pass that reached the top goes back to a Layer that is no longer ready|t_fs_pass_rechecks_ready"
+  "catch-up replays only the Layer's own commits after its thread rebased it|t_fs_catch_up_after_own_rebase"
   "a ship-stack Run with no Layer is done|t_fs_stack_empty_done"
   "finish before the merge lists the open PRs|t_fs_finish_before_merge"
   "finish after the merge closes the epic and updates main|t_fs_finish_after_merge"

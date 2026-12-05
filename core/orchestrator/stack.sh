@@ -198,6 +198,26 @@ stack_onto() {
   else jq -r --argjson i "$1" '.stack.layers[$i - 1].branch' <<<"$S"; fi
 }
 
+# stack_on: keeps each Layer's `.on`, the tip a Catch-up move replays from,
+# at the newest tip of the branch below that the Layer holds. A Layer's own
+# thread can rebase it onto the branch below, and a move from an older tip
+# would replay the lower Layer's commits too. It writes S.
+stack_on() {
+  local n i branch onto tip path branches=()
+  n="$(jq '.stack.layers | length' <<<"$S")"
+  [ "$n" -gt 0 ] || return 0
+  path="$(jq -r .path <<<"$S")"
+  while IFS= read -r branch; do branches+=("$branch"); done < <(jq -r '.stack.layers[].branch' <<<"$S")
+  stack_fetch "$path" "$(stack_default)" "${branches[@]}" || die "could not fetch the Layers: $(tail -1 "$errf")"
+  for ((i = 0; i < n; i++)); do
+    branch="${branches[i]}"
+    onto="$(stack_onto "$i")"
+    tip="$(git -C "$path" rev-parse "origin/$onto")"
+    git -C "$path" merge-base --is-ancestor "$tip" "origin/$branch" || continue
+    S="$(jq -c --argjson i "$i" --arg t "$tip" '.stack.layers[$i].on = $t' <<<"$S")"
+  done
+}
+
 # stack_pass: the Catch-up pass, once every Layer's own loop is done and
 # each Layer's PR is ready: bottom up, from .stack.pass.at, a Layer behind
 # the branch it sits on is due to catch up, in observe's `catch_up`, unless
