@@ -1,0 +1,281 @@
+{
+  "repo": "acme/app",
+  "name": "epic #40 Orders",
+  "status": "running",
+  "timer": {
+    "fails": 0,
+    "why": null,
+    "checked_at": "2026-12-05T09:00:00Z",
+    "every": 5,
+    "must_act": false
+  },
+  "checked_at": "2026-12-05T09:00:00Z",
+  "issues": [
+    {
+      "number": 60,
+      "ref": "acme/app#60",
+      "label": "#60",
+      "title": "Dark mode",
+      "url": "https://github.com/acme/app/issues/60",
+      "column": "shape",
+      "chip": "seed",
+      "since": null,
+      "mark": "blocked",
+      "action": "waits: removed from the set",
+      "thread": null,
+      "pr": null,
+      "blocked_by": [],
+      "stage": "unlabeled",
+      "skill": "ship",
+      "model": "opus",
+      "effort": "high",
+      "journey": [
+        {
+          "at": "2026-12-05T08:00:00Z",
+          "step": "joined"
+        }
+      ],
+      "removed": true,
+      "made": false,
+      "ship_mode": ""
+    },
+    {
+      "number": 5,
+      "ref": "acme/lib#5",
+      "label": "lib#5",
+      "title": "Shared parser",
+      "url": "https://github.com/acme/lib/issues/5",
+      "column": "shape",
+      "chip": "feat · S",
+      "since": null,
+      "mark": "blocked",
+      "action": "waits: removed from the set",
+      "thread": null,
+      "pr": null,
+      "blocked_by": [],
+      "stage": "ticket",
+      "skill": "ship",
+      "model": "opus",
+      "effort": "high",
+      "journey": [
+        {
+          "at": "2026-12-05T08:00:00Z",
+          "step": "joined"
+        }
+      ],
+      "removed": true,
+      "made": false,
+      "ship_mode": ""
+    },
+    {
+      "number": 50,
+      "ref": "acme/app#50",
+      "label": "#50",
+      "title": "Fix the export exit code",
+      "url": "https://github.com/acme/app/issues/50",
+      "column": "build",
+      "chip": "fix · S",
+      "since": null,
+      "mark": "agent",
+      "action": "/ship --ready",
+      "thread": {
+        "id": "t50",
+        "url": "t3code://threads/e1/t50",
+        "status": "completed"
+      },
+      "pr": null,
+      "blocked_by": [],
+      "stage": "ticket",
+      "skill": "ship",
+      "model": "opus",
+      "effort": "high",
+      "journey": [
+        {
+          "at": "2026-12-05T08:00:00Z",
+          "step": "joined"
+        },
+        {
+          "at": "2026-12-05T08:01:00Z",
+          "stage": "ticket",
+          "command": "ship",
+          "status": "completed",
+          "thread_url": "t3code://threads/e1/t50"
+        }
+      ],
+      "removed": false,
+      "made": true,
+      "ship_mode": "ready"
+    },
+    {
+      "number": 44,
+      "ref": "acme/app#44",
+      "label": "#44",
+      "title": "Order notes",
+      "url": "https://github.com/acme/app/issues/44",
+      "column": "build",
+      "chip": "feat · S",
+      "since": null,
+      "mark": "blocked",
+      "action": "waits: owned by [🧭 Other run](t3-thread://v1/o1)",
+      "thread": null,
+      "pr": null,
+      "blocked_by": [],
+      "stage": "ticket",
+      "skill": "ship",
+      "model": "opus",
+      "effort": "high",
+      "journey": [
+        {
+          "at": "2026-12-05T08:00:00Z",
+          "step": "joined"
+        }
+      ],
+      "removed": false,
+      "made": false,
+      "ship_mode": "ready"
+    },
+    {
+      "number": 41,
+      "ref": "acme/app#41",
+      "label": "#41",
+      "title": "Export orders",
+      "url": "https://github.com/acme/app/issues/41",
+      "column": "review",
+      "chip": "feat · S",
+      "since": null,
+      "mark": "you",
+      "action": "Merge PR #51",
+      "thread": {
+        "id": "t41",
+        "url": "t3code://threads/e1/t41",
+        "status": "completed"
+      },
+      "pr": {
+        "number": 51,
+        "url": "https://github.com/acme/app/pull/51"
+      },
+      "blocked_by": [],
+      "stage": "ticket",
+      "skill": "ship",
+      "model": "opus",
+      "effort": "high",
+      "journey": [
+        {
+          "at": "2026-12-05T08:00:00Z",
+          "step": "joined"
+        },
+        {
+          "at": "2026-12-05T08:01:00Z",
+          "stage": "ticket",
+          "command": "ship",
+          "status": "completed",
+          "thread_url": "t3code://threads/e1/t41"
+        }
+      ],
+      "removed": false,
+      "made": false,
+      "ship_mode": "ready"
+    },
+    {
+      "number": 42,
+      "ref": "acme/app#42",
+      "label": "#42",
+      "title": "Import orders",
+      "url": "https://github.com/acme/app/issues/42",
+      "column": "review",
+      "chip": "feat · S",
+      "since": null,
+      "mark": "agent",
+      "action": "/ship --ready",
+      "thread": {
+        "id": "t42",
+        "url": "t3code://threads/e1/t42",
+        "status": "completed"
+      },
+      "pr": {
+        "number": 52,
+        "url": "https://github.com/acme/app/pull/52"
+      },
+      "blocked_by": [],
+      "stage": "ticket",
+      "skill": "ship",
+      "model": "opus",
+      "effort": "high",
+      "journey": [
+        {
+          "at": "2026-12-05T08:00:00Z",
+          "step": "joined"
+        },
+        {
+          "at": "2026-12-05T08:01:00Z",
+          "stage": "ticket",
+          "command": "ship",
+          "status": "completed",
+          "thread_url": "t3code://threads/e1/t42"
+        }
+      ],
+      "removed": false,
+      "made": false,
+      "ship_mode": "ready"
+    }
+  ],
+  "stack": {
+    "layers": [
+      {
+        "label": "#41",
+        "title": "Export orders",
+        "url": "https://github.com/acme/app/issues/41",
+        "pr": {
+          "number": 51,
+          "url": "https://github.com/acme/app/pull/51"
+        },
+        "repairs": null,
+        "state": "ready"
+      },
+      {
+        "label": "#42",
+        "title": "Import orders",
+        "url": "https://github.com/acme/app/issues/42",
+        "pr": {
+          "number": 52,
+          "url": "https://github.com/acme/app/pull/52"
+        },
+        "repairs": null,
+        "state": "catching up"
+      },
+      {
+        "label": "#50",
+        "title": "Fix the export exit code",
+        "url": "https://github.com/acme/app/issues/50",
+        "pr": null,
+        "repairs": "https://github.com/acme/app/pull/51",
+        "state": "no PR yet"
+      }
+    ],
+    "held": [
+      {
+        "label": "#44",
+        "title": "Order notes",
+        "url": "https://github.com/acme/app/issues/44",
+        "owner": "[🧭 Other run](t3-thread://v1/o1)"
+      }
+    ],
+    "left_out": [
+      {
+        "label": "#60",
+        "title": "Dark mode",
+        "url": "https://github.com/acme/app/issues/60",
+        "why": "a new idea, not this Stack's work"
+      },
+      {
+        "label": "lib#5",
+        "title": null,
+        "url": "https://github.com/acme/lib/issues/5",
+        "why": "in another repo; a Stack holds one repo"
+      }
+    ],
+    "link": {
+      "number": 7
+    }
+  }
+}
