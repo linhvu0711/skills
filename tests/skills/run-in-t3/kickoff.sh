@@ -295,6 +295,27 @@ t_kt_stack_pr_unreadable() {
   eq "last stderr line" "stop: gh could not read PR #999 in acme/app: no pull requests found" "$(printf '%s\n' "$err" | tail -1)"
 }
 
+t_kt_on_pr_url() {
+  # Given: #44 size S, and PR #80 open
+  kt_setup found
+  echo '{"state":"OPEN","url":"https://github.com/Acme/App/pull/80"}' > "$FAKE_GH/pr-view.json"
+  # When
+  kt_go thread acme/app --on https://github.com/acme/app/pull/80 ship 44
+  # Then
+  eq exit 0 "$code"
+  eq line "/ship #44 on #80|#44 on #80 Export orders" "$(jq -r '[.message, .thread_title] | join("|")' <<<"$out")"
+}
+
+t_kt_on_branch() {
+  # Given: #44 size S, and no PR fixture: a branch needs no gh call
+  kt_setup found
+  # When
+  kt_go thread acme/app --on feat/teams ship 44
+  # Then
+  eq exit 0 "$code"
+  eq line "/ship #44 on feat/teams|#44 on feat/teams Export orders" "$(jq -r '[.message, .thread_title] | join("|")' <<<"$out")"
+}
+
 t_kt_pick_thread() {
   # Given: #44 size S, and the user said "triage it"
   kt_setup found
@@ -331,6 +352,8 @@ cases=(
   "a repo spelled in another case is the same repo|t_kt_repo_case"
   "a stack on an open PR names it|t_kt_stack_on_open_pr"
   "a stack on a merged PR stops|t_kt_stack_on_merged_pr"
+  "--on takes a PR URL|t_kt_on_pr_url"
+  "--on takes a branch name|t_kt_on_branch"
   "a stack PR gh cannot read stops|t_kt_stack_pr_unreadable"
   "a picked step beats the size label|t_kt_pick_thread"
   "a yes writes its label through the writer|t_kt_label_writes"

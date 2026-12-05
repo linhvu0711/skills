@@ -7,11 +7,11 @@ Starts the skill each issue needs in a new T3 Code thread: `/triage` for a bug, 
 You work in T3 Code and want an issue's next step to run in its own thread while you keep going in this one. Name the issues the way you would to a person:
 
 - `/run-in-t3 42`: one issue.
-- `/run-in-t3 12 and 14`: two tickets in one `/ship` thread, as a stack.
-- `/run-in-t3 12 14 15, the rest one thread each`: #12 and #14 share a `/ship` thread, #15 gets its own.
+- `/run-in-t3 12 and 14 together`: two tickets in one `/ship` thread, one PR.
+- `/run-in-t3 12 14 15`: a thread for each, when all three go to `/ship`.
 - `/run-in-t3 all of P1 in this epic`: the open tickets of that phase.
 - `/run-in-t3 the whole epic`: every open ticket in it, in one `/ship` thread.
-- `/run-in-t3 42 on PR 80`: one ticket as a new layer on an open stack.
+- `/run-in-t3 42 on PR 80` or `42 on feat/teams`: one ticket, its PR opened on that PR's branch or on that branch.
 - `/run-in-t3 on this`, right after making an issue: it finds the issue in the chat.
 
 Name a model, an effort, or how far `/ship` goes ("review the plan first", "ship it" to stop at a ready PR, or "ship and merge") in your words to change the defaults. Name none, and each `/ship` run picks its own ship mode from its plan.
@@ -30,7 +30,7 @@ The shared Router reads each issue's labels and open PRs and picks the skill and
 | M or L | `/ship` | high |
 | XL | `/ship` | xhigh |
 
-Every thread runs on opus unless you name a model. Several `/ship` tickets share one thread, at the highest effort among them. Issues that need different skills each get their own thread, and when your words leave the grouping unclear, it asks before it starts anything.
+Every thread runs on opus unless you name a model. Each issue gets its own thread unless your words group `/ship` tickets, as "12 and 14 together"; a grouped thread runs at the highest effort among them. Issues that need different skills each get their own thread, and when your words leave the grouping unclear, it asks before it starts anything.
 
 An issue with no label that picks a skill gets a proposal: the skill it guesses, the effort, the reason, and a short quote from the issue. Nothing starts until you say yes. Your yes goes on the issue as a label (`bug`, `seed`, `manual`, or a size), so no skill has to guess that issue again.
 
