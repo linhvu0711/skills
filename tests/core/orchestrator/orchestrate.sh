@@ -21,7 +21,10 @@ fs_setup() {
   printf '{"defaultBranchRef":{"name":"main"},"nameWithOwner":"acme/app"}\n' > "$FAKE_GH/repo-view.json"
   echo '[]' > "$FAKE_GH/label-list.json"
   git init -q -b main "$T/dev/app"
-  git -C "$T/dev/app" -c user.email=t@example.invalid -c user.name=t commit -q --allow-empty -m init
+  # A Catch-up move rebases in this checkout, so git needs a committer here;
+  # Linux, unlike macOS, guesses none from the host.
+  git -C "$T/dev/app" config user.email t@example.invalid; git -C "$T/dev/app" config user.name t
+  git -C "$T/dev/app" commit -q --allow-empty -m init
   git -C "$T/dev/app" remote add origin https://github.com/acme/app.git
   cat > "$T/bin/t3" <<'EOF'
 #!/usr/bin/env bash
