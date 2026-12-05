@@ -681,6 +681,30 @@ t_fs_two_runs_one_start() {
   eq "lib starts" '["acme/lib#5"]' "$(jq -c '[.starts[].ref]' <<<"$out")"
 }
 
+t_fs_second_start_second_run() {
+  # Given: #42 and #43, open, size/S; a running run of #42 led by f1, its
+  # folder renamed so the second start has its own second
+  fs_setup; fs_issue 42 OPEN '["size/S"]'; fs_issue 43 OPEN '["size/S"]'; fs_start 42
+  mv "$(fs_run)" "$T/orchestrate/acme-app/20200101T000000Z"
+  # When
+  fs_go start acme/app --skill ship-set --name "#43" --thread f2 --env e1 43
+  # Then
+  eq runs 2 "$(ls -1 "$T/orchestrate/acme-app" | wc -l | tr -d ' ')"
+}
+
+t_fs_one_repo_first_run_owns() {
+  # Given: #42, open, size/S; run A of #42 led by f1, checked once, so it
+  # claimed #42's ship thread, its folder renamed; then run B of #42 in f2
+  fs_setup; fs_issue 42 OPEN '["size/S"]'; fs_start 42; fs_go check acme/app
+  mv "$(fs_run)" "$T/orchestrate/acme-app/20200101T000000Z"
+  fs_go start acme/app --skill ship-set --name "#42" --thread f2 --env e1 42
+  # When: B, the newest run, checks
+  fs_go check acme/app
+  # Then
+  eq row '{"starts":[],"mark":"blocked","action":"waits: owned by [🧭 #42](t3-thread://v1/f1)"}' \
+    "$(jq -c '{starts, mark: .issues[0].mark, action: .issues[0].action}' <<<"$out")"
+}
+
 t_fs_same_second_runs_one_owner() {
   # Given: a paused acme/app run whose epic holds acme/lib#5, after a check; an
   # acme/lib run of #5, started the same second, with no thread for it
@@ -1683,6 +1707,8 @@ cases=(
   "an issue another live run owns waits with its link|t_fs_owned_by_other_run"
   "two runs that hold one issue start it once|t_fs_two_runs_one_start"
   "two runs started in the same second have one owner|t_fs_same_second_runs_one_owner"
+  "a second start in a repo with a live run makes a second run|t_fs_second_start_second_run"
+  "an issue in two runs of one repo is worked by the run that took it first|t_fs_one_repo_first_run_owns"
   "a check waits while another run's check holds the claims lock|t_fs_check_waits_for_claims_lock"
   "an issue word names a run's repo in any case|t_fs_ref_any_case"
   "add puts an issue in the set|t_fs_add_to_set"

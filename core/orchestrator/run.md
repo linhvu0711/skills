@@ -16,7 +16,7 @@ This thread is the orchestrator. A script, `orchestrate.sh`, owns the run's stat
    orchestrate.sh start <owner/repo> --skill <set-skill> --name "<name>" --thread <threadId> --env <environmentId> <issue>...
    ```
 
-   Its stops: `not inside T3 Code`, `a live run in <owner/repo>: <link>` (show the link: that thread is the orchestrator), `<name> has no open issue`, and the checkout resolver's.
+   Its stops: `not inside T3 Code`, `this thread leads the live Run <link>` (show the link: start the new run in another thread), `<name> has no open issue`, and the checkout resolver's.
 4. **Watcher.** `orchestrate.sh watch <owner/repo>`. A stop from it: post its line; the run has no checks until `resume`.
 5. **Board, show, and start.** Serve the board from the run folder, `run` in step 3's JSON line:
 

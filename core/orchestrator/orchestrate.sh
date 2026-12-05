@@ -55,8 +55,8 @@
 # close-epics closes, at the end of a done run, each epic of the run that is
 # still open, since the done rule waits for its sub-issues to close.
 #
-# A live run is running or paused; a repo has at most one. A stopped run goes
-# on with resume; a done run is over.
+# A live run is running or paused; a repo holds any number, and a thread
+# leads at most one. A stopped run goes on with resume; a done run is over.
 #
 # Exit 0: one JSON line on stdout for start, check, proposed, timer, and
 # resume; one line of text per repo for sync and per epic for close-epics;
@@ -507,11 +507,11 @@ cmd_start() {
   [ -n "$skill" ] && [ -n "$name" ] && [ -n "$thread" ] && [ -n "$env" ] && [ "${#refs[@]}" -gt 0 ] \
     || die_usage "usage: orchestrate.sh start <owner/repo> --skill <name> --name <words> --thread <thread-id> --env <environment-id> <n>..."
   in_t3
-  local d st found path got
+  local d found path got
   for d in "$runs"/*/; do
     [ -f "$d/state.json" ] || continue
-    st="$(jq -r .status "$d/state.json")"
-    case "$st" in running|paused) die "a live run in $slug: $(jq -r .link "$d/state.json")" ;; esac
+    jq -e --arg t "$thread" '.thread == $t and (.status == "running" or .status == "paused")' "$d/state.json" >/dev/null \
+      && die "this thread leads the live Run $(jq -r .link "$d/state.json"); start the new Run in another thread"
   done
   got="$(read_issues "${refs[@]}")" || die "gh could not read the set: $(tail -1 "$errf")"
   [ "$(jq '[.[] | select(.state == "OPEN" or any(.subIssues.nodes[]; .state == "OPEN"))] | length' <<<"$got")" -gt 0 ] \
