@@ -7,7 +7,7 @@
 #        kickoff.sh thread <owner/repo> [--heading H] [--mode review|ready|merge]
 #                   [--model M] [--effort E] [--pick <n>=<step>]...
 #                   [--answer <n>=<word>]... [--size <n>=<size>]...
-#                   [--on <pr-n>] <step> <n>...
+#                   [--on <pr-n|pr-url|branch>] <step> <n>...
 #        kickoff.sh label <owner/repo> <n> <word> [--size <size>]
 #
 # --pick is a step the user named for issue <n>, a word of pick_list in
@@ -28,8 +28,8 @@
 # under it, else as a set in the order given, and one epic named alone is
 # the whole epic. A ship thread skips a ticket that is a task, waits, or is
 # done, as /ship's plan lists tasks itself. The thread's effort is the
-# highest of its issues. --on <pr-n> makes one ticket a new layer on that
-# PR's stack; the PR must be open.
+# highest of its issues. --on <pr-n|pr-url|branch> names the base of one
+# ticket's PR: that PR's branch, and the PR must be open, or that branch.
 # label: write the answer <word> to issue <n> through
 # core/route/answer-label.sh, the label writer, and print its line:
 # `labeled #<n> <label>`, with ` (made the label)` when the repo lacked it,
@@ -50,14 +50,15 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 core="$here/../../../core"
 . "$core/route/labels.sh"
 . "$core/github/gh.sh"
+. "$core/launch/on.sh"
 . "$core/die.sh"
 usage="usage: kickoff.sh route <owner/repo> [--model M] [--effort E] [--pick <n>=<step>]... [--answer <n>=<word>]... [--size <n>=<size>]... <n>...
-       kickoff.sh thread <owner/repo> [--heading H] [--mode $ship_mode_list] [--model M] [--effort E] [--pick <n>=<step>]... [--answer <n>=<word>]... [--size <n>=<size>]... [--on <pr-n>] <step> <n>...
+       kickoff.sh thread <owner/repo> [--heading H] [--mode $ship_mode_list] [--model M] [--effort E] [--pick <n>=<step>]... [--answer <n>=<word>]... [--size <n>=<size>]... [--on <pr-n|pr-url|branch>] <step> <n>...
        kickoff.sh label <owner/repo> <n> <word> [--size <size>]"
 
 # The T3 check comes first, so nothing is read outside T3 Code.
 bash "$core/subagents/t3-cli.sh" >/dev/null || exit 1
-for c in jq gh; do command -v "$c" >/dev/null || die "$c is not installed"; done
+for c in git jq gh; do command -v "$c" >/dev/null || die "$c is not installed"; done
 
 cmd="${1:-}"
 case "$cmd" in route|thread|label) shift ;; *) die_usage "$usage" ;; esac
@@ -65,14 +66,14 @@ slug="${1:-}"
 [[ "$slug" =~ ^[^/[:space:]]+/[^/[:space:]]+$ ]] || die_usage "$usage" "first argument must be <owner/repo>, got: ${slug:-nothing}"
 shift
 
-heading=""; mode=""; on=""; router_flags=(); nums=(); picks=(); answers=(); sizes=(); label_size=""
+heading=""; mode=""; on=""; ON_PR=""; ON_BRANCH=""; router_flags=(); nums=(); picks=(); answers=(); sizes=(); label_size=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --heading) [ "$cmd" = thread ] && [ -n "${2:-}" ] || die_usage "$usage" "--heading needs text, with thread"; heading="$2"; shift 2 ;;
     --mode)
       [ "$cmd" = thread ] && one_of "$ship_mode_list" "${2:-}" || die_usage "$usage" "--mode must be $(spelled "$ship_mode_list"), with thread, got: ${2:-nothing}"
       mode="$2"; shift 2 ;;
-    --on) [ "$cmd" = thread ] && [[ "${2:-}" =~ ^#?[0-9]+$ ]] || die_usage "$usage" "--on needs a PR number, with thread"; on="${2#\#}"; shift 2 ;;
+    --on) [ "$cmd" = thread ] && [ -n "${2:-}" ] || die_usage "$usage" "--on needs a PR number, a PR URL, or a branch name, with thread"; on="$2"; shift 2 ;;
     --model|--effort) [ "$cmd" != label ] && [ -n "${2:-}" ] || die_usage "$usage" "$1 needs a value, with route or thread"; router_flags+=("$1" "$2"); shift 2 ;;
     --pick)
       a="${2:-}"; a="${a#\#}"
@@ -276,10 +277,13 @@ elif [ "${#nums[@]}" -gt 1 ]; then
 else
   largs=("$(issue_url "${nums[0]}")")
   if [ -n "$on" ]; then
-    gh_out pr view "$on" --repo "$slug" --json state \
-      || { printf 'stop: gh could not read PR #%s in %s: %s\n' "$on" "$slug" "$err" >&2; exit 2; }
-    [ "$(jq -r .state <<<"$out")" = OPEN ] || die "PR #$on is $(jq -r '.state | ascii_downcase' <<<"$out"), not open: nothing to stack on"
-    largs+=(on "https://github.com/$slug/pull/$on")
+    on_base "$slug" "$on" || die_usage "$usage" "--on needs a PR number, a PR URL in $slug, or a branch name, got: $on"
+    if [ -n "$ON_PR" ]; then
+      gh_out pr view "$ON_PR" --repo "$slug" --json state \
+        || { printf 'stop: gh could not read PR #%s in %s: %s\n' "$ON_PR" "$slug" "$err" >&2; exit 2; }
+      [ "$(jq -r .state <<<"$out")" = OPEN ] || die "PR #$ON_PR is $(jq -r '.state | ascii_downcase' <<<"$out"), not open: nothing to stack on"
+    fi
+    largs+=(on "$on")
   fi
 fi
 [ -z "$mode" ] || largs+=(--mode "$mode")
@@ -297,7 +301,7 @@ if [ -z "$heading" ]; then
     heading="$heading #${nums[$j]}"; j=$((j+1))
   done
   if [ "$j" -lt "${#nums[@]}" ]; then heading="$heading +$(( ${#nums[@]} - j ))"; fi
-  [ -z "$on" ] || heading="$heading on #$on"
+  if [ -n "$ON_PR" ]; then heading="$heading on #$ON_PR"; elif [ -n "$ON_BRANCH" ]; then heading="$heading on $ON_BRANCH"; fi
 fi
 
 jq -cn --argjson r "$top" --argjson l "$launch" --arg title "$heading $title" --arg project "$project" \

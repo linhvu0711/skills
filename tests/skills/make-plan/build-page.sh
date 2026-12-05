@@ -86,7 +86,21 @@ t_build_page_refuses_no_gates() {
   build_page "$T/plan-acme-shop-42.md"
   # Then
   eq exit 1 "$code"
-  eq stderr "$(printf 'gates: layer 1 has no `Slice done:` line\ngates: layer 1 has no `Task done:` line')" "$err"
+  eq stderr "$(printf 'gates: no `Slice done:` line\ngates: no `Task done:` line')" "$err"
+  eq page no "$([ -e "$T/plan-acme-shop-42.html" ] && echo yes || echo no)"
+}
+
+t_build_page_refuses_stack() {
+  # Given: a whole plan with a Stack block above its Review
+  whole_plan
+  awk '/^## Review$/ { print "## Stack"; print "| Layer | Issue | Base | Size | Points |"; print "|---|---|---|---|---|"
+    print "| 1 | #42 [feat] Export orders as CSV | main | S | 2 |"; print "" } { print }' \
+    "$T/plan-acme-shop-42.md" > "$T/stack.md" && mv "$T/stack.md" "$T/plan-acme-shop-42.md"
+  # When
+  build_page "$T/plan-acme-shop-42.md"
+  # Then
+  eq exit 1 "$code"
+  eq stderr 'stop: plan-acme-shop-42.md has a ## Stack block, a stack of PRs no skill builds now; plan the work again with /make-plan' "$err"
   eq page no "$([ -e "$T/plan-acme-shop-42.html" ] && echo yes || echo no)"
 }
 
@@ -102,5 +116,6 @@ t_build_page_builds_whole_plan() {
 
 cases=(
   "build_page refuses a plan with no Gates|t_build_page_refuses_no_gates"
+  "build_page refuses a plan with a Stack block|t_build_page_refuses_stack"
   "build_page builds a whole plan|t_build_page_builds_whole_plan"
 )

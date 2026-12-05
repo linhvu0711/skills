@@ -8,9 +8,9 @@ make-plan runs its short path and writes the plan. Step 2 picks `ready`: `small 
 
 The user typed the mode: `ready`. The plan's Blast radius lists a new column; you would have picked `review`. The worry is held. `Route: local (3 walks)`. build-and-prove builds in this session, the walker films two videos, round 2 passes. make-pr attaches the screenshots and videos. ready-pr readies PR 44. Report: `Ship mode: ready (set) · plan adds a column; I would have asked for a review`.
 
-**User:** `/ship https://github.com/acme/shop/issues/70 #71 #73`; the plan's Blast radius flags a new auth check on #73.
+**User:** `/ship https://github.com/acme/shop/issues/70 #71 #73`; #70 is an epic, and the plan's Blast radius flags a new auth check on #73.
 
-Step 2: one mode for the run, and #73 needs a look, so `review`. The page opens; the summary has `Ship mode: review · #73 adds an auth check` above the `Say go` line. Nothing is built. The user says `go`. `Route: local (stack of 2)`. Layer 1: build-and-prove `--layer 1 --base main`, make-pr opens PR 72 on `main`. Layer 2: `--layer 2 --base feat/71-team-entity`, make-pr opens PR 74 on that branch. ready-pr on PR 72, then PR 74. Two report blocks, no merge, each with `Ship mode: review · #73 adds an auth check`.
+make-plan writes one plan, `# Plan: #71 Team entity`, with `Tickets: #71 #73`. Step 2: #73 needs a look, so `review`. The page opens; the summary has `Ship mode: review · #73 adds an auth check` above the `Say go` line. Nothing is built. The user says `go`. `Route: local (no UI)`. build-and-prove builds both tickets on `feat/71-team-entity` from `main`. make-pr opens PR 72 on `main`, its issue line `Closes #71, closes #73`. ready-pr readies it. One report block, no merge, with `Ship mode: review · #73 adds an auth check`.
 
 **User:** `/ship --review https://github.com/acme/shop/issues/57`.
 
@@ -30,9 +30,11 @@ Step 2 picks `merge`: `copy change in one file, no risk in the plan`. Typing `/s
 
 **User:** `/ship https://github.com/acme/shop/issues/70 #71 #73`; the plan has no risk; the repo allows only squash. The agent picks `merge`.
 
-`Route: local (stack of 2)`. PR 72 on `main`, PR 74 on `feat/71-team-entity`, both `READY`. The diff of 72 matches the plan. `merge.sh` on 72 prints `MERGED … squash 7c1d2e3`. PR 74 goes to `main` by `gh pr edit 74 --base main`, is rebased with `--onto origin/main
-<OLD>`, pushed, and readied again; `READY`, its diff matches, then
-`MERGED … squash 8d2e3f4`. Prune. Two report blocks.
+`Route: local (no UI)`. One PR, 72 on `main`, with `Closes #71, closes #73`, and `READY`. Its diff matches the plan. `merge.sh` on 72 prints `MERGED … squash 7c1d2e3`, and GitHub closes #71 and #73. Prune. One report block.
+
+**User:** `/ship --ready #44 on feat/42-teams --place 'bash place.sh 44'`, from a caller.
+
+make-plan plans #44 with `Base: feat/42-teams`. build-and-prove ends `BUILT feat/44-invite-emails`. Step 6 runs `bash place.sh 44 <WT> feat/44-invite-emails` from the session's folder, and its last line is `MOVE feat/43-invite`. Ship takes the merge base of `HEAD` and `origin/feat/42-teams`, fetches `feat/43-invite`, rebases `--onto origin/feat/43-invite`, and runs build-and-prove's follow-up with `rebased on feat/43-invite` and `--base feat/43-invite`. It asks again and gets `BASE feat/43-invite`. make-pr opens the PR on `feat/43-invite`, and ready-pr readies it. Report: `Ship mode: ready (set) · none`.
 
 **User:** `/ship --merge https://github.com/acme/shop/issues/42`; ready-pr ends `READY https://github.com/acme/shop/pull/43 (waiting for approval)`.
 

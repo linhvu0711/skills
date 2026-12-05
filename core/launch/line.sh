@@ -3,16 +3,16 @@
 # first message. The orchestrator asks it after the Router picked the step;
 # launch-t3.md then starts the thread from the line.
 #
-# Usage: line.sh <issue-url> <step> [#n ...] [on <pr-url>] [--mode review|ready|merge] [--pr <pr-url>]
+# Usage: line.sh <issue-url> <step> [#n ...] [on <pr|branch>] [--mode review|ready|merge] [--pr <pr-url>]
 #
 # <step> is ship, triage, grill, ready-pr, or complete-task. --mode is
 # /ship's ship mode; with none, the /ship thread picks it. complete-task
 # takes --mode ready alone: its thread waits for go; with none, it starts at
 # once. ready-pr needs
 # --pr, the open PR that closes the issue. Only ship takes more words, in
-# /ship's forms: #n adds a ticket after <issue-url>, a run under that epic
-# or a set after that first ticket, and `on <pr-url>` makes the issue a new
-# layer on that PR's stack.
+# /ship's forms: #n adds a ticket after <issue-url>, the tickets under that
+# epic or a set after that first ticket, and `on <pr|branch>` names the PR's
+# base: that PR's branch, or that branch.
 #
 # Exit 0: one JSON line: path, command, mode, slash_command, message.
 # slash_command is the step as the thread runs it, with its ship mode or
@@ -28,9 +28,10 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 # shellcheck source=../route/labels.sh
 . "$here/../route/labels.sh"
 . "$here/../github/gh.sh"
+. "$here/on.sh"
 . "$here/../die.sh"
 step_list='ship|triage|grill|ready-pr|complete-task'
-usage="usage: line.sh <issue-url> $step_list [#n ...] [on <pr-url>] [--mode $ship_mode_list] [--pr <pr-url>]"
+usage="usage: line.sh <issue-url> $step_list [#n ...] [on <pr|branch>] [--mode $ship_mode_list] [--pr <pr-url>]"
 lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
 
 for c in git gh jq; do command -v "$c" >/dev/null || die "$c is not installed"; done
@@ -56,23 +57,28 @@ one_of "$step_list" "$step" || die_usage "$usage" "step must be $(spelled "$step
   || die_usage "$usage" "--mode goes only with ship, or as ready with complete-task"
 [ "$step" != ready-pr ] || [ -n "$pr_url" ] || die_usage "$usage" "ready-pr needs --pr <pr-url>"
 
-# /ship's extra words: tickets after the first, or the stack PR.
-tickets=(); on_url=""; on_number=""
+# /ship's extra words: tickets after the first, or the base named with on.
+tickets=(); on_url_rest=""; on_num_rest=""
 i=2
 while [ "$i" -lt "${#args[@]}" ]; do
   [ "$step" = ship ] || die_usage "$usage" "#n and on go only with ship"
   a="${args[$i]}"
   if [ "$a" = on ]; then
-    on_url="${args[$((i+1))]:-}"
-    [[ "$on_url" =~ ^https://github\.com/$slug/pull/([0-9]+)/?$ ]] || die_usage "$usage" "on needs a PR URL in $slug, got: ${on_url:-nothing}"
-    on_number="${BASH_REMATCH[1]}"; i=$((i+2))
+    value="${args[$((i+1))]:-}"
+    on_base "$slug" "$value" || die_usage "$usage" "on needs a PR number, a PR URL in $slug, or a branch name, got: ${value:-nothing}"
+    if [ -n "$ON_PR" ]; then
+      on_url_rest=" on https://github.com/$slug/pull/$ON_PR"; on_num_rest=" on #$ON_PR"
+    else
+      on_url_rest=" on $ON_BRANCH"; on_num_rest=" on $ON_BRANCH"
+    fi
+    i=$((i+2))
   elif [[ "$a" =~ ^#?([0-9]+)$ ]]; then
     tickets+=("${BASH_REMATCH[1]}"); i=$((i+1))
   else
     die_usage "$usage" "unexpected argument: $a"
   fi
 done
-[ -z "$on_url" ] || [ "${#tickets[@]}" -eq 0 ] || die_usage "$usage" "on takes one issue"
+[ -z "$on_num_rest" ] || [ "${#tickets[@]}" -eq 0 ] || die_usage "$usage" "on takes one issue"
 
 # The checkout resolver finds the main checkout; its stop line is ours.
 found="$(bash "$here/../git/checkout.sh" main "$slug")" || exit
@@ -84,7 +90,7 @@ path="${found#* MAIN=}"
 target="${pr_url:-$issue_url}"
 url_rest=""; num_rest=""
 for t in ${tickets[@]+"${tickets[@]}"}; do url_rest="$url_rest #$t"; num_rest="$num_rest #$t"; done
-[ -z "$on_url" ] || { url_rest=" on $on_url"; num_rest=" on #$on_number"; }
+[ -z "$on_num_rest" ] || { url_rest="$on_url_rest"; num_rest="$on_num_rest"; }
 [ -n "$pr_url" ] || target="$target$url_rest"
 here_repo="$(cd "$path" && gh_out repo view --json nameWithOwner -q .nameWithOwner && printf '%s' "$out")" || here_repo=""
 if [ "$(lower "$here_repo")" = "$(lower "$slug")" ]; then

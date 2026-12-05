@@ -7,8 +7,8 @@ Turns the plan that `/make-plan` wrote in this chat into a prompt, starts a Devi
 You have a plan you said `go` to and want a cloud agent to build it, with its own machine, browser, and screen recorder.
 
 - `/build-in-cloud [devin|cursor] <issue-url>`: the first prompt for one ticket. No URL: the plan this chat holds. A plan with no issue (make-plan's chat plan) stops here: a cloud session needs an issue, so make one with [file-issue](../file-issue/) first.
-- `/build-in-cloud [devin|cursor] <epic-url>`: the first prompt for a run, one PR per ticket, stacked.
-- `/build-in-cloud [devin|cursor] <note>`: a follow-up or an answer for the session on this chat's issue. A plan for a new layer on the open stack goes this way too, with the facts its probes proved.
+- `/build-in-cloud [devin|cursor] <epic-url>`: the first prompt for a plan of several tickets or an epic, built as one PR.
+- `/build-in-cloud [devin|cursor] <note>`: a follow-up or an answer for the session on this chat's issue.
 - `--model <id>` picks the Cursor model. Without it Cursor's default runs, `Auto`.
 
 With no executor named, a follow-up goes to the executor that started the issue, and a new issue goes to Devin. An issue that already has a session asks you first: send the plan to that session, or start a new one. It only runs when you call it.

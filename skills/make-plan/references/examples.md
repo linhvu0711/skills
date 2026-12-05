@@ -24,12 +24,12 @@ Gate fails on "Done means". One block: the question that closes it, and `/grill`
 
 **User:** `/make-plan https://github.com/acme/shop/issues/70 #71 #73 #74` (epic "teams"; #71 Team entity M, #73 add member S, #74 invite S; #73 and #74 blocked by #71)
 
-Base copy of `origin/main`. Edges hold: #71 first, #73 and #74 after it. Gates pass. Round 1 fans out per ticket. #71's plan decides the seam `teams/service.ts` `createTeam()`. #73's Seams block points at it as `layer 1, slice 1`, since the file does not exist yet. One big fork on #74 (invite token lifetime is not in the repo), asked, answered. Plan: Stack block with three layers, one Facts block, 7 points, then Proof through Out of scope for each layer. Done rule holds. Present, `go`, `Ready for /build-in-cloud.`
+Base copy of `origin/main`. Edges hold: #71 first, #73 and #74 after it. Gates pass. Round 1 fans out per ticket. Slice 1 adds the seam `teams/service.ts` `createTeam()`; a later slice for #73 points at that file, which slice 1 adds. One big fork on #74 (invite token lifetime is not in the repo), asked, answered. Plan: `# Plan: #70 Teams`, `Tickets: #71 #73 #74`, one Review, and one Proof table across the three tickets, each row starting with its ticket. Done rule holds. Present, `go`, `Ready for /build-in-cloud.`
 
 **User:** `/make-plan https://github.com/acme/shop/issues/70` (same epic; #72 is closed)
 
-Bare epic URL. Sub-issues that are open: #71, #73, #74. Parent body lists them in that order. Say `Run: #71, #73, #74`, then continue as the run above.
+Bare epic URL. Sub-issues that are open: #71, #73, #74. Parent body lists them in that order. Say `Tickets: #71, #73, #74`, then continue as above.
 
-**User:** `/make-plan https://github.com/acme/shop/issues/75 on https://github.com/acme/shop/pull/80` (#75 team switcher, S; PR 80 is the top of the open stack)
+**User:** `/make-plan https://github.com/acme/shop/issues/75 on https://github.com/acme/shop/pull/80` (#75 team switcher, S; PR 80 is open)
 
-Base is PR 80's head branch; the base copy is of that branch. One layer, base named in the Stack block as `PR #80`. Rest as a single ticket. Present, `go`, `Ready for /build-in-cloud.`
+Base is PR 80's head branch; the base copy is of that branch, and the plan's `Base:` line names it. Rest as a single ticket. Its PR opens on that branch. Present, `go`, `Ready for /build-in-cloud.`

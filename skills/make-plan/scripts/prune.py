@@ -4,8 +4,8 @@
     prune.py
 
 A slug goes when its `plan-<slug>.md` has a `Repo: owner/repo` line and
-every issue the slug names is closed: the number(s) in the slug, plus,
-for a `-run`, every `#N` in the `## Stack` table. Its `plan-<slug>.*`
+every issue the slug names is closed: the number(s) in the slug, plus
+every `#N` on the plan's `Tickets:` line. Its `plan-<slug>.*`
 and `prompt-<slug>.*` files are deleted. A chat plan, slug
 `<owner>-<repo>-chat-<words>`, has no issue: it goes when its `.md` is
 older than 30 days. Any other slug with no issue, an unknown repo, or a
@@ -70,10 +70,8 @@ def main():
         tail = slug[len(prefix):] if repo and slug.startswith(prefix) else slug
         if repo and re.fullmatch(r"chat-[a-z0-9-]+", tail):
             gone = time.time() - os.path.getmtime(md) > DAYS_30
-        elif repo and tail != slug and re.fullmatch(r"[0-9]+(-[0-9]+)*(-run)?", tail):
-            numbers = {int(n) for n in tail.removesuffix("-run").split("-")}
-            if tail.endswith("-run"):
-                numbers |= set(plan["stack_issues"])
+        elif repo and tail != slug and re.fullmatch(r"[0-9]+(-[0-9]+)*", tail):
+            numbers = {int(n) for n in tail.split("-")} | set(plan["tickets"])
             closed = closed_issues(repo, cache)
             gone = closed is not None and numbers <= closed
         else:

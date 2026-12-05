@@ -131,7 +131,7 @@ const PlanLayout = (() => {
       const path = tries.find(([, n]) => !n)?.[0] || laneRoute(f, a, b) || tries.reduce((p, q) => (q[1] < p[1] ? q : p))[0];
       // The label sits on its flow at the spot nearest the middle that covers no box, title, or other
       // label: on one line where one fits, else on two.
-      const t = (f.layer ? f.layer + ' · ' : '') + (SIGN[c] || '') + f.label;
+      const t = (SIGN[c] || '') + f.label;
       let spot, least = Infinity;
       search: for (const lines of layouts(t)) {
         const tw = Math.max(...lines.map((l) => textWidth(l, '12px'))) + 10, th = lines.length * 14 + 6;

@@ -4,9 +4,8 @@
 #   merge.sh <owner/repo> <number> --sha <sha>
 #
 # The method is the first one the repo allows of a merge commit, squash, and
-# rebase: a merge commit keeps one commit per slice, and the PR stacked above
-# needs no rebase. `--match-head-commit` makes GitHub refuse the merge when the
-# head moved after the check. Never `--admin`, `--auto`, or `--delete-branch`:
+# rebase: a merge commit keeps one commit per slice. `--match-head-commit`
+# makes GitHub refuse the merge when the head moved after the check. Never `--admin`, `--auto`, or `--delete-branch`:
 # the repo's rules stay in force, and the remote branch is the repo's setting.
 #
 # Prints `MERGED <url> <merge|squash|rebase> <sha7>`, the merge commit, or

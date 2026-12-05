@@ -124,7 +124,7 @@ Solid line: starts the next skill by itself. Long dashes: you run the next skill
 | [run-in-t3](skills/run-in-t3/) | Starts the skill each issue needs in a new T3 Code thread: /ship, /triage, /grill, /ready-pr, or /complete-task. |
 | [orchestrate-in-t3](skills/orchestrate-in-t3/) | Runs a set of issues to closed from one pinned T3 Code thread, starting one thread per issue at each new stage. |
 | [ship](skills/ship/) | Takes an issue from plan to a pull request in one run. After the plan it picks how far to go: wait for your review of the plan, stop at a ready PR, or merge it. You can pick it yourself. |
-| [make-plan](skills/make-plan/) | Turns a ready issue, or a run of tickets, into a plan a coding agent can follow cold: seams, tests, slices, doc updates, UI walks. |
+| [make-plan](skills/make-plan/) | Turns a ready issue, several tickets, or an epic, into a plan a coding agent can follow cold: seams, tests, slices, doc updates, UI walks. |
 | [build-and-prove](skills/build-and-prove/) | Builds a plan on your machine. For a plan with UI walks, it runs the app and the Gates CI does not run in one proofbox Sandbox and has a walker film the walks as proof; a plan with no UI runs its Gates on your machine and in CI. |
 | [build-in-cloud](skills/build-in-cloud/) | Sends the plan to a Devin session or a Cursor cloud agent and watches it until the PR is ready. |
 | [complete-task](skills/complete-task/) | Does a task issue's steps in your browser, and stops only for the steps that are yours. |

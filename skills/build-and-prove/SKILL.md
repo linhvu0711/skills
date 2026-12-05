@@ -36,10 +36,10 @@ One run of a plan with walks has one proofbox Sandbox. It starts after Coding an
 ## Forms
 
 - `/build-and-prove <plan.md>`: the plan of one ticket.
-- `/build-and-prove <plan.md> --layer <n> --base <branch>`: layer `n` of a run's plan, its branch made from `<branch>`. `/ship` uses this form.
-- `/build-and-prove <plan.md> [--layer <n> --base <branch>] follow-up
+- `/build-and-prove <plan.md> --base <branch>`: the plan, its branch made from `<branch>` in place of its `Base:` line.
+- `/build-and-prove <plan.md> [--base <branch>] follow-up
   <change>`: more work on the branch a build of this plan made
-  (§ Follow-up). `/ship` uses it for a change and for review fixes.
+  (§ Follow-up). `/ship` uses it for a change, for review fixes, and after its place step moves the branch.
 - No plan named and none in this chat: say `Run /make-plan first.` and stop.
 
 ## Todo list
@@ -50,15 +50,15 @@ Mark each item in progress as it starts and done as it ends. A step the run does
 
 ## Steps
 
-1. **Plan.** Read the plan `.md` whole: step 5 pastes its blocks into the builder's prompt. A run: read the blocks above the first `## Layer` heading, then this layer's, from `## Layer <n>` to the next `## Layer`; no other layer is held. Stop with one line on each of these:
+1. **Plan.** Read the plan `.md` whole: step 5 pastes its blocks into the builder's prompt. Stop with one line on each of these:
    - no file at the path: `No plan at <path>.`
    - no `# Plan:` heading, or no `Repo:` line under `## Facts`: `<path> is not a /make-plan plan.`
-   - a `## Stack` block and no `--layer`: `A run: /ship builds it layer by layer, or name --layer <n>.`
+   - a `## Stack` block: `<path> has a ## Stack block, a stack of PRs no skill builds now; plan the work again with /make-plan.`
    - `Platform: windows`: `proofbox has no Windows. Use Devin: /ship
      <issue-url> devin?` and wait for the answer. A chat plan (no
      `#<n>` in its `# Plan:` line) has no issue for Devin: `proofbox has no Windows, and the cloud needs an issue. Run /file-issue first.` and stop.
 
-   Hold `REPO` (the `Repo:` line), `BASE` (`--base`, else the `Base:` line), the issue number `N`, `UI` (the `UI:` line), the OS (`linux`, or `macos` for `macos-outpost`), `PERF` (the plan's `Perf` block, or none), and the layer's blocks: for a run, only the blocks under `## Layer <n>`, and `PERF` is the layer's. The slug is `<owner>-<repo>-<N>`. A chat plan (`../../core/plan/plan.md` § Chat plan) has no `N`: its slug is the plan file's, `plan-<slug>.md`. `PROOF` is `$HOME/.agents/artifacts/proof/<slug>`. Make it.
+   Hold `REPO` (the `Repo:` line), `BASE` (`--base`, else the `Base:` line), the issue number `N`, `UI` (the `UI:` line), the OS (`linux`, or `macos` for `macos-outpost`), `PERF` (the plan's `Perf` block, or none), and `TICKETS` (the numbers on the plan's `Tickets:` line, or none). The slug is `<owner>-<repo>-<N>`. A chat plan (`../../core/plan/plan.md` § Chat plan) has no `N`: its slug is the plan file's, `plan-<slug>.md`. `PROOF` is `$HOME/.agents/artifacts/proof/<slug>`. Make it.
 
 2. **proofbox.** `UI: none`: mark it `2. proofbox. skip: no UI` and go to step 3. Else `command -v proofbox`. Missing: say `proofbox is not installed: https://github.com/linhvu0711/proofbox` and stop. Then its version and the login, before any work:
 
@@ -85,7 +85,7 @@ Mark each item in progress as it starts and done as it ends. A step the run does
 
 5. **Coding.** Install the repo's packages in `$WT` on the local machine, with the install command its lockfile calls for (the one step 4 reads for the setup script); a repo with no lockfile installs nothing. The install fails because the local machine lacks its tool (`command not found`, exit 127): say `<tool> is not installed on this machine; install it and run again.` and stop. Coding has not started, and no Sandbox runs. With `UI: none` no Sandbox runs at all. Else no Sandbox runs yet: `proofbox list` shows none of this run until the last slice is committed, unless a slice test needed a tool the local machine lacks, or a slice ran its e2e spec files (§ Sandbox).
 
-   Assemble the prompt per `bash ../../core/handoff/render.sh local prompt`: the head lines with `Branch`, `Worktree`, and `Proof folder` (`PROOF`), the issue's `Task` and `Done when` verbatim (a chat plan: its `## Brief` block's), the plan's blocks, and the rules block from `render.sh local rules` pasted whole, unchanged, once. No `UI walks`, no `Videos`. On a follow-up, one line under `# Slices` first: `Slices 1 to <k> are committed; start at slice <k+1>.` (§ Follow-up). Check: every Proof row, every `file:line`, zero placeholders. Write it to `$HOME/.agents/artifacts/plan/prompt-<slug>.md`. Say `Prompt: <path> (<n> lines)`.
+   Assemble the prompt per `bash ../../core/handoff/render.sh local prompt`: the head lines with `Branch`, `Worktree`, and `Proof folder` (`PROOF`), the issue's `Task` and `Done when` verbatim, and for `TICKETS` each ticket's, per the prompt rules § Several tickets (a chat plan: its `## Brief` block's), the plan's blocks, and the rules block from `render.sh local rules` pasted whole, unchanged, once. No `UI walks`, no `Videos`. On a follow-up, one line under `# Slices` first: `Slices 1 to <k> are committed; start at slice <k+1>.` (§ Follow-up). Check: every Proof row, every `file:line`, zero placeholders. Write it to `$HOME/.agents/artifacts/plan/prompt-<slug>.md`. Say `Prompt: <path> (<n> lines)`.
 
    You build. Read the prompt file and follow it whole as its builder, in `$WT`: slices in order, tests first, each slice's test, typecheck, and lint on the local machine, in `$WT`, and its e2e spec files in the Sandbox, one commit per slice. A slice test in the Sandbox that stops on a tool `not found` is a Sandbox fault (§ Sandbox): fix it and run the test again. With `UI: none`, there is no Sandbox, as the prompt's rules say: the e2e spec files are left to the PR's CI, and a slice test whose tool the local machine lacks stops and asks the user to install it. Say `Build: slice <k> of <n>` as each slice is committed. Its § Surprises are yours: stop and ask the user where it says stop and ask. It ends at `BUILT <branch>`.
 

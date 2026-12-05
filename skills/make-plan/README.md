@@ -1,16 +1,16 @@
 # make-plan
 
-Turns a ready GitHub issue, or a run of tickets from an epic, into a plan that a coding agent can follow cold: seams, tests, slices, doc updates, UI walks, and video scripts. It plans and never builds, and it leaves your repo as it found it.
+Turns a ready GitHub issue, or several tickets or an epic as one plan, into a plan that a coding agent can follow cold: seams, tests, slices, doc updates, UI walks, and video scripts. It plans and never builds, and it leaves your repo as it found it.
 
 ## Use it when
 
 You have a ticket that passes the readiness gate and you want it built by an agent that has no taste and can't cheaply ask you questions. Type `/make-plan` with the target. Name an issue or PR any way: a URL, `42`, `#42`, or words that point at one in the chat, such as "the CSV issue". A bare number is in the repo you are in. If it is not clear which one you mean, it asks.
 
 - `/make-plan <issue>`: one ticket, one PR.
-- `/make-plan <epic> #12 #14`: those tickets from the epic, as a stack of PRs.
-- `/make-plan <issue> #14 #15`: a set of plain tickets, stacked the same way.
-- `/make-plan <epic>`: every open ticket in the epic.
-- `/make-plan <issue> on <pr>`: one more layer on an open stack.
+- `/make-plan <epic> #12 #14`: those tickets from the epic, as one plan and one PR.
+- `/make-plan <issue> #14 #15`: a set of plain tickets, the same way.
+- `/make-plan <epic>`: every open ticket in the epic, the same way.
+- `/make-plan <issue> on <pr>` or `on <branch>`: one plan whose PR opens on that PR's branch, or on that branch.
 - `/make-plan` with no issue named: plan the work this chat agreed on, with no issue. Words after it say which part of the chat to plan.
 
 A task issue, one with the `manual` label, is never planned. Named alone, it says `This is a task: run /complete-task #<n>.` and stops.
@@ -23,11 +23,11 @@ With no issue named, there is no issue to read. It writes a short brief from the
 
 A plan file, `plan-<owner>-<repo>-<n>.md` (or `plan-<owner>-<repo>-chat-<words>.md` for a plan with no issue) under `~/.agents/artifacts/plan/`, and the same plan as an HTML page opened in your browser. The plan opens with its issue, size, and date and holds a short Summary that the page shows on its Overview tab. [build_page.py](scripts/build_page.py) builds the page from the `.md`.
 
-The page opens on a Review tab, written for you, the person who approves the plan: what changes, the approach and why not the other way, the blast radius (the parts it touches, and whether it adds a dependency, a schema change, an API, config, or CI), the choices you should know about, the risks the plan rests on, how we know it works, and the scope. Each part has a size limit, and the builder refuses a plan that breaks one. A run shows the whole stack first, then a small block for each layer.
+The page opens on a Review tab, written for you, the person who approves the plan: what changes, the approach and why not the other way, the blast radius (the parts it touches, and whether it adds a dependency, a schema change, an API, config, or CI), the choices you should know about, the risks the plan rests on, how we know it works, and the scope. Each part has a size limit, and the builder refuses a plan that breaks one.
 
-Under the blast radius sits a change map, drawn only when the plan adds or removes a part, moves a job between parts, or changes what flows between them. A box is a part with a job, named in your repo's words; an arrow is what moves, never an import; a gray area is the app or package. Green is new, amber is a changed job, red is removed, and a dashed border is outside the repo. An arrow finds its own way around the boxes, and its label sits on it where it covers no box or other label, on two lines when one has no room. Point at a box to see its files, and name its ref (`M3`) in chat to change it. A run gets one map for the whole stack, with each change tagged by its layer. The builder keeps every name, job, and arrow label short enough to fit: the plan reader holds those limits, and the builder names a line over one. The page routes every flow itself: `bend` is not a plan field.
+Under the blast radius sits a change map, drawn only when the plan adds or removes a part, moves a job between parts, or changes what flows between them. A box is a part with a job, named in your repo's words; an arrow is what moves, never an import; a gray area is the app or package. Green is new, amber is a changed job, red is removed, and a dashed border is outside the repo. An arrow finds its own way around the boxes, and its label sits on it where it covers no box or other label, on two lines when one has no room. Point at a box to see its files, and name its ref (`M3`) in chat to change it. The builder keeps every name, job, and arrow label short enough to fit: the plan reader holds those limits, and the builder names a line over one. The page routes every flow itself: `bend` is not a plan field.
 
-Under the map, a Files part lists every file the plan touches as a small tree. Each file has a mark: `+` new, `~` edited, `−` deleted, `→` moved. Next to it sit a short note on what changes there and the slices that change it. In a run, each layer lists its own files.
+Under the map, a Files part lists every file the plan touches as a small tree. Each file has a mark: `+` new, `~` edited, `−` deleted, `→` moved. Next to it sit a short note on what changes there and the slices that change it.
 
 The tabs after it are for the agent that builds. The plan holds the facts it proved by a probe, one Proof row per Done-when line, the seams, one slice per change in tracer-bullet order, each with the tests that prove it (Given, When, and a literal Then, and for a fix's first test a Red line, what it shows on the base, and for a test that is green before its own change a Mutate line, the one edit that must turn it red; a test that says no starts from a passing case with one input changed and checks its own check's error text; a new test only when no test already checks the same thing; each test named for what the code does, never how, and run on the repo's test database when it has one, not on a mock of it) and the docs its change makes stale, so code and docs land in one commit (doc text a grill agreed on, under the issue's `## Docs to write`, goes in word for word), UI walks and videos for each line a person checks by looking (a web page, a window, or a command's output in a terminal), a walk whose screen depends on the time setting the clock in its setup, so it never waits for the real clock, a state shorter than about a second, such as a loading spinner, held on screen by a fake, a test scenario, or a delay hook the repo has, or proved by a test when the repo has none, each `See` item a thing the screen shows at its size in the walk's setup, and never a value that moves with the real clock, such as a sample date the server shifts to today, each walk step one action, so a typed command stands alone in backticks and the builder refuses a step that types text with no backticks, types two commands, joins commands with `;` or `&&`, or starts with `clear`, or a terminal walk whose `Must not` names `stderr` or `stdout`, a before shot for each walk that changes a screen that exists already, the gates, and every small decision it made, so you can veto any of them by name. Big decisions are asked in chat first, one question at a time, with the cleaner option as the pick. A decision is big when it needs something only you know (what you meant, how the app should act, cost, or scope), when it is hard to undo and no option clearly wins, or when it adds a dependency, package or not. A hard-to-undo choice with one clear winner, such as how a record is stored when the code shows only one sane way, is decided, marked `(hard to undo)`, and listed in the Review's choices, so you can veto it there. A ticket line that reads two ways is asked as what you meant, with an example of what you would see under each reading. Each one is in plain words, with the code it rests on in a last `Seen:` line. Each question also comes with a picture of its options, which T3 Code shows in the chat and other hosts open in your browser.
 
@@ -74,14 +74,15 @@ Each step now reads only the section of the plan guide it needs, named by its he
 The page builder checks the plan before it writes the page:
 
 - A plan with a problem gets no page. The builder names each problem line, writes nothing, and leaves an existing page in place. The agent writes only the Markdown, never `DATA`.
-- A `[perf]` ticket or run layer needs a `## Perf` block with all four lines. The block shows on the Overview tab under the facts.
+- A `[perf]` plan needs a `## Perf` block with all four lines. The block shows on the Overview tab under the facts.
 - A plan with no issue ends with a `## Brief` block that holds a `Task:` line and a `Done when:` list, since the build prompt quotes them. A `## Plan check` block may follow it and leaves the page as it was.
 - A long dash or a curly quote outside backticks is refused, with its line.
 - A walk's `--viewport-size` is at most 1432x795 on linux and 1200x580 on macOS, the biggest page each Sandbox shows whole, so the video shows all of it. Linux plans use 1432x795 for laptop and 390x664 for phone. Mac plans use 1200x580 and 390x580.
 - A web walk opens its page with the `walk-browser` starter in place of `playwright open`. The starter logs the page's errors and failed requests, so a web walk's `Must not` can name `no console error` and `no failed request`; the walker reads both from the browser log each video saves.
 - A walk `Setup` is `none` or a seed or fixture command in backticks, so the walker never clicks in its test data.
 - A slice or a walk can prove several lines, joined by commas, `and`, or both, as in `#1, #2, and #3`. A video shows one walk, as in `shows walk 9`, or several, as in `shows walks 1, 3`. A quoted file location in the map stays whole, even when its path holds a comma.
-- Only the first slice of a layer may be headed `Slice 1, deletes dead code: <area>`, with the number 1. It proves no line, the page marks it so, and its Read this first note names slice 2 as where the build starts.
+- Only the first slice may be headed `Slice 1, deletes dead code: <area>`, with the number 1. It proves no line, the page marks it so, and its Read this first note names slice 2 as where the build starts.
+- A plan that still holds a `## Stack` block, from when several tickets made a stack of PRs, gets one line that says to plan the work again.
 
 ## Needs
 
@@ -96,7 +97,7 @@ The page builder checks the plan before it writes the page:
 
 ## Fits with
 
-- Takes tickets from [file-issue](../file-issue/) and runs from [file-epic](../file-epic/).
+- Takes tickets from [file-issue](../file-issue/) and epics from [file-epic](../file-epic/).
 - Sends a failed gate to [grill](../grill/) or [triage](../triage/).
 - Its plan goes to [build-and-prove](../build-and-prove/), which builds it on your machine with proofbox, or to [build-in-cloud](../build-in-cloud/), which sends it to Devin or Cursor. [ship](../ship/) picks one.
 - [ship](../ship/) runs it as its first step: with its page and a wait in ship mode `review`, with no wait in `ready` or `merge`.

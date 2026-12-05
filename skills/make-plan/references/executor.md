@@ -18,13 +18,12 @@ The plan is written for an executor: a coding agent that gets the plan as one pr
 
 ## How it works the plan
 
-- Before the first slice of a layer, with no change made yet: each walk whose `Before` line names steps, walked on the base as the line says, and a screenshot of the screen it ends on. So a `Before` line must name steps that work on the base.
+- Before the first slice, with no change made yet: each walk whose `Before` line names steps, walked on the base as the line says, and a screenshot of the screen it ends on. So a `Before` line must name steps that work on the base.
 - One slice at a time, in order. Tests under the slice first, red; then the smallest change that makes them green; then the slice's `Docs` lines; then commit. So each slice must be one change with the tests that prove it and the docs it makes stale, and every `Then` a literal it can compare against. A doc no `Docs` line names stays as it is.
 - A delete slice (`Slice 1, deletes dead code`) has no new test: its tests exist already, green before the delete and after it.
 - `Proved` lines are facts someone ran. It builds on them and does not run them again.
 - Tests look through the seam the slice names and never at internals. Mocks only at the borders `Given` names.
 - Existing tests under `Gates` stay untouched and green.
 - `Decided` and `Out of scope` are closed. It builds what the slices say and nothing more.
-- When every slice of a layer is green: full suite, typecheck, lint, build; then each video under `Videos` once, its steps in order, and at each `Shows` step a screenshot of that walk's `See`. So every walk must end in its own picture, and every walk must sit in a video.
-- One PR per layer. The PR shows the screenshots and videos first, in a Demo part after its Summary: each screenshot once, a walk with a before shot next to its after shot, then the videos. Its Proof table has one row per Done-when line, with the test and where the Demo shows the line. A row with nothing in it is a gap the plan left.
-- A run: layers in stack order, each PR on the branch of the layer below. A `layer n, slice m` pointer in the plan means code that earlier layer made; it is on that branch under the name the plan gives.
+- When every slice is green: full suite, typecheck, lint, build; then each video under `Videos` once, its steps in order, and at each `Shows` step a screenshot of that walk's `See`. So every walk must end in its own picture, and every walk must sit in a video.
+- One PR. It shows the screenshots and videos first, in a Demo part after its Summary: each screenshot once, a walk with a before shot next to its after shot, then the videos. Its Proof table has one row per Done-when line, with the test and where the Demo shows the line. A row with nothing in it is a gap the plan left.
