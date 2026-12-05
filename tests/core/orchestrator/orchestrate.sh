@@ -47,18 +47,18 @@ EOF
   export FAKE_T3_DIR="$T"
 }
 
-# fs_issue <n> <state> <labels> [blocked-by] [prs] [subs] [title]: issue #n
+# fs_issue <n> <state> <labels> [blocked-by] [prs] [subs] [title] [body]: issue #n
 # in the GraphQL answer of acme/app, or of acme/$FS_REPO when that is set.
 # <labels> is a JSON list of names; the rest are JSON lists of nodes, empty
 # when left out. A blocker or sub-issue node with no repository is in the
-# issue's repo. The title is "Export orders" unless given.
+# issue's repo. The title is "Export orders" unless given; the body is empty.
 fs_issue() {
   local title="${7:-Export orders}" dir="$T/issues${FS_REPO:+-$FS_REPO}"
   mkdir -p "$dir"
   jq -cn --argjson n "$1" --arg s "$2" --argjson l "$3" --argjson b "${4:-[]}" \
-    --argjson p "${5:-[]}" --argjson u "${6:-[]}" --arg t "$title" --arg repo "acme/${FS_REPO:-app}" \
+    --argjson p "${5:-[]}" --argjson u "${6:-[]}" --arg t "$title" --arg body "${8:-}" --arg repo "acme/${FS_REPO:-app}" \
     'def inrepo: map(.repository //= {nameWithOwner: $repo});
-     {number: $n, title: $t, state: $s, createdAt: "2026-10-01T00:00:00Z",
+     {number: $n, title: $t, state: $s, body: $body, createdAt: "2026-10-01T00:00:00Z",
       labels: {nodes: [$l[] | {name: .}]}, subIssues: {nodes: ($u | inrepo)},
       blockedBy: {nodes: ($b | inrepo)}, closedByPullRequestsReferences: {nodes: $p}}' > "$dir/$1.json"
   jq -s '{data: {repository: (map({key: "i\(.number)", value: .}) | from_entries)}}' "$dir"/*.json \
@@ -1899,6 +1899,139 @@ t_fs_stack_ship_merge_stops() {
   has stderr "a ship-stack Run merges nothing" "$err"
 }
 
+t_fs_stack_start_leaves_out() {
+  # Given: #42 open; #44 open with open PR 45; acme/lib#5 open
+  fs_setup; fs_lib
+  fs_issue 42 OPEN '["size/S"]'
+  fs_issue 44 OPEN '["size/S"]' '[]' '[{"number":45,"url":"https://github.com/acme/app/pull/45","state":"OPEN","createdAt":"2026-10-01T00:00:00Z","body":""}]'
+  FS_REPO=lib fs_issue 5 OPEN '["size/S"]'
+  # When
+  fs_go start acme/app --skill ship-stack --name "#42" --env e1 42 44 acme/lib#5
+  # Then
+  eq left_out '[{"ref":"acme/app#44","why":"has an open PR https://github.com/acme/app/pull/45"},{"ref":"acme/lib#5","why":"in another repo; a Stack holds one repo"}]' \
+    "$(jq -c .left_out <<<"$out")"
+}
+
+# fs_stack_epic: a ship-stack run of epic #70, whose open sub-issue #71 is
+# size/S.
+fs_stack_epic() {
+  fs_setup; fs_issue 70 OPEN '[]' '[]' '[]' '[{"number":71,"state":"OPEN"}]' "Order export"
+  fs_issue 71 OPEN '["size/S"]'
+  fs_go start acme/app --skill ship-stack --name "#70" --env e1 70
+  eq "start exit" 0 "$code"
+}
+
+t_fs_stack_sub_issue_judged() {
+  # Given: a ship-stack run of epic #70 with open sub-issue #71
+  fs_stack_epic
+  # When
+  fs_go check acme/app
+  # Then
+  eq judge '{"ref":"acme/app#71","sub_of":"acme/app#70"}' "$(jq -c '.judge[0] | {ref, sub_of}' <<<"$out")"
+  eq changed true "$(jq -c .changed <<<"$out")"
+  eq set '["acme/app#70"]' "$(fs_state .set)"
+}
+
+# fs_commit <dir> <file> <text>: a commit in <dir> that writes the file.
+fs_commit() {
+  printf '%s\n' "$3" > "$1/$2"
+  git -C "$1" add "$2"
+  git -C "$1" -c user.email=t@example.invalid -c user.name=t commit -q -m "$2"
+}
+
+# fs_layer_pr <branch> <n> <base> [body] [mergeable] [head] [state]: PR <n>
+# of the branch, as `gh pr list --head <branch>` answers: open, mergeable,
+# its head the branch's tip on $T/remote.git unless given.
+fs_layer_pr() {
+  local head="${6:-}"
+  [ -n "$head" ] || head="$(git -C "$T/remote.git" rev-parse "$1")"
+  jq -cn --arg b "$1" --argjson n "$2" --arg base "$3" --arg body "${4:-}" --arg m "${5:-MERGEABLE}" --arg h "$head" --arg st "${7:-OPEN}" \
+    '[{number: $n, url: "https://github.com/acme/app/pull/\($n)", state: $st, baseRefName: $base, headRefOid: $h, mergeable: $m, body: $body}]' \
+    > "$FAKE_GH/pr-list.$(printf '%s' "$1" | tr / _).json"
+}
+
+# fs_two_layers [body]: a ship-stack run of #42 and #43; #42 placed on
+# feat/42-a with PR 52 on main; #43 placed on feat/43-b, whose second commit
+# writes app.sh lines 1 to 3, with PR 53 on feat/42-a and the body given.
+fs_two_layers() {
+  fs_stack_run 42 43
+  fs_wt 42 feat/42-a; fs_go place acme/app 42 "$T/wt42" feat/42-a
+  eq "place 42 exit" 0 "$code"
+  fs_wt 43 feat/43-b feat/42-a; fs_commit "$T/wt43" app.sh $'a\nb\nc'
+  fs_go place acme/app 43 "$T/wt43" feat/43-b
+  eq "place 43 exit" 0 "$code"
+  fs_layer_pr feat/42-a 52 main
+  fs_layer_pr feat/43-b 53 feat/42-a "${1:-}"
+}
+
+t_fs_followup_names_layer() {
+  # Given: PR 53 lists follow-up #60, a bug on app.sh:2, a line #43 wrote
+  fs_two_layers $'## Follow-ups\n- #60: wrong exit code'
+  fs_issue 60 OPEN '["bug"]' '[]' '[]' '[]' "Wrong exit code" 'Seen: app.sh:2 exits 0 on a bad flag.'
+  # When
+  fs_go check acme/app
+  # Then
+  eq judge '{"ref":"acme/app#60","lines":["app.sh:2"],"in_diff":true,"layer_pr":"https://github.com/acme/app/pull/53"}' \
+    "$(jq -c '.judge[0] | {ref, lines, in_diff, layer_pr}' <<<"$out")"
+}
+
+t_fs_judged_in_and_out() {
+  # Given: PR 53 lists follow-ups #60, a bug on a line #43 wrote, and #61, a seed; checked once
+  fs_two_layers $'## Follow-ups\n- #60: wrong exit code\n- #61: dark mode'
+  fs_issue 60 OPEN '["bug"]' '[]' '[]' '[]' "Wrong exit code" 'Seen: app.sh:2 exits 0 on a bad flag.'
+  fs_issue 61 OPEN '["seed"]' '[]' '[]' '[]' "Dark mode" 'Dark mode for the board.'
+  fs_go check acme/app
+  # When
+  fs_go judged acme/app 60 in "a flaw #43 made"
+  eq "in exit" 0 "$code"
+  fs_go judged acme/app 61 out "a new idea"
+  # Then
+  eq exit 0 "$code"
+  eq set '["acme/app#60"]' "$(fs_state '[.set[] | select(. == "acme/app#60")]')"
+  eq repairs '"https://github.com/acme/app/pull/53"' "$(fs_state '.stack.repairs["acme/app#60"]')"
+  eq why '"a new idea"' "$(fs_state '.stack.why["acme/app#61"]')"
+  eq removed true "$(fs_state '.removed | index(["acme/app#61"]) != null')"
+}
+
+t_fs_asked_waits() {
+  # Given: a ship-stack run of epic #70 with open sub-issue #71, checked once
+  fs_stack_epic; fs_go check acme/app
+  # When
+  fs_go judged acme/app 71 ask "is the CSV menu part of this Stack?"
+  eq "ask exit" 0 "$code"
+  fs_go check acme/app
+  # Then
+  eq judge '[]' "$(jq -c .judge <<<"$out")"
+  eq asked '"is the CSV menu part of this Stack?"' "$(fs_state '.stack.judging["acme/app#71"].asked')"
+  eq set '["acme/app#70"]' "$(fs_state .set)"
+}
+
+t_fs_remove_after_place() {
+  # Given: #42 placed on feat/42-a; #43, with no Place, removed
+  fs_placed_42
+  fs_go change acme/app remove 43
+  eq "remove 43 exit" 0 "$code"
+  # When
+  fs_go change acme/app remove 42
+  # Then
+  eq exit 1 "$code"
+  has stderr "#42 has its Place in the Stack; it stays" "$err"
+  eq set '["acme/app#42"]' "$(fs_state .set)"
+}
+
+t_fs_watch_wakes_judge() {
+  # Given: a ship-stack run of epic #70 with open sub-issue #71; the lead
+  # thread f1 is done with its turn; the watcher's token is t
+  fs_stack_epic
+  echo '[{"threadId":"f1","status":"completed"}]' > "$T/t3-threads.json"
+  fs_set_state '.timer.watcher = {token: "t", pid: null}'
+  # When
+  fs_go watch acme/app --once --token t
+  # Then
+  has sends "thread send f1 /ship-stack check" "$(cat "$T/t3-sends.log" 2>/dev/null || true)"
+  eq judging '["acme/app#71"]' "$(fs_state '.stack.judging | keys')"
+}
+
 cases=(
   "start writes the run and its set|t_fs_start_writes_run"
   "start writes the run under the default home|t_fs_start_uses_default_home"
@@ -2032,4 +2165,11 @@ cases=(
   "a ticket blocked by a placed ticket starts on the Top|t_fs_blocked_by_placed_starts_on_top"
   "a ticket blocked by a held issue waits|t_fs_blocked_by_held_waits"
   "ship merge stops in a ship-stack run|t_fs_stack_ship_merge_stops"
+  "ship-stack start leaves out another repo and an open PR|t_fs_stack_start_leaves_out"
+  "a new sub-issue waits for a judgment with its parent|t_fs_stack_sub_issue_judged"
+  "a follow-up on an upper Layer's line names that Layer|t_fs_followup_names_layer"
+  "judged in joins the set and judged out is left out with its reason|t_fs_judged_in_and_out"
+  "an asked issue waits and leaves the judge list|t_fs_asked_waits"
+  "remove after a Place changes nothing|t_fs_remove_after_place"
+  "the watcher wakes the lead for a new issue to judge|t_fs_watch_wakes_judge"
 )
