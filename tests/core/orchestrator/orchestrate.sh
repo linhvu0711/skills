@@ -2214,6 +2214,58 @@ t_fs_pass_clash() {
   eq at 0 "$(fs_state '.stack.pass.at')"
 }
 
+# fs_stack_done: fs_two_ready with #61 left out as a new idea, checked once.
+fs_stack_done() {
+  fs_two_ready
+  fs_set_state '.removed += ["acme/app#61"] | .stack.why["acme/app#61"] = "a new idea"'
+  fs_go check acme/app
+}
+
+t_fs_stack_done() {
+  # Given: #42 and #43 placed, PRs ready, none behind; #61 left out as a new idea
+  fs_two_ready
+  fs_set_state '.removed += ["acme/app#61"] | .stack.why["acme/app#61"] = "a new idea"'
+  # When
+  fs_go check acme/app
+  # Then
+  eq done true "$(jq -c .done <<<"$out")"
+  eq prs '["https://github.com/acme/app/pull/52","https://github.com/acme/app/pull/53"]' "$(jq -c '.stack.layers | map(.pr)' <<<"$out")"
+  eq left_out '[{"label":"#61","why":"a new idea"}]' "$(jq -c .stack.left_out <<<"$out")"
+  eq states '["ready","ready"]' "$(fs_board '.stack.layers | map(.state)')"
+  eq whys '["a new idea"]' "$(fs_board '.stack.left_out | map(.why)')"
+}
+
+t_fs_finish_before_merge() {
+  # Given: a done ship-stack run whose PRs 52 and 53 are open
+  fs_stack_done
+  # When
+  fs_go finish acme/app
+  # Then
+  eq exit 0 "$code"
+  eq stdout $'open https://github.com/acme/app/pull/52\nopen https://github.com/acme/app/pull/53' "$out"
+  eq "close calls" no "$([ -e "$FAKE_GH/issue-close.calls" ] && echo yes || echo no)"
+}
+
+t_fs_finish_after_merge() {
+  # Given: a done ship-stack run of epic #70, its sub-issues #71 and #72
+  # closed, their Layers' PRs 81 and 82 merged; main moved on since
+  fs_setup; fs_issue 70 OPEN '[]' '[]' '[]' '[{"number":71,"state":"CLOSED"},{"number":72,"state":"CLOSED"}]' "Order export"
+  fs_issue 71 CLOSED '["size/S"]'; fs_issue 72 CLOSED '["size/S"]'
+  fs_remote
+  fs_go start acme/app --skill ship-stack --name "#70" --env e1 70 71 72
+  eq "start exit" 0 "$code"
+  fs_set_state '.status = "done" | .seen.issues = {"acme/app#70": {ref: "acme/app#70", stage: "epic"}}
+    | .stack.layers = [{ref: "acme/app#71", branch: "feat/71-a", base: "main"}, {ref: "acme/app#72", branch: "feat/72-b", base: "feat/71-a"}]'
+  fs_layer_pr feat/71-a 81 main "" MERGEABLE aaa MERGED; fs_layer_pr feat/72-b 82 feat/71-a "" MERGEABLE bbb MERGED
+  printf '' > "$FAKE_GH/issue-close.json"
+  fs_push main.txt "the Stack, merged"
+  # When
+  fs_go finish acme/app
+  # Then
+  has stdout "#70 closed" "$out"
+  has stdout "main fast-forwarded" "$out"
+}
+
 cases=(
   "start writes the run and its set|t_fs_start_writes_run"
   "start writes the run under the default home|t_fs_start_uses_default_home"
@@ -2363,4 +2415,7 @@ cases=(
   "catch-up moves an upper Layer onto the Layer below|t_fs_catch_up_upper"
   "a red Layer in the pass gets /ready-pr and holds the pass|t_fs_pass_red_layer"
   "a Layer that clashes in the pass gets /ready-pr and holds the pass|t_fs_pass_clash"
+  "the Run is done when every Layer is ready and none is behind|t_fs_stack_done"
+  "finish before the merge lists the open PRs|t_fs_finish_before_merge"
+  "finish after the merge closes the epic and updates main|t_fs_finish_after_merge"
 )

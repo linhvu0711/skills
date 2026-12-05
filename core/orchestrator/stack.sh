@@ -289,3 +289,29 @@ stack_catch_up() {
   printf '%s\n' "$line"
   return "$rc"
 }
+
+# stack_board: the board's Stack part: the Layers bottom first, each with its
+# state; the issues another Run holds; the issues left out, and the ones
+# that wait for the user's answer, with the reason; and the GitHub link, or
+# why there is none. It reads observe's rows, gone_rows, layer_prs,
+# statuses, and sends.
+stack_board() {
+  jq -c --argjson rows "$rows" --argjson gone "$gone_rows" --argjson lp "$layer_prs" --argjson ts "$statuses" --argjson sends "$sends" \
+    --arg h "$slug" "$label_jq"'. as $S | (($rows + $gone) | map({key: .ref, value: .}) | from_entries) as $by
+    | def url: "https://github.com/\(split("#")[0])/issues/\(split("#")[1])";
+    {layers: [.stack.layers | to_entries[] | .key as $i | .value.ref as $r | $lp[$r] as $p
+       | ([$S.threads[] | select(.ref == $r)] | last) as $rec
+       | {label: ($r | ref_label($h)), title: $by[$r].title, url: ($r | url),
+          pr: (if $p then {number: $p.number, url: $p.url} else null end), repairs: ($S.stack.repairs[$r] // null),
+          state: (if $p == null then "no PR yet"
+            elif $rec.thread and ($ts[$rec.thread].status // "") == "running" then "building"
+            elif any($sends[]; .ref == $r) then "waits for its thread"
+            elif $S.stack.pass and $S.stack.pass.at > $i then "ready"
+            elif $S.stack.pass and $S.stack.pass.at == $i then "catching up"
+            else "in review" end)}],
+     held: [$rows[] | select((.wait // "") | startswith("owned by ")) | {label, title, url, owner: (.wait | ltrimstr("owned by "))}],
+     left_out: ([.removed[] as $r | select($S.stack.why[$r]) | {label: ($r | ref_label($h)), title: $by[$r].title, url: ($r | url), why: $S.stack.why[$r]}]
+       + [(.stack.judging // {}) | to_entries[] | select(.value.asked) | {label: .value.label, title: .value.title, url: (.key | url),
+          why: "waits for you: \(.value.asked)"}]),
+     link: (.stack.link | if .number then {number} elif .why then {why} else null end)}' <<<"$S"
+}

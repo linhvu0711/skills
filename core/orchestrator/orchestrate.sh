@@ -18,6 +18,7 @@
 #        orchestrate.sh place <owner/repo> --thread <thread-id> <n> <worktree> <branch>
 #        orchestrate.sh judged <owner/repo> --thread <thread-id> <n> in|out|ask <why>
 #        orchestrate.sh catch-up <owner/repo> --thread <thread-id>
+#        orchestrate.sh finish <owner/repo> --thread <thread-id>
 #
 # A run lives in ${ORCHESTRATE_HOME:-~/.config/ship-runs}/<owner>-<repo>/<run-id>/,
 # outside every checkout, and holds one state.json: only what GitHub and T3
@@ -83,7 +84,7 @@ core="$(dirname "$here")"
 . "$core/die.sh"
 . "$here/stack.sh"
 
-usage="usage: orchestrate.sh start|check|started|settled|proposed|change|timer|resume|sync|close-epics|watch|place|judged|catch-up <owner/repo> --thread <thread-id> ..."
+usage="usage: orchestrate.sh start|check|started|settled|proposed|change|timer|resume|sync|close-epics|watch|place|judged|catch-up|finish <owner/repo> --thread <thread-id> ..."
 [ $# -ge 2 ] || die_usage "$usage"
 cmd="$1"; slug="$2"; shift 2
 [[ "$slug" =~ ^([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)$ ]] || die_usage "$usage" "the repo must be owner/repo, got: $slug"
@@ -517,7 +518,8 @@ write_board() {
   if [ -n "${2:-}" ]; then
     # shellcheck disable=SC2016 # the $ names are jq variables
     put "$run/board.json" jq -n --argjson S "$1" --argjson o "$2" --argjson limit "$fail_limit" \
-      "$ship_mode_jq$board_run_jq$label_jq"'($o.rows + $o.gone_rows) as $rows | $o.cards as $cards | $o.statuses as $ts | '"$next_jq$board"
+      "$ship_mode_jq$board_run_jq$label_jq"'($o.rows + $o.gone_rows) as $rows | $o.cards as $cards | $o.statuses as $ts | '"$next_jq"'
+      ('"$board"') + if $o.board_stack then {stack: $o.board_stack} else {} end'
   elif [ -f "$run/board.json" ]; then
     # shellcheck disable=SC2016 # the $ names are jq variables
     put "$run/board.json" jq --argjson S "$1" --argjson limit "$fail_limit" "$board_run_jq"'. + ($S | run_part($limit))' "$run/board.json"
@@ -591,8 +593,8 @@ cmd_start() {
 # joined, statuses, starts, claims, sends, sent, rows, gone_rows, cards,
 # propose, settles, done, holders, and task_turn; and for a ship-stack Run
 # judge, the issues that wait for a judgment, left, the ones this read left
-# out, layer_prs, each Layer's PR, and catch_up, the Layer due to catch up,
-# or null. A read that fails stops it,
+# out, layer_prs, each Layer's PR, catch_up, the Layer due to catch up, or
+# null, and board_stack, the board's Stack part. A read that fails stops it,
 # with the reason as the last line on stderr.
 observe() {
   # The set first, then each round of issues it brings: the open sub-issues
@@ -800,15 +802,21 @@ observe() {
          and ($r.settle.verdict // "") != "settled"
          and (($r.settle.verdict // "") != "kept" or $r.settle.run != $t.run))
      | {ref, label: $row.label, stage, command, thread, link, status: $t.status, run: $t.run, now: $now}] end' <<<"$S")"
-  local catch_up=null
-  [ "$stack" = false ] || stack_pass
+  local catch_up=null board_stack=null
+  if [ "$stack" = true ]; then
+    stack_pass
+    # A ship-stack Run is done when the pass has passed every Layer: its PRs
+    # stay open, for the user to merge.
+    if stack_built && jq -e '.stack.pass != null and .stack.pass.at == (.stack.layers | length)' <<<"$S" >/dev/null; then done=true; else done=false; fi
+    board_stack="$(stack_board)"
+  fi
   local judge
   judge="$(jq -c '[(.stack.judging // {}) | to_entries[] | select(.value.asked == null) | {ref: .key} + (.value | {label, title, sub_of, lines, in_diff, layer_pr})]' <<<"$S")"
   jq -cn --argjson state "$S" --argjson joined "$joined" --argjson statuses "$statuses" --argjson starts "$starts" \
     --argjson claims "$claims" --argjson sends "$sends" --argjson sent "$sent" --argjson rows "$rows" \
     --argjson gone_rows "$gone_rows" --argjson cards "$cards" --argjson propose "$propose" --argjson settles "$settles" \
     --argjson done "$done" --argjson holders "$holders" --argjson task_turn "$task_turn" \
-    --argjson judge "$judge" --argjson left "$left" --argjson layer_prs "$layer_prs" --argjson catch_up "$catch_up" \
+    --argjson judge "$judge" --argjson left "$left" --argjson layer_prs "$layer_prs" --argjson catch_up "$catch_up" --argjson board_stack "$board_stack" \
     '$ARGS.named'
 }
 
@@ -886,6 +894,8 @@ cmd_check() {
         stages: (reduce ($S.threads[] | select(.ref == $r) | .stage) as $x ([]; if index([$x]) then . else . + [$x] end)),
         prs, threads: [$S.threads[] | select(.ref == $r and .link != null) | .link]}],
         paths: ($S | run_repos | map(.path))}
+        + if $o.board_stack then {stack: ($o.board_stack | {layers: [.layers[] | {label, title, pr: .pr.url, repairs}],
+            left_out: [.left_out[] | {label, why}], link})} else {} end
       else {} end'
 }
 
@@ -923,6 +933,21 @@ cmd_place() {
   [ "$(jq -r .skill <<<"$S")" = ship-stack ] || die "place is only for a ship-stack Run"
   [ "$(jq --arg r "$r" '.set | index([$r]) != null' <<<"$S")" = true ] || die "$(label_of "$r") is not in the set"
   stack_place "$r" "$2" "$3"
+}
+
+# finish: after the user merged the Stack, close-epics and sync. Said
+# before, it lists each Layer's PR that is not merged, one `open <url>`
+# line each, and changes nothing.
+cmd_finish() {
+  [ $# -eq 0 ] || die_usage "usage: orchestrate.sh finish <owner/repo> --thread <thread-id>"
+  led_run
+  [ "$(jq -r .skill <<<"$S")" = ship-stack ] || die "finish is only for a ship-stack Run"
+  local layer_prs open
+  layer_prs="$(stack_prs)"
+  open="$(jq -r --argjson lp "$layer_prs" '.stack.layers[] | $lp[.ref] | select(. != null and .state != "MERGED") | "open \(.url)"' <<<"$S")"
+  if [ -n "$open" ]; then printf '%s\n' "$open"; return; fi
+  close_epics
+  sync_all
 }
 
 # catch-up: the Catch-up pass's move of the Layer a check named in
@@ -1254,6 +1279,11 @@ cmd_resume() {
 cmd_sync() {
   [ $# -eq 0 ] || die_usage "usage: orchestrate.sh sync <owner/repo> --thread <thread-id>"
   led_run
+  sync_all
+}
+
+# sync_all: sync's lines, under the run's lock.
+sync_all() {
   local rr p state text
   while IFS=$'\t' read -r rr p; do
     IFS=$'\t' read -r state text <<<"$(sync_one "$rr" "$p")"
@@ -1313,6 +1343,11 @@ sync_move() {
 cmd_close_epics() {
   [ $# -eq 0 ] || die_usage "usage: orchestrate.sh close-epics <owner/repo> --thread <thread-id>"
   led_run
+  close_epics
+}
+
+# close_epics: close-epics' lines, under the run's lock.
+close_epics() {
   # An epic stays at stage epic all run long, with open sub-issues; only a done run makes the close safe.
   [ "$(jq -r .status <<<"$S")" = done ] || die "the run in $slug is not done; close-epics runs only at its end"
   local pending left got r kind val closed out err
@@ -1527,5 +1562,6 @@ case "$cmd" in
   place) cmd_place "$@" ;;
   judged) cmd_judged "$@" ;;
   catch-up) cmd_catch_up "$@" ;;
+  finish) cmd_finish "$@" ;;
   *) die_usage "$usage" ;;
 esac
