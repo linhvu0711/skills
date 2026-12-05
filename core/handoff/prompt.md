@@ -3,7 +3,7 @@
 
 The prompt file is the only thing the executor gets. It reads no file of ours beyond it. So it carries the issue, the plan, and the rules in
 <!-- local -->
-full, in this order. `/build-and-prove` writes the file and the session follows the file itself. The head lines (everything above the first `# ` heading) open the file, because the rules block reads `Repo`, `Base branch`, `Branch`, and `Proof folder` by name. A local prompt never has `UI walks`, `Videos`, `Perf`, or a `Stack`: the walker does the walks, `/build-and-prove` measures the `Perf` block, and a run is built one layer per prompt.
+full, in this order. `/build-and-prove` writes the file and the session follows the file itself. The head lines (everything above the first `# ` heading) open the file, because the rules block reads `Repo`, `Base branch`, `Branch`, and `Proof folder` by name. A local prompt never has `UI walks`, `Videos`, or `Perf`: the walker does the walks, and `/build-and-prove` measures the `Perf` block.
 <!-- /local -->
 <!-- devin -->
 full, in this order. `devin.sh` sends it as an attachment: Devin's prompt is the head lines (everything above the first `# ` heading) and an `ATTACHMENT:"<url>"` line, and it reads the file whole. So the head lines must stand on their own, and every heading below stays in the file.
@@ -88,59 +88,12 @@ The headings are fixed. The rules block refers to them by name.
 <!-- cloud -->
 ## Size
 
-`Size labels` lists the six PR size labels in the repo's own spelling, as `{{caller}}` resolved and created them; the rules block picks one with the count script (§ Size in the rules). A repo with no size labels gets `Size labels: none`, and its PR gets no size label. The line starts with `bot ·` when a workflow in the repo labels PRs by size; then the names are the bot's, and the executor leaves the labelling to it. `size M` after the issue line is the issue's size label mapped to its letter, `size none` when the issue has no size label. A run carries the letter per layer in the `Size` column of `Stack`, copied from the plan's Stack table without the `Points` column. The executor uses these only to say when the diff lands on another size than the forecast.
+`Size labels` lists the six PR size labels in the repo's own spelling, as `{{caller}}` resolved and created them; the rules block picks one with the count script (§ Size in the rules). A repo with no size labels gets `Size labels: none`, and its PR gets no size label. The line starts with `bot ·` when a workflow in the repo labels PRs by size; then the names are the bot's, and the executor leaves the labelling to it. `size M` after the issue line is the issue's size label mapped to its letter, `size none` when the issue has no size label. The executor uses these only to say when the diff lands on another size than the forecast.
 
 <!-- /cloud -->
-<!-- cloud -->
-## Run
+## Several tickets
 
-A run stacks several layers in one prompt. The head names the stack, `Facts`, `Proved`, and `Rules` appear once, and every other block appears once per layer under a layer heading. The rules block reads the stack from `# Stack`.
-
-```markdown
-Repo: owner/name
-Base branch: main
-<!-- cursor -->
-Author: Name <email>
-<!-- /cursor -->
-Size labels: XS size/XS · S size/S · M size/M · L size/L · XL size/XL · XXL size/XXL
-
-# Stack
-| Layer | Issue | Base | Size |
-|---|---|---|---|
-| 1 | #71 Team entity (<url>) | main | M |
-| 2 | #73 Add a member (<url>) | layer 1 | S |
-
-# Facts
-<the plan's Facts block>
-
-# Proved
-<the plan's Proved block, once; drop when no probe ran>
-
-# Layer 1 · #71 Team entity
-## Task
-<What to build, verbatim from #71>
-## Done when
-<#71's list, verbatim, numbered to match its Proof rows>
-## Perf
-## Proof
-## Seams
-## Slices
-## UI walks
-## Videos
-## Gates
-## Decided
-## Out of scope
-<each from layer 1 of the plan; `Perf` only when the layer has one>
-
-# Layer 2 · #73 Add a member
-<same headings, from layer 2 of the plan>
-
-# Rules
-<the rules block, `render.sh {{me}} rules`, pasted whole>
-```
-
-A `layer 1, slice 2` pointer in the plan stays as written; the rules block tells the executor what it means.
-<!-- /cloud -->
+A plan with a `Tickets:` line builds several tickets as one PR. `Issue:` is the plan's head issue, an epic or the first ticket, with the plan's `Size` letter. Under it a `Tickets:` line names each ticket as `#<n> <title> (<url>)`, joined by ` · `. `# Task` and `# Done when` hold one `## #<n> <title>` part per ticket, in `Tickets` order, with that ticket's What to build or Done-when list verbatim; the Done-when lines are numbered across every ticket, to match the Proof rows. Every other block appears once, as for one ticket.
 
 ## Follow-up
 
@@ -216,33 +169,4 @@ The session keeps the rules it already has. When the user made the pick
 The agent keeps the rules it already has. When the user made the pick
 <!-- /cursor -->
 (a big fork), `Why` says so in one line and still gives the `file:line`.
-<!-- /cloud -->
-
-<!-- cloud -->
-## New layer
-
-A plan prepped `on` the top PR of the running stack goes in as a follow-up that adds one layer. `Changed` says which PR it stacks on; `Stack` carries the layer whole, in the shape of a layer block from § Run, with its own Task and Done when; `Proved` carries the plan's `Proved` block, its `Used by` refs named for the new layer (`L4 S1`), and drops when no probe ran; `Check` names its gates.
-
-```markdown
-# Changed
-Layer 4 goes on top of PR #80. Nothing below changes.
-
-# Stack
-| Layer | Issue | Base | Size |
-|---|---|---|---|
-| 4 | #75 Team switcher (<url>) | PR #80 | S |
-
-# Proved
-<the plan's Proved block; drop when no probe ran>
-
-# Layer 4 · #75 Team switcher
-## Task
-…
-## Out of scope
-…
-
-# Check
-<its gates>
-```
-
 <!-- /cloud -->

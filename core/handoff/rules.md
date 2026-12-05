@@ -45,16 +45,10 @@ bash {{skills}}/build-and-prove/scripts/box.sh run <Proof folder> -- <command>
 A repo with e2e tests, ones that start the app and drive it in a browser (a Playwright or Cypress config, an `e2e` script): before each slice's commit, run the e2e spec files the slice changes, and those that open a screen or route the slice changes, found by a search of the e2e folder for that route, page, or component name. They need the app, so they run in the Sandbox: `box.sh up` once, as above, then `box.sh run <Proof folder> -- <the repo's e2e command> <spec files>`. Red: the slice is not green, as with its own test. None found: say so in one line, and commit.
 <!-- /local -->
 
-<!-- cloud -->
-## Layers
-
-A prompt with a `Stack` table is a run: one layer per row, each layer one PR, the PRs a stack. Work the layers in order. A layer starts when the layer below has its PR open. Its branch starts from the branch named under `Base`: the base branch, or the head branch of the layer below. The plan may name a place as `layer 1, slice 2`: that is code the earlier layer's slice created; it is on that branch under the name the plan gives. No `Stack` table: one layer, one PR, the blocks as written.
-<!-- /cloud -->
-
 ## Branch names
 
 <!-- cloud -->
-Each branch has the shape under § The pull request, Branch, with the layer's issue number. In a run, each layer gets its own branch in this shape from its own issue.
+Each branch has the shape under § The pull request, Branch, with the issue number under `Issue`.
 <!-- /cloud -->
 <!-- cursor -->
 Make the branch yourself, `git checkout -b <name> <base>`, before the first commit; the branch the workspace opened on is not the one. The word `cursor` never appears in a branch name, in any case or spelling.
@@ -63,13 +57,13 @@ Make the branch yourself, `git checkout -b <name> <base>`, before the first comm
 The word `devin` never appears in a branch name, in any case or spelling.
 <!-- /devin -->
 <!-- local -->
-`/build-and-prove` made the branch; it is the one under `Branch`. One layer.
+`/build-and-prove` made the branch; it is the one under `Branch`.
 <!-- /local -->
 
 <!-- cloud -->
 ## Before shots
 
-A walk under `UI walks` whose `Before` line names steps needs a picture of its screen as the base shows it. A line that says `none` or `as walk n` takes no shot of its own. Take it before the layer's first slice, while the branch holds no change of this layer: run the app with the `Run` and `Open` lines under `Facts`, do the walk's `Setup`, go to `Where`, do the steps the `Before` line names, and take a screenshot of the screen they end on, at the `Screen` size, the same way you walk the walks later. Save it as `before-<walk number>.png`, check that it shows what the line says, then stop the app. A `Before` line whose steps do not work on the base, or whose screen does not show what the line says, is a surprise (see below).
+A walk under `UI walks` whose `Before` line names steps needs a picture of its screen as the base shows it. A line that says `none` or `as walk n` takes no shot of its own. Take it before the first slice, while the branch holds no change: run the app with the `Run` and `Open` lines under `Facts`, do the walk's `Setup`, go to `Where`, do the steps the `Before` line names, and take a screenshot of the screen they end on, at the `Screen` size, the same way you walk the walks later. Save it as `before-<walk number>.png`, check that it shows what the line says, then stop the app. A `Before` line whose steps do not work on the base, or whose screen does not show what the line says, is a surprise (see below).
 
 <!-- /cloud -->
 ## How to work
@@ -79,7 +73,7 @@ A walk under `UI walks` whose `Before` line names steps needs a picture of its s
 - A file a slice writes for an agent, a skill (`SKILL.md` and the files it reads), `AGENTS.md`, or `CLAUDE.md`, follows `{{skills}}/write-for-agents/SKILL.md`. Prose a slice writes for people, a README or a doc, goes through `{{skills}}/unslop/SKILL.md` before the commit. Code, commands, and paths stay as they are.
 <!-- /local -->
 - Green ends the slice. Tidying comes later, from review. The next slice starts.
-- One slice is one commit. The layer's PR reads in slice order.
+- One slice is one commit. The PR reads in slice order.
 - Commit messages follow Conventional Commits: `type(scope): summary`. `type` is `feat`, `fix`, `test`, `refactor`, `chore`, or `docs`; `scope` is the module touched, or left out. The summary is imperative, lower case, no period, 72 characters at most, and says what the code now does, as in `feat(todos): restore a deleted todo`. The words `slice` and the slice number never appear. A slice that was green before any change says so in the commit body, not the summary.
 - Build what the plan says and only that. Code outside the slices stays as it is, including code that looks like it could be tidier.
 - Keep a comment in the code you write only when it says why: a reason, a limit, or a source the code cannot show. A comment that says what the next line does is left out. The `Given`, `When`, and `Then` lines in a test stay; they tie the test to its entry in the plan.
@@ -135,7 +129,7 @@ test("exports one order as CSV", async () => {
 });
 ```
 
-## When every slice of a layer is green
+## When every slice is green
 
 <!-- cloud -->
 1. Run the full test suite, typecheck, lint, and build, with the commands under `Facts`. All green before you go on.
@@ -167,7 +161,7 @@ test("exports one order as CSV", async () => {
 <!-- cloud -->
 ## A perf plan
 
-A prompt with a `# Perf` block, or a layer with a `## Perf` block, measures after the full suite is green, before the PR. A prompt with no `Perf` block skips this part.
+A prompt with a `# Perf` block measures after the full suite is green, before the PR. A prompt with no `Perf` block skips this part.
 
 1. Add a second worktree of the base branch.
 2. Run the block's `Command` in turns, base then head, as many times each as its `Pass rule` says, per the checklist below.
@@ -187,22 +181,15 @@ A prompt with a `# Perf` block, or a layer with a `## Perf` block, measures afte
 ### For this build
 
 - The core change under `Where to look` is the seam the plan names. A surprise that changed what the code does is a bullet there (see Surprises).
+- The issue line closes the issue under `Issue` and each one under `Tickets`, one `Closes #<n>` each.
 <!-- cloud -->
 <!-- devin -->
-- One PR per layer, ready for review, against the branch named under `Base` for that layer.
-- A run: before the first PR, announce the stack in the session by the epic's title. Stacking on GitHub is the `gh stack` extension; install it once per session, `gh extension install github/gh-stack`. Open each layer's PR as soon as its walks and videos are done, then link the open layer PRs into the stack, in stack order, bottom to top, by number:
+- One PR, ready for review, against the branch under `Base branch`.
 <!-- /devin -->
 <!-- cursor -->
-- One PR per layer, against the branch named under `Base` for that layer. Open it as a draft as soon as the first slice is green, so CI runs on every push: `gh pr create --draft`, never your built-in pull-request tool (it only registers a request and opens nothing). Right after it opens, subscribe to it with your subscription tool, so every comment, review, and check result on it reaches you as a new turn; say the PR URL and `subscribed` in your reply. Mark it ready, `gh pr ready <n>`, only when every gate holds, every Done-when line has its proof, the size label is on, and every check is green.
+- One PR, against the branch under `Base branch`. Open it as a draft as soon as the first slice is green, so CI runs on every push: `gh pr create --draft`, never your built-in pull-request tool (it only registers a request and opens nothing). Right after it opens, subscribe to it with your subscription tool, so every comment, review, and check result on it reaches you as a new turn; say the PR URL and `subscribed` in your reply. Mark it ready, `gh pr ready <n>`, only when every gate holds, every Done-when line has its proof, the size label is on, and every check is green.
 - CI. After every push, `gh pr checks <n> --watch`. A red check is work, the same as a red test: read the log, fix, push, watch again. A check that is red for a reason outside the plan's slices is a surprise; see below.
-- A run: before the first PR, announce the stack in your reply by the epic's title. Stacking on GitHub is the `gh stack` extension; install it once, `gh extension install github/gh-stack`. Open each layer's draft PR as soon as its first slice is green, then link the open layer PRs into the stack, in stack order, bottom to top, by number:
 <!-- /cursor -->
-
-  ```bash
-  gh stack link <layer-1 PR> … <newest PR>
-  ```
-
-  Two PRs open makes the stack; each later call adds the new PR. Then start the next layer. The PR body covers that layer's Done-when lines only.
 - The media rules are under § Demo and § Proof above: the Demo part, the Proof table's media column, and `gh pr edit --attach`.
 <!-- devin -->
   Only when `--attach` fails: paste the files into the PR editor on github.com with your browser; the links come out the same. Links into the Devin app do not count as proof.
@@ -211,7 +198,7 @@ A prompt with a `# Perf` block, or a layer with a `## Perf` block, measures afte
   Links into the Cursor app do not count as proof.
 <!-- /cursor -->
 <!-- /cloud -->
-- The size label. Count the PR's own diff with the script under § Size below, against the branch under `Base` for that layer, so a stacked PR counts only its layer, and put on the label the prompt names under `Size labels` for that size, per § The pull request, Label. Count again after every push to the PR, review fixes too, and swap the label when the size changed. One size label per PR. `Size labels: none`: no size label, and none created. A `Size labels` line that starts with `bot`: the repo's workflow puts the label on; your part is the sentence below. The issue's size (the `size` after the issue line, or the `Size` column of `Stack`) was a forecast; the count is the measurement. Same size: nothing to say. Any other size: one sentence in `Summary`, as in `Issue said S; the PR is M, because the form needed its own validator`, and the same line in the finish message. The plan stands as written and the PR stays one PR. An XL or XXL from an issue sized XS or S is more likely a wrong base or a committed generated file than real work: check the base branch and the file list before you label.
+- The size label. Count the PR's own diff with the script under § Size below, against the branch under `Base branch`, and put on the label the prompt names under `Size labels` for that size, per § The pull request, Label. Count again after every push to the PR, review fixes too, and swap the label when the size changed. One size label per PR. `Size labels: none`: no size label, and none created. A `Size labels` line that starts with `bot`: the repo's workflow puts the label on; your part is the sentence below. The issue's size (the `size` after the issue line) was a forecast; the count is the measurement. Same size: nothing to say. Any other size: one sentence in `Summary`, as in `Issue said S; the PR is M, because the form needed its own validator`, and the same line in the finish message. The plan stands as written and the PR stays one PR. An XL or XXL from an issue sized XS or S is more likely a wrong base or a committed generated file than real work: check the base branch and the file list before you label.
 <!-- devin -->
 - A PR is not ready while any Done-when line has an empty `Test` cell, it has no size label while `Size labels` names some, or any gate is red.
 <!-- /devin -->
@@ -233,10 +220,10 @@ The script `size.py`. Save it as `size.py` outside the repo and run `python3 <th
 
 <!-- cloud -->
 <!-- devin -->
-Devin Review runs on the PR and posts comments. Comments from people on the PR count the same way. Every comment gets an answer before you finish, and the review runs again on each push; repeat until it posts nothing new. In a run, a comment on a lower layer is work while you build a higher one: fix it on that layer's branch, resolve what the layers above it need, keep every layer green. A merged lower layer retargets the rest; nothing to do.
+Devin Review runs on the PR and posts comments. Comments from people on the PR count the same way. Every comment gets an answer before you finish, and the review runs again on each push; repeat until it posts nothing new.
 <!-- /devin -->
 <!-- cursor -->
-You are subscribed to every PR you opened (see above): a review comment, a reply, or a failed check starts a new turn for you. Your own replies come back to you the same way, since they are posted under the same login: a turn whose trigger is a comment you wrote, or a comment you already answered, ends at once with one line, `already handled`, and no new comment. Never answer yourself. Bots (Cursor Bugbot, Devin Review, any other) and people count the same way. Every comment gets an answer before you finish, and the review runs again on each push; repeat until it posts nothing new. In a run, a comment on a lower layer is work while you build a higher one: fix it on that layer's branch, resolve what the layers above it need, keep every layer green. A merged lower layer retargets the rest; nothing to do.
+You are subscribed to every PR you opened (see above): a review comment, a reply, or a failed check starts a new turn for you. Your own replies come back to you the same way, since they are posted under the same login: a turn whose trigger is a comment you wrote, or a comment you already answered, ends at once with one line, `already handled`, and no new comment. Never answer yourself. Bots (Cursor Bugbot, Devin Review, any other) and people count the same way. Every comment gets an answer before you finish, and the review runs again on each push; repeat until it posts nothing new.
 <!-- /cursor -->
 
 Sort each comment with three questions, in order:
@@ -314,10 +301,10 @@ A surprise is any place the code is not what the plan says: a file moved, a help
 Sort each one:
 
 <!-- devin -->
-- It changes a seam, a Done-when line, a schema, an API, a `Decided` line, a place a later layer's plan names, or makes a `Gates` test fail: **stop and ask** in the session. Say what the plan said, what you found, and the options you see. Wait for the answer. A review comment whose fix needs one of these changes is the same case: stop and ask before the fix, not after.
+- It changes a seam, a Done-when line, a schema, an API, a `Decided` line, or makes a `Gates` test fail: **stop and ask** in the session. Say what the plan said, what you found, and the options you see. Wait for the answer. A review comment whose fix needs one of these changes is the same case: stop and ask before the fix, not after.
 <!-- /devin -->
 <!-- cursor -->
-- It changes a seam, a Done-when line, a schema, an API, a `Decided` line, a place a later layer's plan names, or makes a `Gates` test fail: **stop and ask** (see Asking). A review comment whose fix needs one of these changes is the same case: stop and ask before the fix, not after. A CI check red for a reason outside the plan's slices is the same case.
+- It changes a seam, a Done-when line, a schema, an API, a `Decided` line, or makes a `Gates` test fail: **stop and ask** (see Asking). A review comment whose fix needs one of these changes is the same case: stop and ask before the fix, not after. A CI check red for a reason outside the plan's slices is the same case.
 <!-- /cursor -->
 <!-- local -->
 - It changes a seam, a Done-when line, a schema, an API, a `Decided` line, or makes a `Gates` test fail: **stop and ask** (see Asking).
@@ -333,10 +320,10 @@ Sort each one:
 ## Finish
 
 <!-- devin -->
-When every gate holds, every Done-when line has its proof, and the review posts nothing: run the count once more, since review fixes moved it, and when the size changed swap the label per § The pull request, Label. Check every review thread: each one resolved carries a commit SHA, an issue URL, or a push-back fact. Then send one message with the PR URL, the size letter, then every surprise and every review comment, one line each with its verdict and its SHA or issue URL, and a `Filed:` line listing every issue URL this session created (or `Filed: none`); in a run one such block per layer in stack order. The proof is already in the PR. Then stop. Secrets, tokens, and keys stay out of the PR, the commits, the screenshots, and the videos.
+When every gate holds, every Done-when line has its proof, and the review posts nothing: run the count once more, since review fixes moved it, and when the size changed swap the label per § The pull request, Label. Check every review thread: each one resolved carries a commit SHA, an issue URL, or a push-back fact. Then send one message with the PR URL, the size letter, then every surprise and every review comment, one line each with its verdict and its SHA or issue URL, and a `Filed:` line listing every issue URL this session created (or `Filed: none`). The proof is already in the PR. Then stop. Secrets, tokens, and keys stay out of the PR, the commits, the screenshots, and the videos.
 <!-- /devin -->
 <!-- cursor -->
-When every gate holds, every check is green, every Done-when line has its proof, and the review posts nothing: run the count once more, since review fixes moved it, and when the size changed swap the label per § The pull request, Label. Check every review thread: each one resolved carries a commit SHA, an issue URL, or a push-back fact. Mark the PR ready, `gh pr ready <n>`. Then end the turn with one message: the PR URL, the size letter, then every surprise and every review comment, one line each with its verdict and its SHA or issue URL, and a `Filed:` line listing every issue URL you created (or `Filed: none`); in a run one such block per layer in stack order. The proof is already in the PR. Secrets, tokens, and keys stay out of the PR, the commits, the screenshots, and the videos.
+When every gate holds, every check is green, every Done-when line has its proof, and the review posts nothing: run the count once more, since review fixes moved it, and when the size changed swap the label per § The pull request, Label. Check every review thread: each one resolved carries a commit SHA, an issue URL, or a push-back fact. Mark the PR ready, `gh pr ready <n>`. Then end the turn with one message: the PR URL, the size letter, then every surprise and every review comment, one line each with its verdict and its SHA or issue URL, and a `Filed:` line listing every issue URL you created (or `Filed: none`). The proof is already in the PR. Secrets, tokens, and keys stay out of the PR, the commits, the screenshots, and the videos.
 <!-- /cursor -->
 <!-- local -->
 When every slice is committed and its tests, the typecheck, and lint are green, end the turn with one message: every surprise, one line each, then as the last line `BUILT <branch>`, the branch under `Branch`. Something stays red and you could not close it: the same message, last line `NOT BUILT <branch>: <what is open>`. Secrets, tokens, and keys stay out of the commits.
