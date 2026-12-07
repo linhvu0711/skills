@@ -12,7 +12,9 @@ Format a question like so:
 <two to four short sentences in plain words: what the problem is and why it matters, with one small example when the idea is not obvious>
 
 ✅ A. <option> — my pick: <why in a few words>
+
 B. <option>
+
 C. <option>
 
 Seen: `<file:line>`, `<file:line>`
@@ -20,7 +22,7 @@ Seen: `<file:line>`, `<file:line>`
 
 The context and the options are plain words, written for someone who has not read the code. Name each thing by what it does, and the first time an inside name must appear (a role, a rule, a skill, an issue number), say in a few words what it is. Every `file:line`, path, and code name the question rests on goes on the last line, `Seen:`, so the user can check it there. A question that rests on no code fact has no `Seen:` line.
 
-Options sit on their own lines, labelled A, B, C, D, as many as there are real ways. Two is the usual case, four is the ceiling. Your pick is always A, and line A starts with the ✅ emoji and ends with `— my pick:` and the reason, so the pick stands out at a glance. Lines B, C, D carry no emoji.
+Options sit on their own lines, labelled A, B, C, D, as many as there are real ways, with a blank line between two option lines, since Markdown joins lines that touch into one paragraph. Two is the usual case, four is the ceiling. Your pick is always A, and line A starts with the ✅ emoji and ends with `— my pick:` and the reason, so the pick stands out at a glance. Lines B, C, D carry no emoji.
 
 ### Picture
 
@@ -28,7 +30,7 @@ Draw each question before you ask it: an HTML page that shows its options side b
 
 Write the page outside every checkout, in the session's scratch folder or a temp folder, starting with `<!doctype html>`, so no tree the run must keep clean picks it up. Each question gets its own file, named for it, as `same-shirt.html`, since a browser that reopens a path it already shows can keep the old page. Then show it where the user is, by the first case that holds:
 
-- The host has a tool that draws HTML in the chat, such as T3 Code's `html_preview` and `html_render`: check the page with `html_preview`, then show it with `html_render`. The text question follows under it.
+- The host has a tool that draws HTML in the chat, such as T3 Code's `html_preview` and `html_render`: the page shows where the tool runs, above the reply. So first send the head of the message with the host's tool that shows a message mid-turn, such as T3 Code's `send_to_user`: the `Got it:` line when there is one, the question title, and its context lines. Then check the page with `html_preview` and show it with `html_render`. The reply ends with the option lines and the `Seen:` line, so the options sit under the picture, next to where the user answers.
 - `command -v open xdg-open` finds one: open the page in the user's browser with it, and say in one line that it is open.
 - Neither: no picture, the text question alone.
 
