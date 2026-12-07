@@ -28,7 +28,7 @@ Draw each question before you ask it: an HTML page that shows its options side b
 
 Write the page outside every checkout, in the session's scratch folder or a temp folder, starting with `<!doctype html>`, so no tree the run must keep clean picks it up. Each question gets its own file, named for it, as `same-shirt.html`, since a browser that reopens a path it already shows can keep the old page. Then show it where the user is, by the first case that holds:
 
-- The host has a tool that draws HTML in the chat, such as T3 Code's `html_preview` and `html_render`: check the page with `html_preview`, then show it with `html_render`. The text question follows under it.
+- The host has a tool that draws HTML in the chat, such as T3 Code's `html_preview` and `html_render`: the page shows where the tool runs, above the reply. So first send the head of the message with the host's tool that shows a message mid-turn, such as T3 Code's `send_to_user`: the `Got it:` line when there is one, the question title, and its context lines. Then check the page with `html_preview` and show it with `html_render`. The reply ends with the option lines and the `Seen:` line, so the options sit under the picture, next to where the user answers.
 - `command -v open xdg-open` finds one: open the page in the user's browser with it, and say in one line that it is open.
 - Neither: no picture, the text question alone.
 
