@@ -12,7 +12,9 @@ Format a question like so:
 <two to four short sentences in plain words: what the problem is and why it matters, with one small example when the idea is not obvious>
 
 ✅ A. <option> — my pick: <why in a few words>
+
 B. <option>
+
 C. <option>
 
 Seen: `<file:line>`, `<file:line>`
@@ -20,7 +22,7 @@ Seen: `<file:line>`, `<file:line>`
 
 The context and the options are plain words, written for someone who has not read the code. Name each thing by what it does, and the first time an inside name must appear (a role, a rule, a skill, an issue number), say in a few words what it is. Every `file:line`, path, and code name the question rests on goes on the last line, `Seen:`, so the user can check it there. A question that rests on no code fact has no `Seen:` line.
 
-Options sit on their own lines, labelled A, B, C, D, as many as there are real ways. Two is the usual case, four is the ceiling. Your pick is always A, and line A starts with the ✅ emoji and ends with `— my pick:` and the reason, so the pick stands out at a glance. Lines B, C, D carry no emoji.
+Options sit on their own lines, labelled A, B, C, D, as many as there are real ways, with a blank line between two option lines, since Markdown joins lines that touch into one paragraph. Two is the usual case, four is the ceiling. Your pick is always A, and line A starts with the ✅ emoji and ends with `— my pick:` and the reason, so the pick stands out at a glance. Lines B, C, D carry no emoji.
 
 ### Picture
 
