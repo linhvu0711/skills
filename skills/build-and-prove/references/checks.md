@@ -1,20 +1,12 @@
-# Local checks
+# Checks of a plan with no UI
 
-The Gates and the perf measure of a plan with `UI: none`, which starts no Sandbox (ADR 0019). A plan with walks leaves CI's Gates to CI by the same rule, in SKILL.md step 8's `gates --ci` call (ADR 0038). SKILL.md step 8 reads this file for a plan with no UI, on a first build and on a follow-up (SKILL.md § Follow-up). Paths start at the skill folder. `WT`, `BASE`, `PERF`, and `PROOF` are the ones SKILL.md holds. The checks run on the head commit.
+The Gates and the perf measure of a plan with `UI: none` (ADR 0079). SKILL.md step 8 reads this file for such a plan, on a first build and on a follow-up (SKILL.md § Follow-up). Paths start at the skill folder. `WT`, `BASE`, `PERF`, and `PROOF` are the ones SKILL.md holds.
 
 ## Where each Gate runs
 
-The Gates are the full suite, typecheck, lint, and build under the plan's `Facts`, every command the repo's `AGENTS.md` or `CLAUDE.md` names as a check, and every command a row of the plan's Proof table names as its proof, as `mycli status`, but not a `Perf:` command, a `none` line left out and a command named twice once. Step 10 of SKILL.md takes a Proof row's result from its line in `checks.txt`. Run them all in one call, each command in single quotes:
+As in a plan with walks: step 8's `gates --ci` call leaves each Gate the PR's CI runs to CI and runs the rest in the run's Sandbox, each line ending `(sandbox)`. A Gate the Sandbox cannot run goes to the local machine with `--on-local`, as step 8 says; no other Gate runs there.
 
-```bash
-bash scripts/box.sh gates "$PROOF" --local "$WT" -- '<Gate>' '<Gate>'
-```
-
-It asks `../../core/github/ci-covers.sh` which Gates the PR's CI runs. Each of those runs on the PR, not here, and its line is `<command> · <short SHA> · not run: CI runs it (<workflow file>)`. It runs the other Gates one at a time, never two at once, since two suites at once overload the local machine (ADR 0011), and their lines end `(local machine)`, as in `pnpm lint · 1a2b3c4 · 0 errors (local machine)`. It writes every line of `$PROOF/checks.txt`, fresh on each call. Write no Gate line by hand. Exit 3 means a red Gate: stderr has `red: <command> · exit <code> · output <file>` for each (§ Red). Exit 1 is a stop, with `stop:` on stderr: show it, stop.
-
-## Missing tool
-
-A `missing tool:` line on stderr, for a tool the local machine lacks: say `<tool> is not installed on this machine; install it, then say go.` and wait. On `go`, run the `gates` call again. A Gate that cannot run here for another reason, such as one that needs Docker the machine cannot start: run the `gates` call again with it as `--not-run '<command>' '<why>'` in place of its place after `--`, and pass that option on every later call. Its line is `<command> · <short SHA> · not run: <why>`, and `/make-pr` names it for CI.
+The Sandbox starts only when a Gate is left for it. Run step 8's call first. When CI runs every Gate, the call needs no Sandbox and no proofbox, and writes each line as `not run: CI runs it (<workflow file>)`. When a Gate is left, it stops with `no Sandbox for <PROOF>; run box.sh up first`, or `proofbox is not installed`. Then run steps 2, 4, and 6 of SKILL.md, in that order, with their stop points, and the call again. A Sandbox that will not start ends the run as step 6 says, as in a plan with walks; the commits stay, and a run again picks up at step 8. Step 11 deletes the Sandbox.
 
 ## Perf
 
@@ -32,4 +24,4 @@ turns, spread <low> to <high> (local machine)`. A base median outside the `Befor
 
 A red Gate, or a perf line whose head misses the `Pass rule`, is the builder's: a follow-up per `render.sh local prompt` § Follow-up, `# Check` naming the Gate and its output file, so the builder reads the output and does not run the Gate again. Then run the checks again, from § Where each Gate runs.
 
-Every Gate here is green, and every other line is `not run`: the checks are done.
+Every Gate that ran is green, and every other line is `not run`: the checks are done.

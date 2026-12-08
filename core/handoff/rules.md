@@ -31,7 +31,7 @@ You are in a git worktree that `/build-and-prove` made, already on the branch na
 
 This machine is the local machine, and the repo's packages are already installed in the worktree. Each slice's tests, the typecheck, and lint run here, in the worktree, with the commands under `Facts`. The full suite, the build, and the app never run here: after you finish, `/build-and-prove` runs in the run's proofbox Sandbox the Gates the PR's CI does not run, and leaves the rest to CI.
 
-With `UI: none` under `Facts`, there is no Sandbox: `/build-and-prove` runs the Gates on this machine and leaves the rest to the PR's CI. Never run `box.sh`. A slice's command that fails because this machine lacks a tool (`command not found`, exit 127): install nothing; stop and ask (see Asking below), and name the tool, so the user installs it. The repo's e2e spec files are left to the PR's CI. The two paragraphs below are for a plan with UI walks.
+With `UI: none` under `Facts`, you start no Sandbox: never run `box.sh`. A slice's command that fails because this machine lacks a tool (`command not found`, exit 127): install nothing; stop and ask (see Asking below), and name the tool, so the user installs it. The repo's e2e spec files are left to the PR's CI. The two paragraphs below are for a plan with UI walks.
 
 A slice's command that fails because this machine lacks a tool (`command not found`, exit 127): install nothing here. Start the Sandbox once, then run that command there, every time it runs:
 

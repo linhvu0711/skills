@@ -1,3 +1,7 @@
+---
+status: amended by ADR-0079
+---
+
 # A plan with no UI starts no Sandbox
 
 In `/build-and-prove`, only a plan with UI walks starts a proofbox Sandbox. A plan with `UI: none` has no screen to film, so it needs no Sandbox and no proofbox. Its Gates split: each one the PR's CI runs is left to CI, and the local machine runs the rest, one at a time, through `box.sh gates --local`, which writes the same `checks.txt` lines. Its perf measure runs on the local machine, base and head in turns. On 2026-10-28 a run on this repo waited over 30 minutes for a Sandbox to pull its image, to run two bash scripts that had already passed on the local machine and that CI runs on every push. This amends ADR 0011 for a plan with no UI; a plan with walks keeps it.
