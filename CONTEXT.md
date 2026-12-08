@@ -152,7 +152,7 @@ The plan's `Build:` line, such as `pnpm build`, which turns the code into what t
 _Avoid_: the build (that word also names Coding)
 
 **Gates**:
-The checks a run proves on its head commit: the full suite, typecheck, lint, the Build command, and every command the repo's `AGENTS.md` or `CLAUDE.md` names as a check. After Coding, each Gate that the PR's CI does not run runs once, in the run's Sandbox for a plan with UI walks or on the local machine for a plan with no UI. The PR's CI runs the rest. Each line in `checks.txt` says where it ran, or that CI runs it.
+The checks a run proves on its head commit: the full suite, typecheck, lint, the Build command, and every command the repo's `AGENTS.md` or `CLAUDE.md` names as a check. After Coding, each Gate that the PR's CI does not run runs once, in the run's Sandbox, in a plan with UI walks and in a plan with no UI. The local machine runs none, except a Gate the Sandbox cannot run. The PR's CI runs the rest. Each line in `checks.txt` says where it ran, or that CI runs it.
 _Avoid_: CI, final checks
 
 **Builder**:

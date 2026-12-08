@@ -2,7 +2,7 @@
 
 **User:** `/ship https://github.com/acme/shop/issues/57` on Opus; #57 is a `[fix]`, size S, `ready-to-build`, no screen. The plan's Review block has no risk.
 
-make-plan runs its short path and writes the plan. Step 2 picks `ready`: `small fix, no schema or API, no risk in the plan`. Summary printed, no page, no wait. `Route: local (no UI)`. build-and-prove: worktree `~/development/worktrees/acme/shop/fix-57-export-date-iso` from `main`, no Sandbox, this session builds, every slice test on the local machine. CI runs `pnpm test`, so it is left to CI; `box.sh gates --local` runs `pnpm lint`. `BUILT fix/57-export-date-iso`, `Walks: none (no UI)`. make-pr opens PR 61 with the proof folder's `Proof` part. ready-pr: `READY https://github.com/acme/shop/pull/61`. Report, with `Ship mode: ready · small fix, no schema or API, no risk in the plan` above the `READY` line.
+make-plan runs its short path and writes the plan. Step 2 picks `ready`: `small fix, no schema or API, no risk in the plan`. Summary printed, no page, no wait. `Route: local (no UI)`. build-and-prove: worktree `~/development/worktrees/acme/shop/fix-57-export-date-iso` from `main`, no Sandbox in Coding, this session builds, every slice test on the local machine. CI runs `pnpm test`, so it is left to CI; `pnpm lint` runs in a Sandbox started for it. `BUILT fix/57-export-date-iso`, `Walks: none (no UI)`. make-pr opens PR 61 with the proof folder's `Proof` part. ready-pr: `READY https://github.com/acme/shop/pull/61`. Report, with `Ship mode: ready · small fix, no schema or API, no risk in the plan` above the `READY` line.
 
 **User:** `/ship --ready https://github.com/acme/shop/issues/42` on Sonnet; the plan has three UI walks and two videos.
 

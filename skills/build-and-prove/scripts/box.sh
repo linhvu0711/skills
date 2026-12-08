@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # box.sh: hold the one proofbox Sandbox of a build-and-prove run, and write its
-# checks.txt. Coding runs on the local machine; for a plan with UI walks, the
-# Gates, the app, and the walks run in this Sandbox. A plan with no UI starts
-# none, and runs its Gates on the local machine with `gates --local`.
+# checks.txt. Coding runs on the local machine; the Gates the PR's CI does not
+# run, and for a plan with UI walks the app and the walks, run in this Sandbox.
+# A plan with no UI starts it only for such a Gate.
 #
 #   box.sh auth <linux|macos>
 #   box.sh up <proof-dir> <worktree> <linux|macos> <owner/repo>
@@ -12,7 +12,7 @@
 #   box.sh open <proof-dir> -- <command>...
 #   box.sh close <proof-dir> [--out <file>]
 #   box.sh fit <proof-dir> [<w>,<h>]
-#   box.sh gates <proof-dir> [--local <worktree> | --ci <worktree>]
+#   box.sh gates <proof-dir> [--ci <worktree>]
 #                [--on-local <command>]...
 #                [--not-run <command> <why>]... -- <command>...
 #   box.sh down <proof-dir>
@@ -113,19 +113,10 @@
 #   --on-local <command>      a Gate the Sandbox cannot run, such as one that
 #                             needs Docker: it runs on the local machine in the
 #                             worktree, its line ending `(local machine)`.
-#                             Not with --local, where every Gate runs there.
 #   --not-run <command> <why> a Gate that runs nowhere: `<command> · <short
 #                             SHA> · not run: <why>`.
 # Each call writes every line of checks.txt again, so a caller passes its
 # special Gates on every call. At least one Gate, of any kind.
-#
-# gates --local <worktree> needs no Sandbox and no proofbox. It asks the shared
-# core's ci-covers.sh which commands the PR's GitHub CI runs; each of those is
-# not run, and its line is `<command> · <short SHA> · not run: CI runs it
-# (<workflow file>)`. It runs each other command on the local machine, one at
-# a time, as `sh -c '<command>'` in <worktree>, and takes the short SHA from
-# there. Its lines end `(local machine)` in place of `(sandbox)`; the rest is
-# the same, so checks.txt keeps one writer and one line shape.
 #
 # gates --ci <worktree> leaves to the PR's CI each Gate after -- and each
 # --on-local Gate that ci-covers.sh finds in <worktree>'s workflows, with the
@@ -157,7 +148,7 @@ walk_log=/tmp/walk-browser.log
 mac_bars=80
 cover="$here/../../../core/github/ci-covers.sh"
 
-usage="usage: box.sh auth <linux|macos> | up <proof-dir> <worktree> <linux|macos> <owner/repo> | run <proof-dir> [--from <folder>] -- <command>... | start <proof-dir> [--from <folder>] [--url <url>] -- <Run line> | stop <proof-dir> [--url <url>] | open <proof-dir> -- <command>... | close <proof-dir> [--out <file>] | fit <proof-dir> [<w>,<h>] | gates <proof-dir> [--local <worktree> | --ci <worktree>] [--on-local <command>]... [--not-run <command> <why>]... -- <command>... | down <proof-dir>"
+usage="usage: box.sh auth <linux|macos> | up <proof-dir> <worktree> <linux|macos> <owner/repo> | run <proof-dir> [--from <folder>] -- <command>... | start <proof-dir> [--from <folder>] [--url <url>] -- <Run line> | stop <proof-dir> [--url <url>] | open <proof-dir> -- <command>... | close <proof-dir> [--out <file>] | fit <proof-dir> [<w>,<h>] | gates <proof-dir> [--ci <worktree>] [--on-local <command>]... [--not-run <command> <why>]... -- <command>... | down <proof-dir>"
 verb="${1:-}"; [ $# -gt 0 ] && shift
 case "$verb" in up|run|start|stop|open|close|fit|gates|down|auth) ;; *) die_usage "$usage" ;; esac
 # gates checks for proofbox itself, when it loads the Sandbox.
@@ -457,11 +448,10 @@ case "$verb" in
     ;;
   gates)
     [ $# -ge 1 ] || die_usage "$usage"
-    dir="$1"; shift; local_wt=""; ci_wt=""; on_local=(); not_run=()
-    # Both options leave to CI each Gate after -- that the PR's CI runs, read
-    # from ci_wt.
+    dir="$1"; shift; ci_wt=""; on_local=(); not_run=()
+    # --ci leaves to CI each Gate after -- that the PR's CI runs, read from
+    # ci_wt.
     case "${1:-}" in
-      --local) [ -d "${2:-}" ] || die_usage "$usage" "--local needs a worktree"; local_wt="$2"; ci_wt="$2"; shift 2 ;;
       --ci) [ -d "${2:-}" ] || die_usage "$usage" "--ci needs a worktree"; ci_wt="$2"; shift 2 ;;
     esac
     while [ $# -gt 0 ] && [ "$1" != -- ]; do
@@ -474,8 +464,6 @@ case "$verb" in
     [ "${1:-}" = "--" ] || die_usage "$usage"
     shift
     [ $# -ge 1 ] || [ ${#on_local[@]} -ge 1 ] || [ ${#not_run[@]} -ge 1 ] || die_usage "$usage"
-    [ -z "$local_wt" ] || [ ${#on_local[@]} -eq 0 ] \
-      || die "--on-local runs a Gate the Sandbox cannot; with --local every Gate runs on the local machine"
     # covered[i] is the workflow file that runs that Gate on the PR, or
     # empty: first the Gates after --, then the --on-local Gates.
     covered=()
@@ -490,13 +478,10 @@ case "$verb" in
     # With --ci, a call where CI runs every Gate needs no Sandbox.
     sandbox_gates=0; i=0
     for cmd in "$@"; do [ -n "${covered[$i]:-}" ] || sandbox_gates=1; i=$((i + 1)); done
-    if [ -n "$local_wt" ]; then mode=local; work="$local_wt"
-    else
-      mode=sandbox; work="$ci_wt"
-      if [ -z "$ci_wt" ] || [ "$sandbox_gates" -eq 1 ]; then
-        command -v proofbox >/dev/null || die "proofbox is not installed"
-        load; work="${ci_wt:-$BOX_WORK}"
-      fi
+    work="$ci_wt"
+    if [ -z "$ci_wt" ] || [ "$sandbox_gates" -eq 1 ]; then
+      command -v proofbox >/dev/null || die "proofbox is not installed"
+      load; work="${ci_wt:-$BOX_WORK}"
     fi
     mkdir -p "$dir"
     tmpd="${TMPDIR:-/tmp}"; logs="$(mktemp -d "${tmpd%/}/box-gates.XXXXXX")"
@@ -536,7 +521,7 @@ case "$verb" in
       if [ -n "${covered[$((i - 1))]:-}" ]; then
         printf '%s · %s · not run: CI runs it (%s)\n' "$cmd" "$sha" "${covered[$((i - 1))]}" >> "$tmp"
       else
-        gate "$cmd" "$mode"
+        gate "$cmd" sandbox
       fi
     done
     for cmd in ${on_local[@]+"${on_local[@]}"}; do

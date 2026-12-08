@@ -277,59 +277,15 @@ make build · $sha · built (sandbox)" "$(cat "$P/checks.txt")"
   case "$err" in *"red: pnpm lint"*) eq stderr "no red line for pnpm lint" "$err" ;; esac
 }
 
-t_box_gates_local() {
+t_box_gates_local_refused() {
   # Given
   fake_proofbox
-  sha="$(git -C "$R" rev-parse --short HEAD)"
-  # When
-  box gates "$P" --local "$R" -- 'echo one' 'pwd'
-  # Then
-  eq exit 0 "$code"
-  eq checks "echo one · $sha · one (local machine)
-pwd · $sha · $R (local machine)" "$(cat "$P/checks.txt")"
-  eq log "" "$(cat "$FAKE_PB/log" 2>/dev/null)"
-}
-
-t_box_gates_local_no_proofbox() {
-  # Given
-  repo
-  export PATH="/usr/bin:/bin"
-  P="$T/proof"
-  sha="$(git -C "$R" rev-parse --short HEAD)"
   # When
   box gates "$P" --local "$R" -- 'echo one'
   # Then
-  eq exit 0 "$code"
-  eq checks "echo one · $sha · one (local machine)" "$(cat "$P/checks.txt")"
-}
-
-t_box_gates_local_red() {
-  # Given
-  fake_proofbox
-  sha="$(git -C "$R" rev-parse --short HEAD)"
-  # When
-  box gates "$P" --local "$R" -- 'echo bad; exit 3' 'no-such-tool-xyz' 'echo ok'
-  # Then
-  eq exit 3 "$code"
-  eq first "echo bad; exit 3 · $sha · red, exit 3: bad (local machine)" "$(sed -n 1p "$P/checks.txt")"
-  has second "no-such-tool-xyz · $sha · red, exit 127: " "$(sed -n 2p "$P/checks.txt")"
-  eq third "echo ok · $sha · ok (local machine)" "$(sed -n 3p "$P/checks.txt")"
-  has stderr "red: echo bad; exit 3 · exit 3 · output " "$err"
-  has stderr "missing tool: no-such-tool-xyz · " "$err"
-}
-
-t_box_gates_local_ci() {
-  # Given
-  fake_proofbox
-  mkdir -p "$R/.github/workflows"
-  printf '%s\n' 'on: pull_request' 'jobs:' '  t:' '    steps:' '      - run: echo one' > "$R/.github/workflows/ci.yml"
-  sha="$(git -C "$R" rev-parse --short HEAD)"
-  # When
-  box gates "$P" --local "$R" -- 'echo one' 'echo two'
-  # Then
-  eq exit 0 "$code"
-  eq checks "echo one · $sha · not run: CI runs it (ci.yml)
-echo two · $sha · two (local machine)" "$(cat "$P/checks.txt")"
+  eq exit 64 "$code"
+  has stderr "usage: box.sh" "$err"
+  eq checks.txt "none" "$([ -e "$P/checks.txt" ] && echo some || echo none)"
 }
 
 # special_fixture: an up Sandbox whose every exec prints a green test line.
@@ -350,6 +306,19 @@ t_box_gates_on_local() {
   eq checks "pnpm test · $sha · 116 passed, 0 failed (sandbox)
 pwd · $sha · $R (local machine)" "$(cat "$P/checks.txt")"
   eq execs 1 "$(grep -c '^exec ' "$FAKE_PB/log")"
+}
+
+t_box_gates_on_local_red() {
+  # Given
+  special_fixture
+  # When
+  box gates "$P" --on-local 'echo bad; exit 3' --on-local 'no-such-tool-xyz' --on-local 'echo ok' --
+  # Then
+  eq exit 3 "$code"
+  eq first "echo bad; exit 3 · $sha · red, exit 3: bad (local machine)" "$(sed -n 1p "$P/checks.txt")"
+  has second "no-such-tool-xyz · $sha · red, exit 127: " "$(sed -n 2p "$P/checks.txt")"
+  eq third "echo ok · $sha · ok (local machine)" "$(sed -n 3p "$P/checks.txt")"
+  has stderr "missing tool: no-such-tool-xyz · " "$err"
 }
 
 t_box_gates_not_run() {
@@ -761,7 +730,6 @@ t_box_fit_macos_tall_and_wide() {
 cases=(
   "gates runs an --on-local Gate on the local machine|t_box_gates_on_local"
   "gates writes a --not-run line|t_box_gates_not_run"
-  "gates --local leaves a Gate CI runs to CI|t_box_gates_local_ci"
   "gates --ci leaves a Gate CI runs to CI and runs the rest in the Sandbox|t_box_gates_ci"
   "gates --ci needs no Sandbox when CI runs every Gate|t_box_gates_ci_no_sandbox"
   "gates --ci needs no proofbox when CI runs every Gate|t_box_gates_ci_no_proofbox"
@@ -769,9 +737,8 @@ cases=(
   "gates --ci runs no Gate in an up Sandbox when CI runs every Gate|t_box_gates_ci_up_all_ci"
   "gates --ci runs every Gate in the Sandbox when the repo has no CI|t_box_gates_ci_no_ci"
   "gates --ci keeps going after a red Gate in the Sandbox and exits 3|t_box_gates_ci_red"
-  "gates --local runs each Gate in the worktree and writes checks.txt|t_box_gates_local"
-  "gates --local needs no proofbox|t_box_gates_local_no_proofbox"
-  "gates --local keeps going after a red Gate and names a missing tool|t_box_gates_local_red"
+  "gates refuses --local with the usage|t_box_gates_local_refused"
+  "gates keeps going after a red --on-local Gate and names a missing tool|t_box_gates_on_local_red"
   "gates keeps going after a red Gate and exits 3|t_box_gates_red"
   "gates runs each Gate in order and writes checks.txt|t_box_gates_green"
   "up creates linux with idle 30m and no max life or provider|t_box_up_flags"

@@ -6,7 +6,7 @@ Plan read, slug `acme-shop-42`. proofbox found. Worktree `~/development/worktree
 
 **No UI.** `/build-and-prove ~/.agents/artifacts/plan/plan-acme-shop-57.md`; the plan is a fix with `UI: none`.
 
-Steps 2, 4, and 6 are skipped: no proofbox, no setup files, no Sandbox. This session builds two slices on the local machine. Step 8 reads `references/checks.md`: `box.sh gates "$PROOF" --local "$WT" -- 'pnpm test' 'pnpm lint'` writes `pnpm test · 9e18c16 · not run: CI runs it (ci.yml)`, since `ci.yml` runs `pnpm test` on pull requests, and `pnpm lint · 9e18c16 · 0 errors (local machine)`. Step 11 is skipped. The report says `Checks: pnpm lint green on 9e18c16 on the local machine · pnpm test: CI` and `Walks: none (no UI)`.
+Steps 2, 4, and 6 wait. This session builds two slices on the local machine. Step 8 reads `references/checks.md` and runs `box.sh gates "$PROOF" --ci "$WT" -- 'pnpm test' 'pnpm lint'`. `ci.yml` runs `pnpm test` on pull requests, so only `pnpm lint` is left, and the call stops with `no Sandbox for <PROOF>; run box.sh up first`. Steps 2, 4, and 6 run, `box.sh up` prints `SANDBOX=ns:us:def`, and the call again writes `pnpm test · 9e18c16 · not run: CI runs it (ci.yml)` and `pnpm lint · 9e18c16 · 0 errors (sandbox)`. Step 11 deletes the Sandbox. The report says `Checks: pnpm lint green on 9e18c16 in the Sandbox · pnpm test: CI` and `Walks: none (no UI)`.
 
 **`box.sh auth`** at step 2 prints `stop: log in first: proofbox auth login namespace`.
 
