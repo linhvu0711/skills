@@ -338,7 +338,7 @@ t_box_gates_ci() {
   mkdir -p "$R/.github/workflows"
   printf '%s\n' 'on: pull_request' 'jobs:' '  t:' '    steps:' '      - run: pnpm lint' > "$R/.github/workflows/ci.yml"
   # When
-  box gates "$P" --ci "$R" -- 'pnpm test' 'pnpm lint'
+  box gates "$P" --ci "$R" HEAD -- 'pnpm test' 'pnpm lint'
   # Then
   eq exit 0 "$code"
   eq checks "pnpm test · $sha · 116 passed, 0 failed (sandbox)
@@ -359,7 +359,7 @@ t_box_gates_ci_no_sandbox() {
   # Given
   ci_only_fixture
   # When
-  box gates "$P" --ci "$R" -- 'pnpm test'
+  box gates "$P" --ci "$R" HEAD -- 'pnpm test'
   # Then
   eq exit 0 "$code"
   eq checks "pnpm test · $sha · not run: CI runs it (ci.yml)" "$(cat "$P/checks.txt")"
@@ -371,7 +371,7 @@ t_box_gates_ci_no_proofbox() {
   ci_only_fixture
   export PATH="/usr/bin:/bin"
   # When
-  box gates "$P" --ci "$R" -- 'pnpm test'
+  box gates "$P" --ci "$R" HEAD -- 'pnpm test'
   # Then
   eq exit 0 "$code"
   eq checks "pnpm test · $sha · not run: CI runs it (ci.yml)" "$(cat "$P/checks.txt")"
@@ -381,7 +381,7 @@ t_box_gates_ci_on_local() {
   # Given
   ci_only_fixture
   # When
-  box gates "$P" --ci "$R" --on-local 'pwd' -- 'pnpm test'
+  box gates "$P" --ci "$R" HEAD --on-local 'pwd' -- 'pnpm test'
   # Then
   eq exit 0 "$code"
   eq checks "pnpm test · $sha · not run: CI runs it (ci.yml)
@@ -393,7 +393,7 @@ t_box_gates_ci_up_all_ci() {
   ci_only_fixture
   state ns:us:abc
   # When
-  box gates "$P" --ci "$R" -- 'pnpm test' 'pwd'
+  box gates "$P" --ci "$R" HEAD -- 'pnpm test' 'pwd'
   # Then
   eq exit 0 "$code"
   eq checks "pnpm test · $sha · not run: CI runs it (ci.yml)
@@ -405,7 +405,7 @@ t_box_gates_ci_no_ci() {
   # Given
   special_fixture
   # When
-  box gates "$P" --ci "$R" -- 'pnpm test' 'pnpm lint'
+  box gates "$P" --ci "$R" HEAD -- 'pnpm test' 'pnpm lint'
   # Then
   eq exit 0 "$code"
   eq checks "pnpm test · $sha · 116 passed, 0 failed (sandbox)
@@ -420,7 +420,7 @@ t_box_gates_ci_red() {
   mkdir -p "$R/.github/workflows"
   printf '%s\n' 'on: pull_request' 'jobs:' '  t:' '    steps:' '      - run: pwd' > "$R/.github/workflows/ci.yml"
   # When
-  box gates "$P" --ci "$R" -- 'pnpm test' 'pnpm lint' 'pwd'
+  box gates "$P" --ci "$R" HEAD -- 'pnpm test' 'pnpm lint' 'pwd'
   # Then
   eq exit 3 "$code"
   eq checks "pnpm test · $sha · red, exit 1: 116 passed, 0 failed (sandbox)

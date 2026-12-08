@@ -18,7 +18,22 @@ ci_yml() {
   wf ci.yml "$1" 'jobs:' '  test:' '    runs-on: ubuntu-latest' '    steps:' "$2"
 }
 
-covers() { run bash "$here/../../../core/github/ci-covers.sh" "$T/wt" -- "$@"; }
+covers() { run bash "$here/../../../core/github/ci-covers.sh" "$T/wt" main -- "$@"; }
+
+# branch_yml <filter lines> <file>...: a repo whose base commit holds ci.yml,
+# on pull_request with the filter lines under it and a run of pnpm test, and a
+# branch commit that adds each file. Sets base to the base commit.
+branch_yml() {
+  local filter="$1" f; shift
+  repo
+  mkdir -p .github/workflows
+  printf '%s\n' 'on:' '  pull_request:' "$filter" 'jobs:' '  t:' '    steps:' '      - run: pnpm test' > .github/workflows/ci.yml
+  git add .github; git commit -qm ci; base="$(git rev-parse HEAD)"
+  for f in "$@"; do mkdir -p "$(dirname "$f")"; echo x > "$f"; git add "$f"; done
+  git commit -qm change
+}
+
+covers_branch() { run bash "$here/../../../core/github/ci-covers.sh" "$R" "$base" -- "$@"; }
 
 t_cc_names_the_workflow() {
   # Given
@@ -124,7 +139,7 @@ ci ci.yml · pnpm test" "$out"
 
 t_cc_pr_filter() {
   local k
-  for k in branches branches-ignore paths paths-ignore types; do
+  for k in branches branches-ignore types; do
     # Given
     T=""
     wf ci.yml 'on:' '  pull_request:' "    $k: [release]" 'jobs:' '  test:' '    runs-on: ubuntu-latest' \
@@ -310,6 +325,36 @@ t_cc_needs_unknown_job() {
   eq stdout "here · pnpm test" "$out"
 }
 
+t_cc_paths_ignore_code() {
+  # Given
+  branch_yml "    paths-ignore: ['**/*.md', 'docs/**']" src/a.ts
+  # When
+  covers_branch 'pnpm test'
+  # Then
+  eq exit 0 "$code"
+  eq stdout "ci ci.yml · pnpm test" "$out"
+}
+
+t_cc_paths_ignore_docs() {
+  # Given
+  branch_yml "    paths-ignore: ['**/*.md', 'docs/**']" docs/a.md
+  # When
+  covers_branch 'pnpm test'
+  # Then
+  eq exit 0 "$code"
+  eq stdout "here · pnpm test" "$out"
+}
+
+t_cc_pattern_unknown() {
+  # Given
+  branch_yml "    paths-ignore: ['!src/**']" src/a.ts
+  # When
+  covers_branch 'pnpm test'
+  # Then
+  eq exit 0 "$code"
+  eq stdout "here · pnpm test" "$out"
+}
+
 cases=(
   "names the workflow that runs a Gate, in the Gates' order|t_cc_names_the_workflow"
   "a longer command is not the Gate|t_cc_longer_command"
@@ -320,7 +365,7 @@ cases=(
   "if: always() counts like any if|t_cc_if_always"
   "a step if, before or after its run, sends only that step here|t_cc_step_if"
   "a step if under a bare dash sends only that step here|t_cc_step_if_bare_dash"
-  "a filter under pull_request sends every Gate here|t_cc_pr_filter"
+  "a branches or types filter under pull_request sends every Gate here|t_cc_pr_filter"
   "the issue's repro: a filter on the pull_request line sends the Gate here|t_cc_pr_inline_filter"
   "the issue's repro: needs on a job with an if sends the Gate here|t_cc_needs_if_repro"
   "needs through a chain to a job with an if sends the Gate here|t_cc_needs_chain"
@@ -331,4 +376,7 @@ cases=(
   "a quoted needs or if key on a job counts|t_cc_job_quoted_keys"
   "a quoted if, steps, or jobs key counts|t_cc_quoted_step_keys"
   "needs on a job not in the file sends the Gate here|t_cc_needs_unknown_job"
+  "a paths-ignore filter leaves the Gate to CI when the branch changes a file it does not ignore|t_cc_paths_ignore_code"
+  "a paths-ignore filter sends the Gate here when the branch changes only ignored files|t_cc_paths_ignore_docs"
+  "a pattern form it cannot read sends the Gate here|t_cc_pattern_unknown"
 )

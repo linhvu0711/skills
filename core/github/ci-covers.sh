@@ -1,17 +1,22 @@
 #!/usr/bin/env bash
 # ci-covers.sh: say, per Gate, whether the PR's GitHub CI runs it.
 #
-#   ci-covers.sh <worktree> -- <command>...
+#   ci-covers.sh <worktree> <base> -- <command>...
 #
 # It reads each <worktree>/.github/workflows/*.yml and *.yaml file, the top of
 # that folder only as GitHub does, as plain text lines. A workflow covers a
 # Gate only when all three hold:
 #   - its top-level `on:` names `pull_request`: `on: pull_request`, a list
 #     such as `on: [push, pull_request]`, or a `pull_request:` key or
-#     `- pull_request` item under `on:`. A filter under that key, such as
-#     `branches:` or `paths:`, or a value on the key's own line, such as
-#     `pull_request: {branches: [main]}`, can skip the PR, so the Gate runs
-#     here.
+#     `- pull_request` item under `on:`. A `paths-ignore:` list under that
+#     key, as a flow list or `- ` items, lets the workflow run when a file of
+#     `git diff --name-only <base>...HEAD` matches none of its patterns, as
+#     GitHub reads a pull request's files. A pattern holds only letters,
+#     digits, `.`, `_`, `-`, `/`, and `*`: `*` matches no `/`, `**` any run of
+#     signs, and `**/` zero or more folders. Any other key under it, such as
+#     `branches:`, a pattern with another sign, or a value on the key's own
+#     line, such as `pull_request: {branches: [main]}`, can skip the PR, so
+#     the Gate runs here.
 #   - the Gate is exactly a run command: the value of a one-line `run:`, or
 #     one line, trimmed, of a `run: |` block. A longer command, a comment, a
 #     line of a folded `run: >` block, or a run line with more on it is not
@@ -30,18 +35,19 @@
 #   ci <workflow file> · <command>     the first such workflow, by file name
 #   here · <command>
 #
-# Exit 0 with those lines. Exit 64: a
+# Exit 0 with those lines. Exit 1: the diff against <base> failed. Exit 64: a
 # wrong command line, its usage on stderr.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 . "$here/../die.sh"
 
-usage='usage: ci-covers.sh <worktree> -- <command>...'
-[ $# -ge 3 ] && [ -d "$1" ] && [ "$2" = -- ] || die_usage "$usage"
-wt="$1"; shift 2
+usage='usage: ci-covers.sh <worktree> <base> -- <command>...'
+[ $# -ge 4 ] && [ -d "$1" ] && [ -n "$2" ] && [ "$3" = -- ] || die_usage "$usage"
+wt="$1"; base="$2"; shift 3
 
-# The awk program prints PR or NOPR first, then each run command, one a line.
+# The awk program prints PR, `PR paths-ignore`, or NOPR first, then each run
+# command, one a line. It writes each paths-ignore pattern to the file pf.
 # It keeps to POSIX awk, so BSD awk on macOS and mawk on CI read it the same.
 prog='
 function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
@@ -53,6 +59,12 @@ function unq(s) {
   return s
 }
 function nocomment(s) { sub(/[ \t]+#.*$/, "", s); return s }
+# pat(v): v, one pattern, trimmed and out of its one pair of quotes, to pf.
+function pat(v) {
+  v = trim(v)
+  if (v ~ /^".*"$/ || v ~ /^\047.*\047$/) v = substr(v, 2, length(v) - 2)
+  print v > pf
+}
 function indent(s) { match(s, /^ */); return RLENGTH }
 function need(j, name) { nd[j, ++nn[j]] = trim(name) }
 # needs(j, v): v is one job name or a flow list, as `[a, b]`.
@@ -62,7 +74,7 @@ function needs(j, v,   m, i, items) {
   m = split(substr(v, 2, length(v) - 2), items, ",")
   for (i = 1; i <= m; i++) need(j, items[i])
 }
-BEGIN { pr = 0; filt = 0; prk = 0; n = 0; in_on = 0; child = -1; blk = -1; injobs = 0; jind = -1; jk = -1; job = 0
+BEGIN { pr = 0; filt = 0; prk = 0; pind = -1; pk = ""; pkind = ""; n = 0; in_on = 0; child = -1; blk = -1; injobs = 0; jind = -1; jk = -1; job = 0
   insteps = 0; sind = -1; step = 0; cur = 0; scol = -1 }
 {
   sub(/\r$/, "")
@@ -80,10 +92,26 @@ BEGIN { pr = 0; filt = 0; prk = 0; n = 0; in_on = 0; child = -1; blk = -1; injob
       if (ind == child) {
         k = trim(line); sub(/^-[ \t]*/, "", k); k = nocomment(k)
         rest = ""; c = index(k, ":"); if (c) { rest = trim(substr(k, c + 1)); k = substr(k, 1, c - 1) }
-        prk = (trim(k) == "pull_request")
+        prk = (trim(k) == "pull_request"); pind = -1; pk = ""
         if (prk) pr = 1
         if (prk && rest != "") filt = 1
-      } else if (prk) filt = 1
+      } else if (prk) {
+        # A key of pull_request sits at its first deeper column; a list item
+        # can sit there too, or deeper.
+        if (pind < 0) pind = ind
+        t2 = trim(nocomment(line))
+        if (ind == pind && t2 !~ /^-/) {
+          k = t2; rest = ""; c = index(k, ":"); if (c) { rest = trim(substr(k, c + 1)); k = trim(substr(k, 1, c - 1)) }
+          if (k == "paths-ignore" && pkind == "") {
+            pk = k; pkind = k
+            if (rest ~ /^\[.*\]$/) {
+              m = split(substr(rest, 2, length(rest) - 2), items, ",")
+              for (i = 1; i <= m; i++) pat(items[i])
+            } else if (rest != "") filt = 1
+          } else { pk = ""; filt = 1 }
+        } else if (pk != "" && t2 ~ /^-/) pat(substr(t2, 2))
+        else filt = 1
+      }
       next
     }
     in_on = 0
@@ -140,7 +168,8 @@ BEGIN { pr = 0; filt = 0; prk = 0; n = 0; in_on = 0; child = -1; blk = -1; injob
   else if (v != "" && v !~ /^>/) { runs[++n] = v; rj[n] = job; rs[n] = cur }
 }
 END {
-  print (pr && !filt ? "PR" : "NOPR")
+  if (pr && !filt) print (pkind != "" ? "PR " pkind : "PR")
+  else print "NOPR"
   # A job can name a job further down the file, so the chain is closed here,
   # pass after pass, until no job changes.
   for (j = 1; j <= job; j++) skip[j] = jif[j]
@@ -160,14 +189,49 @@ END {
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
+# changed: the files the branch changes since base, read once into
+# $tmp/changed.
+changed() {
+  [ ! -f "$tmp/changed" ] || return 0
+  git -C "$wt" diff --name-only "$base...HEAD" > "$tmp/changed.new" 2> "$tmp/git.err" \
+    || die "cannot diff $base...HEAD in $wt: $(tail -n 1 "$tmp/git.err")"
+  mv "$tmp/changed.new" "$tmp/changed"
+}
+
+# runs_on <kind> <pattern file>: exit 0 when a filter of that kind lets the
+# workflow run for the branch's files. A pattern it cannot read, or none,
+# counts as one that skips it.
+runs_on() {
+  local kind="$1" p re="" f
+  while IFS= read -r p; do
+    case "$p" in ""|*[!A-Za-z0-9._/*-]*) return 1 ;; esac
+    # @ is no pattern sign, so it holds each ** while * turns into [^/]*.
+    p="${p//./\\.}"; p="${p//\*\*\//@D}"; p="${p//\*\*/@A}"; p="${p//\*/[^/]*}"
+    p="${p//@D/(.*/)?}"; p="${p//@A/.*}"
+    re="$re|$p"
+  done < "$2"
+  [ -n "$re" ] || return 1
+  re="^(${re#|})$"
+  changed
+  while IFS= read -r f; do
+    if [[ $f =~ $re ]]; then :; elif [ "$kind" = paths-ignore ]; then return 0; fi
+  done < "$tmp/changed"
+  return 1
+}
+
 # names[i] is a workflow that runs on pull requests; $tmp/<i> holds its run
 # commands.
 names=(); i=0
 dir="$wt/.github/workflows"
 if [ -d "$dir" ]; then
   while IFS= read -r f; do
-    awk "$prog" "$f" > "$tmp/all" 2>/dev/null || continue
-    [ "$(head -n 1 "$tmp/all")" = PR ] || continue
+    rm -f "$tmp/pat"
+    awk -v pf="$tmp/pat" "$prog" "$f" > "$tmp/all" 2>/dev/null || continue
+    case "$(head -n 1 "$tmp/all")" in
+      PR) ;;
+      "PR paths-ignore") runs_on paths-ignore "$tmp/pat" || continue ;;
+      *) continue ;;
+    esac
     i=$((i + 1)); tail -n +2 "$tmp/all" > "$tmp/$i"
     names+=("$(basename "$f")")
   done < <(find "$dir" -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) | LC_ALL=C sort)

@@ -12,7 +12,7 @@
 #   box.sh open <proof-dir> -- <command>...
 #   box.sh close <proof-dir> [--out <file>]
 #   box.sh fit <proof-dir> [<w>,<h>]
-#   box.sh gates <proof-dir> [--ci <worktree>]
+#   box.sh gates <proof-dir> [--ci <worktree> <base>]
 #                [--on-local <command>]...
 #                [--not-run <command> <why>]... -- <command>...
 #   box.sh down <proof-dir>
@@ -118,8 +118,9 @@
 # Each call writes every line of checks.txt again, so a caller passes its
 # special Gates on every call. At least one Gate, of any kind.
 #
-# gates --ci <worktree> leaves to the PR's CI each Gate after -- and each
-# --on-local Gate that ci-covers.sh finds in <worktree>'s workflows, with the
+# gates --ci <worktree> <base> leaves to the PR's CI each Gate after -- and
+# each --on-local Gate that ci-covers.sh finds in <worktree>'s workflows, read
+# against the files the branch changes since <base>, as origin/main, with the
 # same `not run: CI runs it` line, and runs the rest as above; the other
 # --on-local Gates run on the local machine. It needs proofbox and loads the Sandbox only when a
 # Gate after -- is left for it; with no Sandbox up, that is a stop that names
@@ -148,7 +149,7 @@ walk_log=/tmp/walk-browser.log
 mac_bars=80
 cover="$here/../../../core/github/ci-covers.sh"
 
-usage="usage: box.sh auth <linux|macos> | up <proof-dir> <worktree> <linux|macos> <owner/repo> | run <proof-dir> [--from <folder>] -- <command>... | start <proof-dir> [--from <folder>] [--url <url>] -- <Run line> | stop <proof-dir> [--url <url>] | open <proof-dir> -- <command>... | close <proof-dir> [--out <file>] | fit <proof-dir> [<w>,<h>] | gates <proof-dir> [--ci <worktree>] [--on-local <command>]... [--not-run <command> <why>]... -- <command>... | down <proof-dir>"
+usage="usage: box.sh auth <linux|macos> | up <proof-dir> <worktree> <linux|macos> <owner/repo> | run <proof-dir> [--from <folder>] -- <command>... | start <proof-dir> [--from <folder>] [--url <url>] -- <Run line> | stop <proof-dir> [--url <url>] | open <proof-dir> -- <command>... | close <proof-dir> [--out <file>] | fit <proof-dir> [<w>,<h>] | gates <proof-dir> [--ci <worktree> <base>] [--on-local <command>]... [--not-run <command> <why>]... -- <command>... | down <proof-dir>"
 verb="${1:-}"; [ $# -gt 0 ] && shift
 case "$verb" in up|run|start|stop|open|close|fit|gates|down|auth) ;; *) die_usage "$usage" ;; esac
 # gates checks for proofbox itself, when it loads the Sandbox.
@@ -448,11 +449,11 @@ case "$verb" in
     ;;
   gates)
     [ $# -ge 1 ] || die_usage "$usage"
-    dir="$1"; shift; ci_wt=""; on_local=(); not_run=()
+    dir="$1"; shift; ci_wt=""; ci_base=""; on_local=(); not_run=()
     # --ci leaves to CI each Gate after -- that the PR's CI runs, read from
     # ci_wt.
     case "${1:-}" in
-      --ci) [ -d "${2:-}" ] || die_usage "$usage" "--ci needs a worktree"; ci_wt="$2"; shift 2 ;;
+      --ci) [ -d "${2:-}" ] && [ -n "${3:-}" ] || die_usage "$usage" "--ci needs a worktree and a base"; ci_wt="$2"; ci_base="$3"; shift 3 ;;
     esac
     while [ $# -gt 0 ] && [ "$1" != -- ]; do
       case "$1" in
@@ -469,7 +470,7 @@ case "$verb" in
     covered=()
     if [ -n "$ci_wt" ] && { [ $# -ge 1 ] || [ ${#on_local[@]} -ge 1 ]; }; then
       cerr="$(mktemp "$scratch/cerr.XXXXXX")"
-      cover_out="$(bash "$cover" "$ci_wt" -- "$@" ${on_local[@]+"${on_local[@]}"} 2>"$cerr")" || die "$(tail -n 1 "$cerr")"
+      cover_out="$(bash "$cover" "$ci_wt" "$ci_base" -- "$@" ${on_local[@]+"${on_local[@]}"} 2>"$cerr")" || die "$(tail -n 1 "$cerr")"
       while IFS= read -r v; do
         v="${v%% · *}"
         case "$v" in "ci "*) covered+=("${v#ci }") ;; *) covered+=("") ;; esac
