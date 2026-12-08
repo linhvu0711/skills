@@ -192,10 +192,10 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 # changed: the files the branch changes since base, read once into
-# $tmp/changed.
+# $tmp/changed, each name ended by a NUL so git does not quote it.
 changed() {
   [ ! -f "$tmp/changed" ] || return 0
-  git -C "$wt" diff --name-only "$base...HEAD" > "$tmp/changed.new" 2> "$tmp/git.err" \
+  git -C "$wt" diff -z --name-only "$base...HEAD" > "$tmp/changed.new" 2> "$tmp/git.err" \
     || die "cannot diff $base...HEAD in $wt: $(tail -n 1 "$tmp/git.err")"
   mv "$tmp/changed.new" "$tmp/changed"
 }
@@ -215,7 +215,7 @@ runs_on() {
   [ -n "$re" ] || return 1
   re="^(${re#|})$"
   changed
-  while IFS= read -r f; do
+  while IFS= read -r -d '' f; do
     if [[ $f =~ $re ]]; then [ "$kind" != paths ] || return 0
     elif [ "$kind" = paths-ignore ]; then return 0; fi
   done < "$tmp/changed"
