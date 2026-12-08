@@ -82,12 +82,16 @@ runner_copy() {
   done
 }
 
+# copy_failed: the copy's whole output on one line, so the case's FAIL line
+# says why the copy failed, then exit 1.
+copy_failed() { printf 'copy failed: %s\n' "$(tr '\n' ' ' <"$T/out")" >&2; exit 1; }
+
 # t_runner_runs_named_file: a run that names a.sh runs only a.sh's case.
 t_runner_runs_named_file() {
   # Given
   runner_copy
   # When
-  bash "$T/r/tests/run.sh" "$T/r/tests/scripts/a.sh" >"$T/out" 2>&1
+  bash "$T/r/tests/run.sh" "$T/r/tests/scripts/a.sh" >"$T/out" 2>&1 || copy_failed
   # Then
   eq marks a "$(ls "$MARKS")"
 }
@@ -98,7 +102,7 @@ t_runner_runs_named_files() {
   # Given
   runner_copy
   # When
-  bash "$T/r/tests/run.sh" "$T/r/tests/scripts/a.sh" "$T/r/tests/core/x/b.sh" >"$T/out" 2>&1
+  bash "$T/r/tests/run.sh" "$T/r/tests/scripts/a.sh" "$T/r/tests/core/x/b.sh" >"$T/out" 2>&1 || copy_failed
   # Then
   eq marks "a b " "$(ls "$MARKS" | tr '\n' ' ')"
 }
