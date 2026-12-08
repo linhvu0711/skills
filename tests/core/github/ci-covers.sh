@@ -355,6 +355,26 @@ t_cc_pattern_unknown() {
   eq stdout "here · pnpm test" "$out"
 }
 
+t_cc_paths_named() {
+  # Given: the block list form
+  branch_yml "$(printf '%s\n' '    paths:' "      - 'src/**'")" src/a.ts
+  # When
+  covers_branch 'pnpm test'
+  # Then
+  eq exit 0 "$code"
+  eq stdout "ci ci.yml · pnpm test" "$out"
+}
+
+t_cc_paths_none() {
+  # Given
+  branch_yml "    paths: ['src/**']" docs/a.md
+  # When
+  covers_branch 'pnpm test'
+  # Then
+  eq exit 0 "$code"
+  eq stdout "here · pnpm test" "$out"
+}
+
 cases=(
   "names the workflow that runs a Gate, in the Gates' order|t_cc_names_the_workflow"
   "a longer command is not the Gate|t_cc_longer_command"
@@ -379,4 +399,6 @@ cases=(
   "a paths-ignore filter leaves the Gate to CI when the branch changes a file it does not ignore|t_cc_paths_ignore_code"
   "a paths-ignore filter sends the Gate here when the branch changes only ignored files|t_cc_paths_ignore_docs"
   "a pattern form it cannot read sends the Gate here|t_cc_pattern_unknown"
+  "a paths filter leaves the Gate to CI when the branch changes a file it names|t_cc_paths_named"
+  "a paths filter sends the Gate here when the branch changes none of its files|t_cc_paths_none"
 )

@@ -8,13 +8,14 @@
 # Gate only when all three hold:
 #   - its top-level `on:` names `pull_request`: `on: pull_request`, a list
 #     such as `on: [push, pull_request]`, or a `pull_request:` key or
-#     `- pull_request` item under `on:`. A `paths-ignore:` list under that
-#     key, as a flow list or `- ` items, lets the workflow run when a file of
-#     `git diff --name-only <base>...HEAD` matches none of its patterns, as
-#     GitHub reads a pull request's files. A pattern holds only letters,
+#     `- pull_request` item under `on:`. A `paths:` or `paths-ignore:` list
+#     under that key, as a flow list or `- ` items, is read against the files
+#     of `git diff --name-only <base>...HEAD`, as GitHub reads a pull
+#     request's files: `paths` lets the workflow run when one file matches
+#     one of its patterns, `paths-ignore` when one file matches none. A pattern holds only letters,
 #     digits, `.`, `_`, `-`, `/`, and `*`: `*` matches no `/`, `**` any run of
 #     signs, and `**/` zero or more folders. Any other key under it, such as
-#     `branches:`, a pattern with another sign, or a value on the key's own
+#     `branches:`, both lists, a pattern with another sign, or a value on the key's own
 #     line, such as `pull_request: {branches: [main]}`, can skip the PR, so
 #     the Gate runs here.
 #   - the Gate is exactly a run command: the value of a one-line `run:`, or
@@ -46,8 +47,8 @@ usage='usage: ci-covers.sh <worktree> <base> -- <command>...'
 [ $# -ge 4 ] && [ -d "$1" ] && [ -n "$2" ] && [ "$3" = -- ] || die_usage "$usage"
 wt="$1"; base="$2"; shift 3
 
-# The awk program prints PR, `PR paths-ignore`, or NOPR first, then each run
-# command, one a line. It writes each paths-ignore pattern to the file pf.
+# The awk program prints PR, `PR paths`, `PR paths-ignore`, or NOPR first,
+# then each run command, one a line. It writes each pattern to the file pf.
 # It keeps to POSIX awk, so BSD awk on macOS and mawk on CI read it the same.
 prog='
 function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
@@ -102,7 +103,8 @@ BEGIN { pr = 0; filt = 0; prk = 0; pind = -1; pk = ""; pkind = ""; n = 0; in_on 
         t2 = trim(nocomment(line))
         if (ind == pind && t2 !~ /^-/) {
           k = t2; rest = ""; c = index(k, ":"); if (c) { rest = trim(substr(k, c + 1)); k = trim(substr(k, 1, c - 1)) }
-          if (k == "paths-ignore" && pkind == "") {
+          # GitHub refuses both lists on one event, so a second one is filt.
+          if ((k == "paths" || k == "paths-ignore") && pkind == "") {
             pk = k; pkind = k
             if (rest ~ /^\[.*\]$/) {
               m = split(substr(rest, 2, length(rest) - 2), items, ",")
@@ -214,7 +216,8 @@ runs_on() {
   re="^(${re#|})$"
   changed
   while IFS= read -r f; do
-    if [[ $f =~ $re ]]; then :; elif [ "$kind" = paths-ignore ]; then return 0; fi
+    if [[ $f =~ $re ]]; then [ "$kind" != paths ] || return 0
+    elif [ "$kind" = paths-ignore ]; then return 0; fi
   done < "$tmp/changed"
   return 1
 }
@@ -229,6 +232,7 @@ if [ -d "$dir" ]; then
     awk -v pf="$tmp/pat" "$prog" "$f" > "$tmp/all" 2>/dev/null || continue
     case "$(head -n 1 "$tmp/all")" in
       PR) ;;
+      "PR paths") runs_on paths "$tmp/pat" || continue ;;
       "PR paths-ignore") runs_on paths-ignore "$tmp/pat" || continue ;;
       *) continue ;;
     esac
