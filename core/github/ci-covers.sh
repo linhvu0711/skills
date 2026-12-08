@@ -202,7 +202,8 @@ changed() {
 
 # runs_on <kind> <pattern file>: exit 0 when a filter of that kind lets the
 # workflow run for the branch's files. A pattern it cannot read, or none,
-# counts as one that skips it.
+# counts as one that skips it, and so does a diff of more than 3,000 files,
+# since GitHub reads only that many, in an order we cannot see.
 runs_on() {
   local kind="$1" p re="" f
   while IFS= read -r p; do
@@ -215,6 +216,7 @@ runs_on() {
   [ -n "$re" ] || return 1
   re="^(${re#|})$"
   changed
+  [ "$(tr -cd '\0' < "$tmp/changed" | wc -c)" -le 3000 ] || return 1
   while IFS= read -r -d '' f; do
     if [[ $f =~ $re ]]; then [ "$kind" != paths ] || return 0
     elif [ "$kind" = paths-ignore ]; then return 0; fi
