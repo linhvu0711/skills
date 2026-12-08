@@ -82,16 +82,22 @@ runner_copy() {
   done
 }
 
-# copy_failed: the copy's whole output on one line, so the case's FAIL line
-# says why the copy failed, then exit 1.
-copy_failed() { printf 'copy failed: %s\n' "$(tr '\n' ' ' <"$T/out")" >&2; exit 1; }
+# run_copy <file>...: run the copy on the named files, output in $T/out. On a
+# failure, the copy's whole output goes on one line, so the case's FAIL line
+# says why. The copy is a runner, not a case, so it gets the PATH this run
+# had, without the case's mktemp wrapper: its own wrapper would call this one,
+# and uutils mktemp refuses the second -p.
+run_copy() {
+  PATH="${PATH#"$case_bin":}" bash "$T/r/tests/run.sh" "$@" >"$T/out" 2>&1 \
+    || { printf 'copy failed: %s\n' "$(tr '\n' ' ' <"$T/out")" >&2; exit 1; }
+}
 
 # t_runner_runs_named_file: a run that names a.sh runs only a.sh's case.
 t_runner_runs_named_file() {
   # Given
   runner_copy
   # When
-  bash "$T/r/tests/run.sh" "$T/r/tests/scripts/a.sh" >"$T/out" 2>&1 || copy_failed
+  run_copy "$T/r/tests/scripts/a.sh"
   # Then
   eq marks a "$(ls "$MARKS")"
 }
@@ -102,7 +108,7 @@ t_runner_runs_named_files() {
   # Given
   runner_copy
   # When
-  bash "$T/r/tests/run.sh" "$T/r/tests/scripts/a.sh" "$T/r/tests/core/x/b.sh" >"$T/out" 2>&1 || copy_failed
+  run_copy "$T/r/tests/scripts/a.sh" "$T/r/tests/core/x/b.sh"
   # Then
   eq marks "a b " "$(ls "$MARKS" | tr '\n' ' ')"
 }
