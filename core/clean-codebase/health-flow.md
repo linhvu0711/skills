@@ -2,7 +2,7 @@
 
 Paths in this file are relative to its own folder, after links are followed. Before you run or read one, put that folder's absolute path in front of it.
 
-What a codebase-health skill does after its report, in five steps: grill, gap check, change list, file, writes. The six skills are `audit-architecture`, `audit-coding-standards`, `audit-tech-debt`, `audit-ci`, `audit-agent-sessions`, and `audit-agent-files`. Why one flow: `../../docs/adr/0058-unify-health-skill-flows.md`.
+What a codebase-health skill does after its report, in five steps: grill, gap check, change list, file, links. A health run changes no file in the repo it reads: every change it settles goes into an issue, and `/ship` builds it. The six skills are `audit-architecture`, `audit-coding-standards`, `audit-tech-debt`, `audit-ci`, `audit-agent-sessions`, and `audit-agent-files`. Why one flow: `../../docs/adr/0058-unify-health-skill-flows.md`.
 
 Every issue a health run files is clear enough to build: a find whose fix stays unclear is settled in the grill or dropped.
 
@@ -13,9 +13,9 @@ The skill that reads this file gives four things:
 - **Finds**: each find of its report, with its id (`R2`, `card 3`), its advice, its type (the leading word of an issue title, per `../github/issue-rules.md` § Types), its size by `../sizing/size.md`, and whether it is a **choice**: the right answer needs a fact only the user holds. A find that an open issue already covers is **known**: the skill says whether it gets no change or a comment on that issue.
 - **Repos**: the repo each find files in: the one the run reads, unless the skill names another for a find.
 - **Talk**, when the skill has one: what a decision asks for its finds, and each step that runs during the grill when the user asks for it.
-- **Writes**: the local writes the skill makes after filing, in order, and the finds whose `#<n>` each write links. A skill that changes no file in its repo gives `none`.
+- **Docs**: the doc changes the skill settles for the repo: ADRs, comment edits, rules and lint settings, and lines in config or agent files, each with its file, its place, its new text, and the finds whose ticket it links. A skill with none gives `none`.
 
-The skill has built its report, shown it, and given its link before step 1. No find and no write: the report says so, and the run ends there. It starts no grill, files nothing, and writes nothing.
+The skill has built its report, shown it, and given its link before step 1. No find and no doc change: the report says so, and the run ends there. It starts no grill, files nothing, and writes nothing.
 
 ## 1. Grill
 
@@ -59,37 +59,35 @@ First group the ticket finds of each repo into as few tickets as the work allows
 
 A find that shares no file, module, or kind of fix with another gets a ticket of its own. Number the tickets in list order: `Ticket 1`, `Ticket 2`.
 
-Place each ADR the grill handed back:
+Then place each doc change: the skill's **Docs**, and each doc entry the grill handed back, `with code` or `already true`.
 
-- `with code`: on its ticket, under `## Docs to write`, per `../github/issue-rules.md` § Docs to write.
-- `already true`, from a skill with writes: in its writes, before the edits that link it.
-- `already true`, from a skill whose writes are `none`: on the first code ticket of its repo, under `## Docs to write`. Its repo has no ticket: step 5 writes it.
+- A doc change goes on a code ticket, under `## Docs to write` per `../github/issue-rules.md` § Docs to write, when it changes that ticket's files or one grill answer settled them together, and it links no find of that ticket. A `with code` entry always goes on its ticket.
+- Every other doc change goes on a **docs ticket**, type `docs`. Group the doc changes of a repo by the three rules above; a group over XL splits. A run with only doc changes files one docs issue.
+- A docs ticket that holds a rule or a lint setting of the Standard is `Ticket 1` of its repo and blocks every code ticket there, so each code ticket is planned and reviewed by the new rules.
+- A doc change that links another ticket writes the link by find, as `see #<ticket of R4>` or `Old way: moment (#<ticket of R7>)`. Step 5 puts in the numbers.
 
 Then print one list in chat, each part with its count and its lines, one block per repo when the run files in more than one:
 
 ```
 Change list
-Tickets: 3 for 5 finds · an epic
-  Ticket 1: R2, R5, R7 · refactor · S · delete the unused date helpers
+Tickets: 4 for 5 finds · an epic
+  Ticket 1: docs · M · comment edits, a rule, and an ADR · blocks Tickets 2 to 4
+    Rule: Comments: a TODO links its ticket. (you)
+    Comment edits: 251 in 40 files
+    ADR: docs/adr/<next>-why-orders-retry-twice.md, already true
+  Ticket 2: R2, R5, R7 · refactor · S · delete the unused date helpers
     R2 Unused: formatV1 · src/dates.ts:12
     R5 Unused: formatV2 · src/dates.ts:40
     R7 Copies: parseDate in 2 files · src/orders.ts:8
-  Ticket 2: R3 · fix · S · Hack: Safari drops the first event · src/event.ts:12
-  Ticket 3: R4 · fix · M · retry the payment once on a timeout · src/pay.ts:40
+  Ticket 3: R3 · fix · S · Hack: Safari drops the first event · src/event.ts:12
+  Ticket 4: R4 · fix · M · retry the payment once on a timeout · src/pay.ts:40
 Comments: 1
   R6 → comment on #88
 Dropped: R8 (run /triage to find its cause)
-Rules: 1
-  Comments: a TODO links its ticket. (you)
-Lint settings: none
-Edits: 251 comment edits in 40 files
-ADRs: 1
-  docs/adr/<next>-why-orders-retry-twice.md, already true, written locally
-Docs: none
 Gap check: 4 found · 3 asked · 1 already settled
 ```
 
-The `Tickets` line names how its repo files: `an epic` for two or more tickets, `one issue` for one. `Docs` holds each doc entry the grill handed back that is not an ADR, as a `CONTEXT.md` term. A part with nothing in it says `none`.
+The `Tickets` line names how its repo files: `an epic` for two or more tickets, `one issue` for one. A docs ticket lists each kind of doc change with its count, and each rule and ADR by name. A part with nothing in it says `none`.
 
 Then `Say go, or name a line and what to change.` and wait. A change, as `split R7 out of Ticket 1` or `join Ticket 1 and Ticket 2`: make it, print the list again, and wait again.
 
@@ -101,25 +99,25 @@ Done when the user said `go`.
 
 ## 4. File
 
-After the go, file each repo in list order, before any local write, so each `path:line` still matches the commit GitHub has. Each ticket goes to its skill as the chat's last words: its title and type, the checkout path, each find with its places and its fix, and its doc entries under `## Docs to write`. An `already true` ADR that step 3 put in the writes goes on no issue, since step 5 writes it. The issue body names every find and its places, so a later run's search finds it by any find.
+After the go, file each repo in list order, so each `path:line` still matches the commit GitHub has. Each ticket goes to its skill as the chat's last words: its title and type, the checkout path, each find with its places and its fix, its doc entries under `## Docs to write`, and the tickets it blocks. A docs ticket's body holds each doc change with its file, its place, and its new text, and the rule its builder follows for each kind, as the skill's § Apply names it. The issue body names every find and its places, so a later run's search finds it by any find.
 
-- **Two or more tickets in a repo**: start the `file-epic` skill with all of them and the line `Small batch.`. Its cut and its chat review run as usual: show its breakdown, and wait for the user's `go` there. A split of one ticket into several issues keeps, for each find whose lint setting waits or whose write links its ticket, one issue that every other issue naming the find blocks, as a wide refactor's Contract; only that issue turns on the find's lint setting. Over 12 tickets: its Cap proposes a split by milestone, and the user picks. Its gate lists gaps in chat: ask each, one question per message, in the format of `../grill/grilling.md`, and drop the tickets the user names. Then file the tickets left in the repo by their count: two or more start the `file-epic` skill again with the answers and the line `Small batch.`; one starts the `file-issue` skill, per the next bullet; none files nothing in this repo.
+- **Two or more tickets in a repo**: start the `file-epic` skill with all of them and the line `Small batch.`. Its cut and its chat review run as usual: show its breakdown, and wait for the user's `go` there. A split of one ticket into several issues keeps, for each find whose lint setting waits or whose doc line links its ticket, one issue that every other issue naming the find blocks, as a wide refactor's Contract; only that issue turns on the find's lint setting. Over 12 tickets: its Cap proposes a split by milestone, and the user picks. Its gate lists gaps in chat: ask each, one question per message, in the format of `../grill/grilling.md`, and drop the tickets the user names. Then file the tickets left in the repo by their count: two or more start the `file-epic` skill again with the answers and the line `Small batch.`; one starts the `file-issue` skill, per the next bullet; none files nothing in this repo.
 - **One ticket in a repo**: start the `file-issue` skill with it and the line `No capture.`. Its gate lists gaps in chat: ask each, one question per message, in the format of `../grill/grilling.md`, then start `file-issue` again with the answers, or drop the ticket when the user says so.
 - **A comment**: read the issue with `gh issue view <n> --repo <repo> --comments`, and post only what it does not hold yet, with `gh issue comment <n> --repo <repo> --body-file <file>`.
 
-A ticket dropped at a gate takes with it each write that links its finds: step 5 skips those writes. An `already true` ADR it carried moves to the first code ticket left in its repo; with no code ticket left, step 5 writes it, as it writes an ADR whose repo got no ticket.
+A ticket dropped at a gate takes off every other ticket each doc line that links its finds. A `with code` entry it carried goes with it, since it becomes true only when that code lands. Every other doc change it carried moves to the docs ticket of its repo, which is filed even when it is the only ticket left.
 
-One line per ticket or comment in chat: `R2, R5, R7 → #123 (epic #120)`, `R3 → #124`, or `R6 → comment on #88`. Each find's ticket is the issue its ticket filed. When the `file-epic` review splits a ticket into several issues, each find's ticket is the issue that finishes it: the one that every other issue naming it blocks. A write that links a find's ticket, as a `see #<n>` comment or an `Old way: moment (#<n>)` mark, links that number.
+One line per ticket or comment in chat: `R2, R5, R7 → #123 (epic #120)`, `R3 → #124`, or `R6 → comment on #88`. Each find's ticket is the issue its ticket filed. When the `file-epic` review splits a ticket into several issues, each find's ticket is the issue that finishes it: the one that every other issue naming it blocks. A doc line, on any ticket, that links a find's ticket, as `see #<ticket of R4>` or `Old way: moment (#<ticket of R7>)`, gets that number at step 5.
 
-A filing that fails, an epic cut short included: stop before any local write. Say `Not filed: <ticket or repo>, <the error line>. Nothing written.`, list the issues filed so far, and wait. On `continue`: `file-epic` creates only the rest, per its step 7, `file-issue` files each ticket not yet filed, and each comment not yet posted is posted. Then step 5 runs with every number.
+A filing that fails, an epic cut short included: stop. Say `Not filed: <ticket or repo>, <the error line>. Links not filled.`, list the issues filed so far, and wait. On `continue`: `file-epic` creates only the rest, per its step 7, `file-issue` files each ticket not yet filed, and each comment not yet posted is posted. Then step 5 runs with every number.
 
 Done when every ticket and comment of the list has its line.
 
-## 5. Writes
+## 5. Links
 
 After every ticket of the list exists:
 
-- A skill with writes: run them in the order it gives, each `#<n>` from step 4.
-- A skill whose writes are `none`, with an `already true` ADR whose repo got no ticket: in this repo, ship it as `docs/adr/<next>-<slug>.md` per `../../skills/grill/SKILL.md` § Close out, No work follows, with the branch `docs/adr-<slug>` and no issue line. In another repo: print `File this ADR in <owner/repo>:`, its path, and its full text in a fenced block.
+- Each ticket that holds a doc line with a link, the docs ticket and any code ticket: put in each find's number, so `#<ticket of R4>` reads `#125`. Write the new body to a file and run `gh issue edit <n> --repo <repo> --body-file <file>`.
+- The skill's Run table line, per `run.md` § Run table, outside the repo.
 
-Done when each write ran, and each ADR is in a PR or in chat.
+Done when no issue of the run holds `#<ticket of`, and the Run table has its line.

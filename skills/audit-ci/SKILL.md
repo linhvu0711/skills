@@ -1,6 +1,6 @@
 ---
 name: audit-ci
-description: "Audit a repo's GitHub Actions CI from its past runs, merged PRs, and workflow files: what makes it slow, what lets it lie, what leaves it unsafe. Show the finds in a visual report with real times, then grill the choices at once and file the fixes as one issue or an epic. Use when the user asks why CI is slow, flaky, or unsafe, or to audit it."
+description: "Audit a repo's GitHub Actions CI from its past runs, merged PRs, and workflow files: what makes it slow, what lets it lie, what leaves it unsafe. Show the finds in a visual report with real times, then grill the choices at once and file the fixes as one issue or an epic, with no file in the repo changed. Use when the user asks why CI is slow, flaky, or unsafe, or to audit it."
 disable-model-invocation: true
 ---
 
@@ -10,7 +10,7 @@ Read `references/playbook.md` first. It holds the three rules every fix keeps, h
 
 A find is **big** (a design choice, or many jobs) or **small** (one clear edit, such as adding a cancel-old-runs rule). You judge the size from the find itself.
 
-You change no code and no workflow file. The output is a report, a grill, and the issues the health flow files, or a docs PR for an ADR when it files none.
+You change no file in the repo, code and workflow files included. The output is a report, a grill, and the issues the health flow files; an ADR the grill settled rides on one of them.
 
 ## Facts
 
@@ -67,7 +67,7 @@ Read `../../core/subagents/facts.md` first: you are the brain, explorers retriev
    - **Finds**: each big find, its id its card's title; each small find, its id its table and row, as `Pin the actions: actions/checkout`; and, when some job has no big find, one more find, `Time limits`: the limit for each such job, per the playbook. Each big find and `Time limits` is a choice: its target and its limits are the user's to set. A small find is no choice: its fix is its answer. Each ticket's Done when follows the playbook's § Issues.
    - **Repos**: `REPO`.
    - **Talk**: the decisions in this order: each big find, the one with the most time to win first, then `Time limits`. A big find asks for its proposed target and time limit, as the pick; `Time limits` asks for each job's proposed limit. A big find the user drops for a reason that will still hold next run goes in the grill's ADR list, so the next run leaves it out.
-   - **Writes**: none.
+   - **Docs**: none. An ADR the grill settled is placed by the flow's step 3.
 
    The first-CI path gives one find, the first CI: its jobs, its targets, and its time limits, a choice. It files one issue.
 

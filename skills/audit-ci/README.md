@@ -21,7 +21,7 @@ What it looks for:
 
 On a TypeScript or JavaScript repo it also reads a file of TS/JS tool tips (bun, oxlint, the native TypeScript compiler), and each run checks those tips on the web before it proposes them. Other stacks get the web check alone.
 
-Right after the report, a [grill](../grill/) asks about each big find. Each target and time limit is proposed from the repo's own run times, with the reason, and you accept or change it. A small find needs no question, since its fix is clear. Say `drop` to skip a find. Then a second model checks the answers once, and you see one change list, where finds of one type that change the same files share a ticket. On your `go`, it files one issue through [file-issue](../file-issue/), or an epic through [file-epic](../file-epic/) for two or more, each issue with a measured line under Done when, such as `setup p50 under 20s on 10 PR runs`. A decision record (an ADR) from the grill goes in the first issue; when nothing is filed, it opens a docs PR for it through [make-pr](../make-pr/).
+Right after the report, a [grill](../grill/) asks about each big find. Each target and time limit is proposed from the repo's own run times, with the reason, and you accept or change it. A small find needs no question, since its fix is clear. Say `drop` to skip a find. Then a second model checks the answers once, and you see one change list, where finds of one type that change the same files share a ticket. On your `go`, it files one issue through [file-issue](../file-issue/), or an epic through [file-epic](../file-epic/) for two or more, each issue with a measured line under Done when, such as `setup p50 under 20s on 10 PR runs`. A decision record (an ADR) from the grill goes in the first issue, or in a docs issue of its own when nothing else is filed. It changes no file in the repo.
 
 It changes no code and no workflow file. It never proposes a retry, a wider timeout, or a skipped test as a fix, and it keeps the full test suite running before anything reaches main.
 
@@ -31,7 +31,7 @@ It changes no code and no workflow file. It never proposes a retry, a wider time
 - `python3`, for the timing script.
 - Sub-agents: explorers for the workflow files, the PR history, and the stack, per the reader job in `../../core/subagents/facts.md`, and one with the web for the tip check, and the gap-checker, a second model that checks the grill's answers when there are two or more finds.
 - A browser (`open` on macOS, `xdg-open` on Linux), with `python3`, `curl`, and `lsof` for the local server, and the network for Tailwind. Without a browser, the `to-artifact` skill (not in this repo) publishes the page instead.
-- [grill](../grill/), [file-issue](../file-issue/), [file-epic](../file-epic/), and [make-pr](../make-pr/), for the finds.
+- [grill](../grill/), [file-issue](../file-issue/), and [file-epic](../file-epic/), for the finds.
 - From the core: [health-flow.md](../../core/clean-codebase/health-flow.md), the steps after the report, [facts.md](../../core/subagents/facts.md), [serve.sh](../../core/page/serve.sh), and [gh.py](../../core/github/gh.py), which runs `gh` and reads its error.
 
 ## Fits with

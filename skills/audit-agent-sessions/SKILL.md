@@ -1,12 +1,12 @@
 ---
 name: audit-agent-sessions
-description: "Look back over coding sessions from every harness, and PRs no session touched, find where the agent struggled and what worked, and turn the patterns into shared fixes to the repo's agent setup. One session by default; a time range, session IDs, a topic, or a ship-set run reads many. Use when the user asks for a retro, or where agents struggled in past sessions."
+description: "Look back over coding sessions from every harness, and PRs no session touched, find where the agent struggled and what worked, and file the patterns as issues for shared fixes to the repo's agent setup, with no file in the repo changed. One session by default; a time range, session IDs, a topic, or a ship-set run reads many. Use when the user asks for a retro, or where agents struggled in past sessions."
 disable-model-invocation: true
 ---
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
-The user asked for a **retrospective**. You suggest changes to the repo's agent **environment** (checks, pointers, standards, skills, steering files, tools) so future runs go better for everyone on the team. You change no code: every finding comes from the record (session transcripts and GitHub), and the grill and the change list settle what becomes an issue. The one file you may write is an ADR the grill settled, when no issue carries it.
+The user asked for a **retrospective**. You suggest changes to the repo's agent **environment** (checks, pointers, standards, skills, steering files, tools) so future runs go better for everyone on the team. You change no code: every finding comes from the record (session transcripts and GitHub), and the grill and the change list settle what becomes an issue. You change no file in the repo: an ADR the grill settled rides on a ticket of its home, or on a docs ticket there when no ticket carries it.
 
 Words from `CONTEXT.md` § Retro: **evidence list**, **pattern**, **one-time problem**, **repeated correction**, **repeated manual work**, **worth sharing**, **setup map**, **touched PR**, **session adapter**.
 
@@ -96,7 +96,7 @@ Words from `CONTEXT.md` § Retro: **evidence list**, **pattern**, **one-time pro
 
     - **Finds**: each card, its id `card <n>`, its advice its fix, with its items and quotes. A card is a choice when its fix needs a fact only the user holds, such as which of two files a rule belongs in. A card marked `open #<n>` is known: it gets a comment on that issue, with the quotes the issue does not hold yet. A tip is no find: the chat gets `card <n> → not filed: a tip`. A card with `home unknown` is no find: the chat gets `card <n> → not filed: home unknown (<reason>)`.
     - **Repos**: each card's home, this project first.
-    - **Writes**: none.
+    - **Docs**: none. An ADR the grill settled is placed by the flow's step 3.
 
     Two rules hold while the flow files:
 

@@ -1,18 +1,18 @@
 ---
 name: audit-architecture
-description: "Find design problems in a repo: modules too thin, parts that leak their inside, code hard to test, and parts heavier than their job. Show each as a card with a before and after diagram, talk through your choices, and after your go file the redesigns as tickets, with no code changed and nothing committed. Use when the user asks where a repo's design is weak or what to redesign."
+description: "Find design problems in a repo: modules too thin, parts that leak their inside, code hard to test, and parts heavier than their job. Show each as a card with a before and after diagram, talk through your choices, and after your go file the redesigns as tickets, with the ADRs and rules in a docs ticket, and no file in the repo changed. Use when the user asks where a repo's design is weak or what to redesign."
 disable-model-invocation: true
 ---
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
-Agents copy the design they read. A module that only passes calls on reads as "add one more layer here", and a caller that reaches into another part's cache reads as "reach in". This skill finds the code that needs a new design, files a ticket for each redesign after the user's go, and records an ADR for each design that stays on purpose. It changes no code.
+Agents copy the design they read. A module that only passes calls on reads as "add one more layer here", and a caller that reaches into another part's cache reads as "reach in". This skill finds the code that needs a new design, files a ticket for each redesign after the user's go, and files an ADR for each design that stays on purpose. It changes no file in the repo.
 
 Read `../../core/design/codebase-design.md` first. It holds the vocabulary (**module**, **interface**, **depth**, **seam**, **adapter**, **leverage**, **locality**) and the principles (the deletion test, "the interface is the test surface", "one adapter = hypothetical seam, two = real"). Use these terms exactly, in every brief, every card, and every sentence to the user. Domain nouns come from `CONTEXT.md`: "the Order intake module", never "the FooBarHandler" and never "the Order service".
 
 Read `../../core/subagents/facts.md`: you are the brain, helpers retrieve, short lookups are yours.
 
-Then read `../../core/clean-codebase/run.md` and follow it whole. It scans and reports, then hands the rows to the health flow of `../../core/clean-codebase/health-flow.md`: grill, gap check, change list, file, and writes. It asks this skill for five things: § Kinds, § Search, § Helper, § Talk, and § Apply, below.
+Then read `../../core/clean-codebase/run.md` and follow it whole. It scans and reports, then hands the rows to the health flow of `../../core/clean-codebase/health-flow.md`: grill, gap check, change list, file, and links. It asks this skill for five things: § Kinds, § Search, § Helper, § Talk, and § Apply, below.
 
 ## Kinds
 
@@ -86,15 +86,13 @@ A candidate the user turns down for a reason that stays true is answered `keep-a
 ## Apply
 
 - **Tickets.** A `fix` row is a ticket row, typed `refactor`, with the design the grill settled in it.
-- **ADRs.** A `keep-and-mark` row is its ADR, which the run's § Writes step 1 writes.
-- **Rules.** A rule a candidate makes, as "a seam needs two adapters", goes in the change list, and the run adds it by the Standard's shared step.
-- **Writes.** The ADRs, the rules, and the Run table line, by the run's § Writes. The skill makes no edits: every redesign is a ticket, and no code comment links a ticket's `#<n>`.
+- **Docs ticket.** A `keep-and-mark` row's ADR, and each rule a candidate makes, as "a seam needs two adapters", are lines of the docs ticket, per `../../core/clean-codebase/run.md` § Docs ticket: the ADR by part 1, the rule by part 3. A rule makes the docs ticket come first. The skill has no edits of its own: every redesign is a ticket, and no code comment links a ticket's `#<n>`.
 
 ## Examples
 
 **User:** `/audit-architecture`
 
-The scan holds 420 files: 42 design-judge helpers, hottest folders first. `src/orders/` comes back with five modules that each pass the order on to `OrderRepo`; the deletion test concentrates. `src/checkout/total.ts` reads the Pricing cache. The page: `I found 2 things. I would fix 1. 1 needs your choice.` The Order intake card is Still spreading, badge `Strong`, tag `local-substitutable`, with a before diagram of five boxes and an after diagram of one. The grill asks the seam question for Order intake, and the gap check finds nothing. The change list holds 2 tickets, an epic. The user says go, then go again on file-epic's breakdown: `R1 → #141 (epic #140)`, `R2 → #142 (epic #140)`, and a line in the Run table. The repo has no change, so the ticket lines are last.
+The scan holds 420 files: 42 design-judge helpers, hottest folders first. `src/orders/` comes back with five modules that each pass the order on to `OrderRepo`; the deletion test concentrates. `src/checkout/total.ts` reads the Pricing cache. The page: `I found 2 things. I would fix 1. 1 needs your choice.` The Order intake card is Still spreading, badge `Strong`, tag `local-substitutable`, with a before diagram of five boxes and an after diagram of one. The grill asks the seam question for Order intake, and the gap check finds nothing. The change list holds 2 tickets, an epic. The user says go, then go again on file-epic's breakdown: `R1 → #141 (epic #140)`, `R2 → #142 (epic #140)`, and a line in the Run table.
 
 **User:** `/audit-architecture src/notify`
 
