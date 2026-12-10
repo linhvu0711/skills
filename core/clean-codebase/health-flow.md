@@ -105,7 +105,7 @@ After the go, file each repo in list order, so each `path:line` still matches th
 - **One ticket in a repo**: start the `file-issue` skill with it and the line `No capture.`. Its gate lists gaps in chat: ask each, one question per message, in the format of `../grill/grilling.md`, then start `file-issue` again with the answers, or drop the ticket when the user says so.
 - **A comment**: read the issue with `gh issue view <n> --repo <repo> --comments`, and post only what it does not hold yet, with `gh issue comment <n> --repo <repo> --body-file <file>`.
 
-A ticket dropped at a gate takes off every other ticket each doc line that links its finds. A doc change it carried moves to the docs ticket of its repo, which is filed even when it is the only ticket left.
+A ticket dropped at a gate takes off every other ticket each doc line that links its finds. A `with code` entry it carried goes with it, since it becomes true only when that code lands. Every other doc change it carried moves to the docs ticket of its repo, which is filed even when it is the only ticket left.
 
 One line per ticket or comment in chat: `R2, R5, R7 → #123 (epic #120)`, `R3 → #124`, or `R6 → comment on #88`. Each find's ticket is the issue its ticket filed. When the `file-epic` review splits a ticket into several issues, each find's ticket is the issue that finishes it: the one that every other issue naming it blocks. A doc line, on any ticket, that links a find's ticket, as `see #<ticket of R4>` or `Old way: moment (#<ticket of R7>)`, gets that number at step 5.
 
