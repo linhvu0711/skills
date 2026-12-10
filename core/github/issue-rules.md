@@ -329,6 +329,9 @@ gh label create --repo owner/repo "size/XXL" --color 0A3F44 --description "1,000
 gh label create --repo owner/repo "ready-to-build" --color 0E8A16 --description "Steps in the body are final; make-plan trusts them and takes its short path"
 gh label create --repo owner/repo "manual" --color 6E7781 --description "Work in a platform outside the repo; /complete-task drives it"
 gh label create --repo owner/repo "waiting" --color D4C5F9 --description "A task that waits on someone outside; the task turn moves on"
+gh label create --repo owner/repo "difficulty/easy" --color F4C2E0 --description "Easy: Unknowns and Stakes both low"
+gh label create --repo owner/repo "difficulty/medium" --color E26FB4 --description "Medium: Unknowns or Stakes high"
+gh label create --repo owner/repo "difficulty/hard" --color A8236F --description "Hard: Unknowns and Stakes both high"
 ```
 
 **PR size label.** make-pr, ready-pr, and build-in-cloud first look for a size workflow on the PR's base branch, whatever the checkout is on: `git fetch --quiet origin <base>`, then `git grep -il size origin/<base> -- .github/workflows`, and read each hit with `git show <hit>`; a hit already reads `origin/<base>:<path>`. A workflow that puts size labels on PRs (`pr-size-labeler`, `size-label`, a `labeler` with size rules, or its own script) is a size workflow, and it owns the label. Its label names come from its config, mapped onto XS to XXL the way the `size` line above maps a repo's labels; one with fewer bands has only those.
@@ -339,7 +342,7 @@ With no size workflow, make-pr and ready-pr find a repo's size labels, XS to XXL
 
 Priority labels: `p0` `B60205`, `p1` `D93F0B`, `p2` `FBCA04`, `p3` `FEF2C0`, a heat ramp. Seed: `seed` `C5DEF5` and bug: `bug` `8250DF`, both owned by `capture`.
 
-One hue per family, never reused: size teal, priority red to yellow, ready-to-build green, manual grey, seed light blue, bug purple.
+One hue per family, never reused: size teal, priority red to yellow, ready-to-build green, manual grey, seed light blue, bug purple, difficulty pink.
 
 A label the convention names that no longer exists: `forget` the repo, learn again, retry once.
 
