@@ -447,6 +447,11 @@ board_run_jq='def run_part($limit): {repo, name, status, timer: {fails: (.timer.
 # keyed by ref, so a program binds them before it. owner names its rule's mark and action; next finds the issue's
 # last thread record and its thread first. An epic is no card, so only the
 # check's rows meet the epic rule.
+# A `you` that no thread of the issue tells the user carries wake: true, so
+# the watcher wakes the orchestrator thread for it: lone marks it when the
+# issue has no thread, and a failed /ready-pr send always, since its thread
+# never got the message. A row the user's own answer made, or one its thread
+# shows, carries none.
 # shellcheck disable=SC2016 # the $ names are jq variables
 next_jq='
   def you($a): {mark: "you", action: $a};
@@ -459,25 +464,26 @@ next_jq='
     or (($S.timer.checked_at | fromdateiso8601) - ($t.updatedAt | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601) >= 600);
   # The first rule that holds names who has the ball and the one action.
   def owner($rec; $t):
+    def lone($a): you($a) + (if $rec.thread == null then {wake: true} else {} end);
     (.prs | map(select(.state == "OPEN")) | first) as $pr
     | . as $i | (($S.conflicts // []) | map(select(.ref == $i.ref and .pr == $pr.number
         and .head == $cards[$i.ref].head and .failed != null)) | last) as $sf
     | if .stage == "done" then {mark: "done", action: "closed"}
       elif .stage == "epic" then held("done when its sub-issues close")
-      elif .ask then you(.ask)
+      elif .ask then lone(.ask)
       elif .stage == "unlabeled" and .answer == "cut" then you("Cut it with /file-epic")
       elif .blocked_by != [] then held((if $S.skill == "ship-stack" then "waits for a Place: " else "blocked by " end)
           + (.blocked_by | map(ref_label($S.repo)) | join(" ")))
       elif .rate then agent("rating its Difficulty")
-      elif $rec.status == "failed" then you("Launch failed: say restart \(.label)")
+      elif $rec.status == "failed" then lone("Launch failed: say restart \(.label)")
       elif $rec.status == "pending" then agent("starting /\($rec.command // .skill)\(if ($rec.mode // "") != "" then " --\($rec.mode)" else "" end)")
       elif $t.status == "waiting" then you("Answer the thread")
       elif $t.status == "failed" then you("Thread failed: open it, or say restart \(.label)")
       elif $t.status == "interrupted" then you("Thread interrupted: open it, or say restart \(.label)")
-      elif $sf and $t.status != "running" then you("/ready-pr send failed: \($sf.failed)")
+      elif $sf and $t.status != "running" then you("/ready-pr send failed: \($sf.failed)") + {wake: true}
       elif .wait then held("waits: \(.wait)")
-      elif $pr and $t.status != "running" then you("Merge PR #\($pr.number)")
-      elif .stage == "waiting" then you("Waits outside: say resume \(.label)")
+      elif $pr and $t.status != "running" then lone("Merge PR #\($pr.number)")
+      elif .stage == "waiting" then lone("Waits outside: say resume \(.label)")
       elif .stage == "task" and $rec.status == "started" and $t.status == "completed" then you("Open the thread: it waits for you")
       elif $t.status == "completed" and $rec.stage == .stage and quiet($t) then you("No change: say restart \(.label)")
       elif $t.status == "running" or ($t.status == "completed" and $rec.stage == .stage) then agent("/\($rec.command // .skill)\(if ($rec.mode // "") != "" then " --\($rec.mode)" else "" end)") + {since: $t.createdAt}
@@ -880,7 +886,7 @@ cmd_check() {
   in_t3
   led_run
   [ "$(jq -r .status <<<"$S")" != stopped ] || die "the run in $slug is stopped; say /$(jq -r .skill <<<"$S") resume"
-  local obs seen sr sp why
+  local obs seen sr sp why line
   lock_claims
   read_run check_at_limit
   # A thread launches in its repo's T3 project, so a start's folder becomes
@@ -899,11 +905,10 @@ cmd_check() {
     "$good_check_jq$turn_jq"'$o.state | .threads += $o.claims | take_turn($o.task_turn) | good_check($at)
      | if $o.done then .status = "done" else . end
      | .seen = {status: .status, issues: ($o.rows | map({key: .ref, value: .}) | from_entries)}')"
-  save "$S" "$obs"
   # A start counts as a change even on a row that did not move, as after a
   # resume: the post must link the new thread. The conflicts are the
   # watcher's to send, so the line lists none.
-  jq -cn --arg run "$run" --argjson S "$S" --argjson o "$obs" --argjson seen "$seen" "$run_repos_jq$label_jq"'
+  line="$(jq -cn --arg run "$run" --argjson S "$S" --argjson o "$obs" --argjson seen "$seen" "$run_repos_jq$label_jq"'
     $o.starts as $starts | $o.rows as $rows | $o.joined as $joined | $o.done as $done
     | $o.propose as $propose | $o.settles as $settles | $o.statuses as $ts | $o.cards as $cards
     | '"$next_jq"'
@@ -919,7 +924,11 @@ cmd_check() {
         paths: ($S | run_repos | map(.path))}
         + if $o.board_stack then {stack: ($o.board_stack | {layers: [.layers[] | {label, title, pr: .pr.url, repairs}],
             left_out: [.left_out[] | {label, why}], link})} else {} end
-      else {} end'
+      else {} end')"
+  # The marks this check shows, so the watcher wakes for none of them.
+  S="$(jq -c --argjson l "$line" '.timer.marked = [$l.issues[] | select(.wake) | .ref]' <<<"$S")"
+  save "$S" "$obs"
+  printf '%s\n' "$line"
 }
 
 # started <issue> <stage> <thread-id> <link>, or <issue> <stage> --failed <why>: the
@@ -1579,7 +1588,11 @@ watch_sync() {
 # state keeps the time, the conflicts it claimed, and the task turn's holders,
 # so the agent's check still claims, joins, and
 # marks what changed. It wakes the orchestrator thread when the agent must
-# act: a thread to start, a proposal to make, or the run done. It sends
+# act: a thread to start, a proposal to make, or the run done, and once for
+# each row that newly carries the wake mark (next_jq), as `you <label>`. The
+# marked refs stay in .timer.marked once a wake was sent, so a mark wakes
+# once; a mark that clears and comes back wakes again, and one whose wake
+# did not send is tried at the next tick. It sends
 # `/ready-pr` to each thread whose PR has conflicts, and fast-forwards the
 # default branch of each main checkout the run works in, as sync does, with
 # each line that is not `up to date` on stderr. Prints what it woke and sent
@@ -1596,7 +1609,7 @@ cmd_watch() {
   led_run
   [ "$(jq -r .status <<<"$S")" = running ] || exit 3
   [ $# -eq 1 ] || [ "$(jq -r '.timer.watcher.token // ""' <<<"$S")" = "$3" ] || exit 3
-  local obs at view reasons woke=false
+  local obs at view reasons woke=false marked
   read_run watch_at_limit
   at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   view="$(jq -c --arg at "$at" "$good_check_jq"'.state | good_check($at)' <<<"$obs")"
@@ -1628,7 +1641,15 @@ cmd_watch() {
     [.starts[] | "start \(.label)"] + [.propose[] | "propose \(ref_label($h))"] + [.settles[] | "settle \(.label)"]
     + [.rate[] | "rate \(.label)"] + [.judge[] | "judge \(.label)"] + [.left[] | "left \(.label)"] + (if .catch_up then ["catch-up \(.catch_up.label)"] else [] end)
     + (if .done then ["done"] else [] end)' <<<"$obs")"
+  marked="$(jq -c --argjson S "$S" "$label_jq"'.statuses as $ts | .cards as $cards | '"$next_jq"'
+    [.rows[] | select(next.wake) | .ref]' <<<"$obs")"
+  reasons="$(jq -c --argjson m "$marked" --argjson S "$S" --arg h "$slug" "$label_jq"'
+    . + [$m[] | select(. as $r | ($S.timer.marked // []) | index([$r]) | not) | "you \(ref_label($h))"]' <<<"$reasons")"
   [ "$reasons" = "[]" ] || woke="$(wake "$(jq -c .statuses <<<"$obs")")"
+  # Still under the run lock read_run took.
+  S="$(jq -c --argjson m "$marked" --argjson woke "$woke" \
+    '.timer.marked = (if $woke then $m else [(.timer.marked // [])[] | select(. as $r | $m | index([$r]))] end)' <<<"$S")"
+  save "$view" "$obs"
   watch_sync "${3:-}"
   jq -cn --argjson w "$reasons" --argjson woke "$woke" --argjson o "$obs" \
     '{wake: $w, woke: $woke, sent: [$o.sends[] | {ref, pr, thread}]}'

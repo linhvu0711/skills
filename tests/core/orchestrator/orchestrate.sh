@@ -327,6 +327,7 @@ t_fs_conflict_send_failed() {
   fs_go watch acme/app --once
   # Then
   eq card '{"mark":"you","action":"/ready-pr send failed: thread t42 is gone"}' "$(fs_board '.issues[0] | {mark, action}')"
+  eq wake '["you #42"]' "$(jq -c .wake <<<"$out")"
 }
 
 t_fs_conflict_failed_once() {
@@ -337,7 +338,7 @@ t_fs_conflict_failed_once() {
   # When
   fs_go watch acme/app --once
   # Then
-  eq sends none "$(fs_sends)"
+  lacks sends "/ready-pr" "$(fs_sends)"
 }
 
 t_fs_conflict_new_head() {
@@ -568,6 +569,7 @@ t_fs_failed_launch_not_again() {
   # Then
   has stdout '"starts":[]' "$out"
   has stdout '"thread":null,"thread_status":null,"claim":"failed","why":"no reply"' "$out"
+  has stdout '"wake":true' "$out"
 }
 
 t_fs_epic_brings_subs() {
@@ -1164,6 +1166,47 @@ t_fs_watch_wakes_start() {
   eq threads '[]' "$(fs_state .threads)"
 }
 
+# fs_failed_launch: a run of #42, rated easy, whose launch failed with "no
+# reply"; the orchestrator thread f1 finished its turn.
+fs_failed_launch() {
+  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42
+  fs_go check acme/app
+  fs_go started acme/app 42 ticket --failed "no reply"
+  fs_orchestrator completed
+}
+
+t_fs_mark_wakes_once() {
+  # Given: a run of #42 whose launch failed; one watch ran
+  fs_failed_launch
+  fs_go watch acme/app --once
+  # When
+  fs_go watch acme/app --once
+  # Then
+  eq line '{"wake":[],"woke":false,"sent":[]} thread send f1 /ship-set check' "$out $(fs_sends)"
+}
+
+t_fs_mark_comes_back() {
+  # Given: as "a mark wakes once" after its two watches; then a restart, a check, and a second failed launch
+  fs_failed_launch
+  fs_go watch acme/app --once; fs_go watch acme/app --once
+  fs_go change acme/app restart 42; fs_go check acme/app
+  fs_go started acme/app 42 ticket --failed "no reply"
+  # When
+  fs_go watch acme/app --once
+  # Then
+  eq wake '["you #42"]' "$(jq -c .wake <<<"$out")"
+}
+
+t_fs_failed_wake_again() {
+  # Given: a run of #42 whose launch failed; one watch ran while T3 refused sends
+  fs_failed_launch
+  echo "T3 is down" > "$T/t3-send.fail"; fs_go watch acme/app --once; rm "$T/t3-send.fail"
+  # When
+  fs_go watch acme/app --once
+  # Then
+  eq line '{"wake":["you #42"],"woke":true,"sent":[]}' "$out"
+}
+
 t_fs_watch_running_not_woken() {
   # Given: a run of #42, size/S; the orchestrator thread f1 is running
   fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42; fs_orchestrator running
@@ -1484,6 +1527,7 @@ t_fs_quiet_thread_restart_action() {
   fs_go check acme/app
   # Then
   eq row '{"mark":"you","action":"No change: say restart #42"}' "$(jq -c '.issues[0] | {mark, action}' <<<"$out")"
+  lacks stdout '"wake"' "$out"
 }
 
 t_fs_yes_writes_labels() {
@@ -1618,6 +1662,7 @@ t_fs_close_answer() {
   has stdout '"answer":"close"' "$out"
   has stdout '"done":false' "$out"
   eq writes "" "$(cat "$FAKE_GH"/*.args | grep -vE '^(api graphql|issue view|repo view)' || true)"
+  lacks stdout '"wake"' "$out"
 }
 
 t_fs_answers_survive_resume() {
@@ -2500,6 +2545,9 @@ cases=(
   "a conflict is sent once per head|t_fs_conflict_once_per_head"
   "a failed /ready-pr send shows on the board|t_fs_conflict_send_failed"
   "a failed /ready-pr send is not sent again|t_fs_conflict_failed_once"
+  "a mark wakes once|t_fs_mark_wakes_once"
+  "a mark that comes back wakes again|t_fs_mark_comes_back"
+  "a failed wake is tried again|t_fs_failed_wake_again"
   "a new head that conflicts again is sent again|t_fs_conflict_new_head"
   "a PR with no conflict is not sent|t_fs_conflict_none"
   "one PR of two issues is sent once|t_fs_conflict_shared_pr"

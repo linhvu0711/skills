@@ -47,8 +47,8 @@ Then § Settle, for each item of `settles`. When `rate` is not empty: § Rate, t
 
 Then post, by what ran the check:
 
-- The watcher's prompt, `/<set-skill> check`, and the line's `changed` is `false`: post nothing at all, not even a line that says nothing changed. Snooze, per § Snooze, and the turn ends there.
-- The watcher's prompt, and `changed` is `true`: post the lines below only for the issues whose `changed` is `true`.
+- The watcher's prompt, `/<set-skill> check`, and the line's `changed` is `false`: post only the issues that hold `"wake": true`. With none, post nothing at all, not even a line that says nothing changed. Snooze, per § Snooze, and the turn ends there.
+- The watcher's prompt, and `changed` is `true`: post the lines below only for the issues whose `changed` is `true` or that hold `"wake": true`.
 - Any other way in (start, resume, `check now`, `add`, `restart`, the answers): post the lines below for every issue.
 
 One line per issue, set order. An issue's `ref` is `owner/repo#n`; its label is `#n` in this repo and `repo#n` in another, as each issue's `label` reads:
@@ -93,7 +93,7 @@ A snoozed thread leaves the user's thread list until it wakes, so the user sees 
 
 - The talk is still open: this turn asks the user a question or leaves a choice for them, or the user is partway through a request across turns. Judge by reading the talk; no fixed words. For example, "#72 can be archived, or kept for later. Which?" is open. `t3_thread_organize` with `action: unsnooze`, no `threadId`. This holds in a done run too, so the user sees the question.
 - The run is done: the last check this thread ran printed `"done": true`, in this turn or an earlier one. A new run started here has its own checks, so its first check with `"done": false` ends this case. `t3_thread_organize` with `action: unsnooze`, no `threadId`, and never settle this thread: it stays at the top of the user's thread list, and T3 shows it finished when the turn ends. It holds for every later turn too: after "close it" is done and said, unsnooze again.
-- The run needs the user: a `stop:` line, an issue at `unlabeled` with no `answer` (a proposal to make or one not answered yet), an issue whose `claim` is `failed`, or a start recorded `--failed`. Each waits on words said only in this thread, so a later turn with none of them new still keeps it in view. Unsnooze, as above.
+- The run needs the user: a `stop:` line, an issue at `unlabeled` with no `answer` (a proposal to make or one not answered yet), an issue whose `claim` is `failed`, a start recorded `--failed`, or an issue of the last check that holds `"wake": true`. Each waits on words said only in this thread, so a later turn with none of them new still keeps it in view. Unsnooze, as above.
 - Any other turn: `t3_thread_organize` with `action: snooze`, no `threadId`, and `snoozedUntil` 24 hours from now, in UTC ISO form. A request done and reported in full is such a turn: after "archive #72's thread" is done and said, snooze.
 
 T3 still alerts on a turn in a snoozed thread today; once it stops, the quiet turns are silent too.
