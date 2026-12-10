@@ -46,6 +46,7 @@ EOF
   chmod +x "$T/bin/t3"
   echo '[]' > "$T/t3-threads.json"
   echo https://github.com/acme/app/issues/42 > "$FAKE_GH/issue-edit.json"
+  : > "$FAKE_GH/issue-comment.json"
   mkdir -p "$T/issues"
   export FAKE_T3_DIR="$T"
 }
@@ -1415,6 +1416,53 @@ t_fs_ship_answer_starts() {
   has stdout '"message":"/ship #42"' "$out"
 }
 
+t_fs_unrated_waits() {
+  # Given: a run of #42 "Export orders", open, label size/S alone
+  fs_setup; fs_issue 42 OPEN '["size/S"]'; fs_start 42
+  # When
+  fs_go check acme/app
+  # Then
+  has stdout '"starts":[]' "$out"
+  has stdout '"rate":[{"ref":"acme/app#42","label":"#42","title":"Export orders"}]' "$out"
+}
+
+t_fs_rated_starts_on_level() {
+  # Given: a run of #42, label size/S alone; GitHub refuses the edit and the lookup finds the label; one check ran; #42 rated
+  fs_setup; fs_issue 42 OPEN '["size/S"]'; fs_start 42
+  echo "HTTP 403: no access" > "$FAKE_GH/issue-edit.fail"; echo '{}' > "$FAKE_GH/label.json"
+  fs_go check acme/app
+  fs_go rated acme/app 42 --unknowns high x --stakes high y
+  eq "rated exit" 0 "$code"
+  # When
+  fs_go check acme/app
+  # Then
+  has stdout '"effort":"xhigh"' "$out"
+  has stdout '"rate":[]' "$out"
+}
+
+t_fs_failed_rating_starts_high() {
+  # Given: a run of #42, label size/S alone; one check ran; its rating failed
+  fs_setup; fs_issue 42 OPEN '["size/S"]'; fs_start 42
+  fs_go check acme/app
+  fs_go rated acme/app 42 --failed "no answer in 2 minutes"
+  eq "rated exit" 0 "$code"
+  # When
+  fs_go check acme/app
+  # Then
+  has stdout '"effort":"high","effort_from":"default"' "$out"
+}
+
+t_fs_ship_yes_rates() {
+  # Given: a run of unlabeled #44, proposed ship at size S with its rating
+  fs_setup; fs_issue 44 OPEN '[]'; fs_start 44
+  fs_go proposed acme/app 44 ship --size S --unknowns low a --stakes high b
+  # When
+  fs_go change acme/app answer 44 yes
+  # Then
+  eq writes 'issue edit 44 --repo acme/app --add-label "size/S"
+issue edit 44 --repo acme/app --add-label "difficulty/medium" 1' "$(cat "$FAKE_GH/issue-edit.args") $(cat "$FAKE_GH/issue-comment.calls")"
+}
+
 t_fs_ready_to_build_ships() {
   # Given: a run of #42 "[refactor] Tidy the board", open, ready-to-build and difficulty/easy with no size label
   fs_setup; fs_issue 42 OPEN '["ready-to-build","difficulty/easy"]' '[]' '[]' '[]' "[refactor] Tidy the board"; fs_start 42
@@ -2419,6 +2467,10 @@ cases=(
   "a grill answer starts grill|t_fs_grill_answer_starts"
   "a ship answer starts ship|t_fs_ship_answer_starts"
   "a ready-to-build ticket with no size ships|t_fs_ready_to_build_ships"
+  "an unrated ticket is listed and waits|t_fs_unrated_waits"
+  "a rated ticket starts on its level|t_fs_rated_starts_on_level"
+  "a failed rating starts on high|t_fs_failed_rating_starts_high"
+  "a ship yes writes the difficulty|t_fs_ship_yes_rates"
   "a quiet thread's row says to restart it|t_fs_quiet_thread_restart_action"
   "a yes writes the label that fits|t_fs_yes_writes_labels"
   "close, skip, ready-pr, and cut write no label|t_fs_no_label_answers"

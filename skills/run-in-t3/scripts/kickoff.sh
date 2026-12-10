@@ -3,18 +3,21 @@
 # build the line that starts a thread, for run-in-t3.
 #
 # Usage: kickoff.sh route <owner/repo> [--model M] [--effort E] [--pick <n>=<step>]...
-#                   [--answer <n>=<word>]... [--size <n>=<size>]... <n>...
+#                   [--answer <n>=<word>]... [--size <n>=<size>]... [--difficulty <n>=<level>]... <n>...
 #        kickoff.sh thread <owner/repo> [--heading H] [--mode review|ready|merge]
 #                   [--model M] [--effort E] [--pick <n>=<step>]...
-#                   [--answer <n>=<word>]... [--size <n>=<size>]...
+#                   [--answer <n>=<word>]... [--size <n>=<size>]... [--difficulty <n>=<level>]...
 #                   [--on <pr-n|pr-url|branch>] <step> <n>...
 #        kickoff.sh label <owner/repo> <n> <word> [--size <size>]
+#        kickoff.sh rate <owner/repo> <n> --unknowns low|high <why> --stakes low|high <why>
 #
 # --pick is a step the user named for issue <n>, a word of pick_list in
 # core/route/labels.sh; it wins over the labels.
 # --answer is the user's answer to a Proposal for issue <n>, a word of
 # route_list in core/route/labels.sh, and --size its size when the word is
-# ship. Each goes to the Router for that issue only; a label always wins.
+# ship. --difficulty is the level the agent rated issue <n>, a word of
+# difficulty_list. Each goes to the Router for that issue only; a label
+# always wins.
 #
 # route: one JSON line per issue, in the order named: number, title,
 # parent, and the Router's line (core/route/router.sh). An open epic's
@@ -34,6 +37,8 @@
 # core/route/answer-label.sh, the label writer, and print its line:
 # `labeled #<n> <label>`, with ` (made the label)` when the repo lacked it,
 # or `not labeled #<n>: <why>`. An answer with no label prints nothing.
+# rate: write the rating of issue <n> through core/route/rate.sh, the
+# rating writer, and print its JSON line, {level, lines}.
 #
 # The agent starts the thread from this line with T3's tools, per
 # core/launch/launch-t3.md: `t3 thread start` takes no effort, and a
@@ -52,21 +57,22 @@ core="$here/../../../core"
 . "$core/github/gh.sh"
 . "$core/launch/on.sh"
 . "$core/die.sh"
-usage="usage: kickoff.sh route <owner/repo> [--model M] [--effort E] [--pick <n>=<step>]... [--answer <n>=<word>]... [--size <n>=<size>]... <n>...
-       kickoff.sh thread <owner/repo> [--heading H] [--mode $ship_mode_list] [--model M] [--effort E] [--pick <n>=<step>]... [--answer <n>=<word>]... [--size <n>=<size>]... [--on <pr-n|pr-url|branch>] <step> <n>...
-       kickoff.sh label <owner/repo> <n> <word> [--size <size>]"
+usage="usage: kickoff.sh route <owner/repo> [--model M] [--effort E] [--pick <n>=<step>]... [--answer <n>=<word>]... [--size <n>=<size>]... [--difficulty <n>=<level>]... <n>...
+       kickoff.sh thread <owner/repo> [--heading H] [--mode $ship_mode_list] [--model M] [--effort E] [--pick <n>=<step>]... [--answer <n>=<word>]... [--size <n>=<size>]... [--difficulty <n>=<level>]... [--on <pr-n|pr-url|branch>] <step> <n>...
+       kickoff.sh label <owner/repo> <n> <word> [--size <size>]
+       kickoff.sh rate <owner/repo> <n> --unknowns low|high <why> --stakes low|high <why>"
 
 # The T3 check comes first, so nothing is read outside T3 Code.
 bash "$core/subagents/t3-cli.sh" >/dev/null || exit 1
 for c in git jq gh; do command -v "$c" >/dev/null || die "$c is not installed"; done
 
 cmd="${1:-}"
-case "$cmd" in route|thread|label) shift ;; *) die_usage "$usage" ;; esac
+case "$cmd" in route|thread|label|rate) shift ;; *) die_usage "$usage" ;; esac
 slug="${1:-}"
 [[ "$slug" =~ ^[^/[:space:]]+/[^/[:space:]]+$ ]] || die_usage "$usage" "first argument must be <owner/repo>, got: ${slug:-nothing}"
 shift
 
-heading=""; mode=""; on=""; ON_PR=""; ON_BRANCH=""; router_flags=(); nums=(); picks=(); answers=(); sizes=(); label_size=""
+heading=""; mode=""; on=""; ON_PR=""; ON_BRANCH=""; router_flags=(); nums=(); picks=(); answers=(); sizes=(); difficulties=(); rate_flags=(); label_size=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --heading) [ "$cmd" = thread ] && [ -n "${2:-}" ] || die_usage "$usage" "--heading needs text, with thread"; heading="$2"; shift 2 ;;
@@ -96,6 +102,16 @@ while [ $# -gt 0 ]; do
         sizes+=("$z")
       fi
       shift 2 ;;
+    --difficulty)
+      a="${2:-}"; a="${a#\#}"
+      [ "$cmd" = route ] || [ "$cmd" = thread ] || die_usage "$usage" "--difficulty goes with route or thread"
+      [[ "$a" =~ ^[0-9]+= ]] && one_of "$difficulty_list" "${a#*=}" \
+        || die_usage "$usage" "--difficulty takes <n>=$(spelled "$difficulty_list"), got: ${2:-nothing}"
+      difficulties+=("$a"); shift 2 ;;
+    --unknowns|--stakes)
+      [ "$cmd" = rate ] || die_usage "$usage" "$1 goes with rate"
+      [ $# -ge 3 ] || die_usage "$usage" "$1 takes an answer and a why"
+      rate_flags+=("$1" "$2" "$3"); shift 3 ;;
     -*) die_usage "$usage" "unexpected argument: $1" ;;
     *) nums+=("$1"); shift ;;
   esac
@@ -116,6 +132,10 @@ if [ "$cmd" = label ]; then
   word="${nums[1]}"; nums=("${nums[0]}")
   one_of "$route_list" "$word" || die_usage "$usage" "the word must be $(spelled "$route_list"), got: $word"
   [ "$word" != ship ] || [ -n "$label_size" ] || die_usage "$usage" "a ship answer needs --size"
+fi
+if [ "$cmd" = rate ]; then
+  [ "${#nums[@]}" -eq 1 ] || die_usage "$usage" "rate takes one issue"
+  [ "${#rate_flags[@]}" -eq 6 ] || die_usage "$usage" "rate needs --unknowns and --stakes"
 fi
 [ "${#nums[@]}" -gt 0 ] || die_usage "$usage" "name at least one issue"
 for n in "${nums[@]}"; do
@@ -144,32 +164,34 @@ issue_of() {
   printf '%s\n' "$i"
 }
 
-# given_for <n> <n=value>...: the value a --pick, --answer, or --size gave
+# given_for <n> <n=value>...: the value a --pick, --answer, --size, or --difficulty gave
 # issue n.
 given_for() {
   local n="$1" a; shift
   for a in "$@"; do [ "${a%%=*}" != "$n" ] || { echo "${a#*=}"; return; }; done
 }
 
-# check_given <n>...: every --pick, --answer, and --size names one of these
-# issues.
+# check_given <n>...: every --pick, --answer, --size, and --difficulty names
+# one of these issues.
 check_given() {
   local a
-  for a in ${picks[@]+"${picks[@]}"} ${answers[@]+"${answers[@]}"} ${sizes[@]+"${sizes[@]}"}; do
-    case " $* " in *" ${a%%=*} "*) ;; *) die_usage "$usage" "--pick, --answer, or --size names #${a%%=*}, which is not in this call" ;; esac
+  for a in ${picks[@]+"${picks[@]}"} ${answers[@]+"${answers[@]}"} ${sizes[@]+"${sizes[@]}"} ${difficulties[@]+"${difficulties[@]}"}; do
+    case " $* " in *" ${a%%=*} "*) ;; *) die_usage "$usage" "--pick, --answer, --size, or --difficulty names #${a%%=*}, which is not in this call" ;; esac
   done
 }
 
 # route_one <issue json>: the issue's route line, with the user's pick and
-# answer for it, if any.
+# answer for it, and the level the agent rated, if any.
 route_one() {
-  local line n p a z flags=()
+  local line n p a z d flags=()
   n="$(jq -r .number <<<"$1")"
   p="$(given_for "$n" ${picks[@]+"${picks[@]}"})"
   [ -z "$p" ] || flags+=(--pick "$p")
   a="$(given_for "$n" ${answers[@]+"${answers[@]}"})"; z="$(given_for "$n" ${sizes[@]+"${sizes[@]}"})"
   [ -z "$a" ] || flags+=(--answer "$a")
   [ -z "$z" ] || [ "$a" != ship ] || flags+=(--size "$z")
+  d="$(given_for "$n" ${difficulties[@]+"${difficulties[@]}"})"
+  [ -z "$d" ] || flags+=(--difficulty "$d")
   line="$(bash "$core/route/router.sh" ${router_flags[@]+"${router_flags[@]}"} ${flags[@]+"${flags[@]}"} <<<"$1")" || exit
   jq -c --argjson r "$line" --arg s "$slug" \
     '{number, title, parent: (if (.parent.repository.nameWithOwner // "" | ascii_downcase) == ($s | ascii_downcase) then .parent.number else null end)} + $r' <<<"$1"
@@ -211,6 +233,12 @@ fi
 if [ "$cmd" = label ]; then
   i="$(issue_of "$issues" "${nums[0]}")"
   bash "$core/route/answer-label.sh" "$slug" "$word" ${label_size:+--size "$label_size"} <<<"$i" | jq -r '.line // empty'
+  exit 0
+fi
+
+if [ "$cmd" = rate ]; then
+  i="$(issue_of "$issues" "${nums[0]}")"
+  bash "$core/route/rate.sh" "$slug" "${rate_flags[@]}" <<<"$i"
   exit 0
 fi
 

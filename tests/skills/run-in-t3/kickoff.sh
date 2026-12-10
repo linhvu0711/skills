@@ -175,6 +175,17 @@ t_kt_run_of_epic() {
   eq message "/ship #70 #12 #14" "$(jq -r .message <<<"$out")"
 }
 
+t_kt_grouped_level() {
+  # Given: #12 (size/S alone, so --difficulty counts for it) and #14 (size/M, difficulty/medium) of epic #70
+  kt_setup found
+  jq -c --argjson l '[{"name":"size/S"}]' '.data.repository.i12.labels.nodes = $l' "$FAKE_GH/graphql.app.json" > "$T/g.json"
+  mv "$T/g.json" "$FAKE_GH/graphql.app.json"
+  # When
+  kt_go thread acme/app --difficulty 12=hard ship 12 14
+  # Then
+  has stdout '"effort":"xhigh"' "$out"
+}
+
 t_kt_whole_epic() {
   # Given: epic #70 with open tickets #12 (size S) and #14 (size M)
   kt_setup found
@@ -338,6 +349,7 @@ t_kt_label_writes() {
 
 cases=(
   "route gives each issue its step|t_kt_route_steps"
+  "a grouped thread takes the highest level|t_kt_grouped_level"
   "a bug thread is triage at high|t_kt_bug_thread"
   "a PR thread names the PR|t_kt_pr_thread"
   "a size S thread is ship at medium|t_kt_ship_thread"

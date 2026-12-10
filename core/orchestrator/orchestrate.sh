@@ -7,6 +7,7 @@
 #        orchestrate.sh started <owner/repo> --thread <thread-id> <n> <stage> --failed <why>
 #        orchestrate.sh settled <owner/repo> --thread <thread-id> <thread-id> <run-id> [--kept <why>]
 #        orchestrate.sh proposed <owner/repo> --thread <thread-id> <n> grill|triage|ship|ready-pr|task|close|cut|unsure [--size S]
+#                                [--unknowns low|high <why> --stakes low|high <why>]
 #        orchestrate.sh change <owner/repo> --thread <thread-id> add <n>... | remove <n>... | restart <n>
 #                          | ship review|ready|merge <n>|all | use <n>|all [--model M] [--effort E]
 #                          | answer <n>|all yes|skip|grill|triage|ship|ready-pr|task|close|cut [--size S]
@@ -17,6 +18,8 @@
 #        orchestrate.sh watch <owner/repo> --thread <thread-id> [--once [--token <t>] | --loop <run-dir> <token>]
 #        orchestrate.sh place <owner/repo> --thread <thread-id> <n> <worktree> <branch>
 #        orchestrate.sh judged <owner/repo> --thread <thread-id> <n> in|out|ask <why>
+#        orchestrate.sh rated <owner/repo> --thread <thread-id> <n> --unknowns low|high <why> --stakes low|high <why>
+#        orchestrate.sh rated <owner/repo> --thread <thread-id> <n> --failed <why>
 #        orchestrate.sh catch-up <owner/repo> --thread <thread-id>
 #        orchestrate.sh finish <owner/repo> --thread <thread-id>
 #
@@ -44,6 +47,9 @@
 # sends that thread `/ready-pr <pr-url>` itself. A send that fails keeps its
 # claim and saves its error line as the conflict's failed, which the card
 # shows.
+# It lists each ticket to ship that has no Difficulty, the Router's rate,
+# and starts nothing for it: the agent rates it and records that with
+# `rated`, and the next check starts it at its level.
 # And it lists each /grill or /triage thread that finished or failed, is not
 # settled, and whose issue moved to a new stage; the agent settles or keeps it
 # and records that with `settled`.
@@ -89,7 +95,7 @@ core="$(dirname "$here")"
 . "$core/die.sh"
 . "$here/stack.sh"
 
-usage="usage: orchestrate.sh start|check|started|settled|proposed|change|timer|resume|sync|close-epics|watch|place|judged|catch-up|finish <owner/repo> --thread <thread-id> ..."
+usage="usage: orchestrate.sh start|check|started|settled|proposed|change|timer|resume|sync|close-epics|watch|place|judged|rated|catch-up|finish <owner/repo> --thread <thread-id> ..."
 [ $# -ge 2 ] || die_usage "$usage"
 cmd="$1"; slug="$2"; shift 2
 [[ "$slug" =~ ^([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)$ ]] || die_usage "$usage" "the repo must be owner/repo, got: $slug"
@@ -298,11 +304,11 @@ good_check_jq='def good_check($at): .timer.fails = 0 | .timer.alerted = false | 
 ship_mode() { jq -r --arg n "$1" "$ship_mode_jq"' ship_mode($n)' <<<"$S"; }
 
 # route_for <ref> <issue json> [<answer>]: the Router's line for the issue,
-# with the model and effort the user set, and the answer: the one given,
-# else the proposal's when it names a route. A ship answer goes with the
-# proposal's size; one with no size counts as none.
+# with the model and effort the user set, the level the run rated, and the
+# answer: the one given, else the proposal's when it names a route. A ship
+# answer goes with the proposal's size; one with no size counts as none.
 route_for() {
-  local flags=() model effort answer="${3:-}" size
+  local flags=() model effort answer="${3:-}" size level
   model="$(jq -r --arg r "$1" '.use[$r].model // .use.all.model // empty' <<<"$S")"
   effort="$(jq -r --arg r "$1" '.use[$r].effort // .use.all.effort // empty' <<<"$S")"
   [ -n "$answer" ] || answer="$(jq -r --arg r "$1" '(.proposals // {})[$r].answer // empty' <<<"$S")"
@@ -311,6 +317,8 @@ route_for() {
   if [ "$answer" = ship ] && [ -z "$size" ]; then answer=""; fi
   [ -z "$model" ] || flags+=(--model "$model")
   [ -z "$effort" ] || flags+=(--effort "$effort")
+  level="$(jq -r --arg r "$1" '(.ratings // {})[$r].level // empty' <<<"$S")"
+  [ -z "$level" ] || flags+=(--difficulty "$level")
   [ -z "$answer" ] || flags+=(--answer "$answer")
   [ "$answer" != ship ] || flags+=(--size "$size")
   run_prs "$2" "$answer" | bash "$core/route/router.sh" ${flags[@]+"${flags[@]}"}
@@ -460,6 +468,7 @@ next_jq='
       elif .stage == "unlabeled" and .answer == "cut" then you("Cut it with /file-epic")
       elif .blocked_by != [] then held((if $S.skill == "ship-stack" then "waits for a Place: " else "blocked by " end)
           + (.blocked_by | map(ref_label($S.repo)) | join(" ")))
+      elif .rate then agent("rating its Difficulty")
       elif $rec.status == "failed" then you("Launch failed: say restart \(.label)")
       elif $rec.status == "pending" then agent("starting /\($rec.command // .skill)\(if ($rec.mode // "") != "" then " --\($rec.mode)" else "" end)")
       elif $t.status == "waiting" then you("Answer the thread")
@@ -647,8 +656,8 @@ observe() {
   statuses="$(jq -c 'map({key: .threadId, value: {status, createdAt, updatedAt, settled, run: .latestRunId}}) | from_entries' <<<"$t3list")"
 
   local r j st sk free blocked rec prop line wait ask own gone row conf owners others stages turn route routes item rc prs
-  local starts rows claims cards gone_rows sends sent holders task_turn done propose settles
-  starts="[]"; rows="[]"; claims="[]"; cards="{}"; gone_rows="[]"; sends="[]"; sent="[]"
+  local starts rows claims cards gone_rows sends sent holders task_turn done propose settles rate
+  starts="[]"; rate="[]"; rows="[]"; claims="[]"; cards="{}"; gone_rows="[]"; sends="[]"; sent="[]"
   stages="{}"; routes="{}"
   while IFS= read -r r; do
     j="$(jq -c --arg r "$r" '.[$r]' <<<"$issues")"
@@ -701,7 +710,7 @@ observe() {
     if [ "$blocked" = "[]" ]; then free=true; else free=false; fi
     # A run started before proposals existed has no key; it reads as none.
     prop="$(jq -c --arg r "$r" '(.proposals // {})[$r]' <<<"$S")"
-    line=""; wait=""; ask=""
+    line=""; wait=""; ask=""; rates=false
     own="$(jq -r --argjson S "$S" --arg r "$r" "$owner_jq"'owner_of($r)' <<<"$others")"
     [ "$gone" = false ] || wait="removed from the set"
     [ "$gone" = true ] || [ -z "$own" ] || wait="owned by $own"
@@ -712,6 +721,12 @@ observe() {
        && [ "$(jq --arg r "$r" --arg s "$st" '[.threads[] | select(.ref == $r and .stage == $s)] | length' <<<"$S")" -eq 0 ]; then
       if [ "$st" = task ] && [ -n "$turn" ]; then
         wait="waits for the task turn: $turn"
+      elif [ "$(jq -r '.rate // false' <<<"$route")" = true ] \
+         && [ "$(jq --arg r "$r" '(.ratings // {}) | has($r)' <<<"$S")" = false ]; then
+        # An unrated ticket waits for its rating, so its thread starts once,
+        # at its level.
+        rates=true
+        rate="$(jq -c --arg r "$r" --arg label "$(label_of "$r")" --argjson j "$j" '. + [{ref: $r, label: $label, title: $j.title}]' <<<"$rate")"
       else
         # A stop is this issue's alone, and it waits.
         rc=0; line="$(launch_for "$r" "$route")" || rc=$?
@@ -766,7 +781,7 @@ observe() {
       '.[$r] = {chip: $chip, head: ([$prs[] | select(.state == "OPEN")] | first | .headRefOid // null)}' <<<"$cards")"
     row="$(jq -cn --argjson j "$j" --arg st "$st" --arg sk "$sk" --argjson free "$free" --argjson b "$blocked" \
       --argjson rec "$rec" --argjson ts "$statuses" --arg wait "$wait" --arg ask "$ask" --argjson prop "$prop" \
-      --arg r "$r" --arg label "$(label_of "$r")" --arg url "$(issue_url "$r")" --argjson prs "$prs" \
+      --arg r "$r" --arg label "$(label_of "$r")" --arg url "$(issue_url "$r")" --argjson prs "$prs" --argjson rates "$rates" \
       '{ref: $r, number: $j.number, repo: ($r | split("#")[0]), label: $label, url: $url,
              title: $j.title, stage: $st, free: $free, blocked_by: $b,
              skill: (if $sk == "" then null else $sk end),
@@ -774,7 +789,8 @@ observe() {
              claim: $rec.status, why: $rec.why,
              prs: [$prs[] | {number, url, state}],
              proposal: $prop.route, answer: $prop.answer, link: $rec.link}
-           + (if $wait == "" then {} else {wait: $wait} end) + (if $ask == "" then {} else {ask: $ask} end)')"
+           + (if $wait == "" then {} else {wait: $wait} end) + (if $ask == "" then {} else {ask: $ask} end)
+           + (if $rates then {rate: true} else {} end)')"
     if [ "$gone" = true ]; then gone_rows="$(jq -c --argjson r "$row" '. + [$r]' <<<"$gone_rows")"
     else rows="$(jq -c --argjson r "$row" '. + [$r]' <<<"$rows")"; fi
   done < <(jq -r '.set[], .removed[]' <<<"$S")
@@ -823,6 +839,7 @@ observe() {
     --argjson gone_rows "$gone_rows" --argjson cards "$cards" --argjson propose "$propose" --argjson settles "$settles" \
     --argjson done "$done" --argjson holders "$holders" --argjson task_turn "$task_turn" \
     --argjson judge "$judge" --argjson left "$left" --argjson layer_prs "$layer_prs" --argjson catch_up "$catch_up" --argjson board_stack "$board_stack" \
+    --argjson rate "$rate" \
     '$ARGS.named'
 }
 
@@ -893,9 +910,9 @@ cmd_check() {
     ($rows | map(. as $r | . + {changed: (($starts | any(.ref == $r.ref))
       or (($seen.issues // {})[$r.ref] != $r))} + next)) as $marked
     | {run: $run, status: $S.status, starts: $starts, settles: $settles, issues: $marked, joined: $joined, done: $done,
-       propose: $propose, judge: $o.judge, left: $o.left, catch_up: $o.catch_up}
+       propose: $propose, rate: $o.rate, judge: $o.judge, left: $o.left, catch_up: $o.catch_up}
     | . + {changed: (any($marked[]; .changed) or $joined != [] or .propose != [] or $settles != [] or $done or $seen.status != $S.status
-        or .judge != [] or .left != [] or .catch_up != null)}
+        or .rate != [] or .judge != [] or .left != [] or .catch_up != null)}
     + if $done then {summary: [$rows[] | .ref as $r | {ref, label, number, title,
         stages: (reduce ($S.threads[] | select(.ref == $r) | .stage) as $x ([]; if index([$x]) then . else . + [$x] end)),
         prs, threads: [$S.threads[] | select(.ref == $r and .link != null) | .link]}],
@@ -987,6 +1004,60 @@ cmd_judged() {
   printf '%s %s · %s\n' "$label" "$([ "$2" = ask ] && echo asked || echo "$2")" "$3"
 }
 
+# rating_of --unknowns low|high <why> --stakes low|high <why>: the rating as
+# one JSON object, {level, unknowns: {answer, why}, stakes: {answer, why}, at},
+# with the level by difficulty_level. Returns 1 on any other words.
+rating_of() {
+  [ $# -eq 6 ] && [ "$1" = --unknowns ] && [ "$4" = --stakes ] && one_of 'low|high' "$2" && one_of 'low|high' "$5" \
+    && [ -n "$3" ] && [ -n "$6" ] || return 1
+  jq -cn --arg l "$(difficulty_level "$2" "$5")" --arg u "$2" --arg uw "$3" --arg s "$5" --arg sw "$6" \
+    --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    '{level: $l, unknowns: {answer: $u, why: $uw}, stakes: {answer: $s, why: $sw}, at: $at}'
+}
+
+# rate_issue <ref> <issue json>: the rating writer, route/rate.sh, on the
+# issue with the run's saved answers for it. Prints each line it gives.
+rate_issue() {
+  local g
+  g="$(jq -c --arg r "$1" '.ratings[$r]' <<<"$S")"
+  run_prs "$2" | bash "$core/route/rate.sh" "${1%#*}" --unknowns "$(jq -r .unknowns.answer <<<"$g")" "$(jq -r .unknowns.why <<<"$g")" \
+    --stakes "$(jq -r .stakes.answer <<<"$g")" "$(jq -r .stakes.why <<<"$g")" --name "$(label_of "$1")" | jq -r '.lines[]'
+}
+
+# rated <issue> --unknowns ... --stakes ..., or <issue> --failed <why>: the
+# orchestrator's rating of a ticket a check listed in rate. It saves the
+# rating, so the next check starts the ticket at its level, and writes it to
+# the issue (rate_issue). A failed rating saves why: the ticket starts on high
+# and is not rated again.
+cmd_rated() {
+  local rusage="usage: orchestrate.sh rated <owner/repo> --thread <thread-id> <issue> --unknowns low|high <why> --stakes low|high <why> | --failed <why>"
+  [ $# -ge 1 ] || die_usage "$rusage"
+  local word="$1" r g got j
+  shift
+  if [ "${1:-}" = --failed ]; then
+    [ $# -eq 2 ] && [ -n "$2" ] || die_usage "$rusage"
+    g="$(jq -cn --arg w "$2" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '{failed: $w, at: $at}')"
+  else
+    g="$(rating_of "$@")" || die_usage "$rusage"
+  fi
+  led_run
+  r="$(to_ref "$word")" || exit
+  [ "$(jq --arg r "$r" '.set | index([$r]) != null' <<<"$S")" = true ] || die "$(label_of "$r") is not in the set"
+  S="$(jq -c --arg r "$r" --argjson g "$g" '.ratings[$r] = $g' <<<"$S")"
+  save
+  if [ "$(jq -r '.failed // empty' <<<"$g")" != "" ]; then
+    echo "not rated $(label_of "$r"): $(jq -r .failed <<<"$g")"; return
+  fi
+  if ! got="$(read_issues "$r")"; then
+    echo "not labeled $(label_of "$r"): $(tail -1 "$errf")"; return
+  fi
+  j="$(jq -c --arg r "$r" '.[$r]' <<<"$got")"
+  if [ "$j" = null ] || jq -e .error <<<"$j" >/dev/null; then
+    echo "not labeled $(label_of "$r"): $(jq -r '.error // "not found"' <<<"$j")"; return
+  fi
+  rate_issue "$r" "$j" || exit 1
+}
+
 # settled <thread-id> <run-id> [--kept <why>]: what the agent did with a
 # /grill or /triage thread a check listed in settles: settled it at that
 # turn, or kept it open for the user, with why.
@@ -1005,22 +1076,25 @@ cmd_settled() {
   save
 }
 
-# proposed <n> <route> [--size S]: the route the agent proposed for unlabeled
-# #n, and the size it read from the code, kept with any answer the user
-# already gave. `unsure` is a proposal with no route. A ship needs the size;
+# proposed <n> <route> [--size S] [--unknowns ... --stakes ...]: the route
+# the agent proposed for unlabeled #n, and the size and the Difficulty it read
+# from the code, kept with any answer the user already gave. The rating is
+# saved as `rated` saves one, and a yes to ship writes it to the issue. `unsure` is a proposal with no route. A ship needs the size;
 # a task, a close, and a cut take none, since none builds code. Prints the model
 # and effort the thread would get, from the Router. A Router stop, or an
 # issue it could not read, keeps the proposal and prints the reason as `why`.
 cmd_proposed() {
-  local pusage="usage: orchestrate.sh proposed <owner/repo> --thread <thread-id> <issue> $route_list|unsure [--size $size_list]"
+  local pusage="usage: orchestrate.sh proposed <owner/repo> --thread <thread-id> <issue> $route_list|unsure [--size $size_list] [--unknowns low|high <why> --stakes low|high <why>]"
   [ $# -ge 2 ] && [[ "$2" =~ ^($route_list|unsure)$ ]] || die_usage "$pusage"
-  local word="$1" r route="$2" size="" got j line why=""
+  local word="$1" r route="$2" size="" got j line why="" g=""
   shift 2
-  if [ $# -gt 0 ]; then
-    [ $# -eq 2 ] && [ "$1" = --size ] || die_usage "$pusage"
+  if [ "${1:-}" = --size ]; then
+    [ $# -ge 2 ] || die_usage "$pusage"
     size="$(printf '%s' "$2" | tr '[:lower:]' '[:upper:]')"
     one_of "$size_list" "$size" || die_usage "$pusage"
+    shift 2
   fi
+  if [ $# -gt 0 ]; then g="$(rating_of "$@")" || die_usage "$pusage"; fi
   case "$route" in
     ship) [ -n "$size" ] || die "a ship proposal needs --size $size_list" ;;
     task|close|cut) [ -z "$size" ] || die "a $route proposal takes no --size" ;;
@@ -1031,6 +1105,7 @@ cmd_proposed() {
   S="$(jq -c --arg i "$r" --arg r "$route" --arg z "$size" \
     '((.proposals // {})[$i] // {}) as $p | .proposals[$i] = {route: $r, answer: $p.answer}
        + (if $p.labeled then {labeled: $p.labeled} else {} end) + (if $z == "" then {} else {size: $z} end)' <<<"$S")"
+  [ -z "$g" ] || S="$(jq -c --arg i "$r" --argjson g "$g" '.ratings[$i] = $g' <<<"$S")"
   save
   line="null"
   if one_of "$route_list" "$route"; then
@@ -1047,7 +1122,9 @@ cmd_proposed() {
     fi
   fi
   jq -cn --arg i "$r" --arg label "$(label_of "$r")" --arg r "$route" --arg z "$size" --argjson l "$line" --arg why "$why" \
-    '{ref: $i, label: $label, route: $r, size: (if $z == "" then null else $z end), model: $l.model, effort: $l.effort}
+    --arg d "$(jq -r '.level // empty' <<<"${g:-null}")" \
+    '{ref: $i, label: $label, route: $r, size: (if $z == "" then null else $z end)}
+     + (if $d == "" then {} else {difficulty: $d} end) + {model: $l.model, effort: $l.effort}
      + (if $why == "" then {} else {why: $why} end)'
 }
 
@@ -1091,6 +1168,10 @@ label_answers() {
       S="$(jq -c --arg r "$r" --argjson o "$out" '.proposals[$r] |= (if $o.label == null then del(.labeled) else .labeled = $o.label end)' <<<"$S")"; save
     fi
     jq -r '.line // empty' <<<"$out"
+    if [ "$answer" = ship ] && [ "$(jq -r .wrote <<<"$out")" = true ] \
+       && [ -n "$(jq -r --arg r "$r" '(.ratings // {})[$r].unknowns // empty' <<<"$S")" ]; then
+      rate_issue "$r" "$j" || exit 1
+    fi
   done
 }
 
@@ -1545,7 +1626,7 @@ cmd_watch() {
   fi
   reasons="$(jq -c --arg h "$slug" "$label_jq"'
     [.starts[] | "start \(.label)"] + [.propose[] | "propose \(ref_label($h))"] + [.settles[] | "settle \(.label)"]
-    + [.judge[] | "judge \(.label)"] + [.left[] | "left \(.label)"] + (if .catch_up then ["catch-up \(.catch_up.label)"] else [] end)
+    + [.rate[] | "rate \(.label)"] + [.judge[] | "judge \(.label)"] + [.left[] | "left \(.label)"] + (if .catch_up then ["catch-up \(.catch_up.label)"] else [] end)
     + (if .done then ["done"] else [] end)' <<<"$obs")"
   [ "$reasons" = "[]" ] || woke="$(wake "$(jq -c .statuses <<<"$obs")")"
   watch_sync "${3:-}"
@@ -1567,6 +1648,7 @@ case "$cmd" in
   watch) cmd_watch "$@" ;;
   place) cmd_place "$@" ;;
   judged) cmd_judged "$@" ;;
+  rated) cmd_rated "$@" ;;
   catch-up) cmd_catch_up "$@" ;;
   finish) cmd_finish "$@" ;;
   *) die_usage "$usage" ;;

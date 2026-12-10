@@ -17,4 +17,4 @@ Read the issue, its body and comments. The first case that holds:
 
 ## Size
 
-For `ship`, or `unsure` with `ship` as a guess: size the work from the code, never from the title. Find the code the issue touches, with an explorer per `../subagents/facts.md` when it is more than a few files, and guess the lines the change will add and remove, on the scale of `../sizing/size.md`. Hold the size and its estimate line, as `size.md` writes it: `S: about 20 lines, 2 files`. A ship may be any size, XXL too.
+For `ship`, or `unsure` with `ship` as a guess: size the work from the code, never from the title. Find the code the issue touches, with an explorer per `../subagents/facts.md` when it is more than a few files, and guess the lines the change will add and remove, on the scale of `../sizing/size.md`. Hold the size and its estimate line, as `size.md` writes it: `S: about 20 lines, 2 files`. A `ship` also gets its Difficulty, per `../github/issue-rules.md` § Difficulty, from the facts the size read, with no lookup of its own. A ship may be any size, XXL too.

@@ -43,7 +43,7 @@ Exit 0: one JSON line. For each item of `starts`, in order:
    Not started: `orchestrate.sh started <owner/repo> --thread <lead> <ref> <stage> --failed "<the stop line>"`.
    `<ref>` is the item's `ref`.
 
-Then § Settle, for each item of `settles`.
+Then § Settle, for each item of `settles`. When `rate` is not empty: § Rate, then this check once more, its `starts` launched as above.
 
 Then post, by what ran the check:
 
@@ -76,6 +76,17 @@ Post one line per item:
 
 A kept thread stays in the user's thread list, which is the signal, so it does not unsnooze this thread. It is judged again only after a new turn in it.
 
+## Rate
+
+Each item of `rate` is a ticket to ship with no Difficulty; its start waits for the rating. Rate them all per `../route/rate.md`, then for each:
+
+```bash
+orchestrate.sh rated <owner/repo> --thread <lead> <ref> --unknowns <answer> "<why>" --stakes <answer> "<why>"
+orchestrate.sh rated <owner/repo> --thread <lead> <ref> --failed "<why>"
+```
+
+The second form is for a ticket not rated. Post each line it prints: `labeled #n difficulty/<level>`, `not labeled #n: <why>`, `not commented #n: <why>`, or `not rated #n: <why>`. The ticket starts at the next check either way.
+
 ## Snooze
 
 A snoozed thread leaves the user's thread list until it wakes, so the user sees the board, not this thread. T3 unsnoozes it when the user sends a message. Every turn in this thread ends with the first case below that holds, before you post: the watcher's checks, § Start, § Resume, the commands, and any talk with the user.
@@ -92,18 +103,18 @@ T3 still alerts on a turn in a snoozed thread today; once it stops, the quiet tu
 The refs in `propose` are unlabeled issues with no proposal yet. For each, in order, with `<n>` its number and `<label>` its label:
 
 1. **Read.** `gh issue view <n> --repo <the ref's owner/repo> --json number,title,body,labels,comments`.
-2. **Route and size.** Per `../route/propose.md`. A read that fails: the route is `unsure`, and the line is `<label> · not sure: could not read <label>: <gh's last stderr line>`.
-3. **Record.** `orchestrate.sh proposed <owner/repo> --thread <lead> <ref> <route>`, with `<route>` one of `grill`, `triage`, `ship`, `ready-pr`, `task`, `close`, `cut`, or `unsure`, plus `--size <size>` when step 2 gave one. It prints one JSON line: the `model` and `effort` the thread would get, from the same Router the launch asks, or both `null` with a `why`.
+2. **Route and size.** Per `../route/propose.md`. A `ship` also gets its Difficulty, per `../github/issue-rules.md` § Difficulty. A read that fails: the route is `unsure`, and the line is `<label> · not sure: could not read <label>: <gh's last stderr line>`.
+3. **Record.** `orchestrate.sh proposed <owner/repo> --thread <lead> <ref> <route>`, with `<route>` one of `grill`, `triage`, `ship`, `ready-pr`, `task`, `close`, `cut`, or `unsure`, plus `--size <size>` when step 2 gave one, and for a `ship` `--unknowns <answer> "<why>" --stakes <answer> "<why>"`. It prints one JSON line: the `model` and `effort` the thread would get, from the same Router the launch asks, or both `null` with a `why`.
 
 Then post one list:
 
 ```
 Proposals. Answer in one reply: all yes, <label> <skill>, <label> yes, or skip <label>.
-<label> <title> · <what> · <size line> · <model> <effort> · <reason> · "<quote>"
+<label> <title> · <what> · <size line> · <level> · <model> <effort> · <reason> · "<quote>"
 <label> <title> · not sure: /<a> (<reason a>) or /<b> (<reason b>) · <size line> · "<quote>"
 ```
 
-`<what>` is `/<skill>`, `yours` for `task`, `close it` for `close`, or `Cut it with /file-epic` for `cut`, as `#42 Export orders · Cut it with /file-epic`. `<size line>` is step 2's estimate line; no size, leave it out. `<model> <effort>` is from step 3's line, as `opus medium`; `null`: `no model: <why>`; `task`, `close`, or `cut`: leave it out. `<quote>` is at most 12 words from the issue that back the reason.
+`<what>` is `/<skill>`, `yours` for `task`, `close it` for `close`, or `Cut it with /file-epic` for `cut`, as `#42 Export orders · Cut it with /file-epic`. `<size line>` is step 2's estimate line; no size, leave it out. `<level>` is step 3's `difficulty`; none, leave it out. `<model> <effort>` is from step 3's line, as `opus medium`; `null`: `no model: <why>`; `task`, `close`, or `cut`: leave it out. `<quote>` is at most 12 words from the issue that back the reason.
 
 ## Commands
 
@@ -119,7 +130,7 @@ A live run takes these, said in this thread. Each runs one `orchestrate.sh` call
 - `restart #n`: `change <owner/repo> --thread <lead> restart <n>`, then § Check.
 - `resume #n` on an issue at stage `waiting`: `gh issue edit <number> --repo <the issue's owner/repo> --remove-label waiting`, then `change <owner/repo> --thread <lead> restart <n>`, then § Check, so a new ready thread starts when the task turn is free. A restart that stops with `has no thread to restart` is fine: go on.
 - `skip #n` on an issue at stage `task`: `change <owner/repo> --thread <lead> remove <n>`, then § Check, so the next task takes the task turn. Its thread runs on.
-- Answers to § Propose: `all yes`, `all skip`, `#n yes`, `#n <skill>`, `skip #n`, many in one reply. One `change <owner/repo> --thread <lead> answer <n>|all <word>` per part, the per-issue parts first, so `all` fills only the rest; then § Check. Post each line the answer prints: `labeled #n <label>`, with `, took off <old label>` when a changed answer swapped its label, and ` (made the label)` when the repo lacked it; `took <label> off #n`; or `not labeled #n: <why>`, after which the thread still starts. `#n ship` on a proposal with no size: size it per `../route/propose.md` § Size first, then `change <owner/repo> --thread <lead> answer <n> ship --size <size>`. The words are `yes`, `skip`, `grill`, `triage`, `ready-pr`, `task`, `close`, and `cut`; `ship`, `ship review`, `ship ready`, or `ship merge` is `ship`, and a ship mode also runs `change <owner/repo> --thread <lead> ship review|ready|merge <n>`, so the issue ships the way the user said, whatever the run's default. A new answer reaches an issue whose thread started only after `restart #n`.
+- Answers to § Propose: `all yes`, `all skip`, `#n yes`, `#n <skill>`, `skip #n`, many in one reply. One `change <owner/repo> --thread <lead> answer <n>|all <word>` per part, the per-issue parts first, so `all` fills only the rest; then § Check. Post each line the answer prints: `labeled #n <label>`, with `, took off <old label>` when a changed answer swapped its label, and ` (made the label)` when the repo lacked it; `took <label> off #n`; or `not labeled #n: <why>`, after which the thread still starts. A ship answer on a rated proposal also posts the rating's lines, as § Rate does. `#n ship` on a proposal with no size: size it per `../route/propose.md` § Size first, then `change <owner/repo> --thread <lead> answer <n> ship --size <size>`. The words are `yes`, `skip`, `grill`, `triage`, `ready-pr`, `task`, `close`, and `cut`; `ship`, `ship review`, `ship ready`, or `ship merge` is `ship`, and a ship mode also runs `change <owner/repo> --thread <lead> ship review|ready|merge <n>`, so the issue ships the way the user said, whatever the run's default. A new answer reaches an issue whose thread started only after `restart #n`.
 - `ship review #n`, `ship ready #n`, `ship merge #n`, or the same with `all` (also `ship --merge #n`): `change <owner/repo> --thread <lead> ship review|ready|merge <n>|all`. Only issues whose ticket thread has not started take it. With no ship mode set, the `/ship` thread picks it.
 - `#n with <model> <effort>`, `all with <model> <effort>`, either part alone: `change <owner/repo> --thread <lead> use <n>|all --model <model> --effort <effort>`. It wins over the model and effort a proposal named.
 
