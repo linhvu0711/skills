@@ -2,19 +2,19 @@
 
 Paths in this file are relative to its own folder, after links are followed. Before you run or read one, put that folder's absolute path in front of it.
 
-The steps every clean-codebase skill runs on a repo: scan and report, here, then the five steps of `health-flow.md`: grill, gap check, change list, file, and writes. The skill that reads this file gives four things the steps ask for, each in its own section, and may give a fifth:
+The steps every clean-codebase skill runs on a repo: scan and report, here, then the five steps of `health-flow.md`: grill, gap check, change list, file, and links. The skill that reads this file gives four things the steps ask for, each in its own section, and may give a fifth:
 
 - **Kinds**: the report kinds it finds, each an `id` and a `title`, and for each kind of row its advice and when a row needs the user's choice. It may also give the order of the rows, as `hottest first`.
 - **Search**: for each kind, how search tools find its places, before any helper reads. One search may serve every kind.
 - **Helper**: for each kind, the skill agent that judges a batch of its places, how big a batch is, and what its brief pastes in. One helper may judge every kind in one pass.
-- **Apply**: which rows become a ticket, with the type of each when the skill names one, and the writes the skill makes after filing: which steps of § Writes it has, and its own edits.
+- **Apply**: which rows become a ticket, with the type of each when the skill names one, and the doc changes the skill settles for § Docs ticket: which parts of it the skill has, and its own edits.
 - **Talk**, when the skill has one: what a decision asks for its kinds, and each step that runs during the grill when the user asks for it.
 
 Words such as **Row**, **Known**, **Came back**, **Keep and mark**, **Change list**, and **Run table** mean what `../../CONTEXT.md` § Clean codebase says.
 
 The run reads the whole repo and has no time limit. A big repo takes long, so print one line as each step starts, with what it holds, as `Scan: 1,240 files, 38 helpers.` or `Grill: 4 decisions.`
 
-The run makes no commit, no branch, and no pull request. Until the user's go, it files and writes nothing.
+The run makes no commit, no branch, and no pull request, and changes no file in the repo it reads. Until the user's go, it files nothing.
 
 ## Scan
 
@@ -86,30 +86,27 @@ No rows and nothing in `changes`: the page says `I found nothing to change.`, an
 
 Read `health-flow.md` and follow it whole, from its step 1. It asks for four things; this run gives them:
 
-- **Finds**: the rows. Each row's id, as `R2`, its advice, and its `choice` are the ones the rows file holds. Its type is the one the skill's § Apply names, else the leading word of an issue title per `../github/issue-rules.md` § Types, and its size is by `../sizing/size.md`. A Known row is a known find with no change. A Came back row is a find like any other. A row answered `fine` files nothing and writes nothing. Only the rows the skill's § Apply names as ticket rows go into tickets.
+- **Finds**: the rows. Each row's id, as `R2`, its advice, and its `choice` are the ones the rows file holds. Its type is the one the skill's § Apply names, else the leading word of an issue title per `../github/issue-rules.md` § Types, and its size is by `../sizing/size.md`. A Known row is a known find with no change. A Came back row is a find like any other. A row answered `fine` files nothing. Only the rows the skill's § Apply names as ticket rows go into tickets.
 - **Repos**: this repo.
 - **Talk**: the skill's § Talk, when it has one.
-- **Writes**: § Writes, with the rows whose `#<n>` each write links, as the skill's § Apply says.
+- **Docs**: the doc changes of § Docs ticket, with the rows whose ticket each one links, as the skill's § Apply says.
 
-In no-GitHub mode, the line held at Scan is the error line of the flow's step 3: a change list with a ticket ends the run there.
+In no-GitHub mode, the line held at Scan is the error line of the flow's step 3: the change list ends the run there.
 
-## Writes
+## Docs ticket
 
-The health flow runs these at its step 5, after every ticket of the change list exists, also after a `continue` that files the rest of a failed epic. Each `#<n>` is the issue the flow's step 4 filed for that row. In this order:
+The doc changes a run settles go on its docs ticket, per the flow's step 3, in this order. Each kind names the rule its builder follows, so the ticket says it too:
 
-1. **ADRs.** Each ADR that is true already, as `docs/adr/<next>-<slug>.md` in the repo's ADR folder (`docs/adr/` when it has none), `<next>` the next free number. They come before the skill's edits, so an edit can link one. An ADR for work in a ticket went into that ticket.
+1. **ADRs.** Each ADR that is true already, as `docs/adr/<next>-<slug>.md` in the repo's ADR folder (`docs/adr/` when it has none), `<next>` the next free number when the ticket is built. They come first, so an edit can link one. An ADR for work in a code ticket goes on that ticket.
 2. **Edits.** The skill's own edits, per its § Apply.
 3. **Rules.** Each rule and lint setting, by `../coding-standards/standard.md` § Add one rule and § Lint settings.
 4. **Docs.** Each other doc entry that is true already, in its file.
-5. **Run table.** One line, per § Run table.
 
-Every skill runs steps 1, 3, 4, and 5 when it has an entry for them; step 2 runs only when the skill's § Apply gives edits.
-
-Last line: `Ready for a pull request` when `git status --short` shows a file the run changed. Otherwise the ticket lines are last.
+A skill has the parts it has entries for; part 2 only when its § Apply gives edits.
 
 ## Run table
 
-The table in `$HOME/.agents/artifacts/codebase/runs-<owner>-<repo>.md`, `<owner>` and `<repo>` as for the rows file in § Report. It lives outside the repo, so a run that only files tickets leaves the repo clean and needs no pull request. No file yet: create it, and its folder when needed, as
+The table in `$HOME/.agents/artifacts/codebase/runs-<owner>-<repo>.md`, `<owner>` and `<repo>` as for the rows file in § Report. It lives outside the repo, so the run leaves the repo as it found it. No file yet: create it, and its folder when needed, as
 
 ```
 # Runs
@@ -120,10 +117,10 @@ One line per clean-codebase run. The next run of a skill reads its last line to 
 |---|---|---|
 ```
 
-Add `| <skill> | <date> | <the run's commit> |`. Only § Writes adds a line, so a run that found nothing, stopped before the go, or could not file adds none.
+Add `| <skill> | <date> | <the run's commit> |`. Only the flow's step 5 adds a line, so a run that found nothing, stopped before the go, or could not file adds none.
 
 ## No GitHub
 
-GitHub cannot be reached, issues are off, or the repo is archived. The scan, the report, and the health flow's grill, gap check, and change list run; § Known and Came back is skipped. A change list with a ticket ends the run at the flow's step 3: nothing is filed and no file is written. A change list with no ticket needs no GitHub, so its writes run.
+GitHub cannot be reached, issues are off, or the repo is archived. The scan, the report, and the health flow's grill, gap check, and change list run; § Known and Came back is skipped. The change list ends the run at the flow's step 3: nothing is filed.
 
-The check cannot see whether the login may file issues. A login that may not is caught when its first filing fails, at the flow's step 4, before any file is written.
+The check cannot see whether the login may file issues. A login that may not is caught when its first filing fails, at the flow's step 4.

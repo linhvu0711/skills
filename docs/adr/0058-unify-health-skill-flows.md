@@ -1,3 +1,7 @@
+---
+status: amended by ADR-0080
+---
+
 # Five codebase-health skills share one post-report flow
 
 The five codebase-health skills (`improve-architecture`, `audit-coding-standards`, `prune-codebase`, `improve-ci`, and `retrospect`) previously ended in three different ways: the three clean-codebase skills called `grill` with `Close out: text.` and filed loose single issues or `capture` seeds, `improve-ci` paused for manual confirmation and handed filing to `grill`, and `retrospect` skipped `grill` and asked for card numbers before filing loose issues or `capture` seeds.
