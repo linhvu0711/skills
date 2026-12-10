@@ -76,9 +76,31 @@ When the facts are unknown and the chat does not settle them, one read-only look
 
 XS and S get Steps when the steps can be written: every step names a file and line that the chat or the lookup actually showed, and no step needs a choice the chat did not make. Then write a `Steps` section (see Body) and add `ready-to-build`. The Steps are final: `make-plan` trusts them and takes its short path (no repo read for seams, no forks), and the executor gets a plan built from them. One step that would be a guess: no Steps, no label, and the size stays. M and up never carry Steps.
 
+## Difficulty
+
+The filer answers two questions, each low or high:
+
+| Question | High when the ticket shows one clear sign, such as |
+|---|---|
+| **Unknowns**: how much must the builder work out that the ticket does not say? | a structure to design; a real choice the ticket leaves open; a clean way that is hard to see because the code is tangled or copied; many cases that interact (ordering, state, caching, parsing, work that runs at the same time); a cause nobody has found; a library, API, or platform new to the repo |
+| **Stakes**: if the builder gets it wrong, how far does it reach, and would we catch it? | other parts rely on what changes (a schema, a public API, a saved file format, a shared script); later work will be built on it; a mistake would be silent; a mistake is hard to undo (lost data, a security hole, money, a migration that ran); nothing quick shows it works |
+
+Both low is `easy`. One high is `medium`. Both high is `hard`. The signs are examples, and the filer may name another. Low is the default: a high answer names a fact from this ticket, such as a file, a caller, or a test that does not exist. When the filer looked for one named sign and could not settle it, the answer is high and its line says what it could not tell. The filer rates from the facts it already has and runs no extra lookup for it.
+
+The label is `difficulty/<level>`. The lines go under Context:
+
+```
+- Difficulty: <level>
+  - Unknowns: <low|high>. <why>
+  - Stakes: <low|high>. <why>
+```
+
+A `task` and an epic parent have neither.
+
 ## Labels
 
 - **Size**: always one, from the convention's `size` map.
+- **Difficulty**: one, `difficulty/easy`, `difficulty/medium`, or `difficulty/hard`, on every code ticket, per § Difficulty. Never on a `task` or an epic parent. Created on first use.
 - **Priority**: only when the user named one in this request. Words map as in the table below. Never ask for one, never infer one.
 - **Ready to build**: `ready-to-build`, on every ticket that carries Steps (see Size). It says the Steps are final. `make-plan` reads it as "trust the Steps" and takes its short path (`../plan/plan.md` § Ready-to-build); the ticket still gets a plan before it goes to an executor. Created on first use. Never on a `task`, even though a task always carries Steps: the label means code steps a plan can be built from.
 - **Manual**: `manual`, on every `task` and on nothing else. It is the one label a task carries: no size, no `ready-to-build`. `make-plan` skips tickets that carry it, and lists them before planning an epic or a run. Created on first use.
@@ -143,6 +165,9 @@ ticket, each as `#N owns <thing>. Do not build it here.`
 - Known: facts the chat proved by running something, one per line, each
   with its proof (see Known). Drop the line when none.
 - Open: facts you could not settle, one per line. Drop the line when none.
+- Difficulty: <easy|medium|hard>, per § Difficulty. A `task` has none.
+  - Unknowns: <low|high>. <why>
+  - Stakes: <low|high>. <why>
 
 ## Docs to write
 ### `CONTEXT.md`

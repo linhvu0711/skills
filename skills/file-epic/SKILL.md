@@ -17,7 +17,7 @@ Read `../../core/github/issue-rules.md` first. Every sub-issue obeys it. This fi
 
 3. **Facts.** Cutting needs the seams, the layers each slice crosses, and for a wide refactor the call-site count per package or directory. Take them from the chat. What the chat lacks, fetch in the one lookup round. For every ticket that looks XS or S, the same round also fetches its lines, the pattern to copy (the Standard's way first, per the rules file § Lookup), and the test, so its Steps can be written. Also list every thing outside the repo a ticket needs before it can land (an account, an app, a key, a bucket, DNS, billing) and every thing a person must do after it lands (set the variables, cut over, log in as the user and prove it live). Each one is a `task` ticket, and the same round fetches its platform docs and lead time, its brief asking for the web. Done when every ticket you are about to propose has its estimate line, every task has its Steps and lead time, and every code ticket is pure (rules file, Types).
 
-4. **Cut.** Apply the cutting rules below. Output: phases, and per ticket a title, type, size, blocked-by list, one line of what it delivers, and the stand-ins it leaves with the ticket that removes each.
+4. **Cut.** Apply the cutting rules below. Output: phases, and per ticket a title, type, size, Difficulty (per the rules file § Difficulty), blocked-by list, one line of what it delivers, and the stand-ins it leaves with the ticket that removes each.
 
 5. **Approve in chat.** Show the breakdown in the format below. End with the three questions and the go line, verbatim:
 
@@ -33,7 +33,7 @@ Read `../../core/github/issue-rules.md` first. Every sub-issue obeys it. This fi
 7. **Create, in phase order.** Every `gh` call in this step names `--repo owner/repo`, the repo the rules file's gate found, so a run in one checkout files into the repo the chat named. Each call is one `gh issue create --repo owner/repo --assignee @me`, the parent and every sub-issue alike, per the rules file § Assignee. Each label name goes in double quotes, per the rules file § Labels, as `--label '"ready-to-build"'`. Numbers from earlier calls feed later ones.
 
    1. Parent: title with `epic` in the type slot, priority label if named, body per the parent template with the phase list holding titles only. The parent holds no prerequisite prose: every "before you start" item is a task ticket in the phase list. With an origin, `gh issue edit` it into the parent instead of creating one.
-   2. Phase 1 tickets: `--parent <P>`, size label, body per the rules file with `Part of #P`. XS and S tickets carry Steps and `--label '"ready-to-build"'` when the steps can be written, per the rules file; a ticket whose Steps cannot be written keeps its size, with no Steps and no `ready-to-build`. A `task` ticket, in this or any phase: `--parent <P>`, `--label '"manual"'`, no size label, body per the rules file § Task body. A task the code needs first: the code ticket carries `--blocked-by` the task's number. A task that follows the code: the task carries `--blocked-by` the code ticket's number. A ticket the Docs rule below gives doc text to carries it under `## Docs to write`.
+   2. Phase 1 tickets: `--parent <P>`, size label, `--label '"difficulty/<level>"'`, body per the rules file with `Part of #P` and the Difficulty lines under Context. XS and S tickets carry Steps and `--label '"ready-to-build"'` when the steps can be written, per the rules file; a ticket whose Steps cannot be written keeps its size, with no Steps and no `ready-to-build`. A `task` ticket, in this or any phase: `--parent <P>`, `--label '"manual"'`, no size label and no difficulty label, body per the rules file § Task body. A task the code needs first: the code ticket carries `--blocked-by` the task's number. A task that follows the code: the task carries `--blocked-by` the code ticket's number. A ticket the Docs rule below gives doc text to carries it under `## Docs to write`.
    3. Each later phase: same, plus `--blocked-by <n1>,<n2>` with the numbers of the tickets that gate it, and the `Related` and `Noted for later` lines filled with real numbers.
    4. Rewrite the parent body with the numbers filled in: `gh issue edit <P> --repo owner/repo --body-file "$f"`.
 
@@ -86,13 +86,13 @@ Fallback, only when even a batch cannot stay green alone: keep the same sequence
 ## <Epic title> · <n> tickets · <k> phases
 
 ### Phase 1 · <what this phase lays down>
-1. **<title>** · <type> · <size line> · blocked by: none
+1. **<title>** · <type> · <size line> · <difficulty> · blocked by: none
    Delivers: <end-to-end behaviour, one line>
    Leaves: <stand-in>, removed by 3
    Writes: `docs/adr/<next>-no-job-queue.md`, `CONTEXT.md` (Order)
 
 ### Phase 2 · <…>
-3. **<title>** · <type> · <size line> · blocked by: 1
+3. **<title>** · <type> · <size line> · <difficulty> · blocked by: 1
    Delivers: <…>
 4. **<title>** · task · lead time: <wait or none> · blocked by: none
    Delivers: <what exists at the end, and which ticket it unblocks>
