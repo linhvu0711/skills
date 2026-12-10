@@ -41,9 +41,32 @@ issue_kind() {
   echo unlabeled
 }
 
+# difficulty_of <issue json>: the highest of its labels difficulty/easy,
+# difficulty/medium, and difficulty/hard, in lower case, by place on
+# difficulty_list, else nothing.
+difficulty_of() {
+  local labels level found=""
+  labels="$(jq -r '(.labels.nodes // [])[].name | ascii_downcase' <<<"$1")"
+  for level in ${difficulty_list//|/ }; do
+    if grep -qxF "difficulty/$level" <<<"$labels"; then found="$level"; fi
+  done
+  printf '%s' "$found"
+}
+
+# difficulty_level <unknowns> <stakes>, each low or high: easy for both low,
+# medium for one high, hard for both high (../github/issue-rules.md § Difficulty).
+difficulty_level() {
+  local highs=0
+  if [ "$1" = high ]; then highs=$((highs + 1)); fi
+  if [ "$2" = high ]; then highs=$((highs + 1)); fi
+  case "$highs" in 0) echo easy ;; 1) echo medium ;; 2) echo hard ;; esac
+}
+
 # The allow-lists, each a |-list.
 effort_list='low|medium|high|xhigh|max'
 ship_mode_list='review|ready|merge'
+# A ticket's Difficulty, lowest first.
+difficulty_list='easy|medium|hard'
 # The steps a user may pick by name, as "triage it", over the labels.
 pick_list='triage|grill|ready-pr'
 # A ticket may be any size, XXL too (docs/adr/0081-a-ticket-is-cut-by-its-goal-never-by-its-size.md).

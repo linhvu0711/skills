@@ -181,6 +181,18 @@ _Avoid_: rework, second pass, iteration
 How many lines a change adds and removes, leaving out tests (unless it changes only tests), whitespace-only and blank-line changes, lockfiles, and `linguist-generated` files. XS is 0–9 lines, S 10–29, M 30–99, L 100–499, XL 500–999, XXL 1,000 or more. A script counts a PR's Size. A ticket's Size is a guess on the same scale, and a ticket may be any Size.
 _Avoid_: scope, effort, weight
 
+**Difficulty**:
+How hard a ticket's work is to get right, whatever its Size. It is easy, medium, or hard, and the filer rates it from Unknowns and Stakes.
+_Avoid_: complexity, risk, effort
+
+**Unknowns**:
+What the builder must work out that the ticket does not say, rated low or high. It is one of the two answers that set a ticket's Difficulty.
+_Avoid_: ambiguity, open questions
+
+**Stakes**:
+How far a wrong build reaches, and whether a test or a review would catch it, rated low or high. It is the other answer that sets a ticket's Difficulty.
+_Avoid_: blast radius, risk, impact
+
 **Readiness verdict**:
 The one answer the readiness module gives for a PR: ready, waiting, or blocked, with the reason.
 _Avoid_: PR status, ready state

@@ -49,26 +49,26 @@ kt_issue() {
 
 # kt_issues: the repo's issues, keyed as kickoff.sh asks for them.
 # #12 and #14 are tickets of epic #70; #42 a bug, #43 has open PR #80, #44
-# is size S, #18 size M, #15 and #17 bugs, #16 has no label, and #71 a
+# is size S and easy, #18 size M and medium, #15 and #17 bugs, #16 has no label, and #71 a
 # closed epic with open ticket #12. Epic #72 holds #44 and acme/lib#42;
-# #46 and #47 are size S tickets of acme/lib#9. GitHub spells the repo of
+# #46 and #47 are easy size S tickets of acme/lib#9. GitHub spells the repo of
 # epic #73's ticket #44 Acme/App.
 kt_issues() {
   jq -cn \
-    --argjson i12 "$(kt_issue 12 "Add CSV" size/S 70)" \
-    --argjson i14 "$(kt_issue 14 "Add JSON" size/M 70)" \
+    --argjson i12 "$(kt_issue 12 "Add CSV" size/S,difficulty/easy 70)" \
+    --argjson i14 "$(kt_issue 14 "Add JSON" size/M,difficulty/medium 70)" \
     --argjson i70 "$(kt_issue 70 "Order export" "" "" 12,14)" \
     --argjson i42 "$(kt_issue 42 "Login fails" bug)" \
     --argjson i43 "$(kt_issue 43 "Fix export" "" "" "" https://github.com/acme/app/pull/80)" \
-    --argjson i44 "$(kt_issue 44 "Export orders" size/S)" \
-    --argjson i18 "$(kt_issue 18 "Export XML" size/M)" \
+    --argjson i44 "$(kt_issue 44 "Export orders" size/S,difficulty/easy)" \
+    --argjson i18 "$(kt_issue 18 "Export XML" size/M,difficulty/medium)" \
     --argjson i15 "$(kt_issue 15 "Slow page" bug)" \
     --argjson i17 "$(kt_issue 17 "Bad link" bug)" \
     --argjson i16 "$(kt_issue 16 "Old idea" "")" \
     --argjson i71 "$(kt_issue 71 "Old export" "" "" 12 | jq -c '.state = "CLOSED"')" \
     --argjson i72 "$(kt_issue 72 "Shared login" "" "" 44 | jq -c '.subIssues.nodes += [{number: 42, title: "Lib login", state: "OPEN", repository: {nameWithOwner: "acme/lib"}}]')" \
-    --argjson i46 "$(kt_issue 46 "Lib CSV" size/S 9 | jq -c '.parent.repository.nameWithOwner = "acme/lib"')" \
-    --argjson i47 "$(kt_issue 47 "Lib JSON" size/S 9 | jq -c '.parent.repository.nameWithOwner = "acme/lib"')" \
+    --argjson i46 "$(kt_issue 46 "Lib CSV" size/S,difficulty/easy 9 | jq -c '.parent.repository.nameWithOwner = "acme/lib"')" \
+    --argjson i47 "$(kt_issue 47 "Lib JSON" size/S,difficulty/easy 9 | jq -c '.parent.repository.nameWithOwner = "acme/lib"')" \
     --argjson i73 "$(kt_issue 73 "Spelled export" "" "" 44 | jq -c '.subIssues.nodes[0].repository.nameWithOwner = "Acme/App"')" \
     '{data: {repository: {i73: $i73, i12: $i12, i14: $i14, i70: $i70, i42: $i42, i43: $i43, i44: $i44, i18: $i18, i15: $i15, i17: $i17, i16: $i16, i71: $i71, i72: $i72, i46: $i46, i47: $i47}}}'
 }

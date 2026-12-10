@@ -29,14 +29,15 @@ Each issue gets a thread, titled with its number and title as `#42 Export orders
 | unlabeled | none of the above | the one you answer to the orchestrator's proposal, or none |
 | done | closed | none |
 
-The orchestrator proposes a skill for each unlabeled issue, in one list in its thread: the proposal, the model and effort its thread would get, the reason, and a quote from the issue. For an issue it would ship, it also reads the code the issue touches and gives a size by the [size rules](../../core/sizing/size.md), with the facts behind it, such as `S: one path, about 4 files`. That size picks the model, so a small unlabeled issue no longer runs on the biggest row. Answer the whole list in one reply, such as `all yes, but #14 is grill`, or `skip #15`. An answered issue starts as soon as it is free. Your answer goes on the issue as a label: `bug` for triage, `seed` for grill, the size label for ship, and `manual` for a task, which starts `/complete-task`. A `close` answer starts nothing and is yours. Change your answer, and the label the orchestrator wrote for the old one comes off; a label a teammate added stays. An issue whose labels already pick a step, as one a teammate sized meanwhile, gets no label. A label the repo lacks is made first, in the color the [issue rules](../../core/github/issue-rules.md) give it. A label GitHub refuses is named in the thread, and the thread starts anyway. Change a proposal to `#14 ship`, and the orchestrator sizes it from the code first. Answers live in the state file, so `/ship-set resume` keeps them. A ticket of any size ships, XXL too. An issue whose parts can ship on their own gets the proposal `Cut it with /file-epic` and starts nothing.
+The orchestrator proposes a skill for each unlabeled issue, in one list in its thread: the proposal, the model and effort its thread would get, the reason, and a quote from the issue. For an issue it would ship, it also reads the code the issue touches and gives a size by the [size rules](../../core/sizing/size.md), with the facts behind it, such as `S: one path, about 4 files`. Its Difficulty picks the effort. Answer the whole list in one reply, such as `all yes, but #14 is grill`, or `skip #15`. An answered issue starts as soon as it is free. Your answer goes on the issue as a label: `bug` for triage, `seed` for grill, the size label for ship, and `manual` for a task, which starts `/complete-task`. A `close` answer starts nothing and is yours. Change your answer, and the label the orchestrator wrote for the old one comes off; a label a teammate added stays. An issue whose labels already pick a step, as one a teammate sized meanwhile, gets no label. A label the repo lacks is made first, in the color the [issue rules](../../core/github/issue-rules.md) give it. A label GitHub refuses is named in the thread, and the thread starts anyway. Change a proposal to `#14 ship`, and the orchestrator sizes it from the code first. Answers live in the state file, so `/ship-set resume` keeps them. A ticket of any size ships, XXL too. An issue whose parts can ship on their own gets the proposal `Cut it with /file-epic` and starts nothing.
 
 An issue starts only when every issue that blocks it is closed. The Router, `../../core/route/router.sh`, picks the stage, the skill, and the effort, and you can name a model or effort that wins:
 
 | Issue | Model | Effort |
 |---|---|---|
-| `ready-to-build`, XS, or S | opus | medium |
-| M, L, or XL | opus | high |
+| `difficulty/easy` | opus | medium |
+| `difficulty/medium`, or none | opus | high |
+| `difficulty/hard` | opus | xhigh |
 | `/triage` or `/grill` | opus | high |
 | `/ready-pr` | opus | medium |
 | `/complete-task` | opus | medium |
