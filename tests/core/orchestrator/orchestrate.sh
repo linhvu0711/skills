@@ -875,6 +875,19 @@ t_fs_sizeless_ship_answer_proposes() {
   has stdout '"propose":["acme/app#42"]' "$out"
 }
 
+t_fs_xxl_proposal_proposed_again() {
+  # Given: unlabeled #42 proposed and answered xxl, as a run saved it before cut replaced that route
+  fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42
+  local st; st="$(fs_run)/state.json"
+  jq '.proposals["acme/app#42"] = {route: "xxl", answer: "xxl"}' "$st" > "$st.new" && mv "$st.new" "$st"
+  # When
+  fs_go check acme/app
+  # Then
+  eq exit 0 "$code"
+  has stdout '"propose":["acme/app#42"]' "$out"
+  lacks state '"xxl"' "$(cat "$st")"
+}
+
 t_fs_all_closed_done() {
   # Given: a run of #42, which went from bug (t1) to ticket (t2) and is now closed by merged PR 43
   local pr='{"number":43,"url":"https://github.com/acme/app/pull/43","state":"MERGED","createdAt":"2026-10-28T13:00:00Z","body":""}'
@@ -2526,6 +2539,7 @@ cases=(
   "a label gone from the issue is no longer the run's|t_fs_removed_label_not_owned"
   "a new PR keeps the two-PR wait|t_fs_new_pr_keeps_two_prs_wait"
   "a sizeless ship answer is proposed again|t_fs_sizeless_ship_answer_proposes"
+  "a saved xxl proposal is proposed again|t_fs_xxl_proposal_proposed_again"
   "all yes takes every sure proposal|t_fs_all_yes"
   "an answered issue waits for its blocker|t_fs_answered_waits_blocker"
   "a close answer starts nothing and writes nothing|t_fs_close_answer"

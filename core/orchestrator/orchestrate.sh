@@ -621,6 +621,12 @@ observe() {
   # of an issue in it, and the follow-ups a PR that closes one lists.
   local got todo new t3list issues joined statuses stack=false layer_prs="{}" left="[]" followups="[]"
   issues="{}"; joined="[]"
+  # A proposal that names a route no longer on the list, as `xxl` before cut
+  # replaced it, is dropped, so its issue is proposed again.
+  S="$(jq -c --arg l "$route_list" '($l | split("|")) as $ok | if .proposals then
+    .proposals |= with_entries(select(
+      (.value.route | . == null or . == "unsure" or IN($ok[]))
+      and (.value.answer | . == null or . == "skip" or IN($ok[])))) else . end' <<<"$S")"
   # A ship-stack Run joins no issue by itself: each new one, and each
   # follow-up a Layer's PR lists, waits for the orchestrator's judgment.
   if [ "$(jq -r .skill <<<"$S")" = ship-stack ]; then
