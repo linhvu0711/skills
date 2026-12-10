@@ -78,12 +78,12 @@ t_rr_seed() {
   has stdout '"effort":"high"' "$out"
 }
 
-t_rr_xxl_before_ship() {
-  # Given: an XXL label beside ready-to-build
+t_rr_xxl_ships() {
+  # Given: issue #42, open, labels size/XXL and ready-to-build
   # When
   rr_go '["size/XXL","ready-to-build"]'
   # Then
-  eq stdout '{"stage":"too-big","step":null,"stop":false,"model":null,"model_from":null,"effort":null,"effort_from":null,"reason":"XXL: cut it with /file-epic","pr":null}' "$out"
+  has stdout '"stage":"ticket","step":"ship"' "$out"
 }
 
 t_rr_ship_efforts() {
@@ -124,6 +124,14 @@ t_rr_answer_routes() {
   has stdout '"stage":"unlabeled","step":"ship"' "$out"
   has stdout '"effort":"high"' "$out"
   has stdout '"reason":"answer ship, size M"' "$out"
+}
+
+t_rr_cut_answer() {
+  # Given: issue #42, open, no label
+  # When
+  rr_go '[]' -- --answer cut
+  # Then
+  eq stdout '{"stage":"unlabeled","step":null,"stop":false,"model":null,"model_from":null,"effort":null,"effort_from":null,"reason":"answer cut: cut it with /file-epic","pr":null}' "$out"
 }
 
 t_rr_close_answer() {
@@ -169,12 +177,13 @@ cases=(
   "a task starts complete-task|t_rr_task"
   "a bug starts triage|t_rr_bug"
   "a seed starts grill|t_rr_seed"
-  "XXL is caught before ship|t_rr_xxl_before_ship"
+  "an XXL ticket ships|t_rr_xxl_ships"
   "ship effort by size|t_rr_ship_efforts"
   "ready-to-build ships at medium|t_rr_ready_to_build"
   "no label needs a proposal|t_rr_unlabeled"
   "an answer routes an unlabeled issue|t_rr_answer_routes"
   "a close answer starts nothing|t_rr_close_answer"
+  "a cut answer starts nothing|t_rr_cut_answer"
   "a pick beats the labels|t_rr_pick_beats_label"
   "a ready-pr pick takes the one open PR|t_rr_pick_ready_pr"
   "a named model and effort win|t_rr_named_model_effort"

@@ -51,18 +51,17 @@ Done when every finding is answered or already settled.
 
 ## 3. Change list
 
-First group the ticket finds of each repo into as few tickets as the work allows. A ticket is one issue and one PR, so work that belongs together is filed, planned, and reviewed once. Finds share a ticket when all three hold:
+First group the ticket finds of each repo into as few tickets as the work allows. A ticket is one issue and one PR, so work that belongs together is filed, planned, and reviewed once. Finds share a ticket when both hold:
 
 - the finds have one type, as `refactor` or `fix`;
 - one PR would do them together, and a reviewer reads it as one change: they change the same files or the same module, they are the same kind of fix, or one answer in the grill settled them;
-- the ticket stays XL or smaller, the limit of an epic child, so it fits one fresh window and one PR.
 
 A find that shares no file, module, or kind of fix with another gets a ticket of its own. Number the tickets in list order: `Ticket 1`, `Ticket 2`.
 
 Then place each doc change: the skill's **Docs**, and each doc entry the grill handed back, `with code` or `already true`.
 
 - A doc change goes on a code ticket, under `## Docs to write` per `../github/issue-rules.md` § Docs to write, when it changes that ticket's files or one grill answer settled them together, and it links no find of that ticket. A `with code` entry always goes on its ticket.
-- Every other doc change goes on a **docs ticket**, type `docs`. Group the doc changes of a repo by the three rules above; a group over XL splits. A run with only doc changes files one docs issue.
+- Every other doc change goes on a **docs ticket**, type `docs`. Group the doc changes of a repo by the two rules above. A run with only doc changes files one docs issue.
 - A docs ticket that holds a rule or a lint setting of the Standard is `Ticket 1` of its repo and blocks every code ticket there, so each code ticket is planned and reviewed by the new rules.
 - A doc change that links another ticket writes the link by find, as `see #<ticket of R4>` or `Old way: moment (#<ticket of R7>)`. Step 5 puts in the numbers.
 

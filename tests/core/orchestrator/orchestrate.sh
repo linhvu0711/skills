@@ -582,17 +582,15 @@ t_fs_epic_brings_subs() {
   eq set '["acme/app#70","acme/app#71"]' "$(fs_state .set)"
 }
 
-t_fs_xxl_starts_nothing() {
-  # Given: a run of #42 "Rewrite the order store", open, size/XXL
-  fs_setup; fs_issue 42 OPEN '["size/XXL"]' '[]' '[]' '[]' "Rewrite the order store"; fs_start 42
+t_fs_cut_answer() {
+  # Given: a run of unlabeled #42 "Rewrite the order store", label p1, proposed cut, answered yes
+  fs_setup; fs_issue 42 OPEN '["p1"]' '[]' '[]' '[]' "Rewrite the order store"; fs_start 42
+  fs_go proposed acme/app 42 cut; fs_go change acme/app answer 42 yes
   # When
   fs_go check acme/app
   # Then
-  eq exit 0 "$code"
   has stdout '"starts":[]' "$out"
-  has stdout '"stage":"too-big"' "$out"
-  eq card '{"column":"shape","mark":"you","action":"Cut it with /file-epic","chip":"ticket · XXL"}' \
-    "$(fs_board '.issues[0] | {column, mark, action, chip}')"
+  eq card '{"column":"shape","mark":"you","action":"Cut it with /file-epic"}' "$(fs_board '.issues[0] | {column, mark, action}')"
 }
 
 t_fs_followup_joins() {
@@ -1462,7 +1460,7 @@ t_fs_no_label_answers() {
   fs_setup; fs_issue 42 OPEN '["p1"]'; fs_issue 43 OPEN '[]'; fs_issue 44 OPEN '[]'; fs_issue 45 OPEN '[]'
   fs_start 42 43 44 45
   local a got=""
-  for a in "42 close" "43 skip" "44 ready-pr" "45 xxl"; do
+  for a in "42 close" "43 skip" "44 ready-pr" "45 cut"; do
     # When
     # shellcheck disable=SC2086 # the issue and the answer, as two words
     fs_go change acme/app answer $a
@@ -2414,7 +2412,7 @@ cases=(
   "an added unlabeled issue is listed to propose|t_fs_added_unlabeled_listed"
   "proposed prints the model and effort|t_fs_proposed_prints_row"
   "proposed takes the use pick|t_fs_proposed_use_wins"
-  "an XXL issue starts nothing and asks you to cut it|t_fs_xxl_starts_nothing"
+  "a cut answer asks you to cut it|t_fs_cut_answer"
   "an answer keeps the size|t_fs_answer_keeps_size"
   "a ship proposal launches with its size|t_fs_ship_proposal_size_launches"
   "a size label wins over the proposal's size|t_fs_label_wins_proposal_size"
@@ -2423,7 +2421,7 @@ cases=(
   "a ready-to-build ticket with no size ships|t_fs_ready_to_build_ships"
   "a quiet thread's row says to restart it|t_fs_quiet_thread_restart_action"
   "a yes writes the label that fits|t_fs_yes_writes_labels"
-  "close, skip, ready-pr, and xxl write no label|t_fs_no_label_answers"
+  "close, skip, ready-pr, and cut write no label|t_fs_no_label_answers"
   "a ship answer records its size and starts|t_fs_ship_answer_size_starts"
   "a changed answer swaps the label|t_fs_changed_answer_swaps_label"
   "a missing label is made, then added|t_fs_missing_label_made"

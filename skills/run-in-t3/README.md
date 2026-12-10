@@ -33,7 +33,7 @@ Every thread runs on opus unless you name a model. Each issue gets its own threa
 
 An issue with no label that picks a skill gets a proposal: the skill it guesses, the effort, the reason, and a short quote from the issue. Nothing starts until you say yes. Your yes goes on the issue as a label (`bug`, `seed`, `manual`, or a size), so no skill has to guess that issue again.
 
-A closed issue, an XXL one, a task that waits outside, and an issue with two open PRs get no thread, and the report says why.
+A closed issue, a task that waits outside, and an issue with two open PRs get no thread, and the report says why.
 
 The chat gets one line per thread, then one line per issue with no thread:
 

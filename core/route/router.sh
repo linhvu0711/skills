@@ -4,7 +4,7 @@
 # orchestrator ask it; it never calls GitHub, so a caller that holds many
 # issues reads them once and asks for each.
 #
-# Usage: router.sh [--pick <step>] [--answer <word>] [--size XS|S|M|L|XL] [--model M] [--effort E] < <issue json>
+# Usage: router.sh [--pick <step>] [--answer <word>] [--size XS|S|M|L|XL|XXL] [--model M] [--effort E] < <issue json>
 #
 # stdin: one issue in the shape GitHub's GraphQL API gives it: number,
 # state, labels {nodes {name}}, subIssues {nodes}, and
@@ -28,7 +28,6 @@
 #   one open PR                 pr        /ready-pr <that PR>; two or more: no step, a stop
 #   bug                         bug       /triage
 #   seed                        seed      /grill
-#   an XXL size label           too-big   no step: cut it with /file-epic
 #   a size label, ready-to-build ticket   /ship
 #   an answer                   unlabeled the answer's step, if it has one
 #   none of these               unlabeled no step: propose one
@@ -89,7 +88,7 @@ effort_of() {
   case "$1" in
     ship)
       if [ "$3" = 1 ]; then echo medium; return; fi
-      case "$2" in XS|S) echo medium ;; M|L|XL) echo high ;; esac ;;
+      case "$2" in XS|S) echo medium ;; M|L|XL|XXL) echo high ;; esac ;;
     triage|grill) echo "$analysis_effort" ;;
     ready-pr|complete-task) echo medium ;;
   esac
@@ -132,7 +131,6 @@ case "$kind" in
   bug) out bug triage bug ;;
   seed) out seed grill seed ;;
   ticket)
-    if [ "$label_size" = XXL ]; then out too-big "" "XXL: cut it with /file-epic"; fi
     if has ready-to-build; then out ticket ship ready-to-build false "" "$label_size" 1; fi
     out ticket ship "size $label_size" false "" "$label_size" ;;
 esac
@@ -142,6 +140,6 @@ case "$answer" in
   ready-pr) out unlabeled "" "#$number has no open PR" true ;;
   task) out unlabeled "" "answer task: yours" ;;
   close) out unlabeled "" "answer close: yours to close" ;;
-  xxl) out unlabeled "" "answer xxl: cut it with /file-epic" ;;
+  cut) out unlabeled "" "answer cut: cut it with /file-epic" ;;
 esac
 out unlabeled "" "no label picks a step: propose one"

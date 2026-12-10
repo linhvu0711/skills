@@ -178,7 +178,7 @@ _Avoid_: rework, second pass, iteration
 ## PRs
 
 **Size**:
-How many lines a change adds and removes, leaving out tests (unless it changes only tests), whitespace-only and blank-line changes, lockfiles, and `linguist-generated` files. XS is 0–9 lines, S 10–29, M 30–99, L 100–499, XL 500–999, XXL 1,000 or more. A script counts a PR's Size. A ticket's Size is a guess on the same scale, and no ticket is XXL.
+How many lines a change adds and removes, leaving out tests (unless it changes only tests), whitespace-only and blank-line changes, lockfiles, and `linguist-generated` files. XS is 0–9 lines, S 10–29, M 30–99, L 100–499, XL 500–999, XXL 1,000 or more. A script counts a PR's Size. A ticket's Size is a guess on the same scale, and a ticket may be any Size.
 _Avoid_: scope, effort, weight
 
 **Readiness verdict**:
@@ -436,7 +436,7 @@ The step the agent guesses for an issue with no label that picks one, read from 
 _Avoid_: suggestion, route guess
 
 **Stage**:
-Where an issue is, read from GitHub: unlabeled, seed, bug, ticket, too big (XXL), PR open, task, waiting, epic, or done. The Router turns a Stage into the skill a new thread starts with; at unlabeled, the user's answer to a Proposal picks it. One thread for each issue at each Stage.
+Where an issue is, read from GitHub: unlabeled, seed, bug, ticket, PR open, task, waiting, epic, or done. The Router turns a Stage into the skill a new thread starts with; at unlabeled, the user's answer to a Proposal picks it. One thread for each issue at each Stage.
 _Avoid_: status, state, phase
 
 **Task turn**:

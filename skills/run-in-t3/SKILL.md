@@ -28,7 +28,7 @@ The Router, `../../core/route/router.sh`, reads one issue and gives the step its
    #<n> <title> · not sure: /<a> (<reason a>) or /<b> (<reason b>) · <size line> · "<quote>"
    ```
 
-   `<what>` is `/<skill>`, `yours` for `task`, `close it` for `close`, or `Cut it with /file-epic` for `xxl`. `<size line>` is the estimate line from `propose.md` § Size; no size, leave it out. `<model> <effort>` is from the `route` line; leave it out for `task`, `close`, and `xxl`. `<quote>` is at most 12 words from the issue that back the reason.
+   `<what>` is `/<skill>`, `yours` for `task`, `close it` for `close`, or `Cut it with /file-epic` for `cut`. `<size line>` is the estimate line from `propose.md` § Size; no size, leave it out. `<model> <effort>` is from the `route` line; leave it out for `task`, `close`, and `cut`. `<quote>` is at most 12 words from the issue that back the reason.
 
    Each yes, or a skill named for an issue: write it, and post the line it prints:
 
@@ -36,7 +36,7 @@ The Router, `../../core/route/router.sh`, reads one issue and gives the step its
    scripts/kickoff.sh label <owner/repo> <n> <word> [--size <size>]
    ```
 
-   A `#n ship` with no size: size it per `propose.md` § Size first. Then run `route` again with the same `--answer` and `--size` for the answered issues, and pass them to `thread` in step 5 as well, so an issue whose label was not written still routes. A skip, `close`, `task`, or `xxl` answer gets no thread: its report line is `skipped`, `close it`, `a task for you`, or `XXL, cut it with /file-epic`.
+   A `#n ship` with no size: size it per `propose.md` § Size first. Then run `route` again with the same `--answer` and `--size` for the answered issues, and pass them to `thread` in step 5 as well, so an issue whose label was not written still routes. A skip, `close`, `task`, or `cut` answer gets no thread: its report line is `skipped`, `close it`, `a task for you`, or `cut it with /file-epic`.
 4. **Group.** Put the issues whose line has a step and no `stop` into threads, by the user's words. Only `/ship` threads take several issues; every other step gets one thread per issue. An epic's line has no step: the lines after it are its tickets. "The whole epic" is one `ship` thread named by the epic alone when each ticket line has step `ship` or stage `task`, `waiting`, or `done`. When any other ticket gets no thread, name the tickets with step `ship` instead: they go in one `ship` thread, as one PR.
    - No grouping words, and every issue routes to `ship`: one thread per issue.
    - Words that group `ship` issues, as "12 and 14 together": one thread for them, as one PR.
