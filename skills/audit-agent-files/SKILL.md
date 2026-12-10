@@ -10,7 +10,7 @@ Every line of an agent file costs attention on each run that loads it. A line th
 
 Read `../../core/subagents/facts.md` first: you are the brain, helpers retrieve, short lookups are yours.
 
-Then read `../../core/clean-codebase/run.md` and follow it whole. It scans and reports, then hands the rows to the health flow of `../../core/clean-codebase/health-flow.md`: grill, gap check, change list, file, and writes. It asks this skill for four things: § Kinds, § Search, § Helper, and § Apply, below. Before the run's Scan, take two steps of your own:
+Then read `../../core/clean-codebase/run.md` and follow it whole. It scans and reports, then hands the rows to the health flow of `../../core/clean-codebase/health-flow.md`: grill, gap check, change list, file, and links. It asks this skill for four things: § Kinds, § Search, § Helper, and § Apply, below. Before the run's Scan, take two steps of your own:
 
 1. **Window.** 30 days back from today, or the window the user names, any way they name it, as `last 60 days`, `since 2026-11-01`, or `from 2026-10-01 to 2026-10-31`. Turn it into a `--since` day and, when it has an end, an `--until` day, both `YYYY-MM-DD`. Words that name no date range: say `No date range in "<words>": name one, as last 60 days or from 2026-10-01 to 2026-10-31.` and stop.
 2. **Read count.** Run
@@ -74,7 +74,7 @@ No agent file: the rows file has no rows, and its `not_checked` holds `Agent fil
 ## Apply
 
 - **Tickets.** Every row answered `fix`, and every row answered `keep-and-mark` with a ticket, is a ticket row, with its fix as its advice says: `delete the line in skills/demo/SKILL.md:12 that repeats scripts/check.sh`, `scripts/check.sh checks the subject length, its error names the limit, the line in AGENTS.md:40 goes`, or `delete docs/old-guide.md`.
-- **No edits.** The skill changes no text: § Writes runs only the Run table.
+- **No edits.** The skill changes no text: it gives no doc changes, and the run writes only the Run table line, outside the repo.
 
 ## Globals
 

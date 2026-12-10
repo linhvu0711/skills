@@ -141,8 +141,8 @@ Solid line: starts the next skill by itself. Long dashes: you run the next skill
 |---|---|
 | [audit-architecture](skills/audit-architecture/) | Finds design problems across the repo, shows each as a card with a before and after diagram, then files the redesigns. |
 | [audit-ci](skills/audit-ci/) | Times a repo's GitHub Actions runs, finds what makes CI slow, dishonest, or unsafe, shows a report, then grills you and files the fixes. |
-| [audit-coding-standards](skills/audit-coding-standards/) | Makes your repo's `CODING_STANDARDS.md` when it has none, and checks it when it has one: researches your stack, reads your code, shows a report page, asks only your choices, then files tickets and writes the rules. |
-| [audit-tech-debt](skills/audit-tech-debt/) | Finds what teaches agents bad habits: bad comments, unused code, copies, and hacks. Shows them on a report page, and after your go edits comments, files tickets, and adds rules, with no code changed and nothing committed. |
+| [audit-coding-standards](skills/audit-coding-standards/) | Makes your repo's `CODING_STANDARDS.md` when it has none, and checks it when it has one: researches your stack, reads your code, shows a report page, asks only your choices, then files tickets, with the rules in a docs ticket. |
+| [audit-tech-debt](skills/audit-tech-debt/) | Finds what teaches agents bad habits: bad comments, unused code, copies, and hacks. Shows them on a report page, and after your go files tickets, with comment edits and rules in a docs ticket, and changes no file in the repo. |
 | [audit-agent-sessions](skills/audit-agent-sessions/) | Reads sessions from every harness it has an adapter for, and PRs no session touched; finds where the agent struggled and what worked, and turns what repeats into shared fixes: checks, pointers, standards, skills. |
 | [audit-agent-files](skills/audit-agent-files/) | Sweeps the agent files line by line: what repeats the code, what a program owns, what needs judgment, and which files no agent opened in 30 days. Files a ticket for each after your go, with no text edited. |
 
