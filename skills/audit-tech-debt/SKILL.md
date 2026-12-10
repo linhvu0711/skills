@@ -1,16 +1,16 @@
 ---
 name: audit-tech-debt
-description: "Find what teaches agents bad habits in a repo: bad comments, unused code, copies, and hacks. Show them on a report page, talk through your choices, and after your go edit comments, file tickets, and add rules, with no code changed and nothing committed. Use when the user asks what in a repo teaches agents bad habits."
+description: "Find what teaches agents bad habits in a repo: bad comments, unused code, copies, and hacks. Show them on a report page, talk through your choices, and after your go file tickets, with the comment edits and rules in a docs ticket, and no file in the repo changed. Use when the user asks what in a repo teaches agents bad habits."
 disable-model-invocation: true
 ---
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
-Agents copy what the code shows them. A `// temp fix, clean up later` comment reads as "hacks are fine here", a stale comment reads as truth, an unused function reads as the way to do a job, and a copy or a hack invites one more. This skill finds those, and after the user's go it edits comments, files a ticket for each fix, and adds a rule where one stops the next. It changes comment lines only: a fix to code is a ticket.
+Agents copy what the code shows them. A `// temp fix, clean up later` comment reads as "hacks are fine here", a stale comment reads as truth, an unused function reads as the way to do a job, and a copy or a hack invites one more. This skill finds those, and after the user's go it files a ticket for each fix, and a docs ticket with the comment edits and a rule where one stops the next. It changes no file in the repo: its docs ticket changes comment lines only, and a fix to code is a ticket.
 
 Read `../../core/subagents/facts.md` first: you are the brain, helpers retrieve, short lookups are yours.
 
-Then read `../../core/clean-codebase/run.md` and follow it whole. It scans and reports, then hands the rows to the health flow of `../../core/clean-codebase/health-flow.md`: grill, gap check, change list, file, and writes. It asks this skill for four things: § Kinds, § Search, § Helper, and § Apply, below.
+Then read `../../core/clean-codebase/run.md` and follow it whole. It scans and reports, then hands the rows to the health flow of `../../core/clean-codebase/health-flow.md`: grill, gap check, change list, file, and links. It asks this skill for four things: § Kinds, § Search, § Helper, and § Apply, below.
 
 ## Always stays
 
@@ -97,20 +97,20 @@ One helper per kind, one per batch. Each brief holds the batch's files and the s
 ## Apply
 
 - **Tickets.** A row on Unused code, Copies, or Hacks whose answer is `fix`, and a row whose answer is `keep-and-mark` with a ticket, is a ticket row, with its fix: `delete formatV1: no caller in the code, strings, scripts, or config`, `keep parseDate in src/dates.ts, call it from src/orders.ts and src/billing.ts`, or a workaround for a browser version the repo no longer supports.
-- **Edits.** After the run filed the tickets and wrote the ADRs:
+- **Docs ticket.** Each comment edit is a line of the docs ticket, per `../../core/clean-codebase/run.md` § Docs ticket, part 2: its `path:line`, and its new text or `delete`. The ticket names the rule for each kind of edit, so its builder makes it:
   - delete: the whole line when the comment is the whole line, else only the comment and the space before it;
-  - correct: replace the comment's text with the new text from the change list;
+  - correct: replace the comment's text with the new text from the docs ticket;
   - long note of why: replace the note with one line in the file's comment form, `Why: see docs/adr/<file>.md`;
-  - keep and mark: add ` see #<n>` for a ticket or ` see docs/adr/<file>.md` for an ADR at the end of the comment, in the repo's form for links when it has one. A tool line, as `// eslint-disable-next-line no-console`, gets the link on its own comment line above it instead, and above the whole stack when directives sit one over the other, as an `eslint-disable-next-line` over a `// @ts-ignore`, so each directive keeps its target. A place with no comment gets a new comment line above it, in the file's comment form, saying what it works around and the link, as `// cast until the API types land, see #123`.
+  - keep and mark: add ` see #<n>` for a ticket, written ` see #<ticket of R4>` until the flow's step 5 fills it, or ` see docs/adr/<file>.md` for an ADR at the end of the comment, in the repo's form for links when it has one. A tool line, as `// eslint-disable-next-line no-console`, gets the link on its own comment line above it instead, and above the whole stack when directives sit one over the other, as an `eslint-disable-next-line` over a `// @ts-ignore`, so each directive keeps its target. A place with no comment gets a new comment line above it, in the file's comment form, saying what it works around and the link, as `// cast until the API types land, see #123`.
 - **No code fix.** A `fix` on Unused code, Copies, or Hacks changes no code here: its ticket is the change.
-- **Diff check.** Then `git diff -U0` on the files you edited. Each changed line is a comment line, or keeps its code outside the comment as it was, as `foo(); // loop` that becomes `foo();`. A file with any other change: undo your edits in that file, and name it in chat with the line whose code changed.
+- **Comment check.** The docs ticket's last Done-when line: `git diff -U0` on the files it edits shows each changed line is a comment line, or keeps its code outside the comment as it was, as `foo(); // loop` that becomes `foo();`.
 
 ## Examples
 
 **User:** `/audit-tech-debt`
 
-The scan holds 300 files and 4 copy groups: 12 comment, 30 unused, 1 copy, and 30 hack helpers. The report: `I found 7 things. I would fix 4. 2 need your choice. 1 is Known: an open ticket covers it.` `Comments that repeat the code` is Still spreading, with 3 new places since the last run. The grill asks two questions: a long note of why in `src/orders/retry.ts` becomes an ADR, the Safari hack gets a ticket, and an `as any` in `src/api/user.ts:40`, whose trail shows PR #88 added it until the API types land, is kept and marked with a ticket. The gap check finds nothing. The change list holds 2 tickets, an epic, 1 ADR, and 252 comment edits. The user says go, then go again on file-epic's breakdown. `R3 → #124 (epic #123)`, `R4 → #125 (epic #123)`, the ADR, the edits with ` see #125` on the `as any`, a line in the Run table, then `Ready for a pull request`.
+The scan holds 300 files and 4 copy groups: 12 comment, 30 unused, 1 copy, and 30 hack helpers. The report: `I found 7 things. I would fix 4. 2 need your choice. 1 is Known: an open ticket covers it.` `Comments that repeat the code` is Still spreading, with 3 new places since the last run. The grill asks two questions: a long note of why in `src/orders/retry.ts` becomes an ADR, the Safari hack gets a ticket, and an `as any` in `src/api/user.ts:40`, whose trail shows PR #88 added it until the API types land, is kept and marked with a ticket. The gap check finds nothing. The change list holds 3 tickets, an epic: a docs ticket with 1 ADR and 252 comment edits, then the two fixes. The user says go, then go again on file-epic's breakdown. `docs → #124 (epic #123)`, `R3 → #125 (epic #123)`, `R4 → #126 (epic #123)`; step 5 fills ` see #126` on the `as any` line of #124, and adds a line in the Run table.
 
 **User:** `/audit-tech-debt src/billing`
 
-The search finds comments in 6 files: 1 helper. Every comment there always stays. The page says `I found nothing to change.`, and the run ends with nothing written.
+The search finds comments in 6 files: 1 helper. Every comment there always stays. The page says `I found nothing to change.`, and the run ends with nothing filed.

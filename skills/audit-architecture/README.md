@@ -1,6 +1,6 @@
 # audit-architecture
 
-Finds code that needs a new design: modules too thin, parts that leak their inside, code that is hard to test, and parts built for more than their job. It shows each one as a card with a before and after diagram, and after your go it files the redesigns as tickets. It changes no code and commits nothing.
+Finds code that needs a new design: modules too thin, parts that leak their inside, code that is hard to test, and parts built for more than their job. It shows each one as a card with a before and after diagram, and after your go it files the redesigns as tickets. It changes no file in the repo.
 
 ## Use it when
 
@@ -21,9 +21,9 @@ The parts of the code that changed most in the repo's last 200 commits come firs
 
 Then it asks only about the cards that need you, one question at a time, through [grill](../grill/). For a deepening it asks what the new module must hold, which dependencies sit behind its seam, its shape, and which tests stay. When two or more cards are left, a second model checks your answers for gaps and for facts the code contradicts, and asks you about each one it finds. Then it prints one change list in chat: the tickets, the new rules, and the ADRs. Redesigns of one type that change the same files or module share a ticket, such as two thin modules in one folder, and a redesign that shares no file with another gets a ticket of its own. Say `go`, or name a line to change, such as `split R2 out of Ticket 1`.
 
-After the go it files the redesigns as tickets typed `refactor`. Two or more go under one parent epic through [file-epic](../file-epic/), which shows its breakdown for one more go; one goes alone through [file-issue](../file-issue/). [make-plan](../make-plan/) plans each with a lock test only for a behavior the test rules give a test, where no test covers it. A design you keep on purpose gets an ADR, and the next run leaves it out. It adds each rule to `CODING_STANDARDS.md` and one line to the Run table in `~/.agents/artifacts/codebase/runs-<owner>-<repo>.md`, outside the repo. It changes no code and adds no comment that links a ticket. Nothing is committed. The last line is `Ready for a pull request` when a file changed.
+After the go it files the redesigns as tickets typed `refactor`. Two or more go under one parent epic through [file-epic](../file-epic/), which shows its breakdown for one more go; one goes alone through [file-issue](../file-issue/). [make-plan](../make-plan/) plans each with a lock test only for a behavior the test rules give a test, where no test covers it. A design you keep on purpose gets an ADR, and the next run leaves it out. Those ADRs and each rule for `CODING_STANDARDS.md` go in one docs ticket, filed with the rest, and first when it holds a rule. It adds no comment that links a ticket. It changes no file in the repo. The one write is a line in the Run table at `~/.agents/artifacts/codebase/runs-<owner>-<repo>.md`, outside the repo. [ship](../ship/) builds each ticket, the docs ticket too.
 
-When it finds nothing, the page says so, and the skill asks nothing and writes nothing. Stop the grill before the go and it files and writes nothing. Without GitHub, you still get the report, the talk, and the change list in chat. A list with a ticket ends there, with nothing filed or written; a list with no ticket needs no GitHub, so its writes run. A ticket it cannot file, as with a login that may not file issues, stops the run before it writes any file. Say `continue` and it files the rest, then writes.
+When it finds nothing, the page says so, and the skill asks nothing and files nothing. Stop the grill before the go and it files nothing. Without GitHub, you still get the report, the talk, and the change list in chat, and the run ends there. A ticket it cannot file, as with a login that may not file issues, stops the run. Say `continue` and it files the rest.
 
 ## Needs
 
@@ -37,7 +37,6 @@ When it finds nothing, the page says so, and the skill asks nothing and writes n
 ## Fits with
 
 - Calls [grill](../grill/), [file-epic](../file-epic/), and [file-issue](../file-issue/). A rule goes in through the Standard's shared step, as in [audit-tech-debt](../audit-tech-debt/).
-- Hands off to [make-pr](../make-pr/) for the ADRs and rules it leaves uncommitted.
 - [make-plan](../make-plan/) and [ship](../ship/) build a ticket it filed: `/ship #42`.
 - Unused code, copies, hacks, and comments go to [audit-tech-debt](../audit-tech-debt/).
 - Two ways to do one job go to [audit-coding-standards](../audit-coding-standards/).

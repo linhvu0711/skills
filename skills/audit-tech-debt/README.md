@@ -1,6 +1,6 @@
 # audit-tech-debt
 
-Finds what teaches agents bad habits in a repo: bad comments, unused code, copies, and hacks. It shows them on a report page, and after your go it edits comments, files tickets, and adds rules. It changes no code and commits nothing.
+Finds what teaches agents bad habits in a repo: bad comments, unused code, copies, and hacks. It shows them on a report page, and after your go it files tickets, with the comment edits and rules in a docs ticket. It changes no file in the repo.
 
 ## Use it when
 
@@ -14,11 +14,11 @@ The page has a section per kind. In Comments, each row is one kind of bad commen
 
 Some comments always stay: a short comment that says why, a license header, a doc comment on a public function, a tool line with a reason, a shebang, a pragma, and the `Given`, `When`, and `Then` lines in a test. A long note of why still gets a row, and so does a hack, even when its comment says why.
 
-Then it asks only about the rows that need you, one question at a time, through [grill](../grill/). Rows with a clear answer get no question. A hack whose fix is unclear is settled there, or you drop it. When two or more rows are left, a second model checks your answers for gaps and for facts the code contradicts, and asks you about each one it finds. Then it prints one change list in chat: the tickets, the new rules, the lint settings, the comment edits, and the ADRs. Rows of one type that change the same files share a ticket, such as two unused helpers in one file, and a row that shares no file with another gets a ticket of its own. Say `go`, or name a line to change, such as `split R7 out of Ticket 1`.
+Then it asks only about the rows that need you, one question at a time, through [grill](../grill/). Rows with a clear answer get no question. A hack whose fix is unclear is settled there, or you drop it. When two or more rows are left, a second model checks your answers for gaps and for facts the code contradicts, and asks you about each one it finds. Then it prints one change list in chat: the tickets, and the docs ticket with the new rules, the lint settings, the comment edits, and the ADRs. Rows of one type that change the same files share a ticket, such as two unused helpers in one file, and a row that shares no file with another gets a ticket of its own. Say `go`, or name a line to change, such as `split R7 out of Ticket 1`.
 
-After the go it files the tickets first. A fix to unused code, a copy, or a hack becomes a ticket, since the skill changes no code. Two or more go under one parent epic through [file-epic](../file-epic/), which shows its breakdown for one more go; one goes alone through [file-issue](../file-issue/). It writes an ADR for each long note of why and leaves one line with the link in the code. It edits the comments, adds a ticket or ADR link to each hack you keep, as a new comment line when it had none, and checks that `git diff` on the code files shows only comment lines. It adds each rule to `CODING_STANDARDS.md`, and one line to the Run table in `~/.agents/artifacts/codebase/runs-<owner>-<repo>.md`, outside the repo, so the next run knows what is new. Nothing is committed. The last line is `Ready for a pull request` when a file changed.
+After the go it files the tickets first. A fix to unused code, a copy, or a hack becomes a ticket, since the skill changes no code. Two or more go under one parent epic through [file-epic](../file-epic/), which shows its breakdown for one more go; one goes alone through [file-issue](../file-issue/). Everything else goes in one docs ticket, filed with the rest: an ADR for each long note of why, with one line that links it in place of the note; each comment edit, as its file, line, and new text; a ticket or ADR link for each hack you keep, as a new comment line when it had none; and each rule for `CODING_STANDARDS.md`. Its last check is that `git diff` on the code files shows only comment lines. Once every ticket exists, the skill puts the ticket numbers into the docs ticket's links. It changes no file in the repo. The one write is a line in the Run table at `~/.agents/artifacts/codebase/runs-<owner>-<repo>.md`, outside the repo, so the next run knows what is new. [ship](../ship/) builds each ticket, the docs ticket too.
 
-When it finds nothing, the page says so, and the skill asks nothing and writes nothing. Stop the grill before the go and it files and writes nothing. Without GitHub, you still get the report, the talk, and the change list in chat. A list with a ticket ends there, with nothing filed or written; a list with no ticket needs no GitHub, so its writes run. A ticket it cannot file, as with a login that may not file issues, stops the run before it writes any file. Say `continue` and it files the rest, then writes.
+When it finds nothing, the page says so, and the skill asks nothing and files nothing. Stop the grill before the go and it files nothing. Without GitHub, you still get the report, the talk, and the change list in chat, and the run ends there. A ticket it cannot file, as with a login that may not file issues, stops the run. Say `continue` and it files the rest.
 
 ## Needs
 
@@ -31,7 +31,6 @@ When it finds nothing, the page says so, and the skill asks nothing and writes n
 ## Fits with
 
 - Calls [grill](../grill/), [file-epic](../file-epic/), and [file-issue](../file-issue/). A rule goes in through the Standard's shared step, as in [audit-coding-standards](../audit-coding-standards/).
-- Hands off to [make-pr](../make-pr/) for the files it leaves uncommitted.
 - [ship](../ship/) can fix a ticket it filed later: `/ship #42`.
 - Two ways to do one job go to [audit-coding-standards](../audit-coding-standards/); the same code twice stays here.
 - A wait or a retry in a test or CI goes to [audit-ci](../audit-ci/).
