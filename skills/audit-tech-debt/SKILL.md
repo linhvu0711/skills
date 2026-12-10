@@ -103,7 +103,7 @@ One helper per kind, one per batch. Each brief holds the batch's files and the s
   - long note of why: replace the note with one line in the file's comment form, `Why: see docs/adr/<file>.md`;
   - keep and mark: add ` see #<n>` for a ticket, written ` see #<ticket of R4>` until the flow's step 5 fills it, or ` see docs/adr/<file>.md` for an ADR at the end of the comment, in the repo's form for links when it has one. A tool line, as `// eslint-disable-next-line no-console`, gets the link on its own comment line above it instead, and above the whole stack when directives sit one over the other, as an `eslint-disable-next-line` over a `// @ts-ignore`, so each directive keeps its target. A place with no comment gets a new comment line above it, in the file's comment form, saying what it works around and the link, as `// cast until the API types land, see #123`.
 - **No code fix.** A `fix` on Unused code, Copies, or Hacks changes no code here: its ticket is the change.
-- **Comment check.** The docs ticket's last Done-when line: `git diff -U0` on the files it edits shows each changed line is a comment line, or keeps its code outside the comment as it was, as `foo(); // loop` that becomes `foo();`.
+- **Comment check.** The docs ticket's last Done-when line: `git diff -U0` on the code files where it edits comments shows each changed line is a comment line, or keeps its code outside the comment as it was, as `foo(); // loop` that becomes `foo();`.
 
 ## Examples
 
