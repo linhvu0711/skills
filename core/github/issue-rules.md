@@ -66,19 +66,41 @@ Priority and size never appear in the title. They are labels.
 
 ## Size
 
-The ruler is `../sizing/size.md`; read it. A ticket's size is a guess of its changed lines on that scale, from the files the chat and the lookup round name, said as one estimate line, as `L: about 300 lines, 6 files`. The PR's script measures the same scale, so the ticket's label and the PR's label mean the same thing. XL is a ticket like any other.
+The ruler is `../sizing/size.md`; read it. A ticket's size is a guess of its changed lines on that scale, from the files the chat and the lookup round name, said as one estimate line, as `L: about 300 lines, 6 files`. The PR's script measures the same scale, so the ticket's label and the PR's label mean the same thing. A ticket may be any size, XXL too.
 
-XXL in `file-issue`: stop, give the estimate line, and say the work needs `file-epic`. XXL in `file-epic`: cut it further.
+Work whose parts can ship on their own, each with its own goal, goes to `file-epic` at any size: `file-issue` stops and names it. Focused work stays one ticket at any size.
 
-A `task` has no size. Size measures code in a window; a task costs wall clock, and its `Lead time:` line carries that. Skip the scale, the lookup for size, and the XXL check.
+A `task` has no size. Size measures code in a window; a task costs wall clock, and its `Lead time:` line carries that. Skip the scale and the lookup for size.
 
 When the facts are unknown and the chat does not settle them, one read-only lookup round is allowed (see Lookup). Still unknown after that: pick the larger size and write the unknown under `Open` in Context.
 
 XS and S get Steps when the steps can be written: every step names a file and line that the chat or the lookup actually showed, and no step needs a choice the chat did not make. Then write a `Steps` section (see Body) and add `ready-to-build`. The Steps are final: `make-plan` trusts them and takes its short path (no repo read for seams, no forks), and the executor gets a plan built from them. One step that would be a guess: no Steps, no label, and the size stays. M and up never carry Steps.
 
+## Difficulty
+
+The filer answers two questions, each low or high:
+
+| Question | High when the ticket shows one clear sign, such as |
+|---|---|
+| **Unknowns**: how much must the builder work out that the ticket does not say? | a structure to design; a real choice the ticket leaves open; a clean way that is hard to see because the code is tangled or copied; many cases that interact (ordering, state, caching, parsing, work that runs at the same time); a cause nobody has found; a library, API, or platform new to the repo |
+| **Stakes**: if the builder gets it wrong, how far does it reach, and would we catch it? | other parts rely on what changes (a schema, a public API, a saved file format, a shared script); later work will be built on it; a mistake would be silent; a mistake is hard to undo (lost data, a security hole, money, a migration that ran); nothing quick shows it works |
+
+Both low is `easy`. One high is `medium`. Both high is `hard`. The signs are examples, and the filer may name another. Low is the default: a high answer names a fact from this ticket, such as a file, a caller, or a test that does not exist. When the filer looked for one named sign and could not settle it, the answer is high and its line says what it could not tell. The filer rates from the facts it already has and runs no extra lookup for it.
+
+The label is `difficulty/<level>`. The lines go under Context:
+
+```
+- Difficulty: <level>
+  - Unknowns: <low|high>. <why>
+  - Stakes: <low|high>. <why>
+```
+
+A `task` and an epic parent have neither.
+
 ## Labels
 
 - **Size**: always one, from the convention's `size` map.
+- **Difficulty**: one, `difficulty/easy`, `difficulty/medium`, or `difficulty/hard`, on every code ticket, per § Difficulty. Never on a `task` or an epic parent. Created on first use.
 - **Priority**: only when the user named one in this request. Words map as in the table below. Never ask for one, never infer one.
 - **Ready to build**: `ready-to-build`, on every ticket that carries Steps (see Size). It says the Steps are final. `make-plan` reads it as "trust the Steps" and takes its short path (`../plan/plan.md` § Ready-to-build); the ticket still gets a plan before it goes to an executor. Created on first use. Never on a `task`, even though a task always carries Steps: the label means code steps a plan can be built from.
 - **Manual**: `manual`, on every `task` and on nothing else. It is the one label a task carries: no size, no `ready-to-build`. `make-plan` skips tickets that carry it, and lists them before planning an epic or a run. Created on first use.
@@ -143,6 +165,9 @@ ticket, each as `#N owns <thing>. Do not build it here.`
 - Known: facts the chat proved by running something, one per line, each
   with its proof (see Known). Drop the line when none.
 - Open: facts you could not settle, one per line. Drop the line when none.
+- Difficulty: <easy|medium|hard>, per § Difficulty. A `task` has none.
+  - Unknowns: <low|high>. <why>
+  - Stakes: <low|high>. <why>
 
 ## Docs to write
 ### `CONTEXT.md`
@@ -312,7 +337,7 @@ gh label list --repo owner/repo --limit 200 --json name,description -q '.[] | "\
 
 - `style`: most titles look like `[bug] …` gives `bracket`; `bug: …` or `feat(scope): …` gives `colon`; no pattern gives `bracket`.
 - `words`: when the repo's titles use a different word for one of our types (`bug` for `fix`, `feature` for `feat`), record it.
-- `size`: labels that clearly denote size (`size/S`, `Size: Small`, `effort-large`, bare `S`), matched case-insensitively across separators, mapped onto XS, S, M, L, XL, XXL. A repo that has three sizes but no XS: map XS to its smallest. A repo that has size labels but no XL or no XXL: take its L label with the size word swapped (`size/L` gives `size/XL` and `size/XXL`, `Size: Large` gives `Size: XL` and `Size: XXL`), created on first use. A repo with no size labels: `size/XS` to `size/XXL`, created on first use when a ticket needs one. A saved map with no XL or XXL reads as `MISS`: learn again. XXL never goes on a ticket; it is in the map for the PR label.
+- `size`: labels that clearly denote size (`size/S`, `Size: Small`, `effort-large`, bare `S`), matched case-insensitively across separators, mapped onto XS, S, M, L, XL, XXL. A repo that has three sizes but no XS: map XS to its smallest. A repo that has size labels but no XL or no XXL: take its L label with the size word swapped (`size/L` gives `size/XL` and `size/XXL`, `Size: Large` gives `Size: XL` and `Size: XXL`), created on first use. A repo with no size labels: `size/XS` to `size/XXL`, created on first use when a ticket needs one. A saved map with no XL or XXL reads as `MISS`: learn again.
 - Priority: the shared store. `python3 issue_conventions.py priority-get owner/repo`. On miss, learn as capture does (exact `p0..p3` names, a `priority/…` or `priority: …` family, or words: p0 = critical else high, p1 = high, p2 = medium, p3 = low; none = `p0`, `p1`, `p2`, `p3` created on demand) and save with `priority-set`.
 
 Save with `set` only when at least 5 titles were seen; otherwise use the defaults for this run and leave the store empty so the repo is learned later.
@@ -325,10 +350,13 @@ gh label create --repo owner/repo "size/S"   --color 7FC8CC --description "10-29
 gh label create --repo owner/repo "size/M"   --color 3FA9B0 --description "30-99 changed lines"
 gh label create --repo owner/repo "size/L"   --color 1B7A82 --description "100-499 changed lines"
 gh label create --repo owner/repo "size/XL"  --color 0F5C62 --description "500-999 changed lines"
-gh label create --repo owner/repo "size/XXL" --color 0A3F44 --description "1,000+ changed lines; PR only, cut the work with file-epic"
+gh label create --repo owner/repo "size/XXL" --color 0A3F44 --description "1,000+ changed lines"
 gh label create --repo owner/repo "ready-to-build" --color 0E8A16 --description "Steps in the body are final; make-plan trusts them and takes its short path"
 gh label create --repo owner/repo "manual" --color 6E7781 --description "Work in a platform outside the repo; /complete-task drives it"
 gh label create --repo owner/repo "waiting" --color D4C5F9 --description "A task that waits on someone outside; the task turn moves on"
+gh label create --repo owner/repo "difficulty/easy" --color F4C2E0 --description "Easy: Unknowns and Stakes both low"
+gh label create --repo owner/repo "difficulty/medium" --color E26FB4 --description "Medium: Unknowns or Stakes high"
+gh label create --repo owner/repo "difficulty/hard" --color A8236F --description "Hard: Unknowns and Stakes both high"
 ```
 
 **PR size label.** make-pr, ready-pr, and build-in-cloud first look for a size workflow on the PR's base branch, whatever the checkout is on: `git fetch --quiet origin <base>`, then `git grep -il size origin/<base> -- .github/workflows`, and read each hit with `git show <hit>`; a hit already reads `origin/<base>:<path>`. A workflow that puts size labels on PRs (`pr-size-labeler`, `size-label`, a `labeler` with size rules, or its own script) is a size workflow, and it owns the label. Its label names come from its config, mapped onto XS to XXL the way the `size` line above maps a repo's labels; one with fewer bands has only those.
@@ -339,7 +367,7 @@ With no size workflow, make-pr and ready-pr find a repo's size labels, XS to XXL
 
 Priority labels: `p0` `B60205`, `p1` `D93F0B`, `p2` `FBCA04`, `p3` `FEF2C0`, a heat ramp. Seed: `seed` `C5DEF5` and bug: `bug` `8250DF`, both owned by `capture`.
 
-One hue per family, never reused: size teal, priority red to yellow, ready-to-build green, manual grey, seed light blue, bug purple.
+One hue per family, never reused: size teal, priority red to yellow, ready-to-build green, manual grey, seed light blue, bug purple, difficulty pink.
 
 A label the convention names that no longer exists: `forget` the repo, learn again, retry once.
 

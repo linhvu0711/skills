@@ -49,26 +49,26 @@ kt_issue() {
 
 # kt_issues: the repo's issues, keyed as kickoff.sh asks for them.
 # #12 and #14 are tickets of epic #70; #42 a bug, #43 has open PR #80, #44
-# is size S, #18 size M, #15 and #17 bugs, #16 has no label, and #71 a
+# is size S and easy, #18 size M and medium, #15 and #17 bugs, #16 has no label, and #71 a
 # closed epic with open ticket #12. Epic #72 holds #44 and acme/lib#42;
-# #46 and #47 are size S tickets of acme/lib#9. GitHub spells the repo of
+# #46 and #47 are easy size S tickets of acme/lib#9. GitHub spells the repo of
 # epic #73's ticket #44 Acme/App.
 kt_issues() {
   jq -cn \
-    --argjson i12 "$(kt_issue 12 "Add CSV" size/S 70)" \
-    --argjson i14 "$(kt_issue 14 "Add JSON" size/M 70)" \
+    --argjson i12 "$(kt_issue 12 "Add CSV" size/S,difficulty/easy 70)" \
+    --argjson i14 "$(kt_issue 14 "Add JSON" size/M,difficulty/medium 70)" \
     --argjson i70 "$(kt_issue 70 "Order export" "" "" 12,14)" \
     --argjson i42 "$(kt_issue 42 "Login fails" bug)" \
     --argjson i43 "$(kt_issue 43 "Fix export" "" "" "" https://github.com/acme/app/pull/80)" \
-    --argjson i44 "$(kt_issue 44 "Export orders" size/S)" \
-    --argjson i18 "$(kt_issue 18 "Export XML" size/M)" \
+    --argjson i44 "$(kt_issue 44 "Export orders" size/S,difficulty/easy)" \
+    --argjson i18 "$(kt_issue 18 "Export XML" size/M,difficulty/medium)" \
     --argjson i15 "$(kt_issue 15 "Slow page" bug)" \
     --argjson i17 "$(kt_issue 17 "Bad link" bug)" \
     --argjson i16 "$(kt_issue 16 "Old idea" "")" \
     --argjson i71 "$(kt_issue 71 "Old export" "" "" 12 | jq -c '.state = "CLOSED"')" \
     --argjson i72 "$(kt_issue 72 "Shared login" "" "" 44 | jq -c '.subIssues.nodes += [{number: 42, title: "Lib login", state: "OPEN", repository: {nameWithOwner: "acme/lib"}}]')" \
-    --argjson i46 "$(kt_issue 46 "Lib CSV" size/S 9 | jq -c '.parent.repository.nameWithOwner = "acme/lib"')" \
-    --argjson i47 "$(kt_issue 47 "Lib JSON" size/S 9 | jq -c '.parent.repository.nameWithOwner = "acme/lib"')" \
+    --argjson i46 "$(kt_issue 46 "Lib CSV" size/S,difficulty/easy 9 | jq -c '.parent.repository.nameWithOwner = "acme/lib"')" \
+    --argjson i47 "$(kt_issue 47 "Lib JSON" size/S,difficulty/easy 9 | jq -c '.parent.repository.nameWithOwner = "acme/lib"')" \
     --argjson i73 "$(kt_issue 73 "Spelled export" "" "" 44 | jq -c '.subIssues.nodes[0].repository.nameWithOwner = "Acme/App"')" \
     '{data: {repository: {i73: $i73, i12: $i12, i14: $i14, i70: $i70, i42: $i42, i43: $i43, i44: $i44, i18: $i18, i15: $i15, i17: $i17, i16: $i16, i71: $i71, i72: $i72, i46: $i46, i47: $i47}}}'
 }
@@ -173,6 +173,17 @@ t_kt_run_of_epic() {
   # Then
   eq exit 0 "$code"
   eq message "/ship #70 #12 #14" "$(jq -r .message <<<"$out")"
+}
+
+t_kt_grouped_level() {
+  # Given: #12 (size/S alone, so --difficulty counts for it) and #14 (size/M, difficulty/medium) of epic #70
+  kt_setup found
+  jq -c --argjson l '[{"name":"size/S"}]' '.data.repository.i12.labels.nodes = $l' "$FAKE_GH/graphql.app.json" > "$T/g.json"
+  mv "$T/g.json" "$FAKE_GH/graphql.app.json"
+  # When
+  kt_go thread acme/app --difficulty 12=hard ship 12 14
+  # Then
+  has stdout '"effort":"xhigh"' "$out"
 }
 
 t_kt_whole_epic() {
@@ -338,6 +349,7 @@ t_kt_label_writes() {
 
 cases=(
   "route gives each issue its step|t_kt_route_steps"
+  "a grouped thread takes the highest level|t_kt_grouped_level"
   "a bug thread is triage at high|t_kt_bug_thread"
   "a PR thread names the PR|t_kt_pr_thread"
   "a size S thread is ship at medium|t_kt_ship_thread"

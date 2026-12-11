@@ -15,7 +15,7 @@ Read `../../core/github/issue-rules.md` first. It holds the gate, types, sizes, 
 
 2. **Repo convention.** Load it, or learn it once. Done when `style`, `size` labels, and (only if the user named a priority) the priority label are known.
 
-3. **Type and size.** Pick the type from the table. Size: the estimate line, per the rules file § Size. When a size fact is unknown, run the one lookup round, then decide. When the ticket looks XS or S, the same round also fetches the lines, the pattern to copy (the Standard's way first, per the rules file § Lookup), and the test, so Steps can be written. XXL: give the estimate line, say `file-epic` is the tool for it, and stop. Nothing is created. `task`: no size, no XXL check. The lookup round goes to the platform's docs instead, per the rules file § Lookup, so Steps can be written.
+3. **Type and size.** Pick the type from the table. Size: the estimate line, per the rules file § Size. When a size fact is unknown, run the one lookup round, then decide. When the ticket looks XS or S, the same round also fetches the lines, the pattern to copy (the Standard's way first, per the rules file § Lookup), and the test, so Steps can be written. Work whose parts can ship on their own, each with its own goal: give the estimate line, say `file-epic` is the tool for it, and stop. Nothing is created. Focused work is one ticket at any size, XXL too, with the repo's XXL size label. Difficulty: per the rules file § Difficulty, from the facts this step holds. `task`: no size and no Difficulty. The lookup round goes to the platform's docs instead, per the rules file § Lookup, so Steps can be written.
 
 4. **Duplicate check.** Two searches, open then closed, in the issue's repo, per the rules file § Duplicates and seeds. Same open work, not a seed: show it, stop. Origin found: remember its number, and whether it is a bug or a seed. A closed match goes on the Related line.
 
@@ -25,15 +25,15 @@ Read `../../core/github/issue-rules.md` first. It holds the gate, types, sizes, 
 
    ```bash
    gh issue create --repo owner/repo --title "<title>" --body-file "$f" --assignee @me \
-     --label '"<size label>"' [--label '"<ready-to-build label>"'] [--label '"<priority label>"'] \
+     --label '"<size label>"' --label '"difficulty/<level>"' [--label '"<ready-to-build label>"'] [--label '"<priority label>"'] \
      [--type <Name>]
    ```
 
-   `--assignee @me` per the rules file § Assignee: the user, unless the user named someone else or said no assignee. `ready-to-build` goes on every ticket that has Steps, and on no other. A `task` is the exception: its only label is `manual`, no size label. Each label name goes in double quotes, per the rules file § Labels.
+   `--assignee @me` per the rules file § Assignee: the user, unless the user named someone else or said no assignee. `ready-to-build` goes on every ticket that has Steps, and on no other. A `task` is the exception: its only label is `manual`, no size label and no difficulty label. Each label name goes in double quotes, per the rules file § Labels.
 
    A missing label from the rules file: create it, retry once. An assignee failure: per the rules file § Assignee, Check first and Never twice. Any other failure: show the error, stop.
 
-7. **Report.** One line: the URL, also put on the clipboard, then the estimate line and the type, as `https://github.com/acme/shop/issues/42 · M: about 60 lines, 3 files · feat`.
+7. **Report.** One line: the URL, also put on the clipboard, then the estimate line, the Difficulty, and the type, as `https://github.com/acme/shop/issues/42 · M: about 60 lines, 3 files · medium · feat`.
 
 ## Examples
 
@@ -63,4 +63,4 @@ Type `task`. Title `task: create the X developer app for sign-in`. Label `manual
 
 **User:** `/file-issue` for "move all services to the new config loader".
 
-Lookup counts 41 files across 6 packages, about 1,400 lines. Size is XXL. Reply gives the estimate line and says the work needs `file-epic`.
+Lookup counts 41 files across 6 packages, about 1,400 lines, one goal. Size is XXL: one issue, labelled `size/XXL`.

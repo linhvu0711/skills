@@ -14,4 +14,4 @@ What does not count: test files, unless the change touches only tests, and then 
 
 A PR: the script `size.py` counts its diff against its base. Run `python3 size.py <base>` in the PR's checkout, with the base as `origin/<branch>`; it prints the size.
 
-A ticket: a guess on the same scale, made before the code exists: the lines its change will add and remove, by the same rules. Say it in one line, as `L: about 300 lines, 6 files`. XL is a ticket like any other. XXL is never a ticket: the work goes to file-epic.
+A ticket: a guess on the same scale, made before the code exists: the lines its change will add and remove, by the same rules. Say it in one line, as `L: about 300 lines, 6 files`. A ticket may be any size, XXL too. Work goes to file-epic only when its parts can ship on their own.

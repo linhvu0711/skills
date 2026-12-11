@@ -43,12 +43,12 @@ Exit 0: one JSON line. For each item of `starts`, in order:
    Not started: `orchestrate.sh started <owner/repo> --thread <lead> <ref> <stage> --failed "<the stop line>"`.
    `<ref>` is the item's `ref`.
 
-Then § Settle, for each item of `settles`.
+Then § Settle, for each item of `settles`. When `rate` is not empty: § Rate, then this check once more, its `starts` launched as above.
 
 Then post, by what ran the check:
 
-- The watcher's prompt, `/<set-skill> check`, and the line's `changed` is `false`: post nothing at all, not even a line that says nothing changed. Snooze, per § Snooze, and the turn ends there.
-- The watcher's prompt, and `changed` is `true`: post the lines below only for the issues whose `changed` is `true`.
+- The watcher's prompt, `/<set-skill> check`, and the line's `changed` is `false`: post only the issues that hold `"wake": true`. With none, post nothing at all, not even a line that says nothing changed. Snooze, per § Snooze, and the turn ends there.
+- The watcher's prompt, and `changed` is `true`: post the lines below only for the issues whose `changed` is `true` or that hold `"wake": true`.
 - Any other way in (start, resume, `check now`, `add`, `restart`, the answers): post the lines below for every issue.
 
 One line per issue, set order. An issue's `ref` is `owner/repo#n`; its label is `#n` in this repo and `repo#n` in another, as each issue's `label` reads:
@@ -76,13 +76,24 @@ Post one line per item:
 
 A kept thread stays in the user's thread list, which is the signal, so it does not unsnooze this thread. It is judged again only after a new turn in it.
 
+## Rate
+
+Each item of `rate` is a ticket to ship with no Difficulty; its start waits for the rating. Rate them all per `../route/rate.md`, then for each:
+
+```bash
+orchestrate.sh rated <owner/repo> --thread <lead> <ref> --unknowns <answer> "<why>" --stakes <answer> "<why>"
+orchestrate.sh rated <owner/repo> --thread <lead> <ref> --failed "<why>"
+```
+
+The second form is for a ticket not rated. Post each line it prints: `labeled #n difficulty/<level>`, `not labeled #n: <why>`, `not commented #n: <why>`, or `not rated #n: <why>`. The ticket starts at the next check either way.
+
 ## Snooze
 
 A snoozed thread leaves the user's thread list until it wakes, so the user sees the board, not this thread. T3 unsnoozes it when the user sends a message. Every turn in this thread ends with the first case below that holds, before you post: the watcher's checks, § Start, § Resume, the commands, and any talk with the user.
 
 - The talk is still open: this turn asks the user a question or leaves a choice for them, or the user is partway through a request across turns. Judge by reading the talk; no fixed words. For example, "#72 can be archived, or kept for later. Which?" is open. `t3_thread_organize` with `action: unsnooze`, no `threadId`. This holds in a done run too, so the user sees the question.
 - The run is done: the last check this thread ran printed `"done": true`, in this turn or an earlier one. A new run started here has its own checks, so its first check with `"done": false` ends this case. `t3_thread_organize` with `action: unsnooze`, no `threadId`, and never settle this thread: it stays at the top of the user's thread list, and T3 shows it finished when the turn ends. It holds for every later turn too: after "close it" is done and said, unsnooze again.
-- The run needs the user: a `stop:` line, an issue at `unlabeled` with no `answer` (a proposal to make or one not answered yet), an issue whose `claim` is `failed`, or a start recorded `--failed`. Each waits on words said only in this thread, so a later turn with none of them new still keeps it in view. Unsnooze, as above.
+- The run needs the user: a `stop:` line, an issue at `unlabeled` with no `answer` (a proposal to make or one not answered yet), an issue whose `claim` is `failed`, a start recorded `--failed`, or an issue of the last check that holds `"wake": true`. Each waits on words said only in this thread, so a later turn with none of them new still keeps it in view. Unsnooze, as above.
 - Any other turn: `t3_thread_organize` with `action: snooze`, no `threadId`, and `snoozedUntil` 24 hours from now, in UTC ISO form. A request done and reported in full is such a turn: after "archive #72's thread" is done and said, snooze.
 
 T3 still alerts on a turn in a snoozed thread today; once it stops, the quiet turns are silent too.
@@ -92,18 +103,18 @@ T3 still alerts on a turn in a snoozed thread today; once it stops, the quiet tu
 The refs in `propose` are unlabeled issues with no proposal yet. For each, in order, with `<n>` its number and `<label>` its label:
 
 1. **Read.** `gh issue view <n> --repo <the ref's owner/repo> --json number,title,body,labels,comments`.
-2. **Route and size.** Per `../route/propose.md`. A read that fails: the route is `unsure`, and the line is `<label> · not sure: could not read <label>: <gh's last stderr line>`.
-3. **Record.** `orchestrate.sh proposed <owner/repo> --thread <lead> <ref> <route>`, with `<route>` one of `grill`, `triage`, `ship`, `ready-pr`, `task`, `close`, `xxl`, or `unsure`, plus `--size <size>` when step 2 gave one below XXL. It prints one JSON line: the `model` and `effort` the thread would get, from the same Router the launch asks, or both `null` with a `why`.
+2. **Route and size.** Per `../route/propose.md`. A `ship` also gets its Difficulty, per `../github/issue-rules.md` § Difficulty. A read that fails: the route is `unsure`, and the line is `<label> · not sure: could not read <label>: <gh's last stderr line>`.
+3. **Record.** `orchestrate.sh proposed <owner/repo> --thread <lead> <ref> <route>`, with `<route>` one of `grill`, `triage`, `ship`, `ready-pr`, `task`, `close`, `cut`, or `unsure`, plus `--size <size>` when step 2 gave one, and for a `ship` `--unknowns <answer> "<why>" --stakes <answer> "<why>"`. It prints one JSON line: the `model` and `effort` the thread would get, from the same Router the launch asks, or both `null` with a `why`.
 
 Then post one list:
 
 ```
 Proposals. Answer in one reply: all yes, <label> <skill>, <label> yes, or skip <label>.
-<label> <title> · <what> · <size line> · <model> <effort> · <reason> · "<quote>"
+<label> <title> · <what> · <size line> · <level> · <model> <effort> · <reason> · "<quote>"
 <label> <title> · not sure: /<a> (<reason a>) or /<b> (<reason b>) · <size line> · "<quote>"
 ```
 
-`<what>` is `/<skill>`, `yours` for `task`, `close it` for `close`, or `Cut it with /file-epic` for `xxl`, as `#42 Export orders · Cut it with /file-epic · XXL: about 1,200 lines, 30 files`. `<size line>` is step 2's estimate line; no size, leave it out. `<model> <effort>` is from step 3's line, as `opus medium`; `null`: `no model: <why>`; `task`, `close`, or `xxl`: leave it out. `<quote>` is at most 12 words from the issue that back the reason.
+`<what>` is `/<skill>`, `yours` for `task`, `close it` for `close`, or `Cut it with /file-epic` for `cut`, as `#42 Export orders · Cut it with /file-epic`. `<size line>` is step 2's estimate line; no size, leave it out. `<level>` is step 3's `difficulty`; none, leave it out. `<model> <effort>` is from step 3's line, as `opus medium`; `null`: `no model: <why>`; `task`, `close`, or `cut`: leave it out. `<quote>` is at most 12 words from the issue that back the reason.
 
 ## Commands
 
@@ -119,7 +130,7 @@ A live run takes these, said in this thread. Each runs one `orchestrate.sh` call
 - `restart #n`: `change <owner/repo> --thread <lead> restart <n>`, then § Check.
 - `resume #n` on an issue at stage `waiting`: `gh issue edit <number> --repo <the issue's owner/repo> --remove-label waiting`, then `change <owner/repo> --thread <lead> restart <n>`, then § Check, so a new ready thread starts when the task turn is free. A restart that stops with `has no thread to restart` is fine: go on.
 - `skip #n` on an issue at stage `task`: `change <owner/repo> --thread <lead> remove <n>`, then § Check, so the next task takes the task turn. Its thread runs on.
-- Answers to § Propose: `all yes`, `all skip`, `#n yes`, `#n <skill>`, `skip #n`, many in one reply. One `change <owner/repo> --thread <lead> answer <n>|all <word>` per part, the per-issue parts first, so `all` fills only the rest; then § Check. Post each line the answer prints: `labeled #n <label>`, with `, took off <old label>` when a changed answer swapped its label, and ` (made the label)` when the repo lacked it; `took <label> off #n`; or `not labeled #n: <why>`, after which the thread still starts. `#n ship` on a proposal with no size: size it per `../route/propose.md` § Size first, then `change <owner/repo> --thread <lead> answer <n> ship --size <size>`. The words are `yes`, `skip`, `grill`, `triage`, `ready-pr`, `task`, `close`, and `xxl`; `ship`, `ship review`, `ship ready`, or `ship merge` is `ship`, and a ship mode also runs `change <owner/repo> --thread <lead> ship review|ready|merge <n>`, so the issue ships the way the user said, whatever the run's default. A new answer reaches an issue whose thread started only after `restart #n`.
+- Answers to § Propose: `all yes`, `all skip`, `#n yes`, `#n <skill>`, `skip #n`, many in one reply. One `change <owner/repo> --thread <lead> answer <n>|all <word>` per part, the per-issue parts first, so `all` fills only the rest; then § Check. Post each line the answer prints: `labeled #n <label>`, with `, took off <old label>` when a changed answer swapped its label, and ` (made the label)` when the repo lacked it; `took <label> off #n`; or `not labeled #n: <why>`, after which the thread still starts. A ship answer on a rated proposal also posts the rating's lines, as § Rate does. `#n ship` on a proposal with no size: size it per `../route/propose.md` § Size first, then `change <owner/repo> --thread <lead> answer <n> ship --size <size>`. The words are `yes`, `skip`, `grill`, `triage`, `ready-pr`, `task`, `close`, and `cut`; `ship`, `ship review`, `ship ready`, or `ship merge` is `ship`, and a ship mode also runs `change <owner/repo> --thread <lead> ship review|ready|merge <n>`, so the issue ships the way the user said, whatever the run's default. A new answer reaches an issue whose thread started only after `restart #n`.
 - `ship review #n`, `ship ready #n`, `ship merge #n`, or the same with `all` (also `ship --merge #n`): `change <owner/repo> --thread <lead> ship review|ready|merge <n>|all`. Only issues whose ticket thread has not started take it. With no ship mode set, the `/ship` thread picks it.
 - `#n with <model> <effort>`, `all with <model> <effort>`, either part alone: `change <owner/repo> --thread <lead> use <n>|all --model <model> --effort <effort>`. It wins over the model and effort a proposal named.
 

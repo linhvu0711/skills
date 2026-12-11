@@ -14,21 +14,21 @@ The Router, `../../core/route/router.sh`, reads one issue and gives the step its
 2. **Route.**
 
    ```bash
-   scripts/kickoff.sh route <owner/repo> [--model M] [--effort E] [--pick <n>=<skill>]... <n>...
+   scripts/kickoff.sh route <owner/repo> [--model M] [--effort E] [--pick <n>=<skill>]... [--difficulty <n>=<level>]... <n>...
    ```
 
-   `--pick` is a skill the user named for that issue: it beats the labels.
+   `--pick` is a skill the user named for that issue: it beats the labels. `--difficulty` is the level step 4 rated for that issue.
 
-   It prints one JSON line per issue: `number`, `title`, `parent`, and the Router's `stage`, `step`, `stop`, `model`, `model_from`, `effort`, `effort_from`, `reason`, and `pr`. Hold them.
-3. **Propose.** Each line at stage `unlabeled` and with no step: read the issue (`gh issue view <n> --repo <owner/repo> --json number,title,body,labels,comments`) and guess its route and size per `../../core/route/propose.md`. Run `route` again for those issues with `--answer <n>=<route>` and, for `ship`, `--size <n>=<size>`, for the model and effort the thread would get. Post one list, and wait. Nothing starts before the answer:
+   It prints one JSON line per issue: `number`, `title`, `parent`, and the Router's `stage`, `step`, `stop`, `model`, `model_from`, `effort`, `effort_from`, `reason`, and `pr`, plus `rate: true` for a ticket with no Difficulty. Hold them.
+3. **Propose.** Each line at stage `unlabeled` and with no step: read the issue (`gh issue view <n> --repo <owner/repo> --json number,title,body,labels,comments`) and guess its route and size per `../../core/route/propose.md`; a `ship` also gets its Difficulty, per `../../core/github/issue-rules.md` § Difficulty, from what this step read. Run `route` again for those issues with `--answer <n>=<route>` and, for `ship`, `--size <n>=<size>` and `--difficulty <n>=<level>`, for the model and effort the thread would get. Post one list, and wait. Nothing starts before the answer:
 
    ```
    Proposals. Answer in one reply: all yes, #n <skill>, #n yes, or skip #n.
-   #<n> <title> · <what> · <size line> · <model> <effort> · <reason> · "<quote>"
+   #<n> <title> · <what> · <size line> · <level> · <model> <effort> · <reason> · "<quote>"
    #<n> <title> · not sure: /<a> (<reason a>) or /<b> (<reason b>) · <size line> · "<quote>"
    ```
 
-   `<what>` is `/<skill>`, `yours` for `task`, `close it` for `close`, or `Cut it with /file-epic` for `xxl`. `<size line>` is the estimate line from `propose.md` § Size; no size, leave it out. `<model> <effort>` is from the `route` line; leave it out for `task`, `close`, and `xxl`. `<quote>` is at most 12 words from the issue that back the reason.
+   `<what>` is `/<skill>`, `yours` for `task`, `close it` for `close`, or `Cut it with /file-epic` for `cut`. `<size line>` is the estimate line from `propose.md` § Size; no size, leave it out. `<level>` is the Difficulty; none, leave it out. `<model> <effort>` is from the `route` line; leave it out for `task`, `close`, and `cut`. `<quote>` is at most 12 words from the issue that back the reason.
 
    Each yes, or a skill named for an issue: write it, and post the line it prints:
 
@@ -36,8 +36,17 @@ The Router, `../../core/route/router.sh`, reads one issue and gives the step its
    scripts/kickoff.sh label <owner/repo> <n> <word> [--size <size>]
    ```
 
-   A `#n ship` with no size: size it per `propose.md` § Size first. Then run `route` again with the same `--answer` and `--size` for the answered issues, and pass them to `thread` in step 5 as well, so an issue whose label was not written still routes. A skip, `close`, `task`, or `xxl` answer gets no thread: its report line is `skipped`, `close it`, `a task for you`, or `XXL, cut it with /file-epic`.
-4. **Group.** Put the issues whose line has a step and no `stop` into threads, by the user's words. Only `/ship` threads take several issues; every other step gets one thread per issue. An epic's line has no step: the lines after it are its tickets. "The whole epic" is one `ship` thread named by the epic alone when each ticket line has step `ship` or stage `task`, `waiting`, or `done`. When any other ticket gets no thread, name the tickets with step `ship` instead: they go in one `ship` thread, as one PR.
+   A ship yes also writes its rating, `scripts/kickoff.sh rate <owner/repo> <n> --unknowns <answer> "<why>" --stakes <answer> "<why>"`; post its `lines`.
+
+   A `#n ship` with no size: size it per `propose.md` § Size first. Then run `route` again with the same `--answer`, `--size`, and `--difficulty` for the answered issues, and pass them to `thread` in step 6 as well, so an issue whose label was not written still routes. A skip, `close`, `task`, or `cut` answer gets no thread: its report line is `skipped`, `close it`, `a task for you`, or `cut it with /file-epic`.
+4. **Rate.** Each line with `rate: true`: rate it per `../../core/route/rate.md`, then write the rating:
+
+   ```bash
+   scripts/kickoff.sh rate <owner/repo> <n> --unknowns <answer> "<why>" --stakes <answer> "<why>"
+   ```
+
+   Post its `lines`, hold its `level`, and pass `--difficulty <n>=<level>` to `thread` in step 6. Not rated: pass none, and its report line adds ` · not rated: <why>`.
+5. **Group.** Put the issues whose line has a step and no `stop` into threads, by the user's words. Only `/ship` threads take several issues; every other step gets one thread per issue. An epic's line has no step: the lines after it are its tickets. "The whole epic" is one `ship` thread named by the epic alone when each ticket line has step `ship` or stage `task`, `waiting`, or `done`. When any other ticket gets no thread, name the tickets with step `ship` instead: they go in one `ship` thread, as one PR.
    - No grouping words, and every issue routes to `ship`: one thread per issue.
    - Words that group `ship` issues, as "12 and 14 together": one thread for them, as one PR.
    - No grouping words, and the issues route to different steps: ask one question that lists each issue and its step, and wait. Nothing starts before the answer.
@@ -45,30 +54,30 @@ The Router, `../../core/route/router.sh`, reads one issue and gives the step its
    - "The rest one thread each" and the like: each issue no group names gets its own thread.
 
    An issue with no step, or with `stop` true, gets no thread: its report line gives the line's `reason`.
-5. **Lines.** For each thread, before any launch:
+6. **Lines.** For each thread, before any launch:
 
    ```bash
-   scripts/kickoff.sh thread <owner/repo> [--heading H] [--mode M] [--model M] [--effort E] [--pick <n>=<skill>]... [--answer <n>=<word>]... [--size <n>=<size>]... [--on <pr-n|pr-url|branch>] <step> <n>...
+   scripts/kickoff.sh thread <owner/repo> [--heading H] [--mode M] [--model M] [--effort E] [--pick <n>=<skill>]... [--answer <n>=<word>]... [--size <n>=<size>]... [--difficulty <n>=<level>]... [--on <pr-n|pr-url|branch>] <step> <n>...
    ```
 
-   A `ship` thread names all its tickets, or one epic alone; `--on` names the base of the ticket's PR: a PR number, a PR URL, or a branch name. Pass the `--pick`, `--answer`, and `--size` of the issues the thread counts: its own, or the epic's tickets. Pass `--mode` only to a `ship` thread. Hold each JSON line: `step`, `model`, `model_from`, `effort`, `effort_from`, `reason`, `path`, `slash_command`, `message`, `thread_title`, and `project`. A stop on any line starts no thread at all.
-6. **Launch.** Follow `../../core/launch/launch-t3.md` steps 1 and 2 for every line first, then step 3 for each line. A stop in steps 1 or 2 starts no thread at all. Hold each thread's `link`.
-7. **Report.** One line per thread, then one line per issue with no thread, and stop:
+   A `ship` thread names all its tickets, or one epic alone; `--on` names the base of the ticket's PR: a PR number, a PR URL, or a branch name. Pass the `--pick`, `--answer`, `--size`, and `--difficulty` of the issues the thread counts: its own, or the epic's tickets. Pass `--mode` only to a `ship` thread. Hold each JSON line: `step`, `model`, `model_from`, `effort`, `effort_from`, `reason`, `path`, `slash_command`, `message`, `thread_title`, and `project`. A stop on any line starts no thread at all.
+7. **Launch.** Follow `../../core/launch/launch-t3.md` steps 1 and 2 for every line first, then step 3 for each line. A stop in steps 1 or 2 starts no thread at all. Hold each thread's `link`.
+8. **Report.** One line per thread, then one line per issue with no thread, and stop:
 
    ```
    <thread_title> → <link> · <slash_command> · effort <effort> (<effort_from>) · <reason>
    #<n> <title> · no thread, <why>
    ```
 
-   `<link>` is the thread's `link` from step 6, as it is. Each command now talks to the user in its own thread. Do not watch it, read its plan, or run `/build-in-cloud` from here.
+   `<link>` is the thread's `link` from step 7, as it is. Each command now talks to the user in its own thread. Do not watch it, read its plan, or run `/build-in-cloud` from here.
 
 ## Examples
 
-**User:** `/run-in-t3 https://github.com/acme/shop/issues/42`, in a T3 chat; #42 is `size/S`.
+**User:** `/run-in-t3 https://github.com/acme/shop/issues/42`, in a T3 chat; #42 is `size/S` and `difficulty/easy`.
 
 `kickoff.sh route acme/shop 42` gives step `ship`, effort `medium`. `kickoff.sh thread acme/shop ship 42` gives `message` `/ship #42`. `opus` maps to `claude-opus-5-5`, and the project with that `workspaceRoot` is found. One thread launch. Say `#42 Export orders as CSV → [#42 Export orders as CSV](t3-thread://v1/…) · /ship · effort medium (default) · size S`. Stop.
 
-**User:** `/run-in-t3 12 and 14 together, 15 alone`; #12 is `size/S`, #14 `size/M`, #15 `bug`.
+**User:** `/run-in-t3 12 and 14 together, 15 alone`; #12 is `size/S` and `difficulty/easy`, #14 `size/M` and `difficulty/medium`, #15 `bug`.
 
 `route` gives #12 and #14 `ship`, #15 `triage`. The words group the two tickets and give #15 its own thread: `thread acme/shop ship 12 14` gives `message` `/ship #12 #14`, effort `high`, reason `size M of 2 tickets`; `thread acme/shop triage 15` gives `/triage #15` at `high`. With no words after `12 14 15`, ask first: two steps.
 

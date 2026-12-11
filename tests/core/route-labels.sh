@@ -160,13 +160,13 @@ t_kl_label_spec() {
   # Given: labels.sh sourced
   T="$(cd "$(mktemp -d)" && pwd -P)"
   local l got="" sep=""
-  for l in manual seed bug "Size: Medium"; do
+  for l in manual seed bug "Size: Medium" difficulty/easy difficulty/medium difficulty/hard; do
     # When
     run bash -c '. "$1"; label_spec "$2"' _ "$L" "$l"
     got="$got$sep$(head -1 <<<"$out")"; sep=,
   done
   # Then
-  eq colors "6E7781,C5DEF5,8250DF,3FA9B0" "$got"
+  eq colors "6E7781,C5DEF5,8250DF,3FA9B0,F4C2E0,E26FB4,A8236F" "$got"
 }
 
 cases=(

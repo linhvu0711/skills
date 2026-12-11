@@ -4,7 +4,7 @@
 # orchestrator ask it; it never calls GitHub, so a caller that holds many
 # issues reads them once and asks for each.
 #
-# Usage: router.sh [--pick <step>] [--answer <word>] [--size XS|S|M|L|XL] [--model M] [--effort E] < <issue json>
+# Usage: router.sh [--pick <step>] [--answer <word>] [--size XS|S|M|L|XL|XXL] [--difficulty easy|medium|hard] [--model M] [--effort E] < <issue json>
 #
 # stdin: one issue in the shape GitHub's GraphQL API gives it: number,
 # state, labels {nodes {name}}, subIssues {nodes}, and
@@ -16,8 +16,9 @@
 # labels.sh: it wins over every label, but not over a closed issue or an epic.
 # --answer is the user's answer to a proposal, a word of route_list in
 # labels.sh, and --size goes with --answer ship. An answer counts only when
-# no label routes the issue: a label always wins. --model and --effort are
-# the user's, and win over the row.
+# no label routes the issue: a label always wins. --difficulty is the level a
+# caller rated and holds; a difficulty label wins over it. --model and
+# --effort are the user's, and win over the row.
 #
 # The rows, the first that holds:
 #   closed                      done      no step
@@ -28,13 +29,14 @@
 #   one open PR                 pr        /ready-pr <that PR>; two or more: no step, a stop
 #   bug                         bug       /triage
 #   seed                        seed      /grill
-#   an XXL size label           too-big   no step: cut it with /file-epic
 #   a size label, ready-to-build ticket   /ship
 #   an answer                   unlabeled the answer's step, if it has one
 #   none of these               unlabeled no step: propose one
 #
 # Exit 0: one JSON line: stage, step, stop, model, model_from, effort,
-# effort_from, reason, pr. A null step has null model and effort. stop is
+# effort_from, reason, pr, and rate: true, only then, for a sized ticket to
+# ship that has no Difficulty and no set effort, so the caller rates it
+# first. A null step has null model and effort. stop is
 # true when a step should run and cannot, so the caller shows the reason as
 # a wait: two or more open PRs, or a ready-pr pick or answer with no open PR.
 # Exit 1: jq is not installed, `stop: jq is not installed` on stderr.
@@ -47,11 +49,11 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 . "$here/labels.sh"
 
 . "$here/../die.sh"
-usage="usage: router.sh [--pick $pick_list] [--answer $route_list] [--size $size_list] [--model M] [--effort E] < <issue json>"
+usage="usage: router.sh [--pick $pick_list] [--answer $route_list] [--size $size_list] [--difficulty $difficulty_list] [--model M] [--effort E] < <issue json>"
 
 command -v jq >/dev/null || die "jq is not installed"
 
-pick=""; answer=""; size=""; set_model=""; set_effort=""
+pick=""; answer=""; size=""; given_level=""; set_model=""; set_effort=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --pick)
@@ -64,6 +66,9 @@ while [ $# -gt 0 ]; do
       size="$(printf '%s' "${2:-}" | tr '[:lower:]' '[:upper:]')"
       one_of "$size_list" "$size" || die_usage "$usage" "--size must be $(spelled "$size_list"), got: ${2:-nothing}"
       shift 2 ;;
+    --difficulty)
+      one_of "$difficulty_list" "${2:-}" || die_usage "$usage" "--difficulty must be $(spelled "$difficulty_list"), got: ${2:-nothing}"
+      given_level="$2"; shift 2 ;;
     --model) [ -n "${2:-}" ] || die_usage "$usage" "--model needs a name"; set_model="$2"; shift 2 ;;
     --effort)
       one_of "$effort_list" "${2:-}" || die_usage "$usage" "--effort must be $(spelled "$effort_list"), got: ${2:-nothing}"
@@ -81,35 +86,40 @@ number="$(jq -r .number <<<"$issue")"
 labels="$(jq -r '(.labels.nodes // [])[].name | ascii_downcase' <<<"$issue")"
 has() { grep -qxF "$1" <<<"$labels"; }
 read -r kind label_size <<<"$(issue_kind "$issue")"
+level="$(difficulty_of "$issue")"
+[ -n "$level" ] || level="$given_level"
 prs="$(jq -r '(.closedByPullRequestsReferences.nodes // [])[] | select(.state == "OPEN") | .url' <<<"$issue")"
 pr_count="$(jq '[(.closedByPullRequestsReferences.nodes // [])[] | select(.state == "OPEN")] | length' <<<"$issue")"
 
-# effort_of <step> <size> <ready>: the effort row for a step.
+# effort_of <step>: the effort row for a step. A ship's comes from the
+# ticket's Difficulty, high when it has none.
 effort_of() {
   case "$1" in
     ship)
-      if [ "$3" = 1 ]; then echo medium; return; fi
-      case "$2" in XS|S) echo medium ;; M|L|XL) echo high ;; esac ;;
+      case "$level" in easy) echo medium ;; hard) echo xhigh ;; *) echo high ;; esac ;;
     triage|grill) echo "$analysis_effort" ;;
     ready-pr|complete-task) echo medium ;;
   esac
 }
 
-# out <stage> <step> <reason> [stop] [pr] [size] [ready]: the line, with the
-# model and effort for a step.
+# out <stage> <step> <reason> [stop] [pr]: the line, with the model and
+# effort for a step.
 out() {
-  local model="" effort="" model_from="" effort_from=""
+  local model="" effort="" model_from="" effort_from="" rate=false
   if [ -n "$2" ]; then
     model="$analysis_model"; model_from=default
-    effort="$(effort_of "$2" "${6:-}" "${7:-0}")"; effort_from=default
+    effort="$(effort_of "$2")"; effort_from=default
     if [ -n "$set_model" ]; then model="$set_model"; model_from=set; fi
     if [ -n "$set_effort" ]; then effort="$set_effort"; effort_from=set; fi
   fi
+  if [ "$1" = ticket ] && [ "$2" = ship ] && [ -n "$label_size" ] && [ -z "$level" ] && [ -z "$set_effort" ]; then rate=true; fi
   jq -cn --arg stage "$1" --arg step "$2" --arg reason "$3" --arg stop "${4:-false}" --arg pr "${5:-}" \
     --arg model "$model" --arg model_from "$model_from" --arg effort "$effort" --arg effort_from "$effort_from" \
+    --argjson rate "$rate" \
     'def n: if . == "" then null else . end;
      {stage: $stage, step: ($step | n), stop: ($stop == "true"), model: ($model | n), model_from: ($model_from | n),
-      effort: ($effort | n), effort_from: ($effort_from | n), reason: $reason, pr: ($pr | n)}'
+      effort: ($effort | n), effort_from: ($effort_from | n), reason: $reason, pr: ($pr | n)}
+     + (if $rate then {rate: true} else {} end)'
   exit 0
 }
 
@@ -132,16 +142,15 @@ case "$kind" in
   bug) out bug triage bug ;;
   seed) out seed grill seed ;;
   ticket)
-    if [ "$label_size" = XXL ]; then out too-big "" "XXL: cut it with /file-epic"; fi
-    if has ready-to-build; then out ticket ship ready-to-build false "" "$label_size" 1; fi
-    out ticket ship "size $label_size" false "" "$label_size" ;;
+    if has ready-to-build; then out ticket ship ready-to-build; fi
+    out ticket ship "size $label_size" ;;
 esac
 case "$answer" in
   grill|triage) out unlabeled "$answer" "answer $answer" ;;
-  ship) out unlabeled ship "answer ship, size $size" false "" "$size" ;;
+  ship) out unlabeled ship "answer ship, size $size" ;;
   ready-pr) out unlabeled "" "#$number has no open PR" true ;;
   task) out unlabeled "" "answer task: yours" ;;
   close) out unlabeled "" "answer close: yours to close" ;;
-  xxl) out unlabeled "" "answer xxl: cut it with /file-epic" ;;
+  cut) out unlabeled "" "answer cut: cut it with /file-epic" ;;
 esac
 out unlabeled "" "no label picks a step: propose one"

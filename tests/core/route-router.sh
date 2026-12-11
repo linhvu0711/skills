@@ -78,34 +78,51 @@ t_rr_seed() {
   has stdout '"effort":"high"' "$out"
 }
 
-t_rr_xxl_before_ship() {
-  # Given: an XXL label beside ready-to-build
+t_rr_xxl_ships() {
+  # Given: issue #42, open, labels size/XXL and ready-to-build
   # When
   rr_go '["size/XXL","ready-to-build"]'
   # Then
-  eq stdout '{"stage":"too-big","step":null,"stop":false,"model":null,"model_from":null,"effort":null,"effort_from":null,"reason":"XXL: cut it with /file-epic","pr":null}' "$out"
+  has stdout '"stage":"ticket","step":"ship"' "$out"
 }
 
 t_rr_ship_efforts() {
-  # Given: five tickets, XS to XL
-  local lab lines=""
-  for lab in size/XS size/S "Size: Medium" size/L size/XL; do
+  # Given: five tickets, each a size label and one or two difficulty labels
+  local labs lines=""
+  for labs in '["size/S","difficulty/easy"]' '["size/XS","Difficulty/Medium"]' '["size/L","difficulty/hard"]' \
+    '["size/XXL","difficulty/easy"]' '["size/S","difficulty/easy","difficulty/hard"]'; do
     # When
-    rr_go "$(jq -cn --arg l "$lab" '[$l]')"
-    lines="$lines${lines:+ · }$(jq -r '"\(.step) \(.effort) \(.reason)"' <<<"$out")"
+    rr_go "$labs"
+    lines="$lines${lines:+ · }$(jq -r '"\(.step) \(.effort)"' <<<"$out")"
   done
   # Then
-  eq lines "ship medium size XS · ship medium size S · ship high size M · ship high size L · ship high size XL" "$lines"
+  eq lines "ship medium · ship high · ship xhigh · ship medium · ship xhigh" "$lines"
 }
 
 t_rr_ready_to_build() {
-  # Given: an L ticket that is ready-to-build
+  # Given: labels ready-to-build, size/XS, difficulty/hard
   # When
-  rr_go '["ready-to-build","size/L"]'
+  rr_go '["ready-to-build","size/XS","difficulty/hard"]'
   # Then
-  has stdout '"stage":"ticket","step":"ship"' "$out"
-  has stdout '"effort":"medium"' "$out"
-  has stdout '"reason":"ready-to-build"' "$out"
+  has stdout '"effort":"xhigh"' "$out"
+}
+
+t_rr_rate() {
+  # Given: label size/S alone
+  # When
+  rr_go '["size/S"]'
+  # Then
+  has stdout '"effort":"high"' "$out"
+  has stdout '"pr":null,"rate":true}' "$out"
+}
+
+t_rr_set_effort_not_rated() {
+  # Given: label size/S alone
+  # When
+  rr_go '["size/S"]' -- --effort low
+  # Then
+  has stdout '"effort":"low","effort_from":"set"' "$out"
+  lacks stdout '"rate"' "$out"
 }
 
 t_rr_unlabeled() {
@@ -124,6 +141,14 @@ t_rr_answer_routes() {
   has stdout '"stage":"unlabeled","step":"ship"' "$out"
   has stdout '"effort":"high"' "$out"
   has stdout '"reason":"answer ship, size M"' "$out"
+}
+
+t_rr_cut_answer() {
+  # Given: issue #42, open, no label
+  # When
+  rr_go '[]' -- --answer cut
+  # Then
+  eq stdout '{"stage":"unlabeled","step":null,"stop":false,"model":null,"model_from":null,"effort":null,"effort_from":null,"reason":"answer cut: cut it with /file-epic","pr":null}' "$out"
 }
 
 t_rr_close_answer() {
@@ -155,11 +180,11 @@ t_rr_pick_ready_pr() {
 }
 
 t_rr_named_model_effort() {
-  # Given: an S ticket, a model and an effort named
+  # Given: an S ticket rated hard, a model and an effort named
   # When
-  rr_go '["size/S"]' -- --model sonnet --effort xhigh
+  rr_go '["size/S","difficulty/hard"]' -- --model sonnet --effort low
   # Then
-  has stdout '"model":"sonnet","model_from":"set","effort":"xhigh","effort_from":"set"' "$out"
+  has stdout '"model":"sonnet","model_from":"set","effort":"low","effort_from":"set"' "$out"
 }
 
 cases=(
@@ -169,12 +194,15 @@ cases=(
   "a task starts complete-task|t_rr_task"
   "a bug starts triage|t_rr_bug"
   "a seed starts grill|t_rr_seed"
-  "XXL is caught before ship|t_rr_xxl_before_ship"
-  "ship effort by size|t_rr_ship_efforts"
-  "ready-to-build ships at medium|t_rr_ready_to_build"
+  "an XXL ticket ships|t_rr_xxl_ships"
+  "ship effort by difficulty|t_rr_ship_efforts"
+  "ready-to-build keeps the difficulty effort|t_rr_ready_to_build"
+  "an unrated ticket asks to be rated|t_rr_rate"
+  "a set effort is not rated|t_rr_set_effort_not_rated"
   "no label needs a proposal|t_rr_unlabeled"
   "an answer routes an unlabeled issue|t_rr_answer_routes"
   "a close answer starts nothing|t_rr_close_answer"
+  "a cut answer starts nothing|t_rr_cut_answer"
   "a pick beats the labels|t_rr_pick_beats_label"
   "a ready-pr pick takes the one open PR|t_rr_pick_ready_pr"
   "a named model and effort win|t_rr_named_model_effort"
