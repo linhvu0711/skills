@@ -119,7 +119,8 @@
 # A call that names a special Gate saves the set in <proof-dir>/box-gates.txt,
 # in place of the saved one; a call that names none runs the saved set again.
 # --no-saved runs none of the saved set and saves the call's own, which may be
-# empty.
+# empty. A special Gate's command and why hold no tab or newline, since the
+# saved set keeps one Gate per line.
 # A Gate after -- that is a special Gate runs only as that special Gate. At
 # least one Gate, of any kind.
 #
@@ -472,8 +473,8 @@ case "$verb" in
     esac
     while [ $# -gt 0 ] && [ "$1" != -- ]; do
       case "$1" in
-        --on-local) [ $# -ge 2 ] || die_usage "$usage"; on_local+=("$2"); shift 2 ;;
-        --not-run) [ $# -ge 3 ] || die_usage "$usage"; not_run+=("$2" "$3"); shift 3 ;;
+        --on-local) [ $# -ge 2 ] && [[ "$2" != *[$'\t\n']* ]] || die_usage "$usage"; on_local+=("$2"); shift 2 ;;
+        --not-run) [ $# -ge 3 ] && [[ "$2$3" != *[$'\t\n']* ]] || die_usage "$usage"; not_run+=("$2" "$3"); shift 3 ;;
         --no-saved) no_saved=1; shift ;;
         *) die_usage "$usage" ;;
       esac

@@ -365,6 +365,15 @@ pwd · $sha · $R (local machine)
 pnpm test:docker · $sha · not run: no Docker on either machine" "$(cat "$P/checks.txt")"
 }
 
+t_box_gates_special_refuses_newline() {
+  # Given
+  special_fixture
+  # When
+  box gates "$P" --on-local $'printf ready\nfalse' -- 'pnpm test'
+  # Then
+  eq exit 64 "$code"
+  eq box-gates.txt "none" "$([ -e "$P/box-gates.txt" ] && echo some || echo none)"
+}
 t_box_gates_drops_special() {
   # Given
   saved_special_fixture
@@ -840,6 +849,7 @@ cases=(
   "gates runs the saved special Gates again on a call that names none|t_box_gates_keeps_special"
   "gates replaces the saved special Gates on a call that names one|t_box_gates_replaces_special"
   "gates --no-saved runs the saved special Gates as normal Gates|t_box_gates_drops_special"
+  "gates refuses a special Gate with a newline|t_box_gates_special_refuses_newline"
   "perf writes its line into checks.txt in place of the older one|t_box_perf_writes_line"
   "gates writes the saved perf line again with its own SHA|t_box_gates_keeps_perf"
   "gates --ci leaves a Gate CI runs to CI and runs the rest in the Sandbox|t_box_gates_ci"
