@@ -109,8 +109,8 @@ The comment fails, as on a network error or a missing permission: print its erro
 
 For a review of a PR and a check of review findings. Read the active ADRs on `origin/<base>` per § Reading the active ADRs, with the PR's changed files as the work, so a PR that edits an ADR does not grade itself. The task is the linked issue with its comments and its epic, else the PR body. A PR that goes against an active ADR:
 
-- The task asks for the overturn, and the PR edits the old ADR's `status:` line and adds the new ADR: allowed, no finding.
-- The task asks for it, and the PR lacks the `status:` edit or the new ADR: a Missing finding on the Scope axis, naming the ADR and what the PR lacks.
+- The task asks for the overturn, and the PR carries it per § Overturning an ADR: the old ADR's `status:` edit, plus the new ADR unless the old one is only `deprecated`. Allowed, no finding.
+- The task asks for it, and the PR lacks the `status:` edit, or the new ADR a new decision needs: a Missing finding on the Scope axis, naming the ADR and what the PR lacks.
 - The task does not ask for it: a Creep finding on the Scope axis, drift from the ADR, quoting its decision.
 
 An edit to an ADR the task did not ask for, and an edit to an old ADR beyond its `status:` line, is Creep too.
