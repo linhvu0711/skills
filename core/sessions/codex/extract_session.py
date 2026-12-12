@@ -13,7 +13,8 @@ Rollout entries have a top-level `type` (session_meta | turn_context | event_msg
 (Codex >= 0.150, Aug 2026); response_item/message role=user is the last-resort
 fallback. Assistant text + tool activity live in response_item. Reasoning blocks
 are encrypted on disk, so only their count is surfaced. The rollout is read
-into a list of messages, and ../printer.py prints them. It gives
+into a list of messages, and ../printer.py prints them. calls.py, next to
+this file, reads the calls an `exec` wraps. It gives
 extract(path, options) for ../adapter_lib.py.
 
 Balanced mode prints the prompts and the replies in full, each tool call as
@@ -37,6 +38,7 @@ rollout_io = adapter_lib.load("rollout_io", os.path.join(here, "rollout_io.py"))
 printer = adapter_lib.load("printer", os.path.join(here, "..", "printer.py"))
 chat_log = adapter_lib.load("chat_log", os.path.join(here, "..", "chat_log.py"))
 markers = adapter_lib.load("codex_markers", os.path.join(here, "markers.py"))
+call_reader = adapter_lib.load(f"{os.path.basename(here)}_calls", os.path.join(here, "calls.py"))
 
 WORDS = printer.Words(
     transcript="Loaded Codex session transcript",
@@ -95,79 +97,23 @@ def user_message_of(row):
     return None
 
 
-TOOL_CALL = re.compile(r"tools\.(\w+)\(")
-
-
-def wrapped_calls(input_text):
-    """Each tool call an `exec` custom_tool_call wraps, in order, as (name,
-    its object argument text or None).
-
-    Since Codex 0.150 the input is JS that wraps the real tool calls, one or
-    more, with keys quoted or not, e.g.
-        const r = await tools.exec_command({cmd:"ls",workdir:"..."}); text(r.output);
-    """
-    if not isinstance(input_text, str):
-        return
-    pos = 0
-    while m := TOOL_CALL.search(input_text, pos):
-        arg = _object_at(input_text, m.end())
-        yield m.group(1), arg
-        pos = m.end() + len(arg or "")
-
-
-def wrapped_call(input_text):
-    """The first tool call an `exec` custom_tool_call wraps, per wrapped_calls,
-    or None when the input names no `tools.<name>(`."""
-    return next(wrapped_calls(input_text), None)
-
-
-def _object_at(input_text, start):
-    """The `{...}` text that starts at start, or None."""
-    arg = None
-    if start < len(input_text) and input_text[start] == "{":
-        depth = 0
-        in_str = False
-        esc = False
-        for i in range(start, len(input_text)):
-            ch = input_text[i]
-            if in_str:
-                if esc:
-                    esc = False
-                elif ch == "\\":
-                    esc = True
-                elif ch == '"':
-                    in_str = False
-                continue
-            if ch == '"':
-                in_str = True
-            elif ch == "{":
-                depth += 1
-            elif ch == "}":
-                depth -= 1
-                if depth == 0:
-                    arg = input_text[start:i + 1]
-                    break
-    return arg
-
-
 def summarize_exec_input(input_text):
-    """One-line summary of an `exec` custom_tool_call: the wrapped tool name
-    and its JSON argument, per wrapped_call; the JS when it wraps none."""
+    """One-line summary of an `exec` custom_tool_call: the first tool call it
+    wraps, per calls.py, and its argument; the JS when it wraps none."""
     if not isinstance(input_text, str):
         return str(input_text)[:200]
-    call = wrapped_call(input_text)
+    call = next(call_reader.wrapped_calls(input_text), None)
     if call is None:
         first = input_text.strip().splitlines()[0] if input_text.strip() else ""
         return f"js: {first[:180]}"
-    name, arg = call
-    start = re.search(r"tools\.(\w+)\(", input_text).end()
+    name, arg = call.name, call.text
     if name == "apply_patch":
         # the patch usually sits in a JS string const; read the file headers straight from the JS
         files = patch_files(input_text)
         if files:
             return "apply_patch: " + "; ".join(files)[:300]
     if arg is None:
-        return f"{name}: {input_text[start:start + 160].strip()}"
+        return f"{name}: {input_text[call.end:call.end + 160].strip()}"
     return f"{name}: {summarize_call(name, arg)}"
 
 
