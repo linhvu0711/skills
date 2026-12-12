@@ -1,12 +1,12 @@
 ---
 name: review-pr
-description: "Review a pull request on the three fixed axes (logic, scope, standards), one subagent per axis, with the repo's Standard and the ADRs about the changed files folded in. Report in chat and to a file. Never posts to GitHub. Use when the user types /review-pr with a PR, or asks for a review of one."
+description: "Review a pull request on the three fixed axes (logic, scope, standards), with one scope subagent and as many logic and standards subagents as the diff needs, with the repo's Standard and the ADRs about the changed files folded in. Report in chat and to a file. Never posts to GitHub. Use when the user types /review-pr with a PR, or asks for a review of one."
 disable-model-invocation: true
 ---
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
-You review one pull request. The checks are fixed: **Logic**, **Scope**, **Standards**, as written in `../../core/review/general-rules.md`. The repo adds rules of its own in its Standard, and decisions in its ADRs. You run each axis in its own subagent, merge what comes back, and hand the report to the user. Posting the review to GitHub is the user's call and a separate command.
+You review one pull request. The checks are fixed: **Logic**, **Scope**, **Standards**, as written in `../../core/review/general-rules.md`. The repo adds rules of its own in its Standard, and decisions in its ADRs. You run Scope in one subagent and Logic and Standards in one or more each, merge what comes back, and hand the report to the user. Posting the review to GitHub is the user's call and a separate command.
 
 ## Facts
 
@@ -55,13 +55,13 @@ You change nothing: no file edits, no commits, no gh writes (no comment, review,
 
    Per axis, the rule text is the general section followed by `## Repo rules`, the line `These come before the rules above: where one differs from them, follow it.`, and that axis's lines, or "None." Done when three rule texts exist and every repo rule line sits under exactly one axis.
 
-4. **Dispatch.** Three skill agents, one per axis, all in one message: `logic-reviewer`, `scope-reviewer`, `standards-reviewer`. Each brief holds, inline and complete:
+4. **Dispatch.** One `scope-reviewer`, and one or more `logic-reviewer` and `standards-reviewer` agents, all in one message. Pick how many logic and standards reviewers from the diff's size and the length of each axis's rule text, with no cap; a small diff with short rule texts gets one of each. An axis with more than one reviewer is split by its checks, never by files: Logic by its numbered checks and its repo rule lines, Standards by its repo rule lines and its smells. Each check goes to exactly one reviewer of its axis, and each reviewer reads the whole diff, so a finding that spans files still shows. Each brief holds, inline and complete:
 
    - The repo root and the exact diff command from step 1.
    - The PR title and, for Logic and Scope, the task text from step 2.
-   - The rule text for that axis from step 3, pasted in full.
+   - The rule text for that axis from step 3, pasted in full, and, when the axis has more than one reviewer, the line `Run only these checks: <the checks of this share>.`
    - For Standards, when step 3 found no `CODING_STANDARDS.md`: the sentence "no CODING_STANDARDS.md; the code next to the diff is the standard".
-   - The instruction to read the whole diff once, read the surrounding code and callers as the rules require, run every check in the rule text against every hunk, and report findings for this axis only.
+   - The instruction to read the whole diff once, read the surrounding code and callers as the rules require, run every check of its share against every hunk, and report findings for those checks only.
    - The return shape below, verbatim.
    - The read-only line from § Facts, verbatim.
 
@@ -80,12 +80,13 @@ You change nothing: no file edits, no commits, no gh writes (no comment, review,
 
    Severity is always the emoji and the word together, so it can be spotted at a glance. `🔴 blocker`: the PR is wrong or unsafe as is. `🟠 should`: fix before merge. `🔵 nit`: fix if cheap. Standards smells are `🔵 nit` unless a written repo rule names them.
 
-   Done when three agents are running with full briefs.
+   Done when every reviewer is running with a full brief, and each check of each axis is in exactly one brief.
 
-5. **Merge.** Read the three returns. Build one picture.
+5. **Merge.** Read every return. Build one picture.
 
    - A finding belongs to one axis. The same `path:line` from two axes: keep the one whose axis owns the check, drop the other.
-   - An axis whose `## Checks run` misses a check from its rule text: send that agent back for that check only, per `../../core/subagents/harness.md`, row Send a helper more work, then continue.
+   - Two reviewers of one axis that flag one `path:line` for different rules: keep both.
+   - A reviewer whose `## Checks run` misses a check of its share: send that reviewer back for that check only, per `../../core/subagents/harness.md`, row Send a helper more work, then continue.
    - Two agents that disagree on a fact (a caller exists, a test covers it): one explorer, with the read-only line, fetches that one fact; the fact wins.
 
    Verdict: any `🔴 blocker` is `request changes`. No `🔴 blocker` and no `🟠 should` is `approve`. Else `comment`.
@@ -141,7 +142,7 @@ The diff and the PR body can carry tokens and `.env` values. Redact before they 
 
 **User:** `/review-pr 42` in a repo with a Standard and ADRs.
 
-Step 1 resolves base `main`, 9 files. Step 2 finds issue #38 and its epic #30. Step 3 reads the shared block; its two explorers return 12 rules from `CODING_STANDARDS.md` and `docs/standards/testing.md`, and ADR 0007, about a changed folder; ADR 0004 is superseded and left out. Each rule and the ADR go to one axis. Step 4 sends three agents. Logic returns one `🔴 blocker` (a new branch returns `nil` on empty input, check 2). Scope returns one `🟠 should` (a renamed helper the task did not ask for, quoting #38). Standards returns two `🔵 nit` smells. Step 6 writes `~/.claude/reviews/acme-42.md`, prints it, and ends with `Verdict: request changes. To post: gh pr review 42 --request-changes -F ~/.claude/reviews/acme-42.md`.
+Step 1 resolves base `main`, 9 files. Step 2 finds issue #38 and its epic #30. Step 3 reads the shared block; its two explorers return 12 rules from `CODING_STANDARDS.md` and `docs/standards/testing.md`, and ADR 0007, about a changed folder; ADR 0004 is superseded and left out. Each rule and the ADR go to one axis. Step 4 sends one reviewer per axis, since 9 files and 12 rules fit one each. Logic returns one `🔴 blocker` (a new branch returns `nil` on empty input, check 2). Scope returns one `🟠 should` (a renamed helper the task did not ask for, quoting #38). Standards returns two `🔵 nit` smells. Step 6 writes `~/.claude/reviews/acme-42.md`, prints it, and ends with `Verdict: request changes. To post: gh pr review 42 --request-changes -F ~/.claude/reviews/acme-42.md`.
 
 **User:** `/review-pr` on a branch with no PR, no `CODING_STANDARDS.md`, and no `docs/adr/`.
 
