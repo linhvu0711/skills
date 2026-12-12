@@ -1,14 +1,11 @@
-#!/usr/bin/env python3
-"""Render one Antigravity chat as text, for ../adapter_lib.py's `extract`.
-
-    extract_session.py <path, id, or id prefix>
+"""Render one Antigravity chat as text: extract(path, options) for
+../adapter_lib.py, where path is a path, an id, or an id prefix.
 
 Prints a header, then each prompt and reply in order. The store reads only
 prompts and replies, so there is one mode and nothing to cut. No chat
 found: `stop: no Antigravity chat <session>` on stderr, exit 1.
 """
 
-import argparse
 import datetime as dt
 import os
 import sys
@@ -45,20 +42,14 @@ def render(chat):
     return "\n".join(out)
 
 
-def main():
-    ap = argparse.ArgumentParser(description="Render one Antigravity chat.")
-    ap.add_argument("session")
-    args = ap.parse_args()
-    path = store.locate(args.session)
+def extract(session, options):
+    """The chat the path, id, or id prefix names, as text. The store reads
+    only prompts and replies, so the options change nothing."""
+    path = store.locate(session)
     try:
         chat = store.read(path) if path else None
     except store.Unreadable as e:
-        sys.exit(f"stop: cannot read Antigravity chat {args.session}: {e}")
+        sys.exit(f"stop: cannot read Antigravity chat {session}: {e}")
     if chat is None:
-        sys.exit(f"stop: no Antigravity chat {args.session}")
-    print(render(chat))
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+        sys.exit(f"stop: no Antigravity chat {session}")
+    return render(chat)

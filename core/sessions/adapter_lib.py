@@ -2,9 +2,11 @@
 
 A harness folder with an ``adapter.py`` is one harness audit-agent-sessions can read. Its
 adapter calls this module's ``main`` with its Harness, whose ``find(scope, query)``
-runs in this process and returns rows in the shared shape that ``session_row``
-and ``unreadable_row`` build, and gets the same two subcommands as every other
-adapter:
+and ``extract(path, options)`` both run in this process, and gets the same two
+subcommands as every other adapter. ``find`` returns rows in the shared shape
+that ``session_row`` and ``unreadable_row`` build. ``extract`` returns the
+transcript as text and takes an ``ExtractOptions``; a harness leaves out the
+options its log has no use for:
 
     adapter.py find    --root R... | --all-projects  [--since D] [--until D] [--query Q] [--id PREFIX]...
     adapter.py extract <id or path> [--summary] [--after-compact] [--max-result-chars N]
@@ -37,7 +39,6 @@ import datetime as dt
 import importlib.util
 import json
 import os
-import subprocess
 import sys
 import time
 from dataclasses import dataclass
@@ -55,17 +56,27 @@ class Uses:
     skills: set[str]
 
 
+@dataclass(frozen=True)
+class ExtractOptions:
+    """What an extract prints: only the prompts and the replies (summary),
+    from the last compaction summary on (after_compact), and how many
+    characters of each tool result."""
+
+    summary: bool
+    after_compact: bool
+    max_result_chars: int
+
+
 class Harness:
     """One harness: its name and its name for people, the folders it keeps
-    sessions in, its find(scope, query), its extractor script, the extract
-    flags its extractor takes, --max-result-chars among them, its
-    uses(path), the Uses of one session log, and the folders it loads skills
-    from in every project."""
+    sessions in, its find(scope, query), its extract(path, options), the
+    transcript of one session, its uses(path), the Uses of one session log,
+    and the folders it loads skills from in every project."""
 
     def __init__(self, name: str, label: str, data: list, find: Callable[["Scope", str], list[dict]],
-                 extractor: str, extract_flags: tuple[str, ...], uses: Callable[[str], Uses], skill_dirs: list[str]):
+                 extract: Callable[[str, ExtractOptions], str], uses: Callable[[str], Uses], skill_dirs: list[str]):
         self.name, self.label, self.data, self.find = name, label, data, find
-        self.extractor, self.extract_flags, self.uses = extractor, extract_flags, uses
+        self.extract, self.uses = extract, uses
         self.skill_dirs = skill_dirs
 
 
@@ -231,12 +242,8 @@ def print_json(obj) -> None:
 def main(h: Harness) -> int:
     args = _parser().parse_args()
     if args.cmd == "extract":
-        # A flag this harness's extractor lacks is dropped, so one call fits every harness.
-        asked = [f for f, on in (("--summary", args.summary), ("--after-compact", args.after_compact))
-                 if on and f in h.extract_flags]
-        if "--max-result-chars" in h.extract_flags:
-            asked += ["--max-result-chars", str(args.max_result_chars)]
-        return subprocess.run([sys.executable, h.extractor, args.path, *asked]).returncode
+        print(h.extract(args.path, ExtractOptions(args.summary, args.after_compact, args.max_result_chars)))
+        return 0
     try:
         rows = find(h, scope_of(args), args.query, args.id) if installed(h) else []
     except Failed as e:

@@ -42,7 +42,7 @@ This file is the Standard: the rules for how code is written in this repo. Read 
   Why: `docs/adr/0057-tests-outside-skills.md`.
 - A skill copied or adapted from another repo keeps its upstream's `LICENSE` in its folder, and each copied or adapted file has a row in `THIRD_PARTY_NOTICES.md`.
 - Each harness has one session adapter in `core/sessions/<harness>/` with `find`, `extract`, and `uses`, and `core/sessions/find_all.py` runs each installed adapter's `find`.
-  Why: `docs/adr/0016-retro-finds-harnesses-through-adapters.md`, as `docs/adr/0037-one-find-all-call-finds-every-harness.md` and `docs/adr/0072-a-session-finder-has-no-command-line-of-its-own.md` amend it.
+  Why: `docs/adr/0016-retro-finds-harnesses-through-adapters.md`, as `docs/adr/0037-one-find-all-call-finds-every-harness.md`, `docs/adr/0072-a-session-finder-has-no-command-line-of-its-own.md`, and `docs/adr/0084-a-session-extractor-has-no-command-line-of-its-own.md` amend it.
 
 ## Errors
 

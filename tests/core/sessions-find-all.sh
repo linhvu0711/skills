@@ -4,17 +4,6 @@
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 S="$here/../../core/sessions/find_all.py"
 
-# fa_home: a fresh HOME with one Claude session and one Codex rollout of
-# /p/app, both changed today, and no Antigravity folder.
-fa_home() {
-  T="$(cd "$(mktemp -d)" && pwd -P)"; export HOME="$T/home"
-  mkdir -p "$HOME/.claude/projects/-p-app"
-  printf '{"type":"user","message":{"role":"user","content":"fix the export"},"timestamp":"2026-10-01T10:00:00Z","cwd":"/p/app","sessionId":"s1"}\n' > "$HOME/.claude/projects/-p-app/s1.jsonl"
-  local d="$HOME/.codex/sessions/$(date +%Y/%m/%d)"; mkdir -p "$d"
-  printf '{"type":"session_meta","payload":{"id":"c1","cwd":"/p/app","timestamp":"2026-10-01T10:00:00Z","source":"cli"}}\n' > "$d/rollout-2026-10-01T10-00-00-c1.jsonl"
-  printf '{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"add the flag"}]}}\n' >> "$d/rollout-2026-10-01T10-00-00-c1.jsonl"
-}
-
 # fa_three: fa_home plus, for each harness, one session of /p/app changed
 # today whose prompt says "export" and one changed 30 days ago that does not.
 # The Claude s1 has its own title and the Antigravity a1 a stored one.

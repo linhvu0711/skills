@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Locate a Codex CLI session (rollout) by ID and render a clean transcript.
 
 Codex stores each session as a rollout JSONL under
@@ -14,17 +13,15 @@ Rollout entries have a top-level `type` (session_meta | turn_context | event_msg
 (Codex >= 0.150, Aug 2026); response_item/message role=user is the last-resort
 fallback. Assistant text + tool activity live in response_item. Reasoning blocks
 are encrypted on disk, so only their count is surfaced. The rollout is read
-into a list of messages, and ../printer.py prints them.
+into a list of messages, and ../printer.py prints them. calls.py, next to
+this file, reads the calls an `exec` wraps. It gives
+extract(path, options) for ../adapter_lib.py.
 
-Usage:
-    extract_session.py <session-id | path> [--summary] [--max-result-chars N]
-
-Modes (default = balanced: prompts + assistant text in full, tool calls as
-one-liners, tool results truncated):
-    --summary           only user prompts + assistant text (most compact)
-    --max-result-chars  per tool-result truncation cap (default 500)
+Balanced mode prints the prompts and the replies in full, each tool call as
+one line, and each tool result cut at max_result_chars. Summary mode prints
+only the prompts and the replies. A rollout has no compaction summary, so it
+renders the whole session.
 """
-import argparse
 import glob
 import json
 import os
@@ -41,6 +38,7 @@ rollout_io = adapter_lib.load("rollout_io", os.path.join(here, "rollout_io.py"))
 printer = adapter_lib.load("printer", os.path.join(here, "..", "printer.py"))
 chat_log = adapter_lib.load("chat_log", os.path.join(here, "..", "chat_log.py"))
 markers = adapter_lib.load("codex_markers", os.path.join(here, "markers.py"))
+call_reader = adapter_lib.load(f"{os.path.basename(here)}_calls", os.path.join(here, "calls.py"))
 
 WORDS = printer.Words(
     transcript="Loaded Codex session transcript",
@@ -99,90 +97,36 @@ def user_message_of(row):
     return None
 
 
-TOOL_CALL = re.compile(r"tools\.(\w+)\(")
-
-
-def wrapped_calls(input_text):
-    """Each tool call an `exec` custom_tool_call wraps, in order, as (name,
-    its object argument text or None).
-
-    Since Codex 0.150 the input is JS that wraps the real tool calls, one or
-    more, with keys quoted or not, e.g.
-        const r = await tools.exec_command({cmd:"ls",workdir:"..."}); text(r.output);
-    """
-    if not isinstance(input_text, str):
-        return
-    pos = 0
-    while m := TOOL_CALL.search(input_text, pos):
-        arg = _object_at(input_text, m.end())
-        yield m.group(1), arg
-        pos = m.end() + len(arg or "")
-
-
-def wrapped_call(input_text):
-    """The first tool call an `exec` custom_tool_call wraps, per wrapped_calls,
-    or None when the input names no `tools.<name>(`."""
-    return next(wrapped_calls(input_text), None)
-
-
-def _object_at(input_text, start):
-    """The `{...}` text that starts at start, or None."""
-    arg = None
-    if start < len(input_text) and input_text[start] == "{":
-        depth = 0
-        in_str = False
-        esc = False
-        for i in range(start, len(input_text)):
-            ch = input_text[i]
-            if in_str:
-                if esc:
-                    esc = False
-                elif ch == "\\":
-                    esc = True
-                elif ch == '"':
-                    in_str = False
-                continue
-            if ch == '"':
-                in_str = True
-            elif ch == "{":
-                depth += 1
-            elif ch == "}":
-                depth -= 1
-                if depth == 0:
-                    arg = input_text[start:i + 1]
-                    break
-    return arg
-
-
 def summarize_exec_input(input_text):
-    """One-line summary of an `exec` custom_tool_call: the wrapped tool name
-    and its JSON argument, per wrapped_call; the JS when it wraps none."""
+    """One-line summary of an `exec` custom_tool_call: each tool call it
+    wraps, per calls.py, in order, joined by "; "; the JS when it wraps none."""
     if not isinstance(input_text, str):
         return str(input_text)[:200]
-    call = wrapped_call(input_text)
-    if call is None:
+    calls = list(call_reader.wrapped_calls(input_text))
+    if not calls:
         first = input_text.strip().splitlines()[0] if input_text.strip() else ""
         return f"js: {first[:180]}"
-    name, arg = call
-    start = re.search(r"tools\.(\w+)\(", input_text).end()
-    if name == "apply_patch":
+    return "; ".join(_summarize_wrapped(input_text, call) for call in calls)
+
+
+def _summarize_wrapped(input_text, call):
+    """`<name>: <summary>` of one wrapped call."""
+    if call.name == "apply_patch":
         # the patch usually sits in a JS string const; read the file headers straight from the JS
         files = patch_files(input_text)
         if files:
             return "apply_patch: " + "; ".join(files)[:300]
-    if arg is None:
-        return f"{name}: {input_text[start:start + 160].strip()}"
-    return f"{name}: {summarize_call(name, arg)}"
+    if call.text is None:
+        return f"{call.name}: {input_text[call.end:call.end + 160].strip()}"
+    return f"{call.name}: {summarize_call(call.name, call.text)}"
 
 
 def summarize_call(name, arguments):
-    """One-line summary of a function_call's JSON-string arguments."""
-    try:
-        inp = json.loads(arguments) if isinstance(arguments, str) else arguments
-    except ValueError:
-        return (arguments or "")[:200]
-    if not isinstance(inp, dict):
-        return str(inp)[:200]
+    """One-line summary of a call's arguments: JSON text, a JS object
+    literal, or a dict. Arguments with no key print as they came."""
+    inp = call_reader.arguments(arguments)
+    if inp is None:
+        return (arguments if isinstance(arguments, str) else str(arguments))[:200]
     for key in ("cmd", "command", "code", "file_path", "path", "pattern", "query", "url", "message"):
         if key in inp:
             v = inp[key]
@@ -311,26 +255,19 @@ def patch_files(text):
     return list(dict.fromkeys(f.strip() for f in files))
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("session_id")
-    ap.add_argument("--summary", action="store_true")
-    ap.add_argument("--max-result-chars", type=int, default=500)
-    args = ap.parse_args()
-
-    matches = locate(args.session_id)
+def extract(session_id, options):
+    """The transcript of the rollout the id or path names, per
+    ../adapter_lib.py's ExtractOptions. A rollout has no compaction summary,
+    so after_compact is left out and the whole session prints."""
+    matches = locate(session_id)
     if not matches:
-        sys.exit(f"stop: no Codex rollout found for id '{args.session_id}' under {' or '.join(str(f) for f in rollout_io.data_folders())}: pass the full UUID or a unique prefix; list recent ones with ls -t ~/.codex/sessions/*/*/*/rollout-*.jsonl | head")
-    path = printer.only_match(matches, args.session_id)
+        sys.exit(f"stop: no Codex rollout found for id '{session_id}' under {' or '.join(str(f) for f in rollout_io.data_folders())}: pass the full UUID or a unique prefix; list recent ones with ls -t ~/.codex/sessions/*/*/*/rollout-*.jsonl | head")
+    path = printer.only_match(matches, session_id)
     try:
         rows = load(path)
     except rollout_io.NoZstd as e:
         sys.exit(f"stop: {path} {e}")
 
     chat = read(rows)
-    mode = "summary" if args.summary else "balanced"
-    print(printer.transcript(chat, mode, args.max_result_chars))
-
-
-if __name__ == "__main__":
-    main()
+    mode = "summary" if options.summary else "balanced"
+    return printer.transcript(chat, mode, options.max_result_chars)

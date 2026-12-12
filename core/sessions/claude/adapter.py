@@ -21,6 +21,13 @@ def find(scope, query):
     return finder.find(scope, query)
 
 
+def extract(path, options):
+    # Loaded when an extract runs, as the finder is: a broken log reader is
+    # then this command's error, and find never loads it.
+    reader = lib.load(f"{os.path.basename(here)}_extract_session", os.path.join(here, "extract_session.py"))
+    return reader.extract(path, options)
+
+
 def uses(path):
     # Loaded when a count runs, as the finder is.
     reader = lib.load(f"{os.path.basename(here)}_uses", os.path.join(here, "uses.py"))
@@ -32,8 +39,7 @@ HARNESS = lib.Harness(
     label="Claude Code",
     data=[os.path.expanduser("~/.claude/projects")],
     find=find,
-    extractor=os.path.join(here, "extract_session.py"),
-    extract_flags=("--summary", "--after-compact", "--max-result-chars"),
+    extract=extract,
     uses=uses,
     skill_dirs=[os.path.expanduser("~/.claude/skills")],
 )

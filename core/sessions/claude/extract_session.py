@@ -1,22 +1,17 @@
-#!/usr/bin/env python3
 """Locate a Claude Code session by ID and render a clean, context-friendly transcript.
 
 Session transcripts live at ~/.claude/projects/<encoded-cwd>/<session-id>.jsonl.
 This walks every project dir, finds the matching file (exact id, then unique
 prefix), reads it into a list of messages, and ../printer.py prints them as a
 markdown transcript suitable for loading into another Claude Code conversation.
+It gives extract(path, options) for ../adapter_lib.py.
 
-Usage:
-    extract_session.py <session-id | path> [--summary] [--after-compact] [--max-result-chars N]
-
-Modes (default = balanced: prompts + assistant text in full, tool calls as
-one-liners, tool results truncated, thinking omitted):
-    --summary           only user prompts + assistant text (most compact)
-    --after-compact     start at the last compaction summary (it already covers
-                        everything before it), dropping the pre-compact history
-    --max-result-chars  per tool-result truncation cap (default 500)
+Balanced mode prints the prompts and the replies in full, each tool call as
+one line, and each tool result cut at max_result_chars, with thinking left
+out. Summary mode prints only the prompts and the replies. after_compact
+starts at the last compaction summary, which already covers everything
+before it.
 """
-import argparse
 import glob
 import json
 import os
@@ -184,23 +179,14 @@ def read(rows):
     )
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("session_id")
-    ap.add_argument("--summary", action="store_true")
-    ap.add_argument("--after-compact", action="store_true")
-    ap.add_argument("--max-result-chars", type=int, default=500)
-    args = ap.parse_args()
-
-    matches = locate(args.session_id)
+def extract(session_id, options):
+    """The transcript of the session the id or path names, per
+    ../adapter_lib.py's ExtractOptions."""
+    matches = locate(session_id)
     if not matches:
-        sys.exit(f"stop: no session file found for id '{args.session_id}' under {PROJECTS_DIR}: pass the full UUID or a unique prefix; list them with ls ~/.claude/projects/*/*.jsonl")
-    path = printer.only_match(matches, args.session_id)
+        sys.exit(f"stop: no session file found for id '{session_id}' under {PROJECTS_DIR}: pass the full UUID or a unique prefix; list them with ls ~/.claude/projects/*/*.jsonl")
+    path = printer.only_match(matches, session_id)
     rows = load(path)
     chat = read(rows)
-    mode = "summary" if args.summary else "balanced"
-    print(printer.transcript(chat, mode, args.max_result_chars, args.after_compact))
-
-
-if __name__ == "__main__":
-    main()
+    mode = "summary" if options.summary else "balanced"
+    return printer.transcript(chat, mode, options.max_result_chars, options.after_compact)

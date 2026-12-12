@@ -112,7 +112,7 @@ def _lines(chat: Chat, blocks: list[Message], max_result_chars: int) -> list[str
     return out
 
 
-def transcript(chat: Chat, mode: str, max_result_chars: int = 500, after_compact: bool = False) -> str:
+def transcript(chat: Chat, mode: str, max_result_chars: int, after_compact: bool = False) -> str:
     """The chat as markdown: a header, then its blocks in this mode."""
     at = _first_at(chat)
     compacts = [i for i, m in enumerate(chat.messages) if m.kind == "compact"]
