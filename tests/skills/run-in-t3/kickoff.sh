@@ -1,4 +1,4 @@
-# kickoff.sh: the cases for run-in-t3's kickoff.sh: route, thread, and label,
+# kickoff.sh: the cases for run-in-t3's kickoff.sh: route, thread, label, and rate,
 # the T3 check, and the project add, seen through the fake gh and a fake t3.
 # tests/run.sh sources this file after lib.sh and runs its cases.
 
@@ -347,6 +347,28 @@ t_kt_label_writes() {
   eq "issue edit args" 'issue edit 16 --repo acme/app --add-label "bug"' "$(cat "$FAKE_GH/issue-edit.args")"
 }
 
+t_kt_rate_writes() {
+  # Given: #16 "Old idea" with no label; the edit and the comment succeed
+  kt_setup found
+  : > "$FAKE_GH/issue-edit.json"; : > "$FAKE_GH/issue-comment.json"
+  # When
+  kt_go rate acme/app 16 --unknowns low "one file" --stakes high "a saved file format"
+  # Then
+  eq "rating and edit" '{"level":"medium","lines":["labeled #16 difficulty/medium"]}|issue edit 16 --repo acme/app --add-label "difficulty/medium"' \
+    "$out|$(cat "$FAKE_GH/issue-edit.args")"
+}
+
+t_kt_label_size() {
+  # Given: #16 "Old idea" with no label, no size labels saved, and no size
+  # label in the repo
+  kt_setup found
+  : > "$FAKE_GH/issue-edit.json"; echo '[]' > "$FAKE_GH/label-list.json"
+  # When
+  kt_go label acme/app 16 ship --size M
+  # Then
+  eq "issue edit args" 'issue edit 16 --repo acme/app --add-label "size/M"' "$(cat "$FAKE_GH/issue-edit.args")"
+}
+
 cases=(
   "route gives each issue its step|t_kt_route_steps"
   "a grouped thread takes the highest level|t_kt_grouped_level"
@@ -369,6 +391,8 @@ cases=(
   "a stack PR gh cannot read stops|t_kt_stack_pr_unreadable"
   "a picked step beats the size label|t_kt_pick_thread"
   "a yes writes its label through the writer|t_kt_label_writes"
+  "rate writes the rating through the writer|t_kt_rate_writes"
+  "a ship yes writes its size label|t_kt_label_size"
   "a repo with no project is added once|t_kt_adds_project_once"
   "it runs the t3 that T3CODE_CLI_PATH names|t_kt_t3_off_path"
 )
