@@ -33,3 +33,7 @@ The glossary work is done when every term the session used is in `CONTEXT.md`, i
 ### Offer ADRs
 
 Offer an ADR only when all three conditions of `../../core/adr/adrs.md` § When to offer an ADR hold. An accepted ADR joins the list as its full text, with no number yet. When the decision rests on a researched fact, the ADR cites the primary source, per `research.md` § Using an existing note.
+
+### Surface ADR conflicts
+
+Follow `../../core/adr/adrs.md` § Deciding the whole time: an active ADR, or an open issue's `## Docs to write` entry, is a default, not a rule. A question whose answer would go against one names it, its decision, and its old reason, and asks whether that reason still holds. Overturned, the new ADR and the old ADR's `status:` edit join the list, per that section.

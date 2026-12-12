@@ -4,7 +4,7 @@ Shared by `file-issue` and `file-epic`; `capture` follows § Written for a stran
 
 ## Vocabulary
 
-Titles and bodies use the repo's own words. The glossary is `CONTEXT.md` (or the `CONTEXT.md` of the bounded context named in `CONTEXT-MAP.md`). Decisions already made live in `docs/adr/`; a ticket in that area respects them and names the ADR in Context. When neither file exists, use the names the code uses. A decision made but not built yet waits in an open issue's `## Docs to write` (see Body): it is decided, not built, and a ticket in that area respects it like an ADR.
+Titles and bodies use the repo's own words. The glossary is `CONTEXT.md` (or the `CONTEXT.md` of the bounded context named in `CONTEXT-MAP.md`). Decisions already made live in `docs/adr/`; an active ADR is a default, per `../adr/adrs.md` § Deciding: a ticket in that area follows it and names it in Context, or carries the overturn the user chose. When neither file exists, use the names the code uses. A decision made but not built yet waits in an open issue's `## Docs to write` (see Body): it is decided, not built, and counts as an active ADR.
 
 ## Written for a stranger
 
@@ -197,6 +197,7 @@ Doc text the chat agreed on, most often in a grill, that becomes true only when 
 - A new ADR has no number yet: `docs/adr/<next>-<slug>.md`. The build takes the next free number on its base.
 - Text that is true already, like "we will not build X", rides on the first code ticket of the same work. With no code ticket at all, it is not here: the grill ships it in a docs PR.
 - A later decision that changes the text edits the entry. Text that never shipped needs no superseded ADR.
+- An overturned ADR is two entries, per `../adr/adrs.md` § Overturning an ADR: the new ADR's full text, and the old ADR's file with its new `status:` line alone.
 - A ticket closed with no PR takes its text with it.
 
 ### Task body
