@@ -13,7 +13,7 @@
 #
 # A worktree that a live process has as its working folder, or a folder in
 # it, stays: a terminal pane's shell, a dev server. The working folders come
-# from /proc on Linux, else from lsof on macOS, and
+# from ${PRUNE_WORKTREES_PROC:-/proc} on Linux, else from lsof on macOS, and
 # only of the processes this user can see: another user's shell in a
 # worktree is not seen. They are read before any worktree is judged, and
 # again after the GitHub calls, just before the first removal.
@@ -169,9 +169,9 @@ verdict() {
 # user can see, from /proc when it is there, else from lsof. Neither can say:
 # the reason on stdout, and return 1.
 live_cwds() {
-  local d c n out line pid="" rc=0
-  if [ -e /proc/self/cwd ]; then
-    for d in /proc/[0-9]*; do
+  local d c n out line pid="" rc=0 proc="${PRUNE_WORKTREES_PROC:-/proc}"
+  if [ -e "$proc/self/cwd" ]; then
+    for d in "$proc"/[0-9]*; do
       c="$(readlink "$d/cwd" 2>/dev/null)" || continue
       n="$(cat "$d/comm" 2>/dev/null)" || n="?"
       printf '%s%s%s%s%s\n' "${d##*/}" "$sep" "$n" "$sep" "$c"
