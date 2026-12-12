@@ -311,25 +311,31 @@ def patch_files(text):
     return list(dict.fromkeys(f.strip() for f in files))
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("session_id")
-    ap.add_argument("--summary", action="store_true")
-    ap.add_argument("--max-result-chars", type=int, default=500)
-    args = ap.parse_args()
-
-    matches = locate(args.session_id)
+def extract(session_id, options):
+    """The transcript of the rollout the id or path names, per
+    ../adapter_lib.py's ExtractOptions. A rollout has no compaction summary,
+    so after_compact is left out and the whole session prints."""
+    matches = locate(session_id)
     if not matches:
-        sys.exit(f"stop: no Codex rollout found for id '{args.session_id}' under {' or '.join(str(f) for f in rollout_io.data_folders())}: pass the full UUID or a unique prefix; list recent ones with ls -t ~/.codex/sessions/*/*/*/rollout-*.jsonl | head")
-    path = printer.only_match(matches, args.session_id)
+        sys.exit(f"stop: no Codex rollout found for id '{session_id}' under {' or '.join(str(f) for f in rollout_io.data_folders())}: pass the full UUID or a unique prefix; list recent ones with ls -t ~/.codex/sessions/*/*/*/rollout-*.jsonl | head")
+    path = printer.only_match(matches, session_id)
     try:
         rows = load(path)
     except rollout_io.NoZstd as e:
         sys.exit(f"stop: {path} {e}")
 
     chat = read(rows)
-    mode = "summary" if args.summary else "balanced"
-    print(printer.transcript(chat, mode, args.max_result_chars))
+    mode = "summary" if options.summary else "balanced"
+    return printer.transcript(chat, mode, options.max_result_chars)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("session_id")
+    ap.add_argument("--summary", action="store_true")
+    ap.add_argument("--max-result-chars", type=int, default=500)
+    args = ap.parse_args()
+    print(extract(args.session_id, adapter_lib.ExtractOptions(args.summary, False, args.max_result_chars)))
 
 
 if __name__ == "__main__":

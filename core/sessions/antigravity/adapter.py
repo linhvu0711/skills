@@ -23,6 +23,13 @@ def find(scope, query):
     return finder.find(scope, query)
 
 
+def extract(path, options):
+    # Loaded when an extract runs, as the finder is: a broken log reader is
+    # then this command's error, and find never loads it.
+    reader = lib.load(f"{os.path.basename(here)}_extract_session", os.path.join(here, "extract_session.py"))
+    return reader.extract(path, options)
+
+
 def uses(path):
     """The files a chat read and the commands it ran, from its type 132 steps."""
     out = lib.Uses([], [], set())

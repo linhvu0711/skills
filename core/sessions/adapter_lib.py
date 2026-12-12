@@ -55,6 +55,17 @@ class Uses:
     skills: set[str]
 
 
+@dataclass(frozen=True)
+class ExtractOptions:
+    """What an extract prints: only the prompts and the replies (summary),
+    from the last compaction summary on (after_compact), and how many
+    characters of each tool result."""
+
+    summary: bool
+    after_compact: bool
+    max_result_chars: int
+
+
 class Harness:
     """One harness: its name and its name for people, the folders it keeps
     sessions in, its find(scope, query), its extractor script, the extract

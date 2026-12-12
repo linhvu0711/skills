@@ -45,18 +45,24 @@ def render(chat):
     return "\n".join(out)
 
 
+def extract(session, options):
+    """The chat the path, id, or id prefix names, as text. The store reads
+    only prompts and replies, so the options change nothing."""
+    path = store.locate(session)
+    try:
+        chat = store.read(path) if path else None
+    except store.Unreadable as e:
+        sys.exit(f"stop: cannot read Antigravity chat {session}: {e}")
+    if chat is None:
+        sys.exit(f"stop: no Antigravity chat {session}")
+    return render(chat)
+
+
 def main():
     ap = argparse.ArgumentParser(description="Render one Antigravity chat.")
     ap.add_argument("session")
     args = ap.parse_args()
-    path = store.locate(args.session)
-    try:
-        chat = store.read(path) if path else None
-    except store.Unreadable as e:
-        sys.exit(f"stop: cannot read Antigravity chat {args.session}: {e}")
-    if chat is None:
-        sys.exit(f"stop: no Antigravity chat {args.session}")
-    print(render(chat))
+    print(extract(args.session, adapter_lib.ExtractOptions(False, False, 0)))
     return 0
 
 

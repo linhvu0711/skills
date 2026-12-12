@@ -184,6 +184,19 @@ def read(rows):
     )
 
 
+def extract(session_id, options):
+    """The transcript of the session the id or path names, per
+    ../adapter_lib.py's ExtractOptions."""
+    matches = locate(session_id)
+    if not matches:
+        sys.exit(f"stop: no session file found for id '{session_id}' under {PROJECTS_DIR}: pass the full UUID or a unique prefix; list them with ls ~/.claude/projects/*/*.jsonl")
+    path = printer.only_match(matches, session_id)
+    rows = load(path)
+    chat = read(rows)
+    mode = "summary" if options.summary else "balanced"
+    return printer.transcript(chat, mode, options.max_result_chars, options.after_compact)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("session_id")
@@ -191,15 +204,7 @@ def main():
     ap.add_argument("--after-compact", action="store_true")
     ap.add_argument("--max-result-chars", type=int, default=500)
     args = ap.parse_args()
-
-    matches = locate(args.session_id)
-    if not matches:
-        sys.exit(f"stop: no session file found for id '{args.session_id}' under {PROJECTS_DIR}: pass the full UUID or a unique prefix; list them with ls ~/.claude/projects/*/*.jsonl")
-    path = printer.only_match(matches, args.session_id)
-    rows = load(path)
-    chat = read(rows)
-    mode = "summary" if args.summary else "balanced"
-    print(printer.transcript(chat, mode, args.max_result_chars, args.after_compact))
+    print(extract(args.session_id, adapter_lib.ExtractOptions(args.summary, args.after_compact, args.max_result_chars)))
 
 
 if __name__ == "__main__":
