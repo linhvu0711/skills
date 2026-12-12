@@ -632,8 +632,8 @@ observe() {
   if [ "$(jq -r .skill <<<"$S")" = ship-stack ]; then
     stack=true
     layer_prs="$(stack_prs)"
-    stack_link
-    stack_comment
+    run_step step stack_link "$layer_prs"
+    run_step step stack_comment "$layer_prs"
     followups="$(jq -c --arg h "$slug" "$followups_jq"'[.[] | select(. != null) | .body // "" | followups | "\($h)#\(.)"]' <<<"$layer_prs")"
   fi
   todo="$(jq -c .set <<<"$S")"
