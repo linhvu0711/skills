@@ -14,8 +14,11 @@ import re
 from typing import NamedTuple
 
 TOOL_CALL = re.compile(r"tools\.(\w+)\(")
-# One `key: "value"` or `key: `value`` pair of a JS object, its key quoted or not.
-JS_PAIR = re.compile(r'[{,]\s*"?(\w+)"?\s*:\s*("(?:[^"\\]|\\.)*"|`[^`]*`)')
+# One `key: "value"`, `key: 'value'`, or `key: `value`` pair of a JS object,
+# its key quoted or not.
+JS_PAIR = re.compile(
+    r'[{,]\s*["\']?(\w+)["\']?\s*:\s*("(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'|`[^`]*`)'
+)
 
 
 class Call(NamedTuple):
@@ -66,12 +69,16 @@ def _js_object(text: str) -> dict:
 def _js_string(value: str) -> str:
     """A quoted JS string's text. One with an escape JSON lacks, as `\\x41`,
     keeps its text as written."""
+    inner = value[1:-1]
+    if value.startswith("'"):
+        # The same string in double quotes, so JSON reads its escapes.
+        value = '"' + inner.replace("\\'", "'").replace('"', '\\"') + '"'
     if value.startswith('"'):
         try:
             return json.loads(value)
         except ValueError:
             pass
-    return value[1:-1]
+    return inner
 
 
 def _object_at(input_text, start):
@@ -79,20 +86,20 @@ def _object_at(input_text, start):
     arg = None
     if start < len(input_text) and input_text[start] == "{":
         depth = 0
-        in_str = False
+        quote = None  # the quote that opened the string we are in, if any
         esc = False
         for i in range(start, len(input_text)):
             ch = input_text[i]
-            if in_str:
+            if quote:
                 if esc:
                     esc = False
                 elif ch == "\\":
                     esc = True
-                elif ch == '"':
-                    in_str = False
+                elif ch == quote:
+                    quote = None
                 continue
-            if ch == '"':
-                in_str = True
+            if ch in "\"'`":
+                quote = ch
             elif ch == "{":
                 depth += 1
             elif ch == "}":

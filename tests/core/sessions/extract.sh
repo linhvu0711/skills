@@ -117,6 +117,16 @@ t_ex_codex_js_escape() {
   has call "→ exec(exec_command: printf '\x41')" "$out"
 }
 
+t_ex_codex_single_quotes() {
+  # Given
+  ex_home
+  local f; f="$(ex_exec c5 'const a = await tools.exec_command({cmd:'"'"'cat docs/a.md'"'"',workdir:"/r"}); text(a.output);')"
+  # When
+  run python3 "$A/codex/adapter.py" extract "$f"
+  # Then
+  has call "→ exec(exec_command: cat docs/a.md)" "$out"
+}
+
 cases=(
   "extract prints a Claude session with its call and a result cut at 300 characters|t_ex_claude"
   "extract prints a Codex session with its call and a result cut at 300 characters|t_ex_codex"
@@ -125,4 +135,5 @@ cases=(
   "extract prints the command of a Codex exec call whose keys are bare|t_ex_codex_bare_keys"
   "extract prints every call a Codex exec call wraps|t_ex_codex_every_call"
   "extract prints a Codex exec call whose string holds a JavaScript-only escape|t_ex_codex_js_escape"
+  "extract prints the command of a Codex exec call whose string is single-quoted|t_ex_codex_single_quotes"
 )
