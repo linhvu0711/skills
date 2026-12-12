@@ -981,11 +981,14 @@ cmd_started() {
 cmd_place() {
   [ $# -eq 3 ] || die_usage "usage: orchestrate.sh place <owner/repo> --thread <thread-id> <issue> <worktree> <branch>"
   led_run
-  local r
+  local r step was
   r="$(to_ref "$1")" || exit
   [ "$(jq -r .skill <<<"$S")" = ship-stack ] || die "place is only for a ship-stack Run"
   [ "$(jq --arg r "$r" '.set | index([$r]) != null' <<<"$S")" = true ] || die "$(label_of "$r") is not in the set"
-  stack_place "$r" "$2" "$3"
+  was="$S"
+  run_step step stack_place "$r" "$2" "$3"
+  jq -en --argjson a "$was" --argjson b "$S" '$a == $b' >/dev/null || save
+  jq -r .answer <<<"$step"
 }
 
 # finish: after the user merged the Stack, close-epics and sync. Said
@@ -1009,7 +1012,12 @@ cmd_catch_up() {
   [ $# -eq 0 ] || die_usage "usage: orchestrate.sh catch-up <owner/repo> --thread <thread-id>"
   led_run
   [ "$(jq -r .skill <<<"$S")" = ship-stack ] || die "catch-up is only for a ship-stack Run"
-  stack_catch_up
+  local prs step
+  prs="$(stack_prs)"
+  run_step step stack_catch_up "$prs"
+  save
+  jq -r .line <<<"$step"
+  return "$(jq -r .code <<<"$step")"
 }
 
 # judged <issue> in|out|ask <why>: the orchestrator's judgment of an issue a

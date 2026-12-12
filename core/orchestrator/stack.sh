@@ -1,7 +1,12 @@
 # stack.sh: the Stack's git work and GitHub calls for a ship-stack Run of
 # orchestrate.sh. orchestrate.sh sources it; it defines functions and runs
-# nothing. Each function reads and writes the run's state in S and stops
-# with die, as orchestrate.sh's own functions do.
+# nothing. Each function reads the run's state in S and the script's fixed
+# values, as orchestrate.sh's own functions do, takes what else it reads as
+# arguments, and prints what it sets as one JSON value; one that changes S
+# prints the new S as `state`, and its caller stores it. orchestrate.sh runs
+# a step that prints JSON through run_step, which turns set -e back on in its
+# $( ); stack_pass runs stack_send the same way by hand. A step stops with
+# die.
 # No EXIT trap, since this file is sourced, see docs/adr/0051-a-sourced-helper-sets-no-trap.md
 
 # stack_default: the repo's default branch, from GitHub.
@@ -22,28 +27,27 @@ stack_fetch() {
 # stack_place <ref> <worktree> <branch>: the Place step, run under the run's
 # lock. The Top is the last Layer's branch, or the default branch while the
 # Stack is empty; a ref that has its Place already keeps its own base. A
-# branch that sits on the Top is pushed, becomes the new Layer, and the
+# branch that sits on the Top is pushed and becomes the new Layer, and the
 # answer is `BASE <top>`; else the answer is `MOVE <top>`, and nothing is
-# pushed or written.
+# pushed. Prints {state, answer}.
 stack_place() {
-  local ref="$1" wt="$2" branch="$3" top placed on
+  local ref="$1" wt="$2" branch="$3" top placed on state="$S"
   placed="$(jq -r --arg r "$ref" '[.stack.layers[] | select(.ref == $r)] | first | .base // empty' <<<"$S")"
   top="${placed:-$(jq -r '.stack.layers | last | .branch // empty' <<<"$S")}"
   [ -n "$top" ] || top="$(stack_default)"
   GIT_TERMINAL_PROMPT=0 git -C "$wt" fetch -q origin "+refs/heads/$top:refs/remotes/origin/$top" 2>"$errf" \
     || die "could not fetch $top: $(tail -1 "$errf")"
   if ! git -C "$wt" merge-base --is-ancestor "origin/$top" HEAD; then
-    echo "MOVE $top"; return
+    jq -cn --argjson state "$S" --arg a "MOVE $top" '{state: $state, answer: $a}'; return
   fi
   GIT_TERMINAL_PROMPT=0 git -C "$wt" push -q --force-with-lease -u origin "$branch" 2>"$errf" \
     || die "could not push $branch: $(tail -1 "$errf")"
   if [ -z "$placed" ]; then
     on="$(git -C "$wt" rev-parse "origin/$top")"
-    S="$(jq -c --arg r "$ref" --arg b "$branch" --arg t "$top" --arg on "$on" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    state="$(jq -c --arg r "$ref" --arg b "$branch" --arg t "$top" --arg on "$on" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
       '.stack.layers += [{ref: $r, branch: $b, base: $t, on: $on, at: $at}]' <<<"$S")"
-    save
   fi
-  echo "BASE $top"
+  jq -cn --argjson state "$state" --arg a "BASE $top" '{state: $state, answer: $a}'
 }
 
 # stack_left_why <ref> <issue json>: why a ship-stack Run leaves the issue
@@ -308,13 +312,14 @@ stack_send() {
   jq -cn --argjson send "$send" --argjson claim "$claim" '{sends: [$send], sent: [$claim]}'
 }
 
-# stack_catch_up: the move of the Layer the pass holds at, when it is behind
-# the branch it sits on and did not clash at this head, by
+# stack_catch_up <layer prs>: the move of the Layer the pass holds at, when
+# it is behind the branch it sits on and did not clash at this head, by
 # core/git/move-branch.sh, from the tip that branch had when the Layer last
-# sat on it. Records the new head and base tip, or the clash, and prints the
-# script's line; 1 when it did not move.
+# sat on it. Records the new head and base tip, or the clash. Prints {state,
+# line, code}: the new S, the script's line, and its exit code, 1 when it did
+# not move.
 stack_catch_up() {
-  local at ref branch on onto path head line rc=0 layer_prs
+  local at ref branch on onto path head line rc=0 state="$S"
   [ "$(jq '.stack.pass != null' <<<"$S")" = true ] || die "no Layer is due to catch up"
   at="$(jq '.stack.pass.at' <<<"$S")"
   [ "$at" -lt "$(jq '.stack.layers | length' <<<"$S")" ] || die "no Layer is due to catch up"
@@ -325,18 +330,15 @@ stack_catch_up() {
   head="$(git -C "$path" rev-parse "origin/$branch")"
   ! git -C "$path" merge-base --is-ancestor "origin/$onto" "origin/$branch" || die "no Layer is due to catch up"
   [ "$(jq -r --arg r "$ref" '.stack.pass.clash[$r] // ""' <<<"$S")" != "$head" ] || die "no Layer is due to catch up"
-  layer_prs="$(stack_prs)"
-  line="$(bash "$core/git/move-branch.sh" "$path" "$branch" "$onto" "$on" "$(jq -r --arg r "$ref" '.[$r].url' <<<"$layer_prs")")" || rc=$?
+  line="$(bash "$core/git/move-branch.sh" "$path" "$branch" "$onto" "$on" "$(jq -r --arg r "$ref" '.[$r].url' <<<"$1")")" || rc=$?
   case "$line" in
     MOVED*)
       stack_fetch "$path" "$onto" "$branch" || die "could not fetch $branch: $(tail -1 "$errf")"
-      S="$(jq -c --arg r "$ref" --argjson i "$at" --arg new "$(git -C "$path" rev-parse "origin/$branch")" --arg on "$(git -C "$path" rev-parse "origin/$onto")" \
+      state="$(jq -c --arg r "$ref" --argjson i "$at" --arg new "$(git -C "$path" rev-parse "origin/$branch")" --arg on "$(git -C "$path" rev-parse "origin/$onto")" \
         '.stack.pass.moved[$r] = $new | .stack.layers[$i].on = $on' <<<"$S")" ;;
-    CLASH*) S="$(jq -c --arg r "$ref" --arg h "$head" '.stack.pass.clash[$r] = $h' <<<"$S")" ;;
+    CLASH*) state="$(jq -c --arg r "$ref" --arg h "$head" '.stack.pass.clash[$r] = $h' <<<"$S")" ;;
   esac
-  save
-  printf '%s\n' "$line"
-  return "$rc"
+  jq -cn --argjson state "$state" --arg line "$line" --argjson code "$rc" '{state: $state, line: $line, code: $code}'
 }
 
 # stack_board <rows> <gone rows> <layer prs> <statuses> <sends>: the board's
