@@ -177,6 +177,17 @@ t_box_down() {
   [ ! -e "$P/box.env" ] || eq box.env gone "still there"
 }
 
+t_box_down_no_sandbox() {
+  # Given: no Sandbox started, and no proofbox on PATH
+  fake_proofbox
+  export PATH="/usr/bin:/bin"
+  # When
+  box down "$P"
+  # Then
+  eq exit 0 "$code"
+  eq stdout "REMADE=0" "$out"
+}
+
 t_box_up_size() {
   fake_proofbox
   echo ns:us:abc > "$FAKE_PB/create.out"
@@ -753,6 +764,7 @@ cases=(
   "run --from uploads that folder instead|t_box_run_from"
   "box.env is read as text, never run|t_box_state_not_run"
   "down deletes the Sandbox and clears the state|t_box_down"
+  "down with no Sandbox prints REMADE=0 with no proofbox|t_box_down_no_sandbox"
   "up passes the repo's size|t_box_up_size"
   "up reuses the Sandbox already in the proof folder|t_box_up_reuses"
   "auth reads the Provider for the OS from proofbox's config|t_box_auth_config"

@@ -66,6 +66,8 @@ The walker now does each step in one proofbox call that also sets the step's cap
 
 A plan with no UI no longer runs a Gate on your machine. Each Gate the PR's CI does not run now runs in a Sandbox, started only for that, as in a plan with walks, and `box.sh gates` no longer takes `--local`. In one repo that Gate was the whole test suite, about 4 cores and 2.9 GB for 4 minutes, and five runs in five weeks took 14 to 19 minutes each. `ci-covers.sh` now also reads a `paths` or `paths-ignore` filter under `pull_request` against the files the branch changes since its base. Before, any filter sent every Gate to your machine, so a repo whose CI skips docs-only PRs ran its suite twice: once on your machine, once in CI.
 
+`box.sh` now keeps its own state. `down` with no Sandbox started prints `REMADE=0` and exits 0, on a machine with no proofbox too, so the skill calls it with no look for `box.env` first.
+
 ## Needs
 
 - For a plan with UI walks, or a plan with no UI that has a Gate the PR's CI does not run: [proofbox](https://github.com/linhvu0711/proofbox), installed and logged in to its Provider, and new enough that its actions take `--mark`, since the walker sets each step's caption with it. Run `proofbox update` for an older one; step 2 stops on it. Its own config, `~/.config/proofbox/config`, picks the Provider per OS. No Windows.

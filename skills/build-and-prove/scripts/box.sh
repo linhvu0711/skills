@@ -129,7 +129,8 @@
 # up with a box.env already in <proof-dir> reuses that Sandbox and prints its
 # id; it creates nothing.
 #
-# down deletes the Sandbox and the state, and prints REMADE=<n>.
+# down deletes the Sandbox and the state, and prints REMADE=<n>. With no
+# Sandbox started it prints REMADE=0 and exits 0, and needs no proofbox.
 #
 # Exit 1, in every verb: `stop: <why>` as the last stderr line. An upload that
 # fails for another reason than a gone Sandbox is a stop too.
@@ -152,8 +153,8 @@ cover="$here/../../../core/github/ci-covers.sh"
 usage="usage: box.sh auth <linux|macos> | up <proof-dir> <worktree> <linux|macos> <owner/repo> | run <proof-dir> [--from <folder>] -- <command>... | start <proof-dir> [--from <folder>] [--url <url>] -- <Run line> | stop <proof-dir> [--url <url>] | open <proof-dir> -- <command>... | close <proof-dir> [--out <file>] | fit <proof-dir> [<w>,<h>] | gates <proof-dir> [--ci <worktree> <base>] [--on-local <command>]... [--not-run <command> <why>]... -- <command>... | down <proof-dir>"
 verb="${1:-}"; [ $# -gt 0 ] && shift
 case "$verb" in up|run|start|stop|open|close|fit|gates|down|auth) ;; *) die_usage "$usage" ;; esac
-# gates checks for proofbox itself, when it loads the Sandbox.
-[ "$verb" = gates ] || command -v proofbox >/dev/null || die "proofbox is not installed"
+# up and auth call proofbox with no Sandbox loaded; every other verb checks in load.
+case "$verb" in up|auth) command -v proofbox >/dev/null || die "proofbox is not installed" ;; esac
 
 # create: make a Sandbox from the BOX_* values and write the state. proofbox's
 # stderr reaches the caller live; a copy is kept for its last line.
@@ -186,6 +187,7 @@ save() {
 
 # load: read the state as text, its eight keys only; the file never runs.
 load() {
+  command -v proofbox >/dev/null || die "proofbox is not installed"
   [ -f "$dir/box.env" ] || die "no Sandbox for $dir; run box.sh up first"
   BOX_ID=""; BOX_OS=""; BOX_WORK=""; BOX_SETUP=""; BOX_ENV=""; BOX_REMADE=0; BOX_SIZE=""; BOX_TREE=""
   local k v
@@ -481,7 +483,6 @@ case "$verb" in
     for cmd in "$@"; do [ -n "${covered[$i]:-}" ] || sandbox_gates=1; i=$((i + 1)); done
     work="$ci_wt"
     if [ -z "$ci_wt" ] || [ "$sandbox_gates" -eq 1 ]; then
-      command -v proofbox >/dev/null || die "proofbox is not installed"
       load; work="${ci_wt:-$BOX_WORK}"
     fi
     mkdir -p "$dir"
@@ -544,6 +545,7 @@ case "$verb" in
   down)
     [ $# -eq 1 ] || die_usage "$usage"
     dir="$1"
+    [ -f "$dir/box.env" ] || { printf 'REMADE=0\n'; exit 0; }
     load
     pb null show delete "$BOX_ID"
     [ "$rc" -eq 0 ] || exit "$rc"

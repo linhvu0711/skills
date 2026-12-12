@@ -27,7 +27,7 @@ One run of a plan with walks has one proofbox Sandbox. It starts after Coding an
   its own process group and end that group, waiting up to 10 s before the kill. Neither uploads or makes a gone Sandbox again.
 - `box.sh fit <proof-dir> [<w>,<h>]` is the walker's check before each recording: on linux that the browser window ends above the taskbar, on macos that the window is as tall as the asked page plus the browser bars, and on both that it ends inside the screen's right edge: `FIT`, or `TALL`, `WIDE`, or both lines with exit 3. Like `open`, it neither uploads nor makes a gone Sandbox again.
 - `box.sh gates <proof-dir> [--ci <worktree> <base>] [--on-local '<command>']… [--not-run '<command>' '<why>']… -- '<command>'…` runs each command as `run` does, keeps each one's own exit code and full output in a temp file, and writes every line of `<proof-dir>/checks.txt` (step 8). `--ci` leaves to CI each Gate, after `--` or as `--on-local`, that the PR's CI runs, read from that worktree's workflows; the other `--on-local` Gates run on the local machine.
-- `box.sh down <proof-dir>` deletes it and prints `REMADE=<n>`, how many times it was made again.
+- `box.sh down <proof-dir>` deletes it and prints `REMADE=<n>`, how many times it was made again. With no Sandbox started it prints `REMADE=0` and needs no proofbox.
 
 `stop:` on stderr is the reason to stop. Every stop after `up` runs `down` first, so no Sandbox is left running; the worktree and its commits stay.
 
@@ -133,7 +133,7 @@ Mark each item in progress as it starts and done as it ends. A step the run does
 
 10. **Proof folder.** A plan with walks: write `$PROOF/demo.md`, the `## Demo` part per `../../core/github/pr-shape.md` § Demo, each image and video as `./<file>` in `PROOF`, each video's line with its commit from `videos.txt`. A plan with no walks has no `demo.md`. Then write `$PROOF/proof.md`: the `## Proof` part per `../../core/github/pr-shape.md` § Proof, one row per Done-when line from the plan's Proof table, the test case by name, and for a plan with walks the `Seen in` column. A row proved by a command carries the command, the short SHA, and the result from `checks.txt`. The Target line's row of a plan with a `PERF` block carries the perf line from `checks.txt`, per `../../core/github/pr-shape.md` § Proof. A `not run` line from `checks.txt`, `not run: CI runs it` too, goes in as its command, `not run: <why>`, and the words `CI must prove it`.
 
-11. **Down.** No `box.env` in `PROOF`, as in a plan with no UI whose Gates CI all runs: mark it `11. Down. skip: no Sandbox`. Else `bash scripts/box.sh down "$PROOF"`. Hold its `REMADE` count for the report.
+11. **Down.** `bash scripts/box.sh down "$PROOF"`. Hold its `REMADE` count for the report.
 
 12. **Report.** Chat gets this and nothing more:
 
@@ -157,17 +157,17 @@ Mark each item in progress as it starts and done as it ends. A step the run does
 
 More work on the branch a build of this plan made. The change is named any way: the user's words, as `the button says Export CSV`, or `review fixes are committed` when the fixes are already in commits. A rerun after a stop is a follow-up with no change, and so is the plain form on a branch with commits ahead of `origin/<BASE>` (step 3).
 
-It runs steps 1 to 12 with the rules below. What is done is read from disk: the commits ahead of `origin/<BASE>`, the before shots in `PROOF`, `videos.txt` with each video's commit, `checks.txt`, and `box.env`. It writes the branch's commits and `PROOF`, nothing else: `/make-pr` updates the PR from `PROOF`.
+It runs steps 1 to 12 with the rules below. What is done is read from disk: the commits ahead of `origin/<BASE>`, the before shots in `PROOF`, `videos.txt` with each video's commit, and `checks.txt`. It writes the branch's commits and `PROOF`, nothing else: `/make-pr` updates the PR from `PROOF`.
 
 - **The change.** Sort it first as `../make-plan/SKILL.md` step 5 sorts a fork; a big fork goes to the user, and the follow-up waits. A change that adds or changes a Proof row, a slice, a walk, or a video goes into the plan `.md` first, with a `Decided` line that says so, as a Wrong walk fix does (`references/walks.md` § 9c. Sort).
 - **Step 2.** With slices or a change to build, as written, so a missing login stops before Coding. With nothing to build, the login check runs just before the first `up`, and not at all when no `up` runs.
 - **Step 3.** `checkout.sh` hands back the same worktree, only when it is clean: a slice or a fix cut off before its commit leaves changes, and step 3 stops on them with the files named. The user commits or drops them, then runs again.
 - **Step 5.** The commits ahead of `origin/<BASE>` are the first slices, one commit each, in order: `git -C "$WT" rev-list --count origin/<BASE>..HEAD` is the number done, and the prompt starts at the next one. A count at or past the number of slices means every slice is in. The change comes after the last slice, as one more part shaped by `render.sh local prompt` § Follow-up, with its own commits, so the count holds on the next follow-up. No slice left and nothing to build, as with `review fixes are committed` or `rebased on <BASE>`: no builder.
-- **Sandbox.** `box.sh up` (step 6) runs at the first step that needs the Sandbox, and only then: a slice test that runs there, as step 5 says (a tool the local machine lacks, the slice's e2e spec files), a before shot to take, a Gate or the perf measure that runs there, a video to film. None of them: no `up`, and step 11 is skipped.
+- **Sandbox.** `box.sh up` (step 6) runs at the first step that needs the Sandbox, and only then: a slice test that runs there, as step 5 says (a tool the local machine lacks, the slice's e2e spec files), a before shot to take, a Gate or the perf measure that runs there, a video to film. None of them: no `up`.
 - **Step 7.** Only the walks with no `before-<walk>.png` in `PROOF`.
 - **Step 8.** Every Gate step 8 names, from the plan as it is now, has a line in `checks.txt` that names HEAD's short SHA, and none is red: the Gates stand, and no `gates` call runs. The perf line is not a Gate line: it keeps the SHA it was measured on. Else step 8 as written, with the build's `--on-local` and `--not-run` Gates as before. Its call leaves CI's Gates to CI and needs no Sandbox when none is left. A stop `no Sandbox for <PROOF>; run box.sh up first`: `box.sh up` (step 6), then the call again (a plan with no UI: steps 2, 4, and 6, per `references/checks.md`). With a `PERF` block, the measure runs again only when `git -C "$WT" diff --name-only <its line's SHA> HEAD` names a file its `Command` runs. Else copy its line out of `checks.txt` before the `gates` call and add it back after, since `gates` writes the file fresh.
 - **Step 9.** Films only the videos `references/walks.md` § 9c. Sort names; every other video keeps its files and its passes. None: no walker.
-- **Steps 10 to 12.** As written: `demo.md` and `proof.md` again from `checks.txt` and `videos.txt`, `box.sh down` only after an `up` of this follow-up, and the report.
+- **Steps 10 to 12.** As written: `demo.md` and `proof.md` again from `checks.txt` and `videos.txt`, `box.sh down`, and the report.
 - **Todo list.** Run by `/ship` after its step 5 is done, open no list: say one line as each step starts, as `Follow-up: 8. Gates.`
 
 ## Examples
