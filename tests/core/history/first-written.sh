@@ -102,6 +102,15 @@ t_fw_rewritten_is_new() {
   eq rewritten "$(printf 'new\t%s' "$(git rev-parse --short=7 HEAD)")" "$(cut -f2-3 <<<"$out")"
 }
 
+t_fw_added_copy_is_new() {
+  # Given: one edit changes a word of the old line and adds a near copy below it
+  fw_edited "$(printf 'the quick brown fox jumps over the lazy cat\nthe quick brown fox jumps over the lazy cow')"
+  # When
+  run python3 "$FW" "$span" a.txt:1-2
+  # Then
+  eq copy "$(printf 'old\nnew')" "$(cut -f2 <<<"$out")"
+}
+
 cases=(
   "tags a line moved to another file as old|t_fw_moved_line_is_old"
   "dates each line of a range|t_fw_range_dates_each_line"
@@ -109,4 +118,5 @@ cases=(
   "tags a line with one word dropped as old|t_fw_word_dropped_is_old"
   "tags a moved line with one word changed as old|t_fw_moved_and_edited_is_old"
   "tags a rewritten line as new|t_fw_rewritten_is_new"
+  "tags a near copy added beside an edited line as new|t_fw_added_copy_is_new"
 )

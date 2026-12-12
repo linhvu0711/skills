@@ -35,14 +35,15 @@ UNCOMMITTED = "0" * 40
 WORD = re.compile(r"\w+")
 
 _blames = {}
+_pairs = {}
 
 
 def blame(path, rev=None):
-    """Each line of path at rev, or on disk when rev is None, as (commit, file, line, text) in the commit that wrote it.
+    """Each line of path at rev, or on disk when rev is None, as (commit, file, line) in the commit that wrote it.
     Whole files, since blame counts a move only when its block holds about 40 letters, more than most single lines."""
     key = (path, rev)
     if key not in _blames:
-        out = TRAIL.git("blame", "-w", "-M", "-C", "-C", "--line-porcelain", *([rev] if rev else []), "--", path)
+        out = TRAIL.git("-c", "core.quotePath=false", "blame", "-w", "-M", "-C", "-C", "--line-porcelain", *([rev] if rev else []), "--", path)
         rows, head = [], None
         for line in out.splitlines():
             if head is None:
@@ -51,16 +52,26 @@ def blame(path, rev=None):
             elif line.startswith("filename "):
                 head[1] = line[len("filename "):]
             elif line.startswith("\t"):
-                rows.append((head[0], head[1], head[2], line[1:]))
+                rows.append(tuple(head))
                 head = None
         _blames[key] = rows
     return _blames[key]
 
 
 def replaced(sha, path, line):
-    """The lines commit sha removed in the hunk that writes line of path, as (file, line, text) before sha."""
+    """The line commit sha changed into line of path, as (file, line, text) before sha, or None."""
+    if sha not in _pairs:
+        _pairs[sha] = pairs(sha)
+    return _pairs[sha].get((path, line))
+
+
+def pairs(sha):
+    """Each line commit sha changed, as (file, line) after sha, to the line it replaced, as (file, line, text) before.
+    In a hunk, an added and a removed line pair when they share at least half their words, the closest pairs first,
+    and each line pairs once, so one old line cannot make two new ones old."""
     hunks, old, new, in_header = [], None, None, False
-    for row in TRAIL.git("show", "--format=", "--first-parent", "-m", "-U0", "-M", "-C", "--no-color", sha).splitlines():
+    for row in TRAIL.git("-c", "core.quotePath=false", "show", "--format=", "--first-parent", "-m", "-U0",
+                         "-M", "-C", "--no-color", sha).splitlines():
         if row.startswith("diff --git "):
             old, new, in_header = None, None, True
         elif in_header and row.startswith("--- "):
@@ -69,16 +80,27 @@ def replaced(sha, path, line):
             new = None if row == "+++ /dev/null" else row[len("+++ b/"):]
         elif row.startswith("@@ "):
             in_header = False
-            m = re.match(r"@@ -(\d+)(?:,\d+)? \+(\d+)(?:,(\d+))? @@", row)
-            hunks.append({"old": old, "new": new, "at": int(m[1]), "start": int(m[2]),
-                          "count": int(m[3] or 1), "removed": []})
+            m = re.match(r"@@ -(\d+)(?:,\d+)? \+(\d+)", row)
+            hunks.append({"old": old, "new": new, "at": int(m[1]), "start": int(m[2]), "removed": [], "added": []})
         elif not in_header and row.startswith("-") and hunks:
             h = hunks[-1]
             h["removed"].append((h["old"], h["at"] + len(h["removed"]), row[1:]))
+        elif not in_header and row.startswith("+") and hunks:
+            h = hunks[-1]
+            h["added"].append(((h["new"], h["start"] + len(h["added"])), row[1:]))
+    out = {}
     for h in hunks:
-        if h["new"] == path and h["start"] <= line < h["start"] + h["count"]:
-            return h["removed"]
-    return []
+        scores = sorted(((shared(a, r[2]), i, j) for i, (_, a) in enumerate(h["added"])
+                         for j, r in enumerate(h["removed"])), key=lambda s: -s[0])
+        taken = set()
+        for score, i, j in scores:
+            if score < 0.5:
+                break
+            key = h["added"][i][0]
+            if key not in out and j not in taken:
+                out[key] = h["removed"][j]
+                taken.add(j)
+    return out
 
 
 def shared(a, b):
@@ -95,15 +117,15 @@ def first_written(path, line, span):
     A span commit that edited the line is passed over when the line it replaced keeps half its words."""
     rev = None
     while True:
-        sha, path, line, text = blame(path, rev)[line - 1]
+        sha, path, line = blame(path, rev)[line - 1]
         if sha == UNCOMMITTED:
             return "new", "-"
         if subprocess.run(["git", "merge-base", "--is-ancestor", sha, span]).returncode == 0:
             return "old", sha[:7]
-        best = max(((shared(text, t), f, n) for f, n, t in replaced(sha, path, line)), default=None)
-        if best is None or best[0] < 0.5:
+        before = replaced(sha, path, line)
+        if before is None:
             return "new", sha[:7]
-        _, path, line = best
+        path, line, _ = before
         rev = sha + "^"
 
 
