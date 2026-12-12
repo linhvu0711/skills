@@ -37,11 +37,9 @@
 # rent and renew rent a Mac (macOS 26, Xcode 26) for at most 4 hours, so a
 # Mac no one destroys still ends. It sends the Cursor key and
 # the user's GitHub login (`gh auth token`) through stdin into a file only the
-# Mac's user reads, never on a command line, installs the Cursor CLI, clones
-# the repo at <base>, and starts `agent worker --management-addr
-# 127.0.0.1:47199 start --name <worker>` in it. It waits until the worker's
-# /readyz answers 200: Cursor's health server listens only once the worker
-# can take runs, and by then the worker's ID is saved.
+# Mac's user reads, never on a command line, then sends scripts/mac-setup.sh,
+# which installs the Cursor CLI, clones the repo at <base>, starts the
+# worker, and prints its ID once its /readyz answers 200 and the ID is saved.
 # A Mac that fails to come up is destroyed before mac.sh exits. The rows,
 # agent, worker, worker ID, repo, base, and Mac (`-` when none), sit in
 # ~/.config/build-in-cloud/cursor-macs.tsv; only mac.sh writes them.
@@ -119,7 +117,7 @@ cmd_up() {
   [[ "$worker" =~ ^[A-Za-z0-9-]+$ ]] || die_usage "$usage" "worker name: letters, digits, and - only"
   [[ -z "$wid" || "$wid" =~ ^[0-9a-f-]{36}$ ]] || die_usage "$usage" "worker id: a UUID"
   need_tools
-  local dir cid id key token name state="" out err
+  local dir cid id key token out err
   key="${CURSOR_API_KEY:-}"
   [[ -n "$key" ]] || die "CURSOR_API_KEY is not set"
   gh_out auth token || die "gh is not signed in ($err): run gh auth login"; token="$out"
@@ -132,32 +130,10 @@ cmd_up() {
   id=$(cat "$cid")
   [[ -n "$id" ]] || die "nsc create printed no instance id"
   # From here on, a failure must not leave a rented Mac behind.
-  name="${repo##*/}"
   { printf 'export CURSOR_API_KEY=%q\n' "$key"; printf 'export GH_TOKEN=%q\n' "$token"; } \
     | remote_in "$id" 'umask 077; cat > ~/.ho-env' >/dev/null \
     || { cmd_down "$id" >/dev/null || true; die "could not send the keys to $id"; }
-  # Cursor has no flag to pick the worker ID, so this writes Cursor's own state file, see docs/adr/0065-workarounds-for-outside-tools-stay-until-fixed-or-broken.md
-  [[ -n "$wid" ]] && state="mkdir -p ~/.cursor && printf '{\"version\":1,\"workerIdsByDisplayName\":{\"%s\":\"%s\"}}\n' $worker $wid > ~/.cursor/agent-cli-state.json"
-  # git asks the helper for the token each time, so the token never sits in
-  # .git/config; the image's keychain helper is dropped, as SSH cannot write
-  # to the keychain.
-  wid=$(remote "$id" "set -e
-    curl -fsS https://cursor.com/install | bash >/dev/null 2>&1
-    $state
-    git config --global credential.helper ''
-    git config --global --add credential.helper '!f() { . ~/.ho-env; echo username=x-access-token; echo \"password=\$GH_TOKEN\"; }; f'
-    mkdir -p ~/work && cd ~/work && rm -rf $(printf %q "$name")
-    git clone -q --branch $(printf %q "$base") $(printf %q "$repo.git") $(printf %q "$name")
-    cd $(printf %q "$name")
-    (. ~/.ho-env; ~/.local/bin/agent worker --management-addr $MAC_MGMT_ADDR start --name $(printf %q "$worker") </dev/null >~/worker.log 2>&1 &)
-    for i in \$(seq 1 45); do
-      if curl -fsS -o /dev/null http://$MAC_MGMT_ADDR/readyz 2>/dev/null; then
-        w=\$(grep -o '\"$worker\": *\"[0-9a-f-]*\"' ~/.cursor/agent-cli-state.json 2>/dev/null | grep -o '[0-9a-f-]\{36\}' || true)
-        if [ -n \"\$w\" ]; then echo \"\$w\"; exit 0; fi
-      fi
-      sleep 2
-    done
-    grep -v -i keychain ~/worker.log | tail -5 >&2; exit 1") \
+  wid=$(remote_in "$id" "bash -s -- $(printf '%q ' "$worker" "$repo" "$base" "$MAC_MGMT_ADDR" ${wid:+"$wid"})" <"$here/mac-setup.sh") \
     || { cmd_down "$id" >/dev/null || true; die "the worker did not start on $id"; }
   wid=$(tail -1 <<<"$wid")
   [[ "$wid" =~ ^[0-9a-f-]{36}$ ]] \

@@ -4,7 +4,7 @@
 #
 #   devin.sh start <prompt-file> [--title T] [--platform P] [--mode M]
 #                                                             -> "<session_id>\t<url>"
-#   devin.sh poll <session>                                   -> "<state>\t<state>|<message>\t<prs>\t<url>\t<message>"
+#   devin.sh poll <session> [--issue URL]                     -> "<state>\t<state>|<message>\t<prs>\t<url>\t<message>"
 #   devin.sh say <session> <note-file>                        -> sends a follow-up
 #   devin.sh facts                                            -> "repo\t<url>" per repo the org can reach, then "mode\t<name>"
 #   devin.sh release <session>                                -> nothing: a session holds no machine of ours
@@ -17,6 +17,7 @@
 # labels the org has.
 # poll's state is one of working, blocked, finished, error, suspended:<why>,
 # new, claimed, resuming; the second field is the key of an event.
+# poll takes --issue from the handoff module and does not use it.
 # start and say never send the file as the prompt: the API caps prompt
 # length. They upload it as an attachment and send a short prompt that
 # keeps the head lines (everything before the first "# " heading) and

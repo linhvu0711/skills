@@ -5,6 +5,7 @@
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
 mac() { run env HOME="$T/home" CURSOR_API_KEY=crsr_k bash "$here/../../../skills/build-in-cloud/scripts/mac.sh" "$@"; }
+setup="$here/../../../skills/build-in-cloud/scripts/mac-setup.sh"
 
 # macs: the row file mac.sh keeps. row_with <mac>: writes the one row of bc-1
 # on ho-1, its Mac <mac>.
@@ -28,12 +29,11 @@ t_mac_rent_starts_worker() {
   has "create" "--duration 4h" "$(sed -n 1p "$FAKE_NSC/calls")"
   has "keys go by stdin" "export GH_TOKEN=gho_secret" "$(cat "$FAKE_NSC/stdin.2")"
   has "keys go by stdin" "export CURSOR_API_KEY=crsr_k" "$(cat "$FAKE_NSC/stdin.2")"
-  has "worker" "agent worker --management-addr 127.0.0.1:47199 start --name ho-1" "$(sed -n '3,$p' "$FAKE_NSC/calls")"
-  has "ready check" "http://127.0.0.1:47199/readyz" "$(sed -n '3,$p' "$FAKE_NSC/calls")"
-  has "clone at base" "--branch main https://github.com/o/r.git r" "$(sed -n '3,$p' "$FAKE_NSC/calls")"
+  eq "setup sent" "$(cat "$setup")" "$(cat "$FAKE_NSC/stdin.3")"
+  has "setup args" "bash -s -- ho-1 https://github.com/o/r main 127.0.0.1:47199" "$(sed -n 3p "$FAKE_NSC/calls")"
+  lacks "no worker ID on rent" "$wid" "$(sed -n 3p "$FAKE_NSC/calls")"
   lacks "nsc commands" gho_secret "$(cat "$FAKE_NSC/calls")"
   lacks "nsc commands" crsr_k "$(cat "$FAKE_NSC/calls")"
-  lacks "nsc commands" '> ~/.cursor/agent-cli-state' "$(cat "$FAKE_NSC/calls")"
 }
 
 t_mac_renew_keeps_worker_id() {
@@ -42,8 +42,7 @@ t_mac_renew_keeps_worker_id() {
   row_with -
   mac renew bc-1 -- true
   eq exit 0 "$code"
-  has "state written before start" '{"version":1,"workerIdsByDisplayName":{"%s":"%s"}}' "$(sed -n '3,$p' "$FAKE_NSC/calls")"
-  has "the ID" "ho-1 $wid > ~/.cursor/agent-cli-state.json" "$(sed -n '3,$p' "$FAKE_NSC/calls")"
+  has "the ID" "bash -s -- ho-1 https://github.com/o/r main 127.0.0.1:47199 $wid" "$(sed -n 3p "$FAKE_NSC/calls")"
 }
 
 t_mac_return_deletes_keys() {
@@ -119,7 +118,6 @@ t_mac_renew_new_mac() {
   # Then
   eq exit 0 "$code"
   eq stdout "sent main" "$out"
-  has "same worker ID" "ho-1 $wid > ~/.cursor/agent-cli-state.json" "$(sed -n '3,$p' "$FAKE_NSC/calls")"
   eq row "bc-1	ho-1	$wid	https://github.com/o/r	main	mac-1" "$(macs)"
 }
 

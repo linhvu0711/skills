@@ -63,7 +63,7 @@ t_cursor_poll_gh_fails() {
   printf '{"id":"run-2","status":"FINISHED","result":"Done"}\n' > "$FAKE_CURL/GET_v1_agents_bc-1_runs_run-2.json"
   printf 'To get started with GitHub CLI, please run:  gh auth login\n' > "$FAKE_GH/pr-list.fail"
   # When
-  cursor poll bc-1 --repo o/r --issue 12
+  cursor poll bc-1 --issue https://github.com/o/r/issues/12
   # Then
   eq exit 1 "$code"
   has stderr "stop: gh failed: To get started with GitHub CLI, please run:  gh auth login" "$err"
