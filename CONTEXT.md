@@ -304,7 +304,7 @@ One find in a clean-codebase report: one kind of problem, every place it shows, 
 _Avoid_: finding, issue, item
 
 **Still spreading**:
-A row that has more places than at the last run. The report lists these rows first.
+A row with at least one place first written since the last run. A line that moved, or kept most of its words, is not new.
 _Avoid_: trending, regression
 
 **Known**:
