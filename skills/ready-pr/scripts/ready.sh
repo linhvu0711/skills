@@ -20,14 +20,19 @@
 #
 # A review tool starts its check seconds after a push and ends it after its
 # comments, and one that finds problems ends grey (neutral), not red. So
-# --watch <sha> first sleeps --settle-sec, for the checks to start, then reads
-# the head's checks and threads every --poll-sec until none is pending, the
-# head is no longer <sha>, or --timeout-sec passed; then the verdict. The limit
-# counts real time from the start, the settle wait and each gh call too, so
-# the default, 28 minutes, ends before the 30-minute cap on a line-by-line
-# watch (../../core/subagents/harness.md) and still outlasts a 25-minute CI run. A red check does not end the
-# watch. Each poll prints one line per red check, per waiting thread, and per
-# sign it has not printed yet, in the order they come:
+# --watch <sha> first waits --settle-sec from its window's start, for the
+# checks to start, then reads the head's checks and threads every --poll-sec
+# until none is pending, the head is no longer <sha>, or --timeout-sec from
+# its window's start passed; then the verdict. A watch starts a window, and
+# with --seen writes `clock start <epoch>` to the file; a watch with
+# --until-sign goes on in the window of the file's last start line, so it
+# waits only what is left of the settle and of the window, and needs no
+# numbers from the caller. The limit counts real time, the settle wait and
+# each gh call too, so the default, 28 minutes, ends before the 30-minute cap
+# on a line-by-line watch (../../core/subagents/harness.md) and still outlasts
+# a 25-minute CI run. A red check does not end the watch. Each poll prints one
+# line per red check, per waiting thread, and per sign it has not printed yet,
+# in the order they come:
 #   RED <name> · workflow <workflow> · step <failed step> · <state> · <url>
 #   THREAD <thread line, as below>
 #   SIGN comment <login> · new|edited · <id> · <updated_at> :: <text, 120 chars>
@@ -37,11 +42,12 @@
 # from anyone but --me, so the caller can tell from it how a review tool that
 # shows its state outside a check is doing; the script names no tool and
 # judges nothing.
-# --seen <file> keeps the key of each line printed, one per line (`red <url>`,
-# `thread <id>`, `comment <id> <updated_at>`, `review <id>`, `reaction <id>`),
-# so a second watch on the same file prints none of them again. --until-sign
-# ends the watch at its first new line, in place of when no check is pending:
-# for a watch the caller starts again while a review tool still runs.
+# --seen <file> keeps its clock lines and the key of each line printed, one
+# per line (`red <url>`, `thread <id>`, `comment <id> <updated_at>`,
+# `review <id>`, `reaction <id>`), so a second watch on the same file prints
+# none of them again. --until-sign ends the watch at its first new line, in
+# place of when no check is pending: for a watch the caller starts again while
+# a review tool still runs.
 # A check is known by its URL, so a rerun's new attempt prints again; one with
 # no URL is known by its name. The failed step comes from the Actions job the
 # URL names; `-` for a check from outside Actions, or a
@@ -115,16 +121,19 @@ gh_failed() { printf 'BLOCKED %s\ngh failed: %s\n' "$url" "$1"; exit 1; }
 # expired login or past the watch's deadline; else a wait before the next try.
 failed_poll() {
   [[ "$err" != *"HTTP 401"* ]] || gh_failed "$err"
-  [ "$SECONDS" -lt "$deadline" ] || gh_failed "$err; still failing when the watch's $timeout s limit passed"
+  [ "$(now)" -lt "$deadline" ] || gh_failed "$err; still failing when the watch's $timeout s limit passed"
   nap
 }
 
 # nap: wait --poll-sec, or only the time left when the deadline comes first.
 # A gh call that hangs still runs past it: stock macOS has no `timeout`.
 nap() {
-  local left=$((deadline - SECONDS))
+  local left=$((deadline - $(now)))
   sleep "$((left < poll ? left : poll))"
 }
+
+# now: the wall clock in seconds, which a later run reads the same way.
+now() { date +%s; }
 
 # Both jq programs below read a check's state by this one rule.
 states='def st: (.state // .conclusion // .status // "UNKNOWN") | ascii_upcase;
@@ -308,11 +317,19 @@ print_signs() {
 if [ -z "$me" ]; then gh_out api user -q .login || gh_failed "$err"; me="$out"; fi
 
 if [ -n "$watch_sha" ]; then
-  deadline=$((SECONDS + timeout))
-  # Wait for the checks to start, see docs/adr/0068-ready-pr-waits-before-it-reads-checks.md
-  sleep "$settle"
   seen=""; printed=0
   if [ -n "$seen_file" ] && [ -f "$seen_file" ]; then seen="$(cat "$seen_file")"; fi
+  if [ "$until_sign" -eq 0 ] || ! grep -q '^clock start ' <<<"$seen"; then
+    clock_line="clock start $(now)"
+    seen+=$'\n'"$clock_line"
+    [ -z "$seen_file" ] || printf '%s\n' "$clock_line" >> "$seen_file"
+  fi
+  start="$(awk '$1 == "clock" && $2 == "start" {s = $3} END {print s}' <<<"$seen")"
+  window="$(awk '$1 == "clock" {w = $3} END {print w}' <<<"$seen")"
+  deadline=$((window + timeout))
+  # Wait for the checks to start, see docs/adr/0068-ready-pr-waits-before-it-reads-checks.md
+  settle_left=$((start + settle - $(now)))
+  sleep "$((settle_left > 0 ? settle_left : 0))"
   while :; do
     # A failed thread list must not hold back the red checks already read.
     if pr_facts && { print_reds; open_threads && pr_signs; }; then
@@ -324,7 +341,7 @@ if [ -n "$watch_sha" ]; then
       else
         [ "$(get CHECKS_PENDING)" != "0" ] || break
       fi
-      [ "$SECONDS" -lt "$deadline" ] || break
+      [ "$(now)" -lt "$deadline" ] || break
       nap
     else
       failed_poll

@@ -273,6 +273,27 @@ t_ready_watch_bot_then_ready() {
 # whose watch must reach its limit, which counts real time.
 real_sleep() { ln -sf /bin/sleep "$T/bin/sleep"; }
 
+# fake_clock <epoch>: a clock in $T/now that a fake date prints and a fake
+# sleep moves on, in place of fake_gh's no-op sleep.
+fake_clock() {
+  echo "$1" > "$T/now"
+  printf '#!/usr/bin/env bash\ncat "%s/now"\n' "$T" > "$T/bin/date"
+  printf '#!/usr/bin/env bash\necho "$(( $(cat "%s/now") + $1 ))" > "%s/now"\n' "$T" "$T" > "$T/bin/sleep"
+  chmod +x "$T/bin/date" "$T/bin/sleep"
+}
+
+# used_round <rollup>: a first watch that started at 1000 and ended READY,
+# now at 2680, its window used up; pr view answers <rollup> from call 3 on.
+used_round() {
+  fake_gh; fake_clock 1000
+  pr_json pr-view.1.json CLEAN MERGEABLE "" false "[$ci_green]"
+  pr_json pr-view.2.json CLEAN MERGEABLE "" false "[$ci_green]"
+  pr_json pr-view.json CLEAN MERGEABLE "" false "$1"
+  ready --watch abc1234def5678 --seen "$T/round.seen"
+  eq "first watch exit" 0 "$code"
+  echo 2680 > "$T/now"
+}
+
 net_err='error connecting to api.github.com'
 
 t_ready_watch_timeout() {
@@ -518,6 +539,29 @@ t_ready_watch_until_sign() {
   lacks "later sign" "· 10 ·" "$out"
 }
 
+t_ready_watch_window_used_up() {
+  # Given: a first watch's window used up; Devin Review pending on the next
+  # two reads, then a red check
+  used_round "[$ci_red]"
+  pr_json pr-view.3.json CLEAN MERGEABLE "" false "[$devin_pending]"
+  pr_json pr-view.4.json CLEAN MERGEABLE "" false "[$devin_pending]"
+  # When
+  ready --watch abc1234def5678 --seen "$T/round.seen" --until-sign
+  # Then: no settle and no poll
+  eq "exit, line 2, and clock" "2|1 check(s) pending: Devin Review|2680" "$code|$(line 2)|$(cat "$T/now")"
+}
+
+t_ready_watch_full_starts_fresh() {
+  # Given: a first watch's window used up; Devin Review pending on the next
+  # read, then green
+  used_round "[$ci_green]"
+  pr_json pr-view.3.json CLEAN MERGEABLE "" false "[$devin_pending]"
+  # When
+  ready --watch abc1234def5678 --seen "$T/round.seen"
+  # Then: a full minute of settle, one poll, one wait
+  eq "exit, line 1, and clock" "0|READY $url|2800" "$code|$(line 1)|$(cat "$T/now")"
+}
+
 cases=(
   "ready-pr: CLEAN reads READY|t_ready_clean"
   "ready-pr: a gh hint on stderr still reads READY|t_ready_gh_hint"
@@ -560,4 +604,6 @@ cases=(
   "ready-pr: --watch prints no sign of its own driver|t_ready_watch_skips_me"
   "ready-pr: --watch with the same --seen file prints no sign twice|t_ready_watch_seen_twice"
   "ready-pr: --watch started again ends at the next sign|t_ready_watch_until_sign"
+  "ready-pr: a rerun with --until-sign ends when its window is used up|t_ready_watch_window_used_up"
+  "ready-pr: a full watch on a used-up window starts a fresh one|t_ready_watch_full_starts_fresh"
 )
