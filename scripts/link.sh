@@ -331,8 +331,9 @@ hook_file_state() {
   if [ -n "$hook_states" ] && grep -qv $'^ok\t' <<<"$hook_states"; then st=stale; fi
 }
 
-# plugin_files: write to $scratch/skills-hooks/ the three files the
-# skills-hooks plugin should hold for the antigravity hook lines in $1.
+# plugin_files: write to $scratch/skills-hooks/ each file the skills-hooks
+# plugin should hold for the antigravity hook lines in $1, with its mode. That
+# folder is the one list of the plugin's files.
 plugin_files() {
   local d="$scratch/skills-hooks"
   mkdir -p "$d"
@@ -340,11 +341,24 @@ plugin_files() {
   printf '%s\n' '#!/usr/bin/env bash' "# $(mark hooks)" \
     '# Antigravity runs a plugin hook from its own folder, so this hands the event to the hook in the repo.' \
     "exec bash '$hooks_dir/'\"\$1\"'.sh' antigravity" > "$d/run-hook.sh"
+  chmod 755 "$d/run-hook.sh"
   jq --argjson w "$1" -n '{"skills-hooks": (reduce $w[] as $x ({};
     ($x.group.hooks[0].timeout) as $t | ("./run-hook.sh " + $x.name) as $c
     | .[$x.event] += [if $x.event == "PreToolUse" or $x.event == "PostToolUse"
         then ($x.group | if has("matcher") then {matcher} else {} end) + {hooks: [{command: $c, timeout: $t}]}
         else {command: $c, timeout: $t} end]))}' > "$d/hooks.json"
+}
+
+# stale_parts: print the name of each file of the skills-hooks plugin, as
+# plugin_files wrote it to $scratch/skills-hooks, that the plugin on disk
+# lacks, holds other text in, or holds without the run bit the scratch file
+# has.
+stale_parts() {
+  local f n d="$plugins/skills-hooks"
+  for f in "$scratch/skills-hooks"/*; do
+    n="$(basename "$f")"
+    if ! cmp -s "$f" "$d/$n" || { [ -x "$f" ] && [ ! -x "$d/$n" ]; }; then printf '%s\n' "$n"; fi
+  done
 }
 
 # render_rules <harness>: print the rules file the harness should have: the
@@ -391,16 +405,13 @@ rules_target() {
 # so fix removes it, and --status names it skills-hooks when its hooks.json
 # names no hook.
 plugin_store() {
-  local d="$plugins/skills-hooks" w ours="" same=1 f old
+  local d="$plugins/skills-hooks" w ours="" same="" old
   kind=hook; h=antigravity; name=skills-hooks; path="$d/hooks.json"; folder="$plugins"; why=""; stale_why=""
   w="$(wanted antigravity)"; plugin_files "$w"
   want="$scratch/skills-hooks"; [ "$w" != '[]' ] || want=""
   [ -z "$(made_from "$d/run-hook.sh")" ] || ours=1
   if [ -z "$ours" ] && { [ -e "$d" ] || [ -L "$d" ]; }; then why="$d is not this repo's skills-hooks plugin"; fi
-  for f in plugin.json run-hook.sh hooks.json; do
-    cmp -s "$scratch/skills-hooks/$f" "$d/$f" || same=""
-  done
-  [ -x "$d/run-hook.sh" ] || same=""
+  [ -n "$(stale_parts)" ] || same=1
   old='{}'
   if [ -z "$why" ] && [ -e "$d/hooks.json" ]; then old="$(jq -c . "$d/hooks.json" 2>/dev/null)" || { old='{}'; stale_why="$d/hooks.json is not JSON"; }; fi
   # A hooks.json that is JSON but not an object fails the program: it gives no
@@ -514,18 +525,17 @@ write_file() {
 }
 
 # put_plugin: make the skills-hooks plugin, the folder of path, hold each file
-# of want that differs, or remove it when want is empty.
+# stale_parts names, or remove each of its files when want is empty.
 put_plugin() {
   local d f; d="$(dirname "$path")"
   if [ -z "$want" ]; then
-    rm -f "$d/plugin.json" "$d/run-hook.sh" "$d/hooks.json"; rmdir "$d" 2>/dev/null || true
+    for f in "$scratch/skills-hooks"/*; do rm -f "$d/$(basename "$f")"; done
+    rmdir "$d" 2>/dev/null || true
     printf 'removed %s\n' "$d"; return 0
   fi
-  for f in plugin.json run-hook.sh hooks.json; do
-    if ! cmp -s "$want/$f" "$d/$f" || { [ "$f" = run-hook.sh ] && [ ! -x "$d/$f" ]; }; then
-      write_file "$d/$f" "$want/$f" "$([ "$f" = run-hook.sh ] && echo 755)"
-    fi
-  done
+  while IFS= read -r f; do
+    write_file "$d/$f" "$want/$f" "$([ -x "$want/$f" ] && echo 755)"
+  done < <(stale_parts)
 }
 
 # fix: make the target the pass is on hold what the repo wants, or say on
