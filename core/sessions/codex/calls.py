@@ -59,8 +59,19 @@ def _js_object(text: str) -> dict:
     """The string-valued keys of a JS object literal."""
     out = {}
     for key, value in JS_PAIR.findall(text):
-        out.setdefault(key, json.loads(value) if value.startswith('"') else value[1:-1])
+        out.setdefault(key, _js_string(value))
     return out
+
+
+def _js_string(value: str) -> str:
+    """A quoted JS string's text. One with an escape JSON lacks, as `\\x41`,
+    keeps its text as written."""
+    if value.startswith('"'):
+        try:
+            return json.loads(value)
+        except ValueError:
+            pass
+    return value[1:-1]
 
 
 def _object_at(input_text, start):
