@@ -324,6 +324,14 @@ Two actors that write one target (a file, a key, a row) each get their own targe
 
 A target that stays shared, by a lock or by design, still races: two actors reach it in the same moment. Two shapes show it: a check before a write (a cap counted, then a row inserted), and two writes of one key (two tabs save one record, two adds of one name). Each interleaving that matters gets its own Proof row after the Done-when rows, its Done-when cell starting `Race:`, as in `Race: both adds pass the 300 cap check before either inserts`, and one line in `Works when`. The interleavings that matter: both actors pass the check before either writes; both write the same key; one removes what the other writes. Its test sits in the slice whose change closes the race, has one `Then`, the end state after both writes, as in `300 items; the second add refused with "list is full"`, and follows § Tests that can fail, Overlap.
 
+#### Whole run
+
+A part pulled out for two or more callers holds the whole run of steps they share. Write down what each caller still does around the call: two callers that still run the same steps in the same order still hold a copy, so those steps move into the part, and each caller keeps only the steps that differ.
+
+#### One answer
+
+Each thing the code decides (a state, a kind, a list of cases) is decided in one place, and every other part that needs the answer asks that place. New code asks that place and never decides again by a rule of its own. A second place on the base that decides the same thing by its own rule is a sign of a wrong design, per Right design first.
+
 #### Delete slice
 
 Dead code the facts round found in the area the ticket touches is deleted first, alone, so the new code is built on the simpler base and nothing copies the old way. Code is dead only when a search shows no caller in the code, in strings, in scripts, and in config, and nothing can call it by name at run time (a route table, a plugin list, a name built from a string). A hit on any search, or a name that can be called at run time, keeps the code: a `Decided` line names it and says why it stays. The delete slice is slice 1, headed `Slice 1, deletes dead code: <area>`. Its `Change` lines delete and do nothing else, each with the search that showed no caller. A doc that names the deleted code is a `Docs` line in it. Its tests are the existing tests under `Gates` that cover the area, each with `Given: the base`, `When:` the command that runs it, and `Then: pass, before and after the delete`. When no Gate covers the area, its one test is the search: `Given: the base`, `When:` each search from its `Change` lines, and `Then: before the delete, hits only in the code it deletes; after it, no hit`. This test alone changes across the delete, and the builder runs it on both sides. It proves no Done-when line. The tracer bullet is the first slice after it. No dead code found: no delete slice and no line about it.
@@ -386,6 +394,7 @@ The plan is done when every line below holds. A miss sends you back to facts or 
 - Every part a `Change` touches fits its design, or has a `Decided` line, marked `(user)`, for its fork per Right design first: the rebuild (the new form, each caller moved, the old form deleted last, in the same PR) or the patch.
 - Every `Change` that writes outside memory has a test that runs it twice (Rerun and crash).
 - Every target that two actors write has one target per actor, or a `Decided` line for its lock (One writer).
+- Every part pulled out for two or more callers holds the whole run of steps they share, and each thing the new code decides is decided in one place (Whole run, One answer).
 - Every check before a write, and every target that stays shared, has a `Race:` Proof row per interleaving that matters, each with its own `Then`, and its test overlaps the writes at the seam and carries `Red:` or `Mutate:` (One writer, Overlap).
 - Dead code the facts round found is a delete slice, slice 1, whose `Change` lines only delete, each with the search that showed no caller in the code, in strings, in scripts, and in config; code that a search hit or a run-time name keeps has a `Decided` line that says why. No dead code found: no delete slice and no line about it.
 - Every command in Facts came from CI, scripts, or README.
