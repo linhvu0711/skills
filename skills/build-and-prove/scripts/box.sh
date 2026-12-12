@@ -122,9 +122,10 @@
 # each --on-local Gate that ci-covers.sh finds in <worktree>'s workflows, read
 # against the files the branch changes since <base>, as origin/main, with the
 # same `not run: CI runs it` line, and runs the rest as above; the other
-# --on-local Gates run on the local machine. It needs proofbox and loads the Sandbox only when a
-# Gate after -- is left for it; with no Sandbox up, that is a stop that names
-# `box.sh up`. The short SHA comes from <worktree>.
+# --on-local Gates run on the local machine. It loads the Sandbox only when a
+# Gate after -- is left for it. With none up, gates exits 4 before it runs any
+# Gate or needs proofbox, so the caller can start one and call again. The
+# short SHA comes from <worktree>.
 #
 # up with a box.env already in <proof-dir> reuses that Sandbox and prints its
 # id; it creates nothing.
@@ -134,6 +135,7 @@
 #
 # Exit 1, in every verb: `stop: <why>` as the last stderr line. An upload that
 # fails for another reason than a gone Sandbox is a stop too.
+# Exit 4, gates only: a Gate is left for the Sandbox and none is up.
 # Exit 64: a wrong command line, `stop: <why>` when there is one, then the
 # usage, on stderr.
 set -euo pipefail
@@ -150,7 +152,7 @@ walk_log=/tmp/walk-browser.log
 mac_bars=80
 cover="$here/../../../core/github/ci-covers.sh"
 
-usage="usage: box.sh auth <linux|macos> | up <proof-dir> <worktree> <linux|macos> <owner/repo> | run <proof-dir> [--from <folder>] -- <command>... | start <proof-dir> [--from <folder>] [--url <url>] -- <Run line> | stop <proof-dir> [--url <url>] | open <proof-dir> -- <command>... | close <proof-dir> [--out <file>] | fit <proof-dir> [<w>,<h>] | gates <proof-dir> [--ci <worktree> <base>] [--on-local <command>]... [--not-run <command> <why>]... -- <command>... | down <proof-dir>"
+usage="usage: box.sh auth <linux|macos> | up <proof-dir> <worktree> <linux|macos> <owner/repo> | run <proof-dir> [--from <folder>] -- <command>... | start <proof-dir> [--from <folder>] [--url <url>] -- <Run line> | stop <proof-dir> [--url <url>] | open <proof-dir> -- <command>... | close <proof-dir> [--out <file>] | fit <proof-dir> [<w>,<h>] | gates <proof-dir> [--ci <worktree> <base>] [--on-local <command>]... [--not-run <command> <why>]... -- <command>... | down <proof-dir> | gates exits 3 on a red Gate and 4 when a Gate is left for the Sandbox and none is up"
 verb="${1:-}"; [ $# -gt 0 ] && shift
 case "$verb" in up|run|start|stop|open|close|fit|gates|down|auth) ;; *) die_usage "$usage" ;; esac
 # up and auth call proofbox with no Sandbox loaded; every other verb checks in load.
@@ -483,6 +485,7 @@ case "$verb" in
     for cmd in "$@"; do [ -n "${covered[$i]:-}" ] || sandbox_gates=1; i=$((i + 1)); done
     work="$ci_wt"
     if [ -z "$ci_wt" ] || [ "$sandbox_gates" -eq 1 ]; then
+      [ -f "$dir/box.env" ] || { printf 'needs a Sandbox: a Gate is left for it, and %s has none; run box.sh up, then gates again\n' "$dir" >&2; exit 4; }
       load; work="${ci_wt:-$BOX_WORK}"
     fi
     mkdir -p "$dir"

@@ -390,6 +390,28 @@ t_box_gates_ci_no_proofbox() {
   eq checks "pnpm test · $sha · not run: CI runs it (ci.yml)" "$(cat "$P/checks.txt")"
 }
 
+t_box_gates_needs_sandbox() {
+  # Given: CI runs pnpm test but not pnpm lint, no Sandbox up, no proofbox on PATH
+  ci_only_fixture
+  export PATH="/usr/bin:/bin"
+  # When
+  box gates "$P" --ci "$R" HEAD -- 'pnpm test' 'pnpm lint'
+  # Then
+  eq exit 4 "$code"
+}
+
+t_box_gates_stop_keeps_one() {
+  # Given: as above, with a Sandbox up
+  ci_only_fixture
+  box_up ns:us:abc
+  export PATH="/usr/bin:/bin"
+  # When
+  box gates "$P" --ci "$R" HEAD -- 'pnpm test' 'pnpm lint'
+  # Then
+  eq exit 1 "$code"
+  has "last stderr line" "stop: proofbox is not installed" "$(printf '%s\n' "$err" | tail -n 1)"
+}
+
 t_box_gates_ci_on_local() {
   # Given
   ci_only_fixture
@@ -747,6 +769,8 @@ cases=(
   "gates --ci needs no Sandbox when CI runs every Gate|t_box_gates_ci_no_sandbox"
   "gates --ci needs no proofbox when CI runs every Gate|t_box_gates_ci_no_proofbox"
   "box gates leaves an --on-local Gate CI runs to CI|t_box_gates_ci_on_local"
+  "gates exits 4 when a Gate needs a Sandbox and none is up|t_box_gates_needs_sandbox"
+  "gates keeps exit 1 for a stop with a Sandbox up|t_box_gates_stop_keeps_one"
   "gates --ci runs no Gate in an up Sandbox when CI runs every Gate|t_box_gates_ci_up_all_ci"
   "gates --ci runs every Gate in the Sandbox when the repo has no CI|t_box_gates_ci_no_ci"
   "gates --ci keeps going after a red Gate in the Sandbox and exits 3|t_box_gates_ci_red"
