@@ -619,7 +619,7 @@ cmd_start() {
 observe() {
   # The set first, then each round of issues it brings: the open sub-issues
   # of an issue in it, and the follow-ups a PR that closes one lists.
-  local got todo new t3list issues joined statuses stack=false layer_prs="{}" left="[]" followups="[]"
+  local got todo new t3list issues joined statuses step stack=false layer_prs="{}" left="[]" followups="[]"
   issues="{}"; joined="[]"
   # A proposal that names a route no longer on the list, as `xxl` before cut
   # replaced it, is dropped, so its issue is proposed again.
@@ -643,9 +643,11 @@ observe() {
     issues="$(jq -c --argjson g "$got" '. + $g' <<<"$issues")"
     new="$(jq -c --argjson S "$S" "$joins" <<<"$got")"
     if [ "$stack" = true ]; then
-      stack_judge "$(jq -c --argjson S "$S" --argjson f "$followups" '. + $f
+      run_step step stack_judge "$(jq -c --argjson S "$S" --argjson f "$followups" '. + $f
         | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end)
-        | map(select(. as $x | ($S.set | index([$x]) | not) and ($S.removed | index([$x]) | not) and ($S.stack.judging | has($x) | not)))' <<<"$new")"
+        | map(select(. as $x | ($S.set | index([$x]) | not) and ($S.removed | index([$x]) | not) and ($S.stack.judging | has($x) | not)))' <<<"$new")" \
+        "$issues" "$layer_prs"
+      left="$(jq -c --argjson s "$step" '. + $s.left' <<<"$left")"
       new="[]"; followups="[]"
     fi
     S="$(jq -c --argjson new "$new" '.set += $new | .made = (.made // []) + $new' <<<"$S")"
@@ -872,6 +874,16 @@ read_run() {
   [ "$(jq .timer.fails <<<"$S")" -lt "$fail_limit" ] || "$1" "$why"
   save
   die "$stop"
+}
+
+# run_step <var> <step> [args...]: runs a stack step in $( ) with set -e on
+# again, since bash turns it off there. S takes the state the step prints,
+# when it prints one, and <var> gets the step's whole JSON for its other keys.
+run_step() {
+  local json
+  json="$(set -euo pipefail; "${@:2}")"
+  if jq -e 'has("state")' <<<"$json" >/dev/null; then S="$(jq -c .state <<<"$json")"; fi
+  printf -v "$1" '%s' "$json"
 }
 
 # check_at_limit <why>: no one wakes the agent's own check; its stop line says

@@ -68,24 +68,25 @@ stack_prs() {
   printf '%s\n' "$all"
 }
 
-# stack_facts <ref> <issue json>: what the script can check of a new issue,
-# for the orchestrator's judgment: its label and title; sub_of, the set
-# issue it is a sub-issue of, or null; lines, the path:N pairs its body
-# names; and in_diff and layer_pr, by stack_blame, when it names lines and
-# the Stack has Layers. It reads the set's issues in `issues` and the Layers'
-# PRs in `layer_prs`, both observe's.
+# stack_facts <ref> <issue json> <issues> <layer prs>: what the script can
+# check of a new issue, for the orchestrator's judgment: its label and title;
+# sub_of, the set issue it is a sub-issue of, or null; lines, the path:N
+# pairs its body names; and in_diff and layer_pr, by stack_blame, when it
+# names lines and the Stack has Layers. <issues> is the set's issues by ref,
+# and <layer prs> each Layer's PR, as stack_prs prints them.
 stack_facts() {
   local lines blame='{"in_diff":null,"layer_pr":null}'
   lines="$(jq -c '[.body // "" | scan("[A-Za-z0-9_./-]+\\.[A-Za-z0-9]+:[0-9]+")]
     | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end)' <<<"$2")"
-  if [ "$lines" != "[]" ] && [ "$(jq '.stack.layers | length' <<<"$S")" -gt 0 ]; then blame="$(stack_blame "$lines")"; fi
-  jq -c --arg r "$1" --arg label "$(label_of "$1")" --argjson S "$S" --argjson is "$issues" --argjson lines "$lines" --argjson b "$blame" \
+  if [ "$lines" != "[]" ] && [ "$(jq '.stack.layers | length' <<<"$S")" -gt 0 ]; then blame="$(stack_blame "$lines" "$4")"; fi
+  jq -c --arg r "$1" --arg label "$(label_of "$1")" --argjson S "$S" --argjson is "$3" --argjson lines "$lines" --argjson b "$blame" \
     '{label: $label, title, lines: $lines,
       sub_of: ([$S.set[] as $s | select(($is[$s].subIssues.nodes // []) | any("\(.repository.nameWithOwner)#\(.number)" == $r)) | $s] | first)}
      + $b' <<<"$2"
 }
 
-# stack_blame <lines json>: {in_diff, layer_pr} for the lines an issue names.
+# stack_blame <lines json> <layer prs>: {in_diff, layer_pr} for the lines an
+# issue names.
 # A line is inside the Stack's diff when git blame on the Top gives a commit
 # the default branch lacks; the lowest Layer whose branch holds that commit
 # made it, and layer_pr is its PR. in_diff is true when one line is inside,
@@ -107,31 +108,33 @@ stack_blame() {
     [ -z "$pr" ] || continue
     while IFS=$'\t' read -r ref b; do
       git -C "$path" merge-base --is-ancestor "$commit" "origin/$b" || continue
-      pr="$(jq -r --arg r "$ref" '.[$r].url // empty' <<<"$layer_prs")"; break
+      pr="$(jq -r --arg r "$ref" '.[$r].url // empty' <<<"$2")"; break
     done < <(jq -r '.stack.layers[] | [.ref, .branch] | @tsv' <<<"$S")
   done < <(jq -r '.[]' <<<"$1")
   jq -cn --argjson in "$inside" --arg pr "$pr" '{in_diff: $in, layer_pr: (if $pr == "" then null else $pr end)}'
 }
 
-# stack_judge <refs json>: the new issues of a ship-stack Run, which join
-# nothing by themselves. One the Run leaves out goes to .removed with its
-# reason, and into `left`; the rest wait in .stack.judging with their facts
-# for the orchestrator's `judged`. It writes S and observe's `left`.
+# stack_judge <refs json> <issues> <layer prs>: the new issues of a
+# ship-stack Run, which join nothing by themselves. One the Run leaves out
+# goes to .removed with its reason; the rest wait in .stack.judging with their
+# facts for the orchestrator's `judged`. Prints {state, left}: the new S, and
+# the issues this call left out, each {ref, label, why}.
 stack_judge() {
-  local got r j why
-  [ "$1" != "[]" ] || return 0
+  local got r j why state="$S" leaves="[]"
+  [ "$1" != "[]" ] || { jq -cn --argjson state "$S" '{state: $state, left: []}'; return 0; }
   # shellcheck disable=SC2046 # one word per ref
   got="$(read_issues $(jq -r '.[]' <<<"$1"))" || die "$(tail -1 "$errf")"
   while IFS= read -r r; do
     j="$(jq -c --arg r "$r" '.[$r]' <<<"$got")"
     why="$(stack_left_why "$r" "$j")"
     if [ -n "$why" ]; then
-      S="$(jq -c --arg r "$r" --arg w "$why" '.removed += [$r] | .stack.why[$r] = $w' <<<"$S")"
-      left="$(jq -c --arg r "$r" --arg l "$(label_of "$r")" --arg w "$why" '. + [{ref: $r, label: $l, why: $w}]' <<<"$left")"
+      state="$(jq -c --arg r "$r" --arg w "$why" '.removed += [$r] | .stack.why[$r] = $w' <<<"$state")"
+      leaves="$(jq -c --arg r "$r" --arg l "$(label_of "$r")" --arg w "$why" '. + [{ref: $r, label: $l, why: $w}]' <<<"$leaves")"
     elif [ "$j" != null ] && ! jq -e .error <<<"$j" >/dev/null; then
-      S="$(jq -c --arg r "$r" --argjson f "$(stack_facts "$r" "$j")" '.stack.judging[$r] = $f' <<<"$S")"
+      state="$(jq -c --arg r "$r" --argjson f "$(stack_facts "$r" "$j" "$2" "$3")" '.stack.judging[$r] = $f' <<<"$state")"
     fi
   done < <(jq -r '.[]' <<<"$1")
+  jq -cn --argjson state "$state" --argjson left "$leaves" '{state: $state, left: $left}'
 }
 
 # stack_link: GitHub's stack of the Layers' open PRs, bottom first, made
