@@ -369,6 +369,27 @@ t_kt_label_size() {
   eq "issue edit args" 'issue edit 16 --repo acme/app --add-label "size/M"' "$(cat "$FAKE_GH/issue-edit.args")"
 }
 
+t_kt_bad_value() {
+  # Given: #44 size S; the passing case is --difficulty 44=hard, here the
+  # value is bogus
+  kt_setup found
+  # When
+  kt_go thread acme/app --difficulty 44=bogus ship 44
+  # Then: the Router's stop, shown once
+  eq "exit, stop, stops" "64|stop: --difficulty must be easy, medium, or hard, got: bogus|1" \
+    "$code|$(grep -m1 '^stop:' <<<"$err")|$(grep -c '^stop:' <<<"$err")"
+}
+
+t_kt_size_alone() {
+  # Given: #44 size S; the passing case is --answer 44=ship --size 44=M, here
+  # the answer is left out
+  kt_setup found
+  # When
+  kt_go route acme/app --size 44=M 44
+  # Then
+  eq "exit and stop" "64|stop: --size goes only with --answer ship" "$code|$(grep -m1 '^stop:' <<<"$err")"
+}
+
 cases=(
   "route gives each issue its step|t_kt_route_steps"
   "a grouped thread takes the highest level|t_kt_grouped_level"
@@ -393,6 +414,8 @@ cases=(
   "a yes writes its label through the writer|t_kt_label_writes"
   "rate writes the rating through the writer|t_kt_rate_writes"
   "a ship yes writes its size label|t_kt_label_size"
+  "a bad value stops once with the Router's message|t_kt_bad_value"
+  "a size with no ship answer stops at the Router|t_kt_size_alone"
   "a repo with no project is added once|t_kt_adds_project_once"
   "it runs the t3 that T3CODE_CLI_PATH names|t_kt_t3_off_path"
 )

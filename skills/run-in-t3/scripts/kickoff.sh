@@ -11,13 +11,10 @@
 #        kickoff.sh label <owner/repo> <n> <word> [--size <size>]
 #        kickoff.sh rate <owner/repo> <n> --unknowns low|high <why> --stakes low|high <why>
 #
-# --pick is a step the user named for issue <n>, a word of pick_list in
-# core/route/labels.sh; it wins over the labels.
-# --answer is the user's answer to a Proposal for issue <n>, a word of
-# route_list in core/route/labels.sh, and --size its size when the word is
-# ship. --difficulty is the level the agent rated issue <n>, a word of
-# difficulty_list. Each goes to the Router for that issue only; a label
-# always wins.
+# --pick, --answer, --size, and --difficulty each take <n>=<value> and pass
+# --<flag> <value> to the Router, core/route/router.sh, for issue <n> only;
+# the Router checks the value and says what each means. Each <n> must be an
+# issue in the call; a label always wins.
 #
 # route: one JSON line per issue, in the order named: number, title,
 # parent, and the Router's line (core/route/router.sh). An open epic's
@@ -72,7 +69,8 @@ slug="${1:-}"
 [[ "$slug" =~ ^[^/[:space:]]+/[^/[:space:]]+$ ]] || die_usage "$usage" "first argument must be <owner/repo>, got: ${slug:-nothing}"
 shift
 
-heading=""; mode=""; on=""; ON_PR=""; ON_BRANCH=""; router_flags=(); nums=(); picks=(); answers=(); sizes=(); difficulties=(); rate_flags=(); label_size=""
+heading=""; mode=""; on=""; ON_PR=""; ON_BRANCH=""; router_flags=(); nums=(); given=(); rate_flags=(); label_size=""
+# given: the per-issue flags, three words each: the issue, --<flag>, the value.
 while [ $# -gt 0 ]; do
   case "$1" in
     --heading) [ "$cmd" = thread ] && [ -n "${2:-}" ] || die_usage "$usage" "--heading needs text, with thread"; heading="$2"; shift 2 ;;
@@ -81,33 +79,21 @@ while [ $# -gt 0 ]; do
       mode="$2"; shift 2 ;;
     --on) [ "$cmd" = thread ] && [ -n "${2:-}" ] || die_usage "$usage" "--on needs a PR number, a PR URL, or a branch name, with thread"; on="$2"; shift 2 ;;
     --model|--effort) [ "$cmd" != label ] && [ -n "${2:-}" ] || die_usage "$usage" "$1 needs a value, with route or thread"; router_flags+=("$1" "$2"); shift 2 ;;
-    --pick)
-      a="${2:-}"; a="${a#\#}"
-      [ "$cmd" != label ] && [[ "$a" =~ ^[0-9]+= ]] && one_of "$pick_list" "${a#*=}" \
-        || die_usage "$usage" "--pick takes <n>=$(spelled "$pick_list"), with route or thread, got: ${2:-nothing}"
-      picks+=("$a"); shift 2 ;;
-    --answer)
-      a="${2:-}"; a="${a#\#}"
-      [ "$cmd" != label ] && [[ "$a" =~ ^[0-9]+= ]] && one_of "$route_list" "${a#*=}" \
-        || die_usage "$usage" "--answer takes <n>=$(spelled "$route_list"), with route or thread, got: ${2:-nothing}"
-      answers+=("$a"); shift 2 ;;
-    --size)
-      z="$(printf '%s' "${2:-}" | tr '[:lower:]' '[:upper:]')"
-      if [ "$cmd" = label ]; then
+    # The flags that give the Router one input for one issue, each as
+    # --<flag> <n>=<value>: kickoff passes each on as given, and the Router
+    # checks the value. A new one is a name in this pattern.
+    --pick|--answer|--size|--difficulty)
+      if [ "$cmd" = label ] && [ "$1" = --size ]; then
+        z="$(printf '%s' "${2:-}" | tr '[:lower:]' '[:upper:]')"
         one_of "$size_list" "$z" || die_usage "$usage" "--size must be $(spelled "$size_list"), got: ${2:-nothing}"
         label_size="$z"
       else
-        z="${z#\#}"
-        [[ "$z" =~ ^[0-9]+= ]] && one_of "$size_list" "${z#*=}" || die_usage "$usage" "--size takes <n>=$size_list, got: ${2:-nothing}"
-        sizes+=("$z")
+        [ "$cmd" = route ] || [ "$cmd" = thread ] || die_usage "$usage" "$1 goes with route or thread"
+        a="${2:-}"; a="${a#\#}"
+        [[ "$a" =~ ^[0-9]+= ]] || die_usage "$usage" "$1 takes <n>=<value>, got: ${2:-nothing}"
+        given+=("${a%%=*}" "$1" "${a#*=}")
       fi
       shift 2 ;;
-    --difficulty)
-      a="${2:-}"; a="${a#\#}"
-      [ "$cmd" = route ] || [ "$cmd" = thread ] || die_usage "$usage" "--difficulty goes with route or thread"
-      [[ "$a" =~ ^[0-9]+= ]] && one_of "$difficulty_list" "${a#*=}" \
-        || die_usage "$usage" "--difficulty takes <n>=$(spelled "$difficulty_list"), got: ${2:-nothing}"
-      difficulties+=("$a"); shift 2 ;;
     --unknowns|--stakes)
       [ "$cmd" = rate ] || die_usage "$usage" "$1 goes with rate"
       [ $# -ge 3 ] || die_usage "$usage" "$1 takes an answer and a why"
@@ -164,34 +150,22 @@ issue_of() {
   printf '%s\n' "$i"
 }
 
-# given_for <n> <n=value>...: the value a --pick, --answer, --size, or --difficulty gave
-# issue n.
-given_for() {
-  local n="$1" a; shift
-  for a in "$@"; do [ "${a%%=*}" != "$n" ] || { echo "${a#*=}"; return; }; done
-}
-
-# check_given <n>...: every --pick, --answer, --size, and --difficulty names
-# one of these issues.
+# check_given <n>...: every per-issue flag names one of these issues.
 check_given() {
-  local a
-  for a in ${picks[@]+"${picks[@]}"} ${answers[@]+"${answers[@]}"} ${sizes[@]+"${sizes[@]}"} ${difficulties[@]+"${difficulties[@]}"}; do
-    case " $* " in *" ${a%%=*} "*) ;; *) die_usage "$usage" "--pick, --answer, --size, or --difficulty names #${a%%=*}, which is not in this call" ;; esac
+  local j
+  for ((j = 0; j < ${#given[@]}; j += 3)); do
+    case " $* " in *" ${given[j]} "*) ;; *) die_usage "$usage" "${given[j+1]} names #${given[j]}, which is not in this call" ;; esac
   done
 }
 
-# route_one <issue json>: the issue's route line, with the user's pick and
-# answer for it, and the level the agent rated, if any.
+# route_one <issue json>: the issue's route line, with the per-issue flags
+# given for it.
 route_one() {
-  local line n p a z d flags=()
+  local line n j flags=()
   n="$(jq -r .number <<<"$1")"
-  p="$(given_for "$n" ${picks[@]+"${picks[@]}"})"
-  [ -z "$p" ] || flags+=(--pick "$p")
-  a="$(given_for "$n" ${answers[@]+"${answers[@]}"})"; z="$(given_for "$n" ${sizes[@]+"${sizes[@]}"})"
-  [ -z "$a" ] || flags+=(--answer "$a")
-  [ -z "$z" ] || [ "$a" != ship ] || flags+=(--size "$z")
-  d="$(given_for "$n" ${difficulties[@]+"${difficulties[@]}"})"
-  [ -z "$d" ] || flags+=(--difficulty "$d")
+  for ((j = 0; j < ${#given[@]}; j += 3)); do
+    [ "${given[j]}" != "$n" ] || flags+=("${given[j+1]}" "${given[j+2]}")
+  done
   line="$(bash "$core/route/router.sh" ${router_flags[@]+"${router_flags[@]}"} ${flags[@]+"${flags[@]}"} <<<"$1")" || exit
   jq -c --argjson r "$line" --arg s "$slug" \
     '{number, title, parent: (if (.parent.repository.nameWithOwner // "" | ascii_downcase) == ($s | ascii_downcase) then .parent.number else null end)} + $r' <<<"$1"
@@ -246,7 +220,7 @@ first="$(issue_of "$issues" "${nums[0]}")"
 title="$(jq -r .title <<<"$first")"
 epic=""
 counted=()
-stage="$(jq -r .stage <<<"$(route_one "$first")")"
+r="$(route_one "$first")"; stage="$(jq -r .stage <<<"$r")"
 [ "${#nums[@]}" -gt 1 ] || [ "$stage" != done ] || die "#${nums[0]} is closed"
 if [ "$stage" = epic ]; then
   [ "${#nums[@]}" -eq 1 ] && [ "$step" = ship ] && [ -z "$on" ] || die_usage "$usage" "name an epic alone, or its tickets"
@@ -257,7 +231,8 @@ if [ "$stage" = epic ]; then
   issues="$(read_issues "${counted[@]}")"
 else
   for n in "${nums[@]:1}"; do
-    [ "$(jq -r .stage <<<"$(route_one "$(issue_of "$issues" "$n")")")" != epic ] || die_usage "$usage" "name an epic alone, or its tickets"
+    r="$(route_one "$(issue_of "$issues" "$n")")"
+    [ "$(jq -r .stage <<<"$r")" != epic ] || die_usage "$usage" "name an epic alone, or its tickets"
   done
   counted=("${nums[@]}")
 fi
