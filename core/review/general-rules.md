@@ -40,7 +40,7 @@ The repo's rules for this axis are under `## Repo rules` below, from the repo ru
 
 When `CODING_STANDARDS.md` is missing, the code next to the diff is the standard and the smell list below is the floor. Say once in the review: "no CODING_STANDARDS.md; run /audit-coding-standards".
 
-Smell list (Fowler, _Refactoring_ ch.3, plus sixteen for code agents write). Each is a judgement call, labelled "possible", and a written repo rule always wins over it:
+Smell list (Fowler, _Refactoring_ ch.3, plus eighteen for code agents write). Each is a judgement call, labelled "possible", and a written repo rule always wins over it:
 
 - **Mysterious Name**: the name hides what it does or holds.
 - **Duplicated Code**: the same logic shape in more than one hunk.
@@ -70,5 +70,7 @@ Smell list (Fowler, _Refactoring_ ch.3, plus sixteen for code agents write). Eac
 - **Mixable IDs**: two kinds of ID with the same plain type, so one can pass where the other belongs.
 - **Hand-Copied Type**: a type written by hand that a schema, a spec, or a generator already defines.
 - **Lock First**: a lock, a retry, or a doc rule added so two writers can share one target, where each could write its own.
+- **Moved, Not Removed**: a step pulled out into a shared part while its callers still run the same steps around the call, in the same order. Write down what each caller still does around the call: two callers that still run the same steps still hold the copy, and the shared part should hold the whole run.
+- **Two Answers**: one thing (a state, a kind, a list of cases) decided in two places, each by a rule of its own, so the two must agree. For each thing the diff decides, search the code for another place that decides it.
 
 Done when every hunk has been read against the rules and each finding cites a rule or names a smell.

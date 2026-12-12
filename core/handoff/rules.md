@@ -72,7 +72,7 @@ A walk under `UI walks` whose `Before` line names steps needs a picture of its s
 <!-- local -->
 - A file a slice writes for an agent, a skill (`SKILL.md` and the files it reads), `AGENTS.md`, or `CLAUDE.md`, follows `{{skills}}/write-for-agents/SKILL.md`. Prose a slice writes for people, a README or a doc, goes through `{{skills}}/unslop/SKILL.md` before the commit. Code, commands, and paths stay as they are.
 <!-- /local -->
-- Green ends the slice. Tidying comes later, from review. The next slice starts.
+- Green ends the slice. The next slice starts.
 - One slice is one commit. The PR reads in slice order.
 - Commit messages follow Conventional Commits: `type(scope): summary`. `type` is `feat`, `fix`, `test`, `refactor`, `chore`, or `docs`; `scope` is the module touched, or left out. The summary is imperative, lower case, no period, 72 characters at most, and says what the code now does, as in `feat(todos): restore a deleted todo`. The words `slice` and the slice number never appear. A slice that was green before any change says so in the commit body, not the summary.
 - Build what the plan says and only that. Code outside the slices stays as it is, including code that looks like it could be tidier.
@@ -96,7 +96,7 @@ A walk under `UI walks` whose `Before` line names steps needs a picture of its s
 - The case name is the one in the Proof table. One `Then` per test.
 - Existing tests named under `Gates` stay as they are and stay green. A change that breaks one of them is a surprise; see below.
 - A test that says no (an error, a rejection, an empty result, `false`) must refuse at its own check. Its `Given` is a passing case's, with one input changed, and it compares the literal only that check gives: the message, the error code, or the field it names. A bare status, `throws`, or `false` alone can come from any check.
-- Before the commit, ask two questions of the test. Would it still pass if the inside were rewritten with the same behavior? A `no` means it reads internals; move it to the seam. Would it fail if the code returned the wrong value, and would it fail if every function it imports returned `undefined`? A `no` to either means it proves nothing; put the literal back.
+- Before the commit, ask three questions of the test. Would it still pass if the inside were rewritten with the same behavior? A `no` means it reads internals; move it to the seam. Would it fail if the code returned the wrong value, and would it fail if every function it imports returned `undefined`? A `no` to either means it proves nothing; put the literal back. Does it repeat setup or a check that another test has? A `yes` means write it once: one helper each test calls, or one table row per case, per test rule 3, Extend first.
 
 A test in this shape, for a slice whose seam is `exportOrders` and whose `Then` is `"id,total\n1,15.00\n"`:
 
