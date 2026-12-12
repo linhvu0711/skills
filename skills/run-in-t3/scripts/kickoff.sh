@@ -29,9 +29,9 @@
 # project (`found` or `added`). The Router must give every issue <step>.
 # Only ship takes several issues: tickets that share one parent go as a run
 # under it, else as a set in the order given, and one epic named alone is
-# the whole epic. A ship thread skips a ticket that is a task, waits, or is
-# done, as /ship's plan lists tasks itself. The thread's effort is the
-# highest of its issues. --on <pr-n|pr-url|branch> names the base of one
+# the whole epic. One issue named alone that is closed stops the run. A
+# ship thread skips a ticket that is a task, waits, or is done, as /ship's
+# plan lists tasks itself. The thread's effort is the highest of its issues. --on <pr-n|pr-url|branch> names the base of one
 # ticket's PR: that PR's branch, and the PR must be open, or that branch.
 # label: write the answer <word> to issue <n> through
 # core/route/answer-label.sh, the label writer, and print its line:
@@ -246,17 +246,18 @@ first="$(issue_of "$issues" "${nums[0]}")"
 title="$(jq -r .title <<<"$first")"
 epic=""
 counted=()
-if [ "$(jq '(.subIssues.nodes // []) | length' <<<"$first")" -gt 0 ]; then
+stage="$(jq -r .stage <<<"$(route_one "$first")")"
+[ "${#nums[@]}" -gt 1 ] || [ "$stage" != done ] || die "#${nums[0]} is closed"
+if [ "$stage" = epic ]; then
   [ "${#nums[@]}" -eq 1 ] && [ "$step" = ship ] && [ -z "$on" ] || die_usage "$usage" "name an epic alone, or its tickets"
   epic="${nums[0]}"
-  [ "$(jq -r .state <<<"$first")" = OPEN ] || die "#$epic is closed"
   [ -z "$(elsewhere "$first")" ] || die "#$epic has tickets in other repos: name its tickets in $slug"
   while IFS= read -r s; do [ -z "$s" ] || counted+=("$s"); done < <(open_subs "$first")
   [ "${#counted[@]}" -gt 0 ] || die "#$epic has no open ticket for /ship"
   issues="$(read_issues "${counted[@]}")"
 else
   for n in "${nums[@]:1}"; do
-    [ "$(jq '(.subIssues.nodes // []) | length' <<<"$(issue_of "$issues" "$n")")" -eq 0 ] || die_usage "$usage" "name an epic alone, or its tickets"
+    [ "$(jq -r .stage <<<"$(route_one "$(issue_of "$issues" "$n")")")" != epic ] || die_usage "$usage" "name an epic alone, or its tickets"
   done
   counted=("${nums[@]}")
 fi
