@@ -370,6 +370,18 @@ db.commit()
 PY
 }
 
+# fa_home: a fresh HOME with one Claude session and one Codex rollout of
+# /p/app, both changed today, and no Antigravity folder. The find-all and
+# extract tests both build one.
+fa_home() {
+  T="$(cd "$(mktemp -d)" && pwd -P)"; export HOME="$T/home"
+  mkdir -p "$HOME/.claude/projects/-p-app"
+  printf '{"type":"user","message":{"role":"user","content":"fix the export"},"timestamp":"2026-10-01T10:00:00Z","cwd":"/p/app","sessionId":"s1"}\n' > "$HOME/.claude/projects/-p-app/s1.jsonl"
+  local d="$HOME/.codex/sessions/$(date +%Y/%m/%d)"; mkdir -p "$d"
+  printf '{"type":"session_meta","payload":{"id":"c1","cwd":"/p/app","timestamp":"2026-10-01T10:00:00Z","source":"cli"}}\n' > "$d/rollout-2026-10-01T10-00-00-c1.jsonl"
+  printf '{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"add the flag"}]}}\n' >> "$d/rollout-2026-10-01T10-00-00-c1.jsonl"
+}
+
 # fa_fake <find source>: a copy of the sessions folder at $T/sessions with one
 # more harness, `fake`, whose adapter defines `find(scope, query)` with this
 # source. The find-all and read-count tests both build one.
