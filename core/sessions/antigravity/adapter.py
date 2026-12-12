@@ -49,8 +49,7 @@ HARNESS = lib.Harness(
     # folder that cannot be listed must fail in find, as this harness's error.
     data=store.roots(),
     find=find,
-    extractor=os.path.join(here, "extract_session.py"),
-    extract_flags=(),
+    extract=extract,
     uses=uses,
     skill_dirs=[os.path.expanduser("~/.gemini/config/skills")],
 )

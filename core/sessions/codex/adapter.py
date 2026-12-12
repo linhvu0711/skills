@@ -43,8 +43,7 @@ HARNESS = lib.Harness(
     label="Codex",
     data=rollout_io.data_folders(),
     find=find,
-    extractor=os.path.join(here, "extract_session.py"),
-    extract_flags=("--summary", "--max-result-chars"),
+    extract=extract,
     uses=uses,
     skill_dirs=[os.path.expanduser("~/.agents/skills")],
 )

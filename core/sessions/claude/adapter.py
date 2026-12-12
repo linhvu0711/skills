@@ -39,8 +39,7 @@ HARNESS = lib.Harness(
     label="Claude Code",
     data=[os.path.expanduser("~/.claude/projects")],
     find=find,
-    extractor=os.path.join(here, "extract_session.py"),
-    extract_flags=("--summary", "--after-compact", "--max-result-chars"),
+    extract=extract,
     uses=uses,
     skill_dirs=[os.path.expanduser("~/.claude/skills")],
 )
