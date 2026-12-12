@@ -48,4 +48,4 @@ A `perf` ticket's body now carries a `Baseline:` line (the number, its median, s
 
 ## Credits
 
-Adapted from [mattpocock/skills](https://github.com/mattpocock/skills) (MIT): the `grilling`, `grill-me`, `grill-with-docs`, `domain-modeling`, and `research` skills. The structure and some sentences come from there, rewritten around this repo's skills. `references/ADR-FORMAT.md` and `references/CONTEXT-FORMAT.md` are copied as they are.
+Adapted from [mattpocock/skills](https://github.com/mattpocock/skills) (MIT): the `grilling`, `grill-me`, `grill-with-docs`, `domain-modeling`, and `research` skills. The structure and some sentences come from there, rewritten around this repo's skills. `references/CONTEXT-FORMAT.md` is copied as it is, and the ADR format now lives, adapted, in `core/adr/adrs.md`.

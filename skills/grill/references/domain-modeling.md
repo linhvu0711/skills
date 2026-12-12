@@ -4,7 +4,7 @@ Build and sharpen the project's domain model as you design. Keep each settled te
 
 ## Files
 
-The glossary is `CONTEXT.md`. Decisions are ADRs under `docs/adr/`. [CONTEXT-FORMAT.md](./CONTEXT-FORMAT.md) gives the glossary format and the single- vs multi-context layout. [ADR-FORMAT.md](./ADR-FORMAT.md) gives the ADR format and the three conditions for offering one. At the close-out, create a file or folder the first time there is something to write into it.
+The glossary is `CONTEXT.md`. Decisions are ADRs under `docs/adr/`. [CONTEXT-FORMAT.md](./CONTEXT-FORMAT.md) gives the glossary format and the single- vs multi-context layout. `../../core/adr/adrs.md` gives the ADR format, the three conditions for offering one, and how to read and overturn an active ADR. At the close-out, create a file or folder the first time there is something to write into it.
 
 ## During the session
 
@@ -32,4 +32,4 @@ The glossary work is done when every term the session used is in `CONTEXT.md`, i
 
 ### Offer ADRs
 
-Offer an ADR only when all three conditions in [ADR-FORMAT.md](./ADR-FORMAT.md) hold. An accepted ADR joins the list as its full text, with no number yet. When the decision rests on a researched fact, the ADR cites the primary source, per `research.md` § Using an existing note.
+Offer an ADR only when all three conditions of `../../core/adr/adrs.md` § When to offer an ADR hold. An accepted ADR joins the list as its full text, with no number yet. When the decision rests on a researched fact, the ADR cites the primary source, per `research.md` § Using an existing note.
