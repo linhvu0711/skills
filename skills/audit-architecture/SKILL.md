@@ -30,7 +30,7 @@ One row per candidate; its places are the files and lines involved. Every row's 
 
 `choice` is true when the redesign holds a pick only the user can make, as the shape of the deepened module or which dependencies sit behind the seam, or when its worth rests on where the code goes next. Every other candidate has a clear answer, its advice.
 
-A candidate an ADR turned down for a reason that still holds is no row. A candidate that goes against an ADR is a row only when the friction is real enough to reopen the ADR; its card's `adr` line says so, as `contradicts ADR-0007, but worth reopening because ...`.
+An ADR or a decided doc entry settles a candidate only while its reason still holds, per `../../core/adr/adrs.md` § Auditing. A candidate one turned down for a reason that still holds is no row. A candidate whose ADR's reason stopped holding is a row; its card's `adr` line names the ADR and why, as `contradicts ADR-0007, but worth reopening because ...`.
 
 **Order.** Hottest first: by the summed § Search count of each row's places, so the page lists the parts that change most at the top of each section.
 
@@ -69,6 +69,7 @@ One helper judges every kind in one pass: `design-judge`. A batch is one folder'
 
 - the batch's files and the span start;
 - the full path of `../../core/design/codebase-design.md`, and the domain terms from `CONTEXT.md`;
+- the full path of `../../core/adr/adrs.md`;
 - each ADR, and each open issue's `## Docs to write` entry, that settles a design in the scope. In GitHub mode, the open issues come from `gh issue list --state open --limit 500 --search '"Docs to write" in:body'`; their text is decided, not built, and counts like an ADR. In no-GitHub mode, or when that search fails, the brief holds the ADRs alone, and the run goes on;
 - § Kinds and § Borders, pasted whole.
 
