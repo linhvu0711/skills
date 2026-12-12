@@ -68,10 +68,10 @@ The PR closes every issue the plan names: its head issue and each ticket on its 
    - Hold `<why>`: one short phrase for the pick, as `small fix, no schema or API, no risk in the plan`.
 
    The plan, by mode:
-   - `ready` or `merge`: remove the base copy (make-plan step 1), leave out `Ready for /build-in-cloud.`, and print the summary of `../../core/plan/plan-page.md` § Chat with no URL line and no `Say go` line. Go on at once to step 3: nothing waits.
+   - `ready` or `merge`: post the approval comment of `../../core/adr/adrs.md` § Planning when the user overturned an ADR in the plan, remove the base copy (make-plan step 1), leave out `Ready for /build-in-cloud.`, and print the summary of `../../core/plan/plan-page.md` § Chat with no URL line and no `Say go` line. Go on at once to step 3: nothing waits.
    - `review`: serve the page and open it, or publish it on a headless host, per `../../core/plan/plan-page.md`. Print its § Chat summary with its URL, with one more line above the `Say go` line, `Ship mode: review · <why>`, or `Ship mode: review (set)` when the option set it. Nothing is built while it waits. The answer picks the next move:
      - An edit, a ref and what to change: change the `.md`, rebuild, bump `v`, show the summary again, and wait again.
-     - `go`: remove the base copy, leave out `Ready for /build-in-cloud.`, and go on at once to step 3.
+     - `go`: post that approval comment when it is due, remove the base copy, leave out `Ready for /build-in-cloud.`, and go on at once to step 3.
      - `stop`: remove the base copy, say `Stopped: nothing built. Plan:
        <path>`, and end the run.
      - Any other reply, a question too: answer it and wait again.
