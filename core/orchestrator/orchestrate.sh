@@ -839,12 +839,15 @@ observe() {
      | {ref, label: $row.label, stage, command, thread, link, status: $t.status, run: $t.run, now: $now}] end' <<<"$S")"
   local catch_up=null board_stack=null
   if [ "$stack" = true ]; then
-    stack_on
-    stack_pass
+    run_step step stack_on
+    run_step step stack_pass "$stages" "$statuses" "$layer_prs" "$sent"
+    catch_up="$(jq -c .catch_up <<<"$step")"
+    sends="$(jq -c --argjson s "$step" '. + $s.sends' <<<"$sends")"
+    sent="$(jq -c --argjson s "$step" '. + $s.sent' <<<"$sent")"
     # A ship-stack Run is done when the pass has passed every Layer: its PRs
     # stay open, for the user to merge.
-    if stack_built && jq -e '.stack.pass != null and .stack.pass.at == (.stack.layers | length)' <<<"$S" >/dev/null; then done=true; else done=false; fi
-    board_stack="$(stack_board)"
+    if stack_built "$stages" "$statuses" "$layer_prs" && jq -e '.stack.pass != null and .stack.pass.at == (.stack.layers | length)' <<<"$S" >/dev/null; then done=true; else done=false; fi
+    board_stack="$(stack_board "$rows" "$gone_rows" "$layer_prs" "$statuses" "$sends")"
   fi
   local judge
   judge="$(jq -c '[(.stack.judging // {}) | to_entries[] | select(.value.asked == null) | {ref: .key} + (.value | {label, title, sub_of, lines, in_diff, layer_pr})]' <<<"$S")"

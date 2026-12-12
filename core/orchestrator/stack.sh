@@ -183,12 +183,13 @@ stack_ready() {
   bash "$here/../../skills/ready-pr/scripts/ready.sh" "$slug" "$1" 2>/dev/null | awk 'NR == 1 {print $1}' || true
 }
 
-# stack_built: true when every Layer's own loop is done: each open issue of
-# the set that is no epic has its Place, each Layer has an open PR, no
-# Layer's thread is starting or running, and no issue waits for a judgment.
-# It reads observe's `stages`, `statuses`, and `layer_prs`.
+# stack_built <stages> <statuses> <layer prs>: true when every Layer's own
+# loop is done: each open issue of the set that is no epic has its Place,
+# each Layer has an open PR, no Layer's thread is starting or running, and no
+# issue waits for a judgment. Takes each issue's stage, the threads' T3
+# statuses, and each Layer's PR.
 stack_built() {
-  jq -e --argjson st "$stages" --argjson ts "$statuses" --argjson lp "$layer_prs" '. as $S
+  jq -e --argjson st "$1" --argjson ts "$2" --argjson lp "$3" '. as $S
     | [.stack.layers[].ref] as $L
     | all(.set[]; . as $r | $st[$r] == "epic" or $st[$r] == "done" or ($L | index([$r])) != null)
     and all(.stack.layers[]; $lp[.ref].state == "OPEN")
@@ -207,11 +208,11 @@ stack_onto() {
 # stack_on: keeps each Layer's `.on`, the tip a Catch-up move replays from,
 # at the newest tip of the branch below that the Layer holds. A Layer's own
 # thread can rebase it onto the branch below, and a move from an older tip
-# would replay the lower Layer's commits too. It writes S.
+# would replay the lower Layer's commits too. Prints {state}, the new S.
 stack_on() {
-  local n i branch onto tip path branches=()
+  local n i branch onto tip path state="$S" branches=()
   n="$(jq '.stack.layers | length' <<<"$S")"
-  [ "$n" -gt 0 ] || return 0
+  [ "$n" -gt 0 ] || { jq -cn --argjson state "$S" '{state: $state}'; return 0; }
   path="$(jq -r .path <<<"$S")"
   while IFS= read -r branch; do branches+=("$branch"); done < <(jq -r '.stack.layers[].branch' <<<"$S")
   stack_fetch "$path" "$(stack_default)" "${branches[@]}" || die "could not fetch the Layers: $(tail -1 "$errf")"
@@ -220,52 +221,56 @@ stack_on() {
     onto="$(stack_onto "$i")"
     tip="$(git -C "$path" rev-parse "origin/$onto")"
     git -C "$path" merge-base --is-ancestor "$tip" "origin/$branch" || continue
-    S="$(jq -c --argjson i "$i" --arg t "$tip" '.stack.layers[$i].on = $t' <<<"$S")"
+    state="$(jq -c --argjson i "$i" --arg t "$tip" '.stack.layers[$i].on = $t' <<<"$state")"
   done
+  jq -cn --argjson state "$state" '{state: $state}'
 }
 
-# stack_pass: the Catch-up pass, once every Layer's own loop is done and
-# each Layer's PR is ready: bottom up, from .stack.pass.at, a Layer behind
-# the branch it sits on is due to catch up, in observe's `catch_up`, unless
-# it clashed at this head; one that clashed, or whose last run is not green,
+# stack_pass <stages> <statuses> <layer prs> <sent>: the Catch-up pass, once
+# every Layer's own loop is done and each Layer's PR is ready: bottom up,
+# from .stack.pass.at, a Layer behind the branch it sits on is due to catch
+# up, unless it clashed at this head; one that clashed, or whose last run is not green,
 # gets `/ready-pr <url> --leave-above` in its thread; a ready one moves the
 # pass on. Being behind is read first, since ready.sh counts a PR behind its
 # base as ready. The base branch can move, and a passed Layer's run or
 # review can turn, while the pass is above it, so a pass that reached the
 # top looks once more from the bottom and goes back to the lowest Layer that
-# is behind or not ready. A Run with no Layer passes at once. It writes S, and observe's catch_up, sends, and sent.
+# is behind or not ready. A Run with no Layer passes at once. Takes what
+# stack_built takes and the conflict sends this check claimed; prints {state,
+# catch_up, sends, sent}: the new S, the Layer due or null, and the sends it
+# adds. A send ends the pass, so one call sends at most once.
 stack_pass() {
-  local n at i ref branch onto pr head path
+  local n at i ref branch onto pr head path state="$S" due=null one='{"sends":[],"sent":[]}'
   n="$(jq '.stack.layers | length' <<<"$S")"
   if [ "$(jq '.stack.pass == null' <<<"$S")" = true ]; then
-    stack_built || return 0
+    stack_built "$1" "$2" "$3" || { jq -cn --argjson state "$S" '{state: $state, catch_up: null, sends: [], sent: []}'; return 0; }
     while IFS= read -r pr; do
-      [ "$(stack_ready "$pr")" = READY ] || return 0
-    done < <(jq -r --argjson lp "$layer_prs" '.stack.layers[] | $lp[.ref].number' <<<"$S")
-    S="$(jq -c '.stack.pass = {at: 0, moved: {}, clash: {}}' <<<"$S")"
+      [ "$(stack_ready "$pr")" = READY ] || { jq -cn --argjson state "$S" '{state: $state, catch_up: null, sends: [], sent: []}'; return 0; }
+    done < <(jq -r --argjson lp "$3" '.stack.layers[] | $lp[.ref].number' <<<"$S")
+    state="$(jq -c '.stack.pass = {at: 0, moved: {}, clash: {}}' <<<"$state")"
   fi
   path="$(jq -r .path <<<"$S")"
-  at="$(jq '.stack.pass.at' <<<"$S")"
+  at="$(jq '.stack.pass.at' <<<"$state")"
   while :; do
     while [ "$at" -lt "$n" ]; do
       IFS=$'\t' read -r ref branch < <(jq -r --argjson i "$at" '.stack.layers[$i] | [.ref, .branch] | @tsv' <<<"$S")
       onto="$(stack_onto "$at")"
-      pr="$(jq -c --arg r "$ref" '.[$r]' <<<"$layer_prs")"
+      pr="$(jq -c --arg r "$ref" '.[$r]' <<<"$3")"
       [ "$(jq -r '.state // ""' <<<"$pr")" = OPEN ] || break
       stack_fetch "$path" "$onto" "$branch" || die "could not fetch $branch: $(tail -1 "$errf")"
       head="$(git -C "$path" rev-parse "origin/$branch")"
       if ! git -C "$path" merge-base --is-ancestor "origin/$onto" "origin/$branch"; then
-        if [ "$(jq -r --arg r "$ref" '.stack.pass.clash[$r] // ""' <<<"$S")" = "$head" ]; then
-          stack_send "$ref" "$pr" "$head"
+        if [ "$(jq -r --arg r "$ref" '.stack.pass.clash[$r] // ""' <<<"$state")" = "$head" ]; then
+          one="$(set -euo pipefail; stack_send "$ref" "$pr" "$head" "$4")"
         else
-          catch_up="$(jq -cn --arg r "$ref" --arg l "$(label_of "$ref")" --argjson p "$pr" --arg b "$branch" --arg o "$onto" \
+          due="$(jq -cn --arg r "$ref" --arg l "$(label_of "$ref")" --argjson p "$pr" --arg b "$branch" --arg o "$onto" \
             '{ref: $r, label: $l, pr: $p.url, branch: $b, onto: $o}')"
         fi
         break
       fi
       case "$(stack_ready "$(jq -r .number <<<"$pr")")" in
         READY) at=$((at + 1)) ;;
-        BLOCKED) stack_send "$ref" "$pr" "$head"; break ;;
+        BLOCKED) one="$(set -euo pipefail; stack_send "$ref" "$pr" "$head" "$4")"; break ;;
         *) break ;;
       esac
     done
@@ -275,27 +280,32 @@ stack_pass() {
       onto="$(stack_onto "$i")"
       stack_fetch "$path" "$onto" "$branch" || die "could not fetch $branch: $(tail -1 "$errf")"
       git -C "$path" merge-base --is-ancestor "origin/$onto" "origin/$branch" || { at="$i"; break; }
-      [ "$(stack_ready "$(jq -r --arg r "$ref" '.[$r].number' <<<"$layer_prs")")" = READY ] || { at="$i"; break; }
+      [ "$(stack_ready "$(jq -r --arg r "$ref" '.[$r].number' <<<"$3")")" = READY ] || { at="$i"; break; }
     done
     [ "$at" -lt "$n" ] || break
   done
-  S="$(jq -c --argjson at "$at" '.stack.pass.at = $at' <<<"$S")"
+  state="$(jq -c --argjson at "$at" '.stack.pass.at = $at' <<<"$state")"
+  jq -cn --argjson state "$state" --argjson due "$due" --argjson one "$one" '$one + {state: $state, catch_up: $due}'
 }
 
-# stack_send <ref> <pr json> <head>: `/ready-pr <url> --leave-above` for the
-# Layer's thread, claimed once per head as a conflict send is, so a failed
-# send shows on its card and is not sent again. It writes observe's sends
-# and sent.
+# stack_send <ref> <pr json> <head> <sent>: `/ready-pr <url> --leave-above`
+# for the Layer's thread, claimed once per head as a conflict send is, so a
+# failed send shows on its card and is not sent again. <sent> is the sends
+# this check already claimed. Prints {sends, sent}, each with the one entry
+# it adds, or empty.
 stack_send() {
-  local rec
+  local rec send claim
   rec="$(jq -c --arg r "$1" '[.threads[] | select(.ref == $r)] | last' <<<"$S")"
-  [ "$(jq -r '.thread // ""' <<<"$rec")" != "" ] || return 0
-  jq -e --argjson p "$2" --arg h "$3" --argjson sent "$sent" '((.conflicts // []) + $sent) | any(.pr == $p.number and .head == $h)' <<<"$S" >/dev/null && return 0
-  sends="$(jq -c --argjson rec "$rec" --argjson p "$2" --arg h "$3" --arg l "$(label_of "$1")" \
-    '. + [{ref: $rec.ref, label: $l, pr: $p.number, url: $p.url, head: $h, thread: $rec.thread, link: $rec.link,
-           message: "/ready-pr \($p.url) --leave-above"}]' <<<"$sends")"
-  sent="$(jq -c --argjson rec "$rec" --argjson p "$2" --arg h "$3" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-    '. + [{ref: $rec.ref, pr: $p.number, head: $h, thread: $rec.thread, at: $at}]' <<<"$sent")"
+  [ "$(jq -r '.thread // ""' <<<"$rec")" != "" ] || { echo '{"sends":[],"sent":[]}'; return 0; }
+  if jq -e --argjson p "$2" --arg h "$3" --argjson sent "$4" '((.conflicts // []) + $sent) | any(.pr == $p.number and .head == $h)' <<<"$S" >/dev/null; then
+    echo '{"sends":[],"sent":[]}'; return 0
+  fi
+  send="$(jq -cn --argjson rec "$rec" --argjson p "$2" --arg h "$3" --arg l "$(label_of "$1")" \
+    '{ref: $rec.ref, label: $l, pr: $p.number, url: $p.url, head: $h, thread: $rec.thread, link: $rec.link,
+      message: "/ready-pr \($p.url) --leave-above"}')"
+  claim="$(jq -cn --argjson rec "$rec" --argjson p "$2" --arg h "$3" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    '{ref: $rec.ref, pr: $p.number, head: $h, thread: $rec.thread, at: $at}')"
+  jq -cn --argjson send "$send" --argjson claim "$claim" '{sends: [$send], sent: [$claim]}'
 }
 
 # stack_catch_up: the move of the Layer the pass holds at, when it is behind
@@ -329,13 +339,14 @@ stack_catch_up() {
   return "$rc"
 }
 
-# stack_board: the board's Stack part: the Layers bottom first, each with its
-# state; the issues another Run holds; the issues left out, and the ones
-# that wait for the user's answer, with the reason; and the GitHub link, or
-# why there is none. It reads observe's rows, gone_rows, layer_prs,
-# statuses, and sends.
+# stack_board <rows> <gone rows> <layer prs> <statuses> <sends>: the board's
+# Stack part: the Layers bottom first, each with its state; the issues
+# another Run holds; the issues left out, and the ones that wait for the
+# user's answer, with the reason; and the GitHub link, or why there is none.
+# Takes the board's rows, the removed issues' rows, each Layer's PR, the
+# threads' T3 statuses, and this check's sends.
 stack_board() {
-  jq -c --argjson rows "$rows" --argjson gone "$gone_rows" --argjson lp "$layer_prs" --argjson ts "$statuses" --argjson sends "$sends" \
+  jq -c --argjson rows "$1" --argjson gone "$2" --argjson lp "$3" --argjson ts "$4" --argjson sends "$5" \
     --arg h "$slug" "$label_jq"'. as $S | (($rows + $gone) | map({key: .ref, value: .}) | from_entries) as $by
     | def url: "https://github.com/\(split("#")[0])/issues/\(split("#")[1])";
     {layers: [.stack.layers | to_entries[] | .key as $i | .value.ref as $r | $lp[$r] as $p
