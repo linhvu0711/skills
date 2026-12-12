@@ -345,6 +345,38 @@ t_box_gates_not_run() {
 pnpm test:docker · $sha · not run: no Docker on either machine" "$(cat "$P/checks.txt")"
 }
 
+# saved_special_fixture: an up Sandbox, and a first gates call that names an
+# --on-local and a --not-run Gate.
+saved_special_fixture() {
+  special_fixture
+  box gates "$P" --on-local 'pwd' --not-run 'pnpm test:docker' 'no Docker on either machine' -- 'pnpm test'
+  eq "first exit" 0 "$code"
+}
+
+t_box_gates_keeps_special() {
+  # Given
+  saved_special_fixture
+  # When
+  box gates "$P" -- 'pnpm test' 'pwd'
+  # Then
+  eq exit 0 "$code"
+  eq checks "pnpm test · $sha · 116 passed, 0 failed (sandbox)
+pwd · $sha · $R (local machine)
+pnpm test:docker · $sha · not run: no Docker on either machine" "$(cat "$P/checks.txt")"
+}
+
+t_box_gates_replaces_special() {
+  # Given
+  saved_special_fixture
+  # When
+  box gates "$P" --not-run 'pnpm e2e' 'no browser' -- 'pnpm test'
+  box gates "$P" -- 'pnpm test'
+  # Then
+  eq exit 0 "$code"
+  eq checks "pnpm test · $sha · 116 passed, 0 failed (sandbox)
+pnpm e2e · $sha · not run: no browser" "$(cat "$P/checks.txt")"
+}
+
 t_box_gates_ci() {
   # Given
   special_fixture
@@ -765,6 +797,8 @@ t_box_fit_macos_tall_and_wide() {
 cases=(
   "gates runs an --on-local Gate on the local machine|t_box_gates_on_local"
   "gates writes a --not-run line|t_box_gates_not_run"
+  "gates runs the saved special Gates again on a call that names none|t_box_gates_keeps_special"
+  "gates replaces the saved special Gates on a call that names one|t_box_gates_replaces_special"
   "gates --ci leaves a Gate CI runs to CI and runs the rest in the Sandbox|t_box_gates_ci"
   "gates --ci needs no Sandbox when CI runs every Gate|t_box_gates_ci_no_sandbox"
   "gates --ci needs no proofbox when CI runs every Gate|t_box_gates_ci_no_proofbox"

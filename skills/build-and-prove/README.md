@@ -66,7 +66,7 @@ The walker now does each step in one proofbox call that also sets the step's cap
 
 A plan with no UI no longer runs a Gate on your machine. Each Gate the PR's CI does not run now runs in a Sandbox, started only for that, as in a plan with walks, and `box.sh gates` no longer takes `--local`. In one repo that Gate was the whole test suite, about 4 cores and 2.9 GB for 4 minutes, and five runs in five weeks took 14 to 19 minutes each. `ci-covers.sh` now also reads a `paths` or `paths-ignore` filter under `pull_request` against the files the branch changes since its base. Before, any filter sent every Gate to your machine, so a repo whose CI skips docs-only PRs ran its suite twice: once on your machine, once in CI.
 
-`box.sh` now keeps its own state. `down` with no Sandbox started prints `REMADE=0` and exits 0, on a machine with no proofbox too, so the skill calls it with no look for `box.env` first. `gates` exits 4 when a Gate is left for the Sandbox and none is up, so the skill reads the code, not a stop text.
+`box.sh` now keeps its own state. `down` with no Sandbox started prints `REMADE=0` and exits 0, on a machine with no proofbox too, so the skill calls it with no look for `box.env` first. `gates` exits 4 when a Gate is left for the Sandbox and none is up, so the skill reads the code, not a stop text. `gates` saves the Gates you send to the local machine or mark not run, and writes them again on each later call.
 
 ## Needs
 

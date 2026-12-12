@@ -115,8 +115,10 @@
 #                             worktree, its line ending `(local machine)`.
 #   --not-run <command> <why> a Gate that runs nowhere: `<command> · <short
 #                             SHA> · not run: <why>`.
-# Each call writes every line of checks.txt again, so a caller passes its
-# special Gates on every call. At least one Gate, of any kind.
+# A call that names a special Gate saves the set in <proof-dir>/box-gates.txt,
+# in place of the saved one; a call that names none runs the saved set again.
+# A Gate after -- that is a special Gate runs only as that special Gate. At
+# least one Gate, of any kind.
 #
 # gates --ci <worktree> <base> leaves to the PR's CI each Gate after -- and
 # each --on-local Gate that ci-covers.sh finds in <worktree>'s workflows, read
@@ -454,6 +456,7 @@ case "$verb" in
   gates)
     [ $# -ge 1 ] || die_usage "$usage"
     dir="$1"; shift; ci_wt=""; ci_base=""; on_local=(); not_run=()
+    mkdir -p "$dir"
     # --ci leaves to CI each Gate after -- that the PR's CI runs, read from
     # ci_wt.
     case "${1:-}" in
@@ -468,6 +471,26 @@ case "$verb" in
     done
     [ "${1:-}" = "--" ] || die_usage "$usage"
     shift
+    if [ ${#on_local[@]} -ge 1 ] || [ ${#not_run[@]} -ge 1 ]; then
+      t="$(mktemp "$dir/.box-gates.txt.XXXXXX")"; tmps+=("$t")
+      for cmd in ${on_local[@]+"${on_local[@]}"}; do printf 'on-local\t%s\n' "$cmd"; done > "$t"
+      i=0; while [ "$i" -lt ${#not_run[@]} ]; do printf 'not-run\t%s\t%s\n' "${not_run[$i]}" "${not_run[$((i + 1))]}"; i=$((i + 2)); done >> "$t"
+      mv "$t" "$dir/box-gates.txt"
+    elif [ -f "$dir/box-gates.txt" ]; then
+      while IFS=$'\t' read -r kind cmd why; do
+        case "$kind" in on-local) on_local+=("$cmd") ;; not-run) not_run+=("$cmd" "$why") ;; esac
+      done < "$dir/box-gates.txt"
+    fi
+    # Step 8 names every Gate of the plan after --, so a saved special Gate
+    # takes the place of the same command there.
+    kept=()
+    for cmd in "$@"; do
+      special=""
+      for sp in ${on_local[@]+"${on_local[@]}"}; do [ "$sp" != "$cmd" ] || special=1; done
+      i=0; while [ "$i" -lt ${#not_run[@]} ]; do [ "${not_run[$i]}" != "$cmd" ] || special=1; i=$((i + 2)); done
+      [ -n "$special" ] || kept+=("$cmd")
+    done
+    set -- ${kept[@]+"${kept[@]}"}
     [ $# -ge 1 ] || [ ${#on_local[@]} -ge 1 ] || [ ${#not_run[@]} -ge 1 ] || die_usage "$usage"
     # covered[i] is the workflow file that runs that Gate on the PR, or
     # empty: first the Gates after --, then the --on-local Gates.
@@ -488,7 +511,6 @@ case "$verb" in
       [ -f "$dir/box.env" ] || { printf 'needs a Sandbox: a Gate is left for it, and %s has none; run box.sh up, then gates again\n' "$dir" >&2; exit 4; }
       load; work="${ci_wt:-$BOX_WORK}"
     fi
-    mkdir -p "$dir"
     tmpd="${TMPDIR:-/tmp}"; logs="$(mktemp -d "${tmpd%/}/box-gates.XXXXXX")"
     sha="$(git -C "$work" rev-parse --short HEAD)"
     # checks.txt is moved into place whole, so a stop leaves the old one.
