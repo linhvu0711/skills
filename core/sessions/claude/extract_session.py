@@ -1,22 +1,17 @@
-#!/usr/bin/env python3
 """Locate a Claude Code session by ID and render a clean, context-friendly transcript.
 
 Session transcripts live at ~/.claude/projects/<encoded-cwd>/<session-id>.jsonl.
 This walks every project dir, finds the matching file (exact id, then unique
 prefix), reads it into a list of messages, and ../printer.py prints them as a
 markdown transcript suitable for loading into another Claude Code conversation.
+It gives extract(path, options) for ../adapter_lib.py.
 
-Usage:
-    extract_session.py <session-id | path> [--summary] [--after-compact] [--max-result-chars N]
-
-Modes (default = balanced: prompts + assistant text in full, tool calls as
-one-liners, tool results truncated, thinking omitted):
-    --summary           only user prompts + assistant text (most compact)
-    --after-compact     start at the last compaction summary (it already covers
-                        everything before it), dropping the pre-compact history
-    --max-result-chars  per tool-result truncation cap (default 500)
+Balanced mode prints the prompts and the replies in full, each tool call as
+one line, and each tool result cut at max_result_chars, with thinking left
+out. Summary mode prints only the prompts and the replies. after_compact
+starts at the last compaction summary, which already covers everything
+before it.
 """
-import argparse
 import glob
 import json
 import os
@@ -195,17 +190,3 @@ def extract(session_id, options):
     chat = read(rows)
     mode = "summary" if options.summary else "balanced"
     return printer.transcript(chat, mode, options.max_result_chars, options.after_compact)
-
-
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("session_id")
-    ap.add_argument("--summary", action="store_true")
-    ap.add_argument("--after-compact", action="store_true")
-    ap.add_argument("--max-result-chars", type=int, default=500)
-    args = ap.parse_args()
-    print(extract(args.session_id, adapter_lib.ExtractOptions(args.summary, args.after_compact, args.max_result_chars)))
-
-
-if __name__ == "__main__":
-    main()

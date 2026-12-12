@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Locate a Codex CLI session (rollout) by ID and render a clean transcript.
 
 Codex stores each session as a rollout JSONL under
@@ -14,17 +13,14 @@ Rollout entries have a top-level `type` (session_meta | turn_context | event_msg
 (Codex >= 0.150, Aug 2026); response_item/message role=user is the last-resort
 fallback. Assistant text + tool activity live in response_item. Reasoning blocks
 are encrypted on disk, so only their count is surfaced. The rollout is read
-into a list of messages, and ../printer.py prints them.
+into a list of messages, and ../printer.py prints them. It gives
+extract(path, options) for ../adapter_lib.py.
 
-Usage:
-    extract_session.py <session-id | path> [--summary] [--max-result-chars N]
-
-Modes (default = balanced: prompts + assistant text in full, tool calls as
-one-liners, tool results truncated):
-    --summary           only user prompts + assistant text (most compact)
-    --max-result-chars  per tool-result truncation cap (default 500)
+Balanced mode prints the prompts and the replies in full, each tool call as
+one line, and each tool result cut at max_result_chars. Summary mode prints
+only the prompts and the replies. A rollout has no compaction summary, so it
+renders the whole session.
 """
-import argparse
 import glob
 import json
 import os
@@ -327,16 +323,3 @@ def extract(session_id, options):
     chat = read(rows)
     mode = "summary" if options.summary else "balanced"
     return printer.transcript(chat, mode, options.max_result_chars)
-
-
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("session_id")
-    ap.add_argument("--summary", action="store_true")
-    ap.add_argument("--max-result-chars", type=int, default=500)
-    args = ap.parse_args()
-    print(extract(args.session_id, adapter_lib.ExtractOptions(args.summary, False, args.max_result_chars)))
-
-
-if __name__ == "__main__":
-    main()
