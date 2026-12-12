@@ -14,7 +14,8 @@
 #   box.sh fit <proof-dir> [<w>,<h>]
 #   box.sh gates <proof-dir> [--ci <worktree> <base>]
 #                [--on-local <command>]...
-#                [--not-run <command> <why>]... -- <command>...
+#                [--not-run <command> <why>]... [--no-saved] -- <command>...
+#   box.sh perf <proof-dir> <line>
 #   box.sh down <proof-dir>
 #
 # auth first checks that `proofbox click --help` lists --mark, which the walker
@@ -115,24 +116,37 @@
 #                             worktree, its line ending `(local machine)`.
 #   --not-run <command> <why> a Gate that runs nowhere: `<command> · <short
 #                             SHA> · not run: <why>`.
-# Each call writes every line of checks.txt again, so a caller passes its
-# special Gates on every call. At least one Gate, of any kind.
+# A call that names a special Gate saves the set in <proof-dir>/box-gates.txt,
+# in place of the saved one; a call that names none runs the saved set again.
+# --no-saved runs none of the saved set and saves the call's own, which may be
+# empty. A special Gate's command and why hold no tab or newline, since the
+# saved set keeps one Gate per line.
+# A Gate after -- that is a special Gate runs only as that special Gate. At
+# least one Gate, of any kind.
 #
 # gates --ci <worktree> <base> leaves to the PR's CI each Gate after -- and
 # each --on-local Gate that ci-covers.sh finds in <worktree>'s workflows, read
 # against the files the branch changes since <base>, as origin/main, with the
 # same `not run: CI runs it` line, and runs the rest as above; the other
-# --on-local Gates run on the local machine. It needs proofbox and loads the Sandbox only when a
-# Gate after -- is left for it; with no Sandbox up, that is a stop that names
-# `box.sh up`. The short SHA comes from <worktree>.
+# --on-local Gates run on the local machine. It loads the Sandbox only when a
+# Gate after -- is left for it. With none up, gates exits 4 before it runs any
+# Gate or needs proofbox, so the caller can start one and call again. The
+# short SHA comes from <worktree>.
+#
+# perf saves the perf line in <proof-dir>/box-perf.txt and writes it into
+# checks.txt, in place of the perf line it saved before. gates writes the saved
+# line last on every call, with the SHA it was measured on. perf needs no
+# proofbox.
 #
 # up with a box.env already in <proof-dir> reuses that Sandbox and prints its
 # id; it creates nothing.
 #
-# down deletes the Sandbox and the state, and prints REMADE=<n>.
+# down deletes the Sandbox and the state, and prints REMADE=<n>. With no
+# Sandbox started it prints REMADE=0 and exits 0, and needs no proofbox.
 #
 # Exit 1, in every verb: `stop: <why>` as the last stderr line. An upload that
 # fails for another reason than a gone Sandbox is a stop too.
+# Exit 4, gates only: a Gate is left for the Sandbox and none is up.
 # Exit 64: a wrong command line, `stop: <why>` when there is one, then the
 # usage, on stderr.
 set -euo pipefail
@@ -149,11 +163,11 @@ walk_log=/tmp/walk-browser.log
 mac_bars=80
 cover="$here/../../../core/github/ci-covers.sh"
 
-usage="usage: box.sh auth <linux|macos> | up <proof-dir> <worktree> <linux|macos> <owner/repo> | run <proof-dir> [--from <folder>] -- <command>... | start <proof-dir> [--from <folder>] [--url <url>] -- <Run line> | stop <proof-dir> [--url <url>] | open <proof-dir> -- <command>... | close <proof-dir> [--out <file>] | fit <proof-dir> [<w>,<h>] | gates <proof-dir> [--ci <worktree> <base>] [--on-local <command>]... [--not-run <command> <why>]... -- <command>... | down <proof-dir>"
+usage="usage: box.sh auth <linux|macos> | up <proof-dir> <worktree> <linux|macos> <owner/repo> | run <proof-dir> [--from <folder>] -- <command>... | start <proof-dir> [--from <folder>] [--url <url>] -- <Run line> | stop <proof-dir> [--url <url>] | open <proof-dir> -- <command>... | close <proof-dir> [--out <file>] | fit <proof-dir> [<w>,<h>] | gates <proof-dir> [--ci <worktree> <base>] [--on-local <command>]... [--not-run <command> <why>]... [--no-saved] -- <command>... | perf <proof-dir> <line> | down <proof-dir> | gates exits 3 on a red Gate and 4 when a Gate is left for the Sandbox and none is up"
 verb="${1:-}"; [ $# -gt 0 ] && shift
-case "$verb" in up|run|start|stop|open|close|fit|gates|down|auth) ;; *) die_usage "$usage" ;; esac
-# gates checks for proofbox itself, when it loads the Sandbox.
-[ "$verb" = gates ] || command -v proofbox >/dev/null || die "proofbox is not installed"
+case "$verb" in up|run|start|stop|open|close|fit|gates|perf|down|auth) ;; *) die_usage "$usage" ;; esac
+# up and auth call proofbox with no Sandbox loaded; every other verb checks in load.
+case "$verb" in up|auth) command -v proofbox >/dev/null || die "proofbox is not installed" ;; esac
 
 # create: make a Sandbox from the BOX_* values and write the state. proofbox's
 # stderr reaches the caller live; a copy is kept for its last line.
@@ -186,6 +200,7 @@ save() {
 
 # load: read the state as text, its eight keys only; the file never runs.
 load() {
+  command -v proofbox >/dev/null || die "proofbox is not installed"
   [ -f "$dir/box.env" ] || die "no Sandbox for $dir; run box.sh up first"
   BOX_ID=""; BOX_OS=""; BOX_WORK=""; BOX_SETUP=""; BOX_ENV=""; BOX_REMADE=0; BOX_SIZE=""; BOX_TREE=""
   local k v
@@ -449,7 +464,8 @@ case "$verb" in
     ;;
   gates)
     [ $# -ge 1 ] || die_usage "$usage"
-    dir="$1"; shift; ci_wt=""; ci_base=""; on_local=(); not_run=()
+    dir="$1"; shift; ci_wt=""; ci_base=""; on_local=(); not_run=(); no_saved=""
+    mkdir -p "$dir"
     # --ci leaves to CI each Gate after -- that the PR's CI runs, read from
     # ci_wt.
     case "${1:-}" in
@@ -457,13 +473,34 @@ case "$verb" in
     esac
     while [ $# -gt 0 ] && [ "$1" != -- ]; do
       case "$1" in
-        --on-local) [ $# -ge 2 ] || die_usage "$usage"; on_local+=("$2"); shift 2 ;;
-        --not-run) [ $# -ge 3 ] || die_usage "$usage"; not_run+=("$2" "$3"); shift 3 ;;
+        --on-local) [ $# -ge 2 ] && [[ "$2" != *[$'\t\n']* ]] || die_usage "$usage"; on_local+=("$2"); shift 2 ;;
+        --not-run) [ $# -ge 3 ] && [[ "$2$3" != *[$'\t\n']* ]] || die_usage "$usage"; not_run+=("$2" "$3"); shift 3 ;;
+        --no-saved) no_saved=1; shift ;;
         *) die_usage "$usage" ;;
       esac
     done
     [ "${1:-}" = "--" ] || die_usage "$usage"
     shift
+    if [ -n "$no_saved" ] || [ ${#on_local[@]} -ge 1 ] || [ ${#not_run[@]} -ge 1 ]; then
+      t="$(mktemp "$dir/.box-gates.txt.XXXXXX")"; tmps+=("$t")
+      for cmd in ${on_local[@]+"${on_local[@]}"}; do printf 'on-local\t%s\n' "$cmd"; done > "$t"
+      i=0; while [ "$i" -lt ${#not_run[@]} ]; do printf 'not-run\t%s\t%s\n' "${not_run[$i]}" "${not_run[$((i + 1))]}"; i=$((i + 2)); done >> "$t"
+      mv "$t" "$dir/box-gates.txt"
+    elif [ -f "$dir/box-gates.txt" ]; then
+      while IFS=$'\t' read -r kind cmd why; do
+        case "$kind" in on-local) on_local+=("$cmd") ;; not-run) not_run+=("$cmd" "$why") ;; esac
+      done < "$dir/box-gates.txt"
+    fi
+    # Step 8 names every Gate of the plan after --, so a saved special Gate
+    # takes the place of the same command there.
+    kept=()
+    for cmd in "$@"; do
+      special=""
+      for sp in ${on_local[@]+"${on_local[@]}"}; do [ "$sp" != "$cmd" ] || special=1; done
+      i=0; while [ "$i" -lt ${#not_run[@]} ]; do [ "${not_run[$i]}" != "$cmd" ] || special=1; i=$((i + 2)); done
+      [ -n "$special" ] || kept+=("$cmd")
+    done
+    set -- ${kept[@]+"${kept[@]}"}
     [ $# -ge 1 ] || [ ${#on_local[@]} -ge 1 ] || [ ${#not_run[@]} -ge 1 ] || die_usage "$usage"
     # covered[i] is the workflow file that runs that Gate on the PR, or
     # empty: first the Gates after --, then the --on-local Gates.
@@ -481,10 +518,9 @@ case "$verb" in
     for cmd in "$@"; do [ -n "${covered[$i]:-}" ] || sandbox_gates=1; i=$((i + 1)); done
     work="$ci_wt"
     if [ -z "$ci_wt" ] || [ "$sandbox_gates" -eq 1 ]; then
-      command -v proofbox >/dev/null || die "proofbox is not installed"
+      [ -f "$dir/box.env" ] || { printf 'needs a Sandbox: a Gate is left for it, and %s has none; run box.sh up, then gates again\n' "$dir" >&2; exit 4; }
       load; work="${ci_wt:-$BOX_WORK}"
     fi
-    mkdir -p "$dir"
     tmpd="${TMPDIR:-/tmp}"; logs="$(mktemp -d "${tmpd%/}/box-gates.XXXXXX")"
     sha="$(git -C "$work" rev-parse --short HEAD)"
     # checks.txt is moved into place whole, so a stop leaves the old one.
@@ -537,13 +573,34 @@ case "$verb" in
     while [ $# -ge 2 ]; do
       printf '%s · %s · not run: %s\n' "$1" "$sha" "$2" >> "$tmp"; shift 2
     done
+    [ ! -f "$dir/box-perf.txt" ] || cat "$dir/box-perf.txt" >> "$tmp"
     mv "$tmp" "$dir/checks.txt"
     printf 'logs: %s\n' "$logs" >&2
     [ "$red" -eq 0 ] || exit 3
     ;;
+  perf)
+    [ $# -eq 2 ] && [ -n "$2" ] && [[ "$2" != *$'\n'* ]] || die_usage "$usage"
+    dir="$1"; new="$2"; old=""
+    mkdir -p "$dir"
+    [ ! -f "$dir/box-perf.txt" ] || old="$(cat "$dir/box-perf.txt")"
+    # checks.txt goes first, and drops the new line too, so a run again after a
+    # stop between the two writes ends in the same file.
+    t="$(mktemp "$dir/.checks.txt.XXXXXX")"; tmps+=("$t")
+    if [ -f "$dir/checks.txt" ]; then
+      while IFS= read -r l; do
+        [ "$l" = "$old" ] || [ "$l" = "$new" ] || printf '%s\n' "$l"
+      done < "$dir/checks.txt" > "$t"
+    fi
+    printf '%s\n' "$new" >> "$t"
+    mv "$t" "$dir/checks.txt"
+    t="$(mktemp "$dir/.box-perf.txt.XXXXXX")"; tmps+=("$t")
+    printf '%s\n' "$new" > "$t"
+    mv "$t" "$dir/box-perf.txt"
+    ;;
   down)
     [ $# -eq 1 ] || die_usage "$usage"
     dir="$1"
+    [ -f "$dir/box.env" ] || { printf 'REMADE=0\n'; exit 0; }
     load
     pb null show delete "$BOX_ID"
     [ "$rc" -eq 0 ] || exit "$rc"

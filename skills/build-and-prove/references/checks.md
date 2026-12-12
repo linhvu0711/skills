@@ -6,7 +6,7 @@ The Gates and the perf measure of a plan with `UI: none` (ADR 0079). SKILL.md st
 
 As in a plan with walks: step 8's `gates --ci` call leaves each Gate the PR's CI runs to CI and runs the rest in the run's Sandbox, each line ending `(sandbox)`. A Gate the Sandbox cannot run goes to the local machine with `--on-local`, as step 8 says; no other Gate runs there.
 
-The Sandbox starts only when a Gate is left for it. Run step 8's call first. When CI runs every Gate, the call needs no Sandbox and no proofbox, and writes each line as `not run: CI runs it (<workflow file>)`. When a Gate is left, it stops with `no Sandbox for <PROOF>; run box.sh up first`, or `proofbox is not installed`. Then run steps 2, 4, and 6 of SKILL.md, in that order, with their stop points, and the call again. A Sandbox that will not start ends the run as step 6 says, as in a plan with walks; the commits stay, and a run again picks up at step 8. Step 11 deletes the Sandbox.
+The Sandbox starts only when a Gate is left for it. Run step 8's call first. When CI runs every Gate, the call needs no Sandbox and no proofbox, and writes each line as `not run: CI runs it (<workflow file>)`. When a Gate is left, it exits 4 before it runs any Gate. Then run steps 2, 4, and 6 of SKILL.md, in that order, with their stop points, and the call again. A Sandbox that will not start ends the run as step 6 says, as in a plan with walks; the commits stay, and a run again picks up at step 8. Step 11 deletes the Sandbox.
 
 ## Perf
 
@@ -16,7 +16,7 @@ With a `PERF` block, after the Gates, with no other Gate running. Measure per `.
 bash ../../core/git/base-tree.sh "$WT" <BASE>
 ```
 
-Run the block's `Command` in turns, `cd <BASE_TREE> && <Command>` then `cd "$WT" && <Command>`, as many times each as the `Pass rule` says. Write one line to `checks.txt`: `<Command> · <short SHA> ·
+Run the block's `Command` in turns, `cd <BASE_TREE> && <Command>` then `cd "$WT" && <Command>`, as many times each as the `Pass rule` says. Save one line with `bash scripts/box.sh perf "$PROOF" '<line>'`, the line `<Command> · <short SHA> ·
 <metric>: <base median> → <head median> <unit>, median of <n> in
 turns, spread <low> to <high> (local machine)`. A base median outside the `Before` spread adds ` (issue Baseline: <Before>)` before `(local machine)`, per `../../core/github/pr-shape.md` § Proof. Then `bash ../../core/git/base-tree.sh --remove <BASE_TREE>`.
 

@@ -60,11 +60,15 @@ box() { run bash "$here/../../../skills/build-and-prove/scripts/box.sh" "$@"; }
 # new enough for the walker's one-call steps does.
 new_proofbox() { printf '  --mark text\n' > "$FAKE_PB/click.out"; }
 
-# state <id> [<remade>] [<os>]: an up Sandbox, without
-# running up. The OS is linux unless named.
-state() {
-  mkdir -p "$P"
-  printf 'BOX_ID=%s\nBOX_OS=%s\nBOX_WORK=%s\nBOX_SETUP=%s\nBOX_ENV=\nBOX_REMADE=%s\nBOX_SIZE=\n' "$1" "${3:-linux}" "$R" "$SETUP" "${2:-0}" > "$P/box.env"
+# box_up <id> [<os>]: a Sandbox made by box.sh up through the fake proofbox,
+# then the fake's log and call counts cleared. The OS is linux unless named.
+box_up() {
+  local os="${2:-linux}"
+  printf '#!/bin/sh\n' > "$HOME/.agents/proofbox/acme-shop/setup-$os.sh"
+  echo "$1" > "$FAKE_PB/create.out"
+  box up "$P" "$R" "$os" acme/shop
+  eq "up exit" 0 "$code"
+  rm -f "$FAKE_PB/log" "$FAKE_PB/create.calls" "$FAKE_PB/create.out"
 }
 
 # group <pid file>: a process group on this machine, as the app or the
@@ -108,7 +112,7 @@ t_box_up_secrets() {
 
 t_box_up_reuses() {
   fake_proofbox
-  state ns:us:abc
+  box_up ns:us:abc
   box up "$P" "$R" linux acme/shop
   eq exit 0 "$code"
   eq stdout "SANDBOX=ns:us:abc" "$out"
@@ -125,28 +129,27 @@ t_box_up_macos_idle() {
   has "create args" "--idle 10m" "$(cat "$FAKE_PB/log")"
 }
 
-t_box_run_counts_remakes() {
-  fake_proofbox
-  state ns:us:abc 1
-  echo "Sandbox ns:us:abc is gone" > "$FAKE_PB/upload.1.fail"
-  echo ns:us:def > "$FAKE_PB/create.out"
-  box run "$P" -- pnpm test
-  eq exit 0 "$code"
-  has state "BOX_REMADE=2" "$(cat "$P/box.env")"
-  has stderr "Sandbox ns:us:abc is gone; made ns:us:def from its Snapshot" "$err"
-}
-
 t_box_down_prints_remakes() {
+  # Given: two runs that each find the Sandbox gone and make it again
   fake_proofbox
-  state ns:us:abc 2
+  box_up ns:us:abc
+  echo "Sandbox ns:us:abc is gone" > "$FAKE_PB/upload.1.fail"
+  echo "Sandbox ns:us:def is gone" > "$FAKE_PB/upload.3.fail"
+  echo ns:us:def > "$FAKE_PB/create.1.out"
+  echo ns:us:ghi > "$FAKE_PB/create.2.out"
+  box run "$P" -- pnpm test
+  eq "run exit" 0 "$code"
+  box run "$P" -- pnpm test
+  eq "run exit" 0 "$code"
+  # When
   box down "$P"
-  eq exit 0 "$code"
+  # Then
   eq stdout "REMADE=2" "$out"
 }
 
 t_box_run_passes_code() {
   fake_proofbox
-  state ns:us:abc
+  box_up ns:us:abc
   echo 3 > "$FAKE_PB/exec.code"
   box run "$P" -- pnpm test
   eq exit 3 "$code"
@@ -156,7 +159,7 @@ exec ns:us:abc -- pnpm test" "$(cat "$FAKE_PB/log")"
 
 t_box_run_recreates() {
   fake_proofbox
-  state ns:us:abc
+  box_up ns:us:abc
   echo "Sandbox ns:us:abc is gone" > "$FAKE_PB/upload.1.fail"
   echo ns:us:def > "$FAKE_PB/create.out"
   box run "$P" -- pnpm test
@@ -167,11 +170,22 @@ t_box_run_recreates() {
 
 t_box_down() {
   fake_proofbox
-  state ns:us:abc
+  box_up ns:us:abc
   box down "$P"
   eq exit 0 "$code"
   eq log "delete ns:us:abc" "$(cat "$FAKE_PB/log")"
   [ ! -e "$P/box.env" ] || eq box.env gone "still there"
+}
+
+t_box_down_no_sandbox() {
+  # Given: no Sandbox started, and no proofbox on PATH
+  fake_proofbox
+  export PATH="/usr/bin:/bin"
+  # When
+  box down "$P"
+  # Then
+  eq exit 0 "$code"
+  eq stdout "REMADE=0" "$out"
 }
 
 t_box_up_size() {
@@ -186,7 +200,7 @@ t_box_up_size() {
 
 t_box_run_exec_gone() {
   fake_proofbox
-  state ns:us:abc
+  box_up ns:us:abc
   echo "Sandbox ns:us:abc is gone" > "$FAKE_PB/exec.1.fail"
   echo ns:us:def > "$FAKE_PB/create.out"
   box run "$P" -- pnpm test
@@ -197,7 +211,7 @@ t_box_run_exec_gone() {
 
 t_box_run_from() {
   fake_proofbox
-  state ns:us:abc
+  box_up ns:us:abc
   mkdir -p "$T/base"
   box run "$P" --from "$T/base" -- sh -c 'npm start &'
   eq exit 0 "$code"
@@ -207,8 +221,7 @@ exec ns:us:abc -- sh -c npm start &" "$(cat "$FAKE_PB/log")"
 
 t_box_state_not_run() {
   fake_proofbox
-  mkdir -p "$P"
-  printf 'BOX_ID=$(touch %s/pwned)\nBOX_OS=linux\n' "$T" > "$P/box.env"
+  box_up '$(touch '"$T"'/pwned)'
   box down "$P"
   eq exit 0 "$code"
   eq log 'delete $(touch '"$T"'/pwned)' "$(cat "$FAKE_PB/log")"
@@ -230,7 +243,7 @@ t_box_auth_config() {
 # sha to the fixture repo's short HEAD.
 gate_fixture() {
   fake_proofbox
-  state ns:us:abc
+  box_up ns:us:abc
   echo 'old · 0000000 · 1 pass (sandbox)' > "$P/checks.txt"
   printf 'ok a\n116 passed, 0 failed\n' > "$FAKE_PB/exec.1.out"
   printf 'lint ok\n\n\n' > "$FAKE_PB/exec.2.out"
@@ -255,7 +268,7 @@ exec ns:us:abc -- sh -c pnpm lint" "$(cat "$FAKE_PB/log")"
 t_box_gates_red() {
   # Given
   fake_proofbox
-  state ns:us:abc
+  box_up ns:us:abc
   echo 1 > "$FAKE_PB/exec.1.code"
   printf 'FAIL a\n1 passed, 1 failed\n' > "$FAKE_PB/exec.1.out"
   echo 'lint ok' > "$FAKE_PB/exec.2.out"
@@ -291,7 +304,7 @@ t_box_gates_local_refused() {
 # special_fixture: an up Sandbox whose every exec prints a green test line.
 special_fixture() {
   fake_proofbox
-  state ns:us:abc
+  box_up ns:us:abc
   echo '116 passed, 0 failed' > "$FAKE_PB/exec.out"
   sha="$(git -C "$R" rev-parse --short HEAD)"
 }
@@ -330,6 +343,87 @@ t_box_gates_not_run() {
   eq exit 0 "$code"
   eq checks "pnpm test · $sha · 116 passed, 0 failed (sandbox)
 pnpm test:docker · $sha · not run: no Docker on either machine" "$(cat "$P/checks.txt")"
+}
+
+# saved_special_fixture: an up Sandbox, and a first gates call that names an
+# --on-local and a --not-run Gate.
+saved_special_fixture() {
+  special_fixture
+  box gates "$P" --on-local 'pwd' --not-run 'pnpm test:docker' 'no Docker on either machine' -- 'pnpm test'
+  eq "first exit" 0 "$code"
+}
+
+t_box_gates_keeps_special() {
+  # Given
+  saved_special_fixture
+  # When
+  box gates "$P" -- 'pnpm test' 'pwd'
+  # Then
+  eq exit 0 "$code"
+  eq checks "pnpm test · $sha · 116 passed, 0 failed (sandbox)
+pwd · $sha · $R (local machine)
+pnpm test:docker · $sha · not run: no Docker on either machine" "$(cat "$P/checks.txt")"
+}
+
+t_box_gates_special_refuses_newline() {
+  # Given
+  special_fixture
+  # When
+  box gates "$P" --on-local $'printf ready\nfalse' -- 'pnpm test'
+  # Then
+  eq exit 64 "$code"
+  eq box-gates.txt "none" "$([ -e "$P/box-gates.txt" ] && echo some || echo none)"
+}
+t_box_gates_drops_special() {
+  # Given
+  saved_special_fixture
+  # When
+  box gates "$P" --no-saved -- 'pnpm test' 'pnpm test:docker'
+  box gates "$P" -- 'pnpm test' 'pnpm test:docker'
+  # Then
+  eq exit 0 "$code"
+  eq checks "pnpm test · $sha · 116 passed, 0 failed (sandbox)
+pnpm test:docker · $sha · 116 passed, 0 failed (sandbox)" "$(cat "$P/checks.txt")"
+}
+t_box_gates_replaces_special() {
+  # Given
+  saved_special_fixture
+  # When
+  box gates "$P" --not-run 'pnpm e2e' 'no browser' -- 'pnpm test'
+  box gates "$P" -- 'pnpm test'
+  # Then
+  eq exit 0 "$code"
+  eq checks "pnpm test · $sha · 116 passed, 0 failed (sandbox)
+pnpm e2e · $sha · not run: no browser" "$(cat "$P/checks.txt")"
+}
+
+t_box_perf_writes_line() {
+  # Given: a Gate line, and an older perf line
+  special_fixture
+  box gates "$P" -- 'pnpm test'
+  box perf "$P" 'bench · 0f0f0f0 · p50: 130 → 90 ms, median of 5 in turns, spread 88 to 93 (sandbox)'
+  # When: run twice
+  box perf "$P" 'bench · 1a2b3c4 · p50: 120 → 80 ms, median of 5 in turns, spread 78 to 83 (sandbox)'
+  box perf "$P" 'bench · 1a2b3c4 · p50: 120 → 80 ms, median of 5 in turns, spread 78 to 83 (sandbox)'
+  # Then
+  eq exit 0 "$code"
+  eq checks "pnpm test · $sha · 116 passed, 0 failed (sandbox)
+bench · 1a2b3c4 · p50: 120 → 80 ms, median of 5 in turns, spread 78 to 83 (sandbox)" "$(cat "$P/checks.txt")"
+}
+
+t_box_gates_keeps_perf() {
+  # Given: a perf line measured on 1a2b3c4, then a new commit
+  special_fixture
+  box gates "$P" -- 'pnpm test'
+  box perf "$P" 'bench · 1a2b3c4 · p50: 120 → 80 ms, median of 5 in turns, spread 78 to 83 (sandbox)'
+  git -C "$R" commit -q --allow-empty -m next
+  sha2="$(git -C "$R" rev-parse --short HEAD)"
+  # When
+  box gates "$P" -- 'pnpm test'
+  # Then
+  eq exit 0 "$code"
+  eq checks "pnpm test · $sha2 · 116 passed, 0 failed (sandbox)
+bench · 1a2b3c4 · p50: 120 → 80 ms, median of 5 in turns, spread 78 to 83 (sandbox)" "$(cat "$P/checks.txt")"
 }
 
 t_box_gates_ci() {
@@ -377,6 +471,28 @@ t_box_gates_ci_no_proofbox() {
   eq checks "pnpm test · $sha · not run: CI runs it (ci.yml)" "$(cat "$P/checks.txt")"
 }
 
+t_box_gates_needs_sandbox() {
+  # Given: CI runs pnpm test but not pnpm lint, no Sandbox up, no proofbox on PATH
+  ci_only_fixture
+  export PATH="/usr/bin:/bin"
+  # When
+  box gates "$P" --ci "$R" HEAD -- 'pnpm test' 'pnpm lint'
+  # Then
+  eq exit 4 "$code"
+}
+
+t_box_gates_stop_keeps_one() {
+  # Given: as above, with a Sandbox up
+  ci_only_fixture
+  box_up ns:us:abc
+  export PATH="/usr/bin:/bin"
+  # When
+  box gates "$P" --ci "$R" HEAD -- 'pnpm test' 'pnpm lint'
+  # Then
+  eq exit 1 "$code"
+  has "last stderr line" "stop: proofbox is not installed" "$(printf '%s\n' "$err" | tail -n 1)"
+}
+
 t_box_gates_ci_on_local() {
   # Given
   ci_only_fixture
@@ -391,7 +507,7 @@ pwd · $sha · not run: CI runs it (ci.yml)" "$(cat "$P/checks.txt")"
 t_box_gates_ci_up_all_ci() {
   # Given
   ci_only_fixture
-  state ns:us:abc
+  box_up ns:us:abc
   # When
   box gates "$P" --ci "$R" HEAD -- 'pnpm test' 'pwd'
   # Then
@@ -432,7 +548,7 @@ pwd · $sha · not run: CI runs it (ci.yml)" "$(cat "$P/checks.txt")"
 t_box_run_notes_tree() {
   # Given
   fake_proofbox
-  state ns:us:abc
+  box_up ns:us:abc
   mkdir -p "$T/base"
   # When
   box run "$P" --from "$T/base" -- true
@@ -463,7 +579,7 @@ t_box_start_linux() {
   fake_proofbox
   fake_curl
   echo '{}' > "$FAKE_CURL/GET_.json"
-  state ns:us:abc
+  box_up ns:us:abc
   : > "$FAKE_PB/exec.2.run"
   # When
   box start "$P" --url http://localhost:3000/ -- pnpm dev
@@ -481,7 +597,7 @@ SANDBOX=ns:us:abc" "$out"
 t_box_start_macos() {
   # Given
   fake_proofbox
-  state ns:us:abc 0 macos
+  box_up ns:us:abc macos
   # When
   box start "$P" -- pnpm dev
   # Then
@@ -493,7 +609,7 @@ exec ns:us:abc -- sh -c set -m; sh -c "$1" >/tmp/app.log 2>&1 & echo $! >/tmp/ap
 t_box_start_remade() {
   # Given: the Sandbox is gone at the upload, and its remake is ns:us:def
   fake_proofbox
-  state ns:us:abc
+  box_up ns:us:abc
   echo "Sandbox ns:us:abc is gone" > "$FAKE_PB/upload.1.fail"
   echo ns:us:def > "$FAKE_PB/create.out"
   # When
@@ -507,7 +623,7 @@ SANDBOX=ns:us:def" "$out"
 t_box_start_from_base() {
   # Given
   fake_proofbox
-  state ns:us:abc
+  box_up ns:us:abc
   mkdir -p "$T/base"
   # When
   box start "$P" --from "$T/base" -- pnpm dev
@@ -524,7 +640,7 @@ t_box_start_no_answer_stops() {
   fake_proofbox
   fake_curl
   echo 7 > "$FAKE_CURL/GET_.exit"
-  state ns:us:abc
+  box_up ns:us:abc
   : > "$FAKE_PB/exec.2.run"; : > "$FAKE_PB/exec.3.run"; : > "$FAKE_PB/exec.4.run"
   group "$FAKE_PB/tmp/app.pid"
   # When
@@ -539,7 +655,7 @@ t_box_stop() {
   fake_proofbox
   fake_curl
   echo 7 > "$FAKE_CURL/GET_.exit"
-  state ns:us:abc
+  box_up ns:us:abc
   : > "$FAKE_PB/exec.1.run"; : > "$FAKE_PB/exec.2.run"
   group "$FAKE_PB/tmp/app.pid"
   # When
@@ -556,7 +672,7 @@ t_box_stop() {
 t_box_stop_gone_port_wait() {
   # Given: the app already ended, and the Sandbox dies during the port wait
   fake_proofbox
-  state ns:us:abc
+  box_up ns:us:abc
   : > "$FAKE_PB/exec.1.run"
   echo "Sandbox ns:us:abc is gone" > "$FAKE_PB/exec.2.fail"
   # When
@@ -569,7 +685,7 @@ t_box_stop_gone_port_wait() {
 t_box_stop_unreadable_pid() {
   # Given: a folder where the app's pid file goes, which cat cannot read, as root too
   fake_proofbox
-  state ns:us:abc
+  box_up ns:us:abc
   : > "$FAKE_PB/exec.1.run"
   mkdir -p "$FAKE_PB/tmp/app.pid"
   # When
@@ -584,7 +700,7 @@ t_box_stop_unreadable_pid() {
 t_box_open_starter() {
   # Given
   fake_proofbox
-  state ns:us:abc
+  box_up ns:us:abc
   : > "$FAKE_PB/exec.1.run"
   # When
   box open "$P" -- walk-browser http://localhost:3000/
@@ -598,7 +714,7 @@ t_box_open_starter() {
 t_box_close_empty() {
   # Given
   fake_proofbox
-  state ns:us:abc
+  box_up ns:us:abc
   : > "$FAKE_PB/exec.1.run"; : > "$FAKE_PB/exec.2.run"; : > "$FAKE_PB/exec.3.run"
   mkdir -p "$FAKE_PB/tmp"
   : > "$FAKE_PB/tmp/walk-browser.log"
@@ -612,7 +728,7 @@ t_box_close_empty() {
 t_box_close_missing() {
   # Given
   fake_proofbox
-  state ns:us:abc
+  box_up ns:us:abc
   : > "$FAKE_PB/exec.1.run"; : > "$FAKE_PB/exec.2.run"; : > "$FAKE_PB/exec.3.run"
   mkdir -p "$FAKE_PB/tmp"
   # When
@@ -625,7 +741,7 @@ t_box_close_missing() {
 t_box_close_out() {
   # Given
   fake_proofbox
-  state ns:us:abc
+  box_up ns:us:abc
   : > "$FAKE_PB/exec.1.run"; : > "$FAKE_PB/exec.2.run"; : > "$FAKE_PB/exec.3.run"
   mkdir -p "$FAKE_PB/tmp"
   printf '%s\n' 'error: Uncaught TypeError: x is undefined · http://localhost:3000/' \
@@ -642,7 +758,7 @@ request: 500 http://localhost:3000/api/wishes" "$(cat "$P/video-1-browser.txt")"
 t_box_fit_macos_full() {
   # Given: an app window that fills the free area, and no asked size
   fake_proofbox
-  state ns:us:abc 0 macos
+  box_up ns:us:abc macos
   echo "727 728 1224 1280 674" > "$FAKE_PB/exec.1.out"
   # When
   box fit "$P"
@@ -654,7 +770,7 @@ t_box_fit_macos_full() {
 t_box_fit_macos_cut() {
   # Given: a 620 px page whose window macOS shrank to 675 px, under 620 + 80
   fake_proofbox
-  state ns:us:abc 0 macos
+  box_up ns:us:abc macos
   echo "728 728 1224 1280 675" > "$FAKE_PB/exec.1.out"
   # When
   box fit "$P" 1200,620
@@ -666,7 +782,7 @@ t_box_fit_macos_cut() {
 t_box_fit_macos_fits() {
   # Given
   fake_proofbox
-  state ns:us:abc 0 macos
+  box_up ns:us:abc macos
   echo "713 726 1224 1280 660" > "$FAKE_PB/exec.1.out"
   # When
   box fit "$P" 1200,580
@@ -679,7 +795,7 @@ t_box_fit_macos_fits() {
 t_box_fit_macos_no_window() {
   # Given
   fake_proofbox
-  state ns:us:abc 0 macos
+  box_up ns:us:abc macos
   echo 1 > "$FAKE_PB/exec.1.code"
   echo "execution error: Error: no front window (-2700)" > "$FAKE_PB/exec.err"
   # When
@@ -692,7 +808,7 @@ t_box_fit_macos_no_window() {
 t_box_fit_linux_fits() {
   # Given
   fake_proofbox
-  state ns:us:abc
+  box_up ns:us:abc
   echo "880 880 1440 1440" > "$FAKE_PB/exec.1.out"
   # When
   box fit "$P"
@@ -705,7 +821,7 @@ t_box_fit_linux_fits() {
 t_box_fit_linux_wide() {
   # Given
   fake_proofbox
-  state ns:us:abc
+  box_up ns:us:abc
   echo "880 880 1448 1440" > "$FAKE_PB/exec.1.out"
   # When
   box fit "$P"
@@ -717,7 +833,7 @@ t_box_fit_linux_wide() {
 t_box_fit_macos_tall_and_wide() {
   # Given
   fake_proofbox
-  state ns:us:abc 0 macos
+  box_up ns:us:abc macos
   echo "728 728 1464 1280 675" > "$FAKE_PB/exec.1.out"
   # When
   box fit "$P" 1200,620
@@ -730,10 +846,18 @@ t_box_fit_macos_tall_and_wide() {
 cases=(
   "gates runs an --on-local Gate on the local machine|t_box_gates_on_local"
   "gates writes a --not-run line|t_box_gates_not_run"
+  "gates runs the saved special Gates again on a call that names none|t_box_gates_keeps_special"
+  "gates replaces the saved special Gates on a call that names one|t_box_gates_replaces_special"
+  "gates --no-saved runs the saved special Gates as normal Gates|t_box_gates_drops_special"
+  "gates refuses a special Gate with a newline|t_box_gates_special_refuses_newline"
+  "perf writes its line into checks.txt in place of the older one|t_box_perf_writes_line"
+  "gates writes the saved perf line again with its own SHA|t_box_gates_keeps_perf"
   "gates --ci leaves a Gate CI runs to CI and runs the rest in the Sandbox|t_box_gates_ci"
   "gates --ci needs no Sandbox when CI runs every Gate|t_box_gates_ci_no_sandbox"
   "gates --ci needs no proofbox when CI runs every Gate|t_box_gates_ci_no_proofbox"
   "box gates leaves an --on-local Gate CI runs to CI|t_box_gates_ci_on_local"
+  "gates exits 4 when a Gate needs a Sandbox and none is up|t_box_gates_needs_sandbox"
+  "gates keeps exit 1 for a stop with a Sandbox up|t_box_gates_stop_keeps_one"
   "gates --ci runs no Gate in an up Sandbox when CI runs every Gate|t_box_gates_ci_up_all_ci"
   "gates --ci runs every Gate in the Sandbox when the repo has no CI|t_box_gates_ci_no_ci"
   "gates --ci keeps going after a red Gate in the Sandbox and exits 3|t_box_gates_ci_red"
@@ -743,8 +867,7 @@ cases=(
   "gates runs each Gate in order and writes checks.txt|t_box_gates_green"
   "up creates linux with idle 30m and no max life or provider|t_box_up_flags"
   "up creates macos with idle 10m|t_box_up_macos_idle"
-  "run counts each Sandbox it makes again|t_box_run_counts_remakes"
-  "down prints how many times the Sandbox was made again|t_box_down_prints_remakes"
+  "down prints how many times run made the Sandbox again|t_box_down_prints_remakes"
   "up passes the setup script and the Secrets file from the repo's folder|t_box_up_secrets"
   "run uploads then execs and passes the exit code|t_box_run_passes_code"
   "run recreates a gone Sandbox once|t_box_run_recreates"
@@ -752,6 +875,7 @@ cases=(
   "run --from uploads that folder instead|t_box_run_from"
   "box.env is read as text, never run|t_box_state_not_run"
   "down deletes the Sandbox and clears the state|t_box_down"
+  "down with no Sandbox prints REMADE=0 with no proofbox|t_box_down_no_sandbox"
   "up passes the repo's size|t_box_up_size"
   "up reuses the Sandbox already in the proof folder|t_box_up_reuses"
   "auth reads the Provider for the OS from proofbox's config|t_box_auth_config"
