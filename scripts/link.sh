@@ -294,34 +294,41 @@ wanted() {
   done | jq -sc .
 }
 
-# hook_store <visit> <harness>: the hook entries of the harness's settings
-# file, one state per hook for both visits: record gets a line per hook, and
-# fix writes the file once, at its first hook that is not ok.
+# hook_store <visit> <harness>: the harness's settings file as one target:
+# hook_states holds one state per hook for --status, each stale when the file
+# is not JSON, and st is stale when one of them is not ok, so fix writes the
+# file once.
 hook_store() {
   local e f old t
-  kind=hook; h="$2"; why=""
+  kind=hook; h="$2"; why=""; stale_why=""
   case "$h" in claude) path="$claude_settings" ;; codex) path="$codex_hooks" ;; esac
-  folder="$(dirname "$path")"; want="$scratch/$h-hooks.json"
+  name="$(basename "$path")"; folder="$(dirname "$path")"; want="$scratch/$h-hooks.json"
   e="$(jq -cn --argjson w "$(wanted "$h")" --argjson n "$(hook_names)" --arg d "$hooks_dir" '{want: $w, names: $n, hooks: $d}')"
   # A link is read through to its target, so a settings file kept in a
   # dotfiles folder stays linked when fix writes it.
   f="$path"; old='{}'
   if [ -L "$f" ] && t="$(realpath "$f" 2>/dev/null)"; then f="$t"; fi
-  if [ -e "$f" ]; then old="$(jq . "$f" 2>/dev/null)" || why="$f is not JSON"; fi
-  if [ -n "$why" ]; then
-    st=stale
-    while IFS= read -r name; do "$1"; done < <(jq -r '[.want[].name] | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end) | .[]' <<<"$e")
-    return 0
-  fi
+  if [ -e "$f" ]; then old="$(jq . "$f" 2>/dev/null)" || { old='{}'; why="$f is not JSON"; }; fi
+  # With why set, want is built from {}; fix skips the file then, so it is
+  # never written.
   jq --argjson e "$e" "$owned_jq $settings_jq" <<<"$old" > "$want"
-  while IFS=$'\t' read -r st name; do "$1"; done < <(jq -r --argjson e "$e" --slurpfile w "$want" "$owned_jq"'
+  hook_states="$(jq -r --argjson e "$e" --slurpfile w "$want" --arg broken "$why" "$owned_jq"'
     . as $old | $w[0] as $new
     | ([$e.want[].name] | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end)) as $wn
     | ([(.hooks // {})[][]?.hooks[]? | select(owned) | name] | unique - $wn) as $extra
     | ($wn[] | . as $n | ($old | hook_proj($n)) as $a | ($new | hook_proj($n)) as $b
-        | [if $a == $b then "ok" elif $a == [] then "missing" else "stale" end, $n]),
+        | [if $broken != "" then "stale" elif $a == $b then "ok" elif $a == [] then "missing" else "stale" end, $n]),
       ($extra[] | ["stale", .])
-    | @tsv' <<<"$old")
+    | @tsv' <<<"$old")"
+  hook_file_state; "$1"
+}
+
+# hook_file_state: set st for the hook file the pass is on from hook_states:
+# ok when each hook in it is ok, else stale, so fix writes the file when
+# --status shows a hook that is not ok.
+hook_file_state() {
+  st=ok
+  if [ -n "$hook_states" ] && grep -qv $'^ok\t' <<<"$hook_states"; then st=stale; fi
 }
 
 # plugin_files: write to $scratch/skills-hooks/ the three files the
@@ -376,14 +383,15 @@ rules_target() {
 
 # plugin_store <visit>: the antigravity hook entries, in the skills-hooks
 # plugin this script writes whole, since Antigravity runs a plugin hook only
-# from inside the plugin. One state per hook for both visits, as hook_store
-# gives. want is the plugin's files in scratch, or empty when no hook line
-# asks for the plugin, so fix removes it. An unasked plugin whose hooks.json
-# names no hook, as when it is missing or not JSON, gets one skills-hooks
-# entry, so it is still removed.
+# from inside the plugin. One target, as hook_store gives: hook_states holds
+# one state per hook, each stale when the plugin is not this repo's or its
+# hooks.json is not JSON, and st one for the plugin. want is the plugin's
+# files in scratch, or empty when no hook line asks for the plugin, so fix
+# removes it. An unasked plugin whose hooks.json names no hook, as when it is
+# missing or not JSON, gets one skills-hooks entry, so it is still removed.
 plugin_store() {
-  local d="$plugins/skills-hooks" w ours="" same=1 f old note=""
-  kind=hook; h=antigravity; path="$d/hooks.json"; folder="$plugins"; why=""
+  local d="$plugins/skills-hooks" w ours="" same=1 f old
+  kind=hook; h=antigravity; name=skills-hooks; path="$d/hooks.json"; folder="$plugins"; why=""; stale_why=""
   w="$(wanted antigravity)"; plugin_files "$w"
   want="$scratch/skills-hooks"; [ "$w" != '[]' ] || want=""
   [ -z "$(made_from "$d/run-hook.sh")" ] || ours=1
@@ -392,29 +400,29 @@ plugin_store() {
     cmp -s "$scratch/skills-hooks/$f" "$d/$f" || same=""
   done
   [ -x "$d/run-hook.sh" ] || same=""
-  if [ -n "$why" ]; then
-    st=stale
-    while IFS= read -r name; do "$1"; done < <(jq -r '[.[].name] | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end) | .[]' <<<"$w")
-    return 0
-  fi
   old='{}'
-  if [ -e "$d/hooks.json" ]; then old="$(jq -c . "$d/hooks.json" 2>/dev/null)" || { old='{}'; note="$d/hooks.json is not JSON"; }; fi
-  while IFS=$'\t' read -r st name; do [ -z "$note" ] || st=stale; "$1"; done < <(jq -rn --argjson old "$old" --slurpfile new "$scratch/skills-hooks/hooks.json" --argjson w "$w" --arg same "$same" --arg ours "$ours" '
+  if [ -z "$why" ] && [ -e "$d/hooks.json" ]; then old="$(jq -c . "$d/hooks.json" 2>/dev/null)" || { old='{}'; stale_why="$d/hooks.json is not JSON"; }; fi
+  # A hooks.json that is JSON but not an object fails the program: it gives no
+  # hook, and set -e does not stop the run.
+  hook_states="$(jq -rn --argjson old "$old" --slurpfile new "$scratch/skills-hooks/hooks.json" --argjson w "$w" --arg same "$same" --arg ours "$ours" --arg broken "${why:-$stale_why}" '
     def proj($n): [(.["skills-hooks"] // {}) | to_entries[] | .key as $ev | .value[]?
       | select((.command // .hooks[0].command) == "./run-hook.sh " + $n) | {ev: $ev, e: .}];
     def names: [(.["skills-hooks"] // {})[][]? | (.command // .hooks[0].command // "") | select(startswith("./run-hook.sh ")) | ltrimstr("./run-hook.sh ")];
     ([$w[].name] | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end)) as $wn
     | ($wn[] | . as $n | ($old | proj($n)) as $a | ($new[0] | proj($n)) as $b
-        | [if $a == [] then "missing" elif $a == $b and $same == "1" then "ok" else "stale" end, $n]),
+        | [if $broken != "" then "stale" elif $a == [] then "missing" elif $a == $b and $same == "1" then "ok" else "stale" end, $n]),
       (($old | names | unique) - $wn | .[] | ["stale", .]),
       (if $wn == [] and $ours == "1" and ($old | names) == [] then ["stale", "skills-hooks"] else empty end)
-    | @tsv')
+    | @tsv')" || hook_states=""
+  hook_file_state; "$1"
 }
 
 # each_target <visit>: work out the state of every target, in order, and call
 # <visit> on each with st, kind, h, name, path, folder, and why set, and want:
 # the link's target for a skill or plugins target, else a scratch file that
-# holds what the target should hold. folder is the one that holds
+# holds what the target should hold. A hook file also sets hook_states, one
+# <state><TAB><name> line per hook in it or asked of it, and stale_why, why the
+# file is stale when fix still writes it. folder is the one that holds
 # the target, so a reader finds it without cutting the path.
 each_target() {
   local f n src err shared d own
@@ -469,11 +477,22 @@ each_target() {
   for h in claude codex antigravity; do rules_target "$1" "$h"; done
 }
 
-# record: the --status line of the target the pass is on.
+# record: the --status lines of the target the pass is on: one line, or one
+# line per hook of a hook file, each with the file's why, or its stale_why.
 record() {
-  local IFS=$'\t' more="${why:-${note:-}}"
-  set -- "$st" "$kind" "$h" "$name" "$path" "$folder"
-  [ -z "$more" ] || set -- "$@" "$more"
+  local s n
+  if [ "$kind" != hook ]; then status_line "$st" "$name" "$why"; return 0; fi
+  [ -n "$hook_states" ] || return 0
+  while IFS=$'\t' read -r s n; do status_line "$s" "$n" "${why:-$stale_why}"; done <<<"$hook_states"
+}
+
+# status_line <state> <name> <more>: one --status line of the target the pass
+# is on, its fields joined by a tab, with <more> as a seventh field when it
+# holds text.
+status_line() {
+  local IFS=$'\t'
+  set -- "$1" "$kind" "$h" "$2" "$path" "$folder" "$3"
+  [ -n "$7" ] || set -- "${@:1:6}"
   printf '%s\n' "$*"
 }
 
@@ -510,9 +529,8 @@ put_plugin() {
 
 # fix: make the target the pass is on hold what the repo wants, or say on
 # stderr what holds it. An agent agents.sh cannot render gives one why for
-# each harness, so a why just said is not said again. A hook file holds many
-# hooks, so fix writes it once, at its first hook that is not ok.
-said=""; put=""
+# each harness, so a why just said is not said again.
+said=""
 fix() {
   [ "$st" != ok ] || return 0
   if [ -n "$why" ]; then
@@ -524,7 +542,6 @@ fix() {
       [ "$st" = missing ] || return 0
       mkdir -p "$(dirname "$path")"; ln -s "$want" "$path"; printf 'linked %s\n' "$path" ;;
     hook)
-      [ "$path" != "$put" ] || return 0; put="$path"
       if [ "$h" = antigravity ]; then put_plugin; else write_file "$path" "$want"; fi ;;
     *) write_file "$path" "$want" ;;
   esac
