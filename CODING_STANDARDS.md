@@ -61,7 +61,7 @@ This file is the Standard: the rules for how code is written in this repo. Read 
 
 - A test for a skill's script goes in `tests/skills/<name>/`, one file per script, and its cases go in its own `cases` list, which `tests/run.sh` runs.
 - While you build a slice, run the test file of the code you change, as `bash tests/run.sh tests/core/git/checkout.sh`; it runs only that file's cases. The whole suite, `bash tests/run.sh` with no file, is CI's job.
-- A test for a core script goes in `tests/core/`, in the folder of its job when the script sits in one, as `tests/core/git/checkout.sh` for `core/git/checkout.sh`; a test for a hook in `tests/hooks/`, and a test for a script in `scripts/` in `tests/scripts/`, one file per script.
+- A test for a core script goes in `tests/core/`, in the folder of its job when the script sits in one, as `tests/core/git/checkout.sh` for `core/git/checkout.sh`; a test for a hook in `tests/hooks/`, and a test for a script in `scripts/` in `tests/scripts/`, one file per script, and a test for the runner, `tests/run.sh`, in `tests/runner/run.sh`.
 - A test uses the helpers and the fake `gh`, `curl`, and `nsc` of `tests/lib.sh`, and marks its steps with `# Given`, `# When`, and `# Then`.
 - A test case shares no file or folder with another case, because `tests/run.sh` runs the cases at the same time.
 - A script gets a test only when a break would go unseen and do harm: it writes files, links, GitHub, or data another script reads. A break a person sees at once, such as a wrong label on a page, gets no test. `SKILL.md` text gets no test.
