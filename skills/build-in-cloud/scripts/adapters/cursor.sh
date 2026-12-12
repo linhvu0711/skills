@@ -5,7 +5,7 @@
 #
 #   cursor.sh start <prompt-file> --repo <owner/name or URL> [--base REF] [--title T] [--model ID]
 #                   [--platform linux|macos]               -> "<agent_id>\t<url>"
-#   cursor.sh poll <agent> [--repo owner/name --issue N]   -> "<state>\t<run_id>|<run state>\t<prs>\t<url>\t<message>"
+#   cursor.sh poll <agent> [--issue URL]                    -> "<state>\t<run_id>|<run state>\t<prs>\t<url>\t<message>"
 #   cursor.sh say <agent> <note-file>                      -> sends a follow-up (a new run on the agent)
 #   cursor.sh release <agent>                              -> gives the agent's Mac back once its run ended
 #                                                             (mac.sh return); nothing for an agent with no Mac
@@ -27,8 +27,9 @@
 # event, so a follow-up's run is a new event.
 # Cursor's git snapshot tracks only the cursor/… branch it opened the
 # workspace on, so a PR the agent opens with gh on its own branch never
-# shows there. poll with --repo and --issue also asks GitHub for PRs in
-# any state whose head is `<type>/<issue>-…` and reports those.
+# shows there. poll with --issue <issue URL> also asks GitHub for PRs in
+# any state whose head is `<type>/<n>-…`, <n> the issue's number, and
+# reports those.
 # --platform macos runs the agent on a rented Mac with a Cursor worker on it.
 # Why: see docs/adr/0047-cursor-macos-runs-use-a-rented-mac.md
 # Key: CURSOR_API_KEY from the env, read at each call. A key added to
@@ -51,7 +52,7 @@ scratch="$(mktemp -d)"; trap 'rm -rf "$scratch"' EXIT
 usage_text() {
   cat <<'EOF'
 cursor.sh start <prompt-file> --repo <owner/name or URL> [--base REF] [--title T] [--model ID] [--platform linux|macos]
-cursor.sh poll <agent> [--repo owner/name --issue N]
+cursor.sh poll <agent> [--issue URL]
 cursor.sh say <agent> <note-file>
 cursor.sh facts
 cursor.sh release <agent>
@@ -197,15 +198,18 @@ cmd_start() {
 
 cmd_poll() {
   local id; id=$(aid "${1:-}"); shift || true
-  local repo="" issue=""
+  local issue="" repo="" num=""
   while [[ $# -gt 0 ]]; do
     case "$1" in
-      --repo) repo="$2"; shift 2 ;;
       --issue) issue="$2"; shift 2 ;;
       *) die_usage "$(usage_text)" "unknown option $1" ;;
     esac
   done
-  [[ -n "$repo" && -z "$issue" || -z "$repo" && -n "$issue" ]] && die_usage "$(usage_text)" "--repo and --issue go together"
+  if [[ -n "$issue" ]]; then
+    [[ "$issue" =~ ^https://github\.com/([^/]+/[^/]+)/issues/([0-9]+)$ ]] \
+      || die_usage "$(usage_text)" "--issue must be a GitHub issue URL"
+    repo="${BASH_REMATCH[1]}"; num="${BASH_REMATCH[2]}"
+  fi
   local line ast rst rid prs url msg st ghprs all=" " p arr=() out err
   line=$(fetch "$id")
   IFS=$'\t' read -r ast rst rid prs url msg <<<"$line"
@@ -216,7 +220,7 @@ cmd_poll() {
   [[ "$prs" != "-" ]] && IFS=',' read -ra arr <<<"$prs"
   if [[ -n "$repo" ]]; then
     gh_or_stop pr list -R "$repo" --state all --limit 50 --json url,headRefName \
-      -q ".[] | select(.headRefName | test(\"^[a-z]+/${issue}-\")) | .url"
+      -q ".[] | select(.headRefName | test(\"^[a-z]+/${num}-\")) | .url"
     ghprs="$out"
     while IFS= read -r p; do [[ -z "$p" ]] || arr+=("$p"); done <<<"$ghprs"
   fi

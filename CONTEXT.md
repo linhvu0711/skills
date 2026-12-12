@@ -134,7 +134,7 @@ The agent that does the work of a plan: Devin or Cursor in the cloud, through `/
 _Avoid_: vendor, provider, backend
 
 **Handoff ledger**:
-The one list of handoff sessions, a row per session with its executor and issue. `/build-in-cloud` reads it to send a follow-up to the executor that started the issue.
+The one list of handoff sessions, a row per session with its executor and issue. `/build-in-cloud` reads it to send a follow-up to the executor that started the issue, and `handoff.sh` reads a session's executor and issue from it, so its calls name only the session.
 _Avoid_: session list, sessions file
 
 ## Local build
