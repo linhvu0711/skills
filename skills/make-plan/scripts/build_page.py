@@ -45,7 +45,7 @@ def page_maps(maps):
         if m["none"]:
             continue
         parts = [{"ref": p["ref"], "name": p["name"], "job": p["job"], "change": p["change"], "group": p["group"],
-                  "kind": p["kind"], "at": p["at"], "x": p["x"] or 0, "y": p["y"] or 0}
+                  "kind": p["kind"], "at": p["at"], "x": p["x"], "y": p["y"]}
                  for p in m["parts"]]
         flows = [pick(f, ("from", "to", "label", "change")) for f in m["flows"]]
         got.append({"area": m["area"], "parts": parts, "flows": flows})
@@ -80,13 +80,11 @@ def page_data(plan):
         issue = {"number": number, "url": f"https://github.com/{facts.get('repo', '')}/issues/{number}", **issue}
     if plan["kind"]:
         issue["kind"] = plan["kind"]
-    proved = [{"fact": p["fact"], "ran": p["ran"], "date": p["date"], "usedBy": p["usedBy"]}
-              for p in plan["proved"] if p["fact"] is not None]
-    proof = [{k: r[k] for k in ("line", "test", "walk", "video", "artifact")} for r in plan["proof"] if r["cells"] == 6]
+    proof = [{k: r[k] for k in ("line", "test", "walk", "video", "artifact")} for r in plan["proof"]]
     gates = plan["gates"]
     data = {"title": plan["title"], "issue": issue, "date": plan["date"], "review": page_review(parts),
             "forks": [pick(c["fork"], ("question", "pick")) for c in parts.get("Choices", []) if c["fork"]],
-            "maps": page_maps(plan["maps"]), "facts": pick(facts, FACTS), "proved": proved,
+            "maps": page_maps(plan["maps"]), "facts": pick(facts, FACTS), "proved": plan["proved"],
             "summary": " ".join(plan["summary"]), "seams": [pick(s, ("name", "at", "why")) for s in plan["seams"]],
             "proof": proof, "slices": [page_slice(s) for s in plan["slices"]],
             "walks": [page_walk(w) for w in plan["walks"]], "videos": [page_video(v) for v in plan["videos"]],

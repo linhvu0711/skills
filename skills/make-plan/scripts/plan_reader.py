@@ -6,8 +6,10 @@ judge it against every line shape and limit of ../../core/plan/plan.md.
 
 The plan is one dict of text, lists of text, key-value dicts, table rows as
 cell lists, and records, in the shape of ../../core/plan/plan.md. Any text reads
-without an error: a missing block reads as empty. `problems` names each bad
-line, every one, in the order the builder prints them.
+without an error: a missing block reads as empty. A record of a bad form sits
+apart, under the plan's `bad` and each map's `bad`, so every other record is
+whole. `problems` names each bad line, every one, in the order the builder
+prints them.
 """
 import re
 
@@ -161,7 +163,7 @@ def maps(named):
         if not name.lower().startswith("change map"):
             continue
         area = name.split("·", 1)[1].strip() if "·" in name else ""
-        cur = {"area": area, "none": False, "parts": [], "flows": []}
+        cur = {"area": area, "none": False, "parts": [], "flows": [], "bad": {"parts": [], "flows": []}}
         got.append(cur)
         header, in_flows = None, False
         for line in body:
@@ -175,13 +177,14 @@ def maps(named):
                 if cells and cells[0] == "Ref":
                     header = cells
                 elif header and cells and re.match(r"M\d+$", cells[0]):
-                    cur["parts"].append(map_part(dict(zip(header, cells))))
+                    part = map_part(dict(zip(header, cells)))
+                    (cur["parts"] if part["x"] is not None else cur["bad"]["parts"]).append(part)
             elif t.lower().startswith("flows:"):
                 in_flows = True
             elif in_flows and t.startswith("-"):
                 m = FLOW.match(t)
                 if not m:
-                    cur["flows"].append({"bad": t})
+                    cur["bad"]["flows"].append(t)
                     continue
                 tags = [x.strip() for x in (m.group(4) or "").split(",") if x.strip()]
                 cur["flows"].append({"from": m.group(1), "to": m.group(2), "label": m.group(3),
@@ -262,21 +265,30 @@ def records(lines, kind):
     return got
 
 
-def proved(item):
-    m = PROVED.fullmatch(item)
-    fact, ran, date, used = m.groups() if m else (None,) * 4
-    return {"ref": item.split()[0] if item.split() else "", "fact": fact, "ran": ran, "date": date, "usedBy": used}
+def proved(items):
+    """The Proved lines as (good records, the refs of lines of a bad form)."""
+    good, bad = [], []
+    for item in items:
+        if (m := PROVED.fullmatch(item)):
+            fact, ran, date, used = m.groups()
+            good.append({"fact": fact, "ran": ran, "date": date, "usedBy": used})
+        else:
+            bad.append(item.split()[0] if item.split() else "")
+    return good, bad
 
 
-def proof_row(cells):
-    """One Proof row as its parts; a row of any other width than 6 keeps only its first cell and count."""
-    row = {"n": cells[0], "cells": len(cells), "line": None, "test": None, "walk": None, "video": None, "artifact": None}
-    if len(cells) == 6:
+def proof_rows(rows):
+    """The Proof rows as (good records, each row of any other width than 6 as its first cell and count)."""
+    good, bad = [], []
+    for cells in rows:
+        if len(cells) != 6:
+            bad.append({"n": cells[0], "cells": len(cells)})
+            continue
         walk = re.search(r"walk (\d+)", cells[3])
-        row.update({"line": cells[1], "test": None if cells[2] == "none" else cells[2],
-                    "walk": int(walk.group(1)) if walk else None,
-                    "video": None if cells[4] == "none" else cells[4], "artifact": cells[5]})
-    return row
+        good.append({"n": cells[0], "line": cells[1], "test": None if cells[2] == "none" else cells[2],
+                     "walk": int(walk.group(1)) if walk else None,
+                     "video": None if cells[4] == "none" else cells[4], "artifact": cells[5]})
+    return good, bad
 
 
 def seam(item):
@@ -316,6 +328,8 @@ def read(path):
     head = key_values(top["head"], ["Size", "Date", "Tickets"])
     h1 = next((re.match(r"# Plan: (?:#(\d+) )?(.*)", l) for l in top["head"] if l.startswith("# Plan: ")), None)
     got = reviews(named)
+    good_proved, bad_proved = proved(list_items(top.get("Proved", [])))
+    good_proof, bad_proof = proof_rows(r for r in table_rows(top.get("Proof", [])) if r and r[0].isdigit())
     kind = re.match(r"\[([^]]+)\]", h1.group(2)) if h1 else None
     return {
         "title": h1.group(2) if h1 else "",
@@ -332,12 +346,12 @@ def read(path):
         "reviews": got,
         "review": got[0]["parts"] if got else {},
         "maps": maps(named),
-        "proved": [proved(x) for x in list_items(top.get("Proved", []))],
+        "proved": good_proved,
         "brief": brief(top.get("Brief", [])),
         # A backtick span quotes code or output as it is, so only the text outside it is prose.
         "prose": [(n, re.sub(r"`[^`]*`", "``", line)) for n, line in enumerate(lines, 1)],
         "summary": [line.strip() for line in top.get("Summary", []) if line.strip()],
-        "proof": [proof_row(r) for r in table_rows(top.get("Proof", [])) if r and r[0].isdigit()],
+        "proof": good_proof,
         "seams": [s for s in map(seam, list_items(top.get("Seams", []))) if s],
         "decided": [decided(x) for x in list_items(top.get("Decided", []))],
         "out": [re.sub(r"^O\d+ ", "", x) for x in list_items(top.get("Out of scope", []))],
@@ -349,6 +363,7 @@ def read(path):
         "walks": records(top.get("UI walks", []), "walk"),
         "videos": records(top.get("Videos", []), "video"),
         "unread": unread(top),
+        "bad": {"proof": bad_proof, "proved": bad_proved},
     }
 
 
@@ -395,7 +410,7 @@ def review_problems(plan):
                 yield f"review: a risk needs `If wrong:` and `Proved:`: {x[:60]}"
     if "Works when" in parts:
         got = [x["line"] for x in parts["Works when"]]
-        rows = len(plan["proof"])
+        rows = len(plan["proof"]) + len(plan["bad"]["proof"])
         if len(got) != rows:
             yield f"review: `Works when` has {len(got)} lines, its Proof has {rows} rows"
         for j, x in enumerate(got, 1):
@@ -443,7 +458,7 @@ def map_problems(blocks):
         yield "change map: the .md has no `## Change map` block; write a map, or `None: no part or flow changes.`"
         return
     if any(b["none"] for b in blocks):
-        if len(blocks) > 1 or blocks[0]["parts"] or blocks[0]["flows"]:
+        if len(blocks) > 1 or blocks[0]["parts"] or blocks[0]["flows"] or any(blocks[0]["bad"].values()):
             yield "change map: a `None:` line stands alone, with no map beside it"
         return
     if len(blocks) > MAPS_MAX:
@@ -451,7 +466,7 @@ def map_problems(blocks):
     seen = set()
     for n, b in enumerate(blocks, 1):
         name = f"change map {n}" if len(blocks) > 1 else "change map"
-        parts = b["parts"]
+        parts = b["parts"] + b["bad"]["parts"]
         if not parts:
             yield f"{name}: no parts"
         if len(parts) > PARTS_MAX:
@@ -493,10 +508,9 @@ def map_problems(blocks):
                 if refs[ref]["group"] != gname and min(xs) <= c[0] <= max(xs) and min(ys) <= c[1] <= max(ys):
                     yield f"{name}: {ref} sits inside the area of group `{gname}`; put the group's parts in cells next to each other"
         touched = set()
+        for t in b["bad"]["flows"]:
+            yield f"{name}: a flow line is not `- M1 → M2: what moves (change)`: {t[:60]}"
         for f in b["flows"]:
-            if "bad" in f:
-                yield f"{name}: a flow line is not `- M1 → M2: what moves (change)`: {f['bad'][:60]}"
-                continue
             for end in (f["from"], f["to"]):
                 if end not in refs:
                     yield f"{name}: flow {f['from']} → {f['to']} names {end}, which is not a part of this map"
@@ -656,9 +670,8 @@ def problems(plan):
             # The page names each slice card by its place, so a file row's `S<k>` must be the k-th slice.
             yield f"slices: slice {k} is headed `Slice {s['n']}`; number the slices 1, 2, 3 in order"
     yield from file_problems(plan)
-    for row in plan["proof"]:
-        if row["cells"] != 6:
-            yield f"proof: row {row['n']} has {row['cells']} cells, needs 6"
+    for row in plan["bad"]["proof"]:
+        yield f"proof: row {row['n']} has {row['cells']} cells, needs 6"
     if not plan["summary"]:
         yield "summary: no `## Summary` block"
     elif len(plan["summary"]) > SUMMARY_MAX:
@@ -672,9 +685,8 @@ def problems(plan):
         for key in PERF:
             if not plan["perf"].get(key.lower()):
                 yield f"perf: no `{key}:` line"
-    for item in plan["proved"]:
-        if item["fact"] is None:
-            yield f"proved: {item['ref']} needs `, <YYYY-MM-DD>. Used by <refs>.` at its end"
+    for ref in plan["bad"]["proved"]:
+        yield f"proved: {ref} needs `, <YYYY-MM-DD>. Used by <refs>.` at its end"
     walks = [{"n": walk["n"], "kind": before_kind(walk["before"]) if "before" in walk else None}
              for walk in plan["walks"]]
     yield from md_before_problems(walks)
