@@ -365,6 +365,17 @@ pwd · $sha · $R (local machine)
 pnpm test:docker · $sha · not run: no Docker on either machine" "$(cat "$P/checks.txt")"
 }
 
+t_box_gates_drops_special() {
+  # Given
+  saved_special_fixture
+  # When
+  box gates "$P" --no-saved -- 'pnpm test' 'pnpm test:docker'
+  box gates "$P" -- 'pnpm test' 'pnpm test:docker'
+  # Then
+  eq exit 0 "$code"
+  eq checks "pnpm test · $sha · 116 passed, 0 failed (sandbox)
+pnpm test:docker · $sha · 116 passed, 0 failed (sandbox)" "$(cat "$P/checks.txt")"
+}
 t_box_gates_replaces_special() {
   # Given
   saved_special_fixture
@@ -828,6 +839,7 @@ cases=(
   "gates writes a --not-run line|t_box_gates_not_run"
   "gates runs the saved special Gates again on a call that names none|t_box_gates_keeps_special"
   "gates replaces the saved special Gates on a call that names one|t_box_gates_replaces_special"
+  "gates --no-saved runs the saved special Gates as normal Gates|t_box_gates_drops_special"
   "perf writes its line into checks.txt in place of the older one|t_box_perf_writes_line"
   "gates writes the saved perf line again with its own SHA|t_box_gates_keeps_perf"
   "gates --ci leaves a Gate CI runs to CI and runs the rest in the Sandbox|t_box_gates_ci"

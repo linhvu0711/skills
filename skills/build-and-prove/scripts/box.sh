@@ -14,7 +14,7 @@
 #   box.sh fit <proof-dir> [<w>,<h>]
 #   box.sh gates <proof-dir> [--ci <worktree> <base>]
 #                [--on-local <command>]...
-#                [--not-run <command> <why>]... -- <command>...
+#                [--not-run <command> <why>]... [--no-saved] -- <command>...
 #   box.sh perf <proof-dir> <line>
 #   box.sh down <proof-dir>
 #
@@ -118,6 +118,8 @@
 #                             SHA> · not run: <why>`.
 # A call that names a special Gate saves the set in <proof-dir>/box-gates.txt,
 # in place of the saved one; a call that names none runs the saved set again.
+# --no-saved runs none of the saved set and saves the call's own, which may be
+# empty.
 # A Gate after -- that is a special Gate runs only as that special Gate. At
 # least one Gate, of any kind.
 #
@@ -160,7 +162,7 @@ walk_log=/tmp/walk-browser.log
 mac_bars=80
 cover="$here/../../../core/github/ci-covers.sh"
 
-usage="usage: box.sh auth <linux|macos> | up <proof-dir> <worktree> <linux|macos> <owner/repo> | run <proof-dir> [--from <folder>] -- <command>... | start <proof-dir> [--from <folder>] [--url <url>] -- <Run line> | stop <proof-dir> [--url <url>] | open <proof-dir> -- <command>... | close <proof-dir> [--out <file>] | fit <proof-dir> [<w>,<h>] | gates <proof-dir> [--ci <worktree> <base>] [--on-local <command>]... [--not-run <command> <why>]... -- <command>... | perf <proof-dir> <line> | down <proof-dir> | gates exits 3 on a red Gate and 4 when a Gate is left for the Sandbox and none is up"
+usage="usage: box.sh auth <linux|macos> | up <proof-dir> <worktree> <linux|macos> <owner/repo> | run <proof-dir> [--from <folder>] -- <command>... | start <proof-dir> [--from <folder>] [--url <url>] -- <Run line> | stop <proof-dir> [--url <url>] | open <proof-dir> -- <command>... | close <proof-dir> [--out <file>] | fit <proof-dir> [<w>,<h>] | gates <proof-dir> [--ci <worktree> <base>] [--on-local <command>]... [--not-run <command> <why>]... [--no-saved] -- <command>... | perf <proof-dir> <line> | down <proof-dir> | gates exits 3 on a red Gate and 4 when a Gate is left for the Sandbox and none is up"
 verb="${1:-}"; [ $# -gt 0 ] && shift
 case "$verb" in up|run|start|stop|open|close|fit|gates|perf|down|auth) ;; *) die_usage "$usage" ;; esac
 # up and auth call proofbox with no Sandbox loaded; every other verb checks in load.
@@ -461,7 +463,7 @@ case "$verb" in
     ;;
   gates)
     [ $# -ge 1 ] || die_usage "$usage"
-    dir="$1"; shift; ci_wt=""; ci_base=""; on_local=(); not_run=()
+    dir="$1"; shift; ci_wt=""; ci_base=""; on_local=(); not_run=(); no_saved=""
     mkdir -p "$dir"
     # --ci leaves to CI each Gate after -- that the PR's CI runs, read from
     # ci_wt.
@@ -472,12 +474,13 @@ case "$verb" in
       case "$1" in
         --on-local) [ $# -ge 2 ] || die_usage "$usage"; on_local+=("$2"); shift 2 ;;
         --not-run) [ $# -ge 3 ] || die_usage "$usage"; not_run+=("$2" "$3"); shift 3 ;;
+        --no-saved) no_saved=1; shift ;;
         *) die_usage "$usage" ;;
       esac
     done
     [ "${1:-}" = "--" ] || die_usage "$usage"
     shift
-    if [ ${#on_local[@]} -ge 1 ] || [ ${#not_run[@]} -ge 1 ]; then
+    if [ -n "$no_saved" ] || [ ${#on_local[@]} -ge 1 ] || [ ${#not_run[@]} -ge 1 ]; then
       t="$(mktemp "$dir/.box-gates.txt.XXXXXX")"; tmps+=("$t")
       for cmd in ${on_local[@]+"${on_local[@]}"}; do printf 'on-local\t%s\n' "$cmd"; done > "$t"
       i=0; while [ "$i" -lt ${#not_run[@]} ]; do printf 'not-run\t%s\t%s\n' "${not_run[$i]}" "${not_run[$((i + 1))]}"; i=$((i + 2)); done >> "$t"
