@@ -562,6 +562,28 @@ t_ready_watch_full_starts_fresh() {
   eq "exit, line 1, and clock" "0|READY $url|2800" "$code|$(line 1)|$(cat "$T/now")"
 }
 
+t_ready_watch_extend_fresh_window() {
+  # Given: a first watch's window used up; Devin Review pending on every
+  # later read
+  used_round "[$devin_pending]"
+  # When
+  ready --watch abc1234def5678 --seen "$T/round.seen" --extend
+  # Then: no settle, then a fresh window from 2680
+  eq "exit and clock" "2|4360" "$code|$(cat "$T/now")"
+}
+
+t_ready_watch_extend_twice_stops() {
+  # Given: a round extended once
+  used_round "[$devin_pending]"
+  ready --watch abc1234def5678 --seen "$T/round.seen" --extend
+  eq "first extend exit" 2 "$code"
+  # When
+  ready --watch abc1234def5678 --seen "$T/round.seen" --extend
+  # Then
+  eq "exit" 64 "$code"
+  has "stderr" "stop: --extend is once per round" "$err"
+}
+
 cases=(
   "ready-pr: CLEAN reads READY|t_ready_clean"
   "ready-pr: a gh hint on stderr still reads READY|t_ready_gh_hint"
@@ -606,4 +628,6 @@ cases=(
   "ready-pr: --watch started again ends at the next sign|t_ready_watch_until_sign"
   "ready-pr: a rerun with --until-sign ends when its window is used up|t_ready_watch_window_used_up"
   "ready-pr: a full watch on a used-up window starts a fresh one|t_ready_watch_full_starts_fresh"
+  "ready-pr: --extend gives the round one fresh window|t_ready_watch_extend_fresh_window"
+  "ready-pr: a second --extend in a round stops|t_ready_watch_extend_twice_stops"
 )

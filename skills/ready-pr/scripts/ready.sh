@@ -2,7 +2,7 @@
 # ready.sh: the readiness module. One readiness verdict for a PR, with its reason.
 #
 #   ready.sh <owner/repo> <number> [--me <login>]
-#            [--watch <sha>] [--seen <file>] [--until-sign]
+#            [--watch <sha>] [--seen <file>] [--until-sign] [--extend]
 #            [--settle-sec 60] [--timeout-sec 1680] [--poll-sec 60]
 #
 # Every check on the head counts the same: a CI check run, a commit status,
@@ -48,6 +48,10 @@
 # none of them again. --until-sign ends the watch at its first new line, in
 # place of when no check is pending: for a watch the caller starts again while
 # a review tool still runs.
+# --extend, with --seen, gives the window one fresh --timeout-sec, once per
+# file: it writes `clock extend <epoch>`, and this watch and each later one
+# with --until-sign count from it; the settle still counts from the last
+# start. A second --extend on the same file stops, exit 64.
 # A check is known by its URL, so a rerun's new attempt prints again; one with
 # no URL is known by its name. The failed step comes from the Actions job the
 # URL names; `-` for a check from outside Actions, or a
@@ -81,15 +85,16 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 . "$here/../../../core/die.sh"
-usage='usage: ready.sh <owner/repo> <number> [--me <login>] [--watch <sha>] [--seen <file>] [--until-sign] [--settle-sec N] [--timeout-sec N] [--poll-sec N]'
+usage='usage: ready.sh <owner/repo> <number> [--me <login>] [--watch <sha>] [--seen <file>] [--until-sign] [--extend] [--settle-sec N] [--timeout-sec N] [--poll-sec N]'
 
-repo=""; num=""; me=""; watch_sha=""; seen_file=""; until_sign=0; settle=60; timeout=1680; poll=60
+repo=""; num=""; me=""; watch_sha=""; seen_file=""; until_sign=0; extend=0; settle=60; timeout=1680; poll=60
 while [ $# -gt 0 ]; do
   case "$1" in
     --me) me="${2:-}"; shift 2 ;;
     --watch) watch_sha="${2:-}"; shift 2 ;;
     --seen) [ -n "${2:-}" ] || die_usage "$usage" "--seen takes a file"; seen_file="$2"; shift 2 ;;
     --until-sign) until_sign=1; shift ;;
+    --extend) extend=1; shift ;;
     --timeout-sec) timeout="${2:-}"; shift 2 ;;
     --settle-sec) settle="${2:-}"; shift 2 ;;
     --poll-sec) poll="${2:-}"; shift 2 ;;
@@ -99,6 +104,7 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$repo" ] && [ -n "$num" ] || die_usage "$usage"
 [ "$until_sign" -eq 0 ] || [ -n "$watch_sha" ] || die_usage "$usage" "--until-sign needs --watch"
+[ "$extend" -eq 0 ] || { [ -n "$watch_sha" ] && [ -n "$seen_file" ]; } || die_usage "$usage" "--extend needs --watch and --seen"
 # The watch does bash arithmetic on these, which takes whole numbers only and
 # reads a leading 0 as octal, so each is checked here and read in base 10.
 for flag in settle timeout poll; do
@@ -106,6 +112,7 @@ for flag in settle timeout poll; do
   [[ "$value" =~ ^[0-9]+$ ]] || die_usage "$usage" "--$flag-sec takes whole seconds: $value"
   printf -v "$flag" '%d' "$((10#$value))"
 done
+[ "$extend" -eq 0 ] || [ ! -f "$seen_file" ] || ! grep -q '^clock extend ' "$seen_file" || die_usage "$usage" "--extend is once per round, and $seen_file already holds one"
 
 owner="${repo%%/*}"; name="${repo##*/}"
 url="https://github.com/$repo/pull/$num"  # gh pr view's URL replaces it once read
@@ -134,6 +141,15 @@ nap() {
 
 # now: the wall clock in seconds, which a later run reads the same way.
 now() { date +%s; }
+
+# add_clock <start|extend>: a `clock <kind> <now>` line, kept in `seen` and in
+# the --seen file, so a later watch on the file reads its window.
+add_clock() {
+  local line
+  line="clock $1 $(now)"
+  seen+=$'\n'"$line"
+  [ -z "$seen_file" ] || printf '%s\n' "$line" >> "$seen_file"
+}
 
 # Both jq programs below read a check's state by this one rule.
 states='def st: (.state // .conclusion // .status // "UNKNOWN") | ascii_upcase;
@@ -319,11 +335,10 @@ if [ -z "$me" ]; then gh_out api user -q .login || gh_failed "$err"; me="$out"; 
 if [ -n "$watch_sha" ]; then
   seen=""; printed=0
   if [ -n "$seen_file" ] && [ -f "$seen_file" ]; then seen="$(cat "$seen_file")"; fi
-  if [ "$until_sign" -eq 0 ] || ! grep -q '^clock start ' <<<"$seen"; then
-    clock_line="clock start $(now)"
-    seen+=$'\n'"$clock_line"
-    [ -z "$seen_file" ] || printf '%s\n' "$clock_line" >> "$seen_file"
+  if { [ "$until_sign" -eq 0 ] && [ "$extend" -eq 0 ]; } || ! grep -q '^clock start ' <<<"$seen"; then
+    add_clock start
   fi
+  [ "$extend" -eq 0 ] || add_clock extend
   start="$(awk '$1 == "clock" && $2 == "start" {s = $3} END {print s}' <<<"$seen")"
   window="$(awk '$1 == "clock" {w = $3} END {print w}' <<<"$seen")"
   deadline=$((window + timeout))
