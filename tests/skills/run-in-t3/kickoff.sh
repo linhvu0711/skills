@@ -1,4 +1,4 @@
-# kickoff.sh: the cases for run-in-t3's kickoff.sh: route, thread, and label,
+# kickoff.sh: the cases for run-in-t3's kickoff.sh: route, thread, label, and rate,
 # the T3 check, and the project add, seen through the fake gh and a fake t3.
 # tests/run.sh sources this file after lib.sh and runs its cases.
 
@@ -347,6 +347,49 @@ t_kt_label_writes() {
   eq "issue edit args" 'issue edit 16 --repo acme/app --add-label "bug"' "$(cat "$FAKE_GH/issue-edit.args")"
 }
 
+t_kt_rate_writes() {
+  # Given: #16 "Old idea" with no label; the edit and the comment succeed
+  kt_setup found
+  : > "$FAKE_GH/issue-edit.json"; : > "$FAKE_GH/issue-comment.json"
+  # When
+  kt_go rate acme/app 16 --unknowns low "one file" --stakes high "a saved file format"
+  # Then
+  eq "rating and edit" '{"level":"medium","lines":["labeled #16 difficulty/medium"]}|issue edit 16 --repo acme/app --add-label "difficulty/medium"' \
+    "$out|$(cat "$FAKE_GH/issue-edit.args")"
+}
+
+t_kt_label_size() {
+  # Given: #16 "Old idea" with no label, no size labels saved, and no size
+  # label in the repo
+  kt_setup found
+  : > "$FAKE_GH/issue-edit.json"; echo '[]' > "$FAKE_GH/label-list.json"
+  # When
+  kt_go label acme/app 16 ship --size M
+  # Then
+  eq "issue edit args" 'issue edit 16 --repo acme/app --add-label "size/M"' "$(cat "$FAKE_GH/issue-edit.args")"
+}
+
+t_kt_bad_value() {
+  # Given: #44 size S; the passing case is --difficulty 44=hard, here the
+  # value is bogus
+  kt_setup found
+  # When
+  kt_go thread acme/app --difficulty 44=bogus ship 44
+  # Then: the Router's stop, shown once
+  eq "exit, stop, stops" "64|stop: --difficulty must be easy, medium, or hard, got: bogus|1" \
+    "$code|$(grep -m1 '^stop:' <<<"$err")|$(grep -c '^stop:' <<<"$err")"
+}
+
+t_kt_size_alone() {
+  # Given: #44 size S; the passing case is --answer 44=ship --size 44=M, here
+  # the answer is left out
+  kt_setup found
+  # When
+  kt_go route acme/app --size 44=M 44
+  # Then
+  eq "exit and stop" "64|stop: --size goes only with --answer ship" "$code|$(grep -m1 '^stop:' <<<"$err")"
+}
+
 cases=(
   "route gives each issue its step|t_kt_route_steps"
   "a grouped thread takes the highest level|t_kt_grouped_level"
@@ -369,6 +412,10 @@ cases=(
   "a stack PR gh cannot read stops|t_kt_stack_pr_unreadable"
   "a picked step beats the size label|t_kt_pick_thread"
   "a yes writes its label through the writer|t_kt_label_writes"
+  "rate writes the rating through the writer|t_kt_rate_writes"
+  "a ship yes writes its size label|t_kt_label_size"
+  "a bad value stops once with the Router's message|t_kt_bad_value"
+  "a size with no ship answer stops at the Router|t_kt_size_alone"
   "a repo with no project is added once|t_kt_adds_project_once"
   "it runs the t3 that T3CODE_CLI_PATH names|t_kt_t3_off_path"
 )

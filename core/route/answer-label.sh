@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # answer-label.sh: the label writer. It writes the user's answer to a
 # Proposal on the issue as the label that fits, so no skill guesses the step
-# again: it picks the label (answer_label in labels.sh), asks the Router
+# again: it picks the label (answer_label below), asks the Router
 # whether the issue's labels route it already, and when they do not, adds
 # the label and takes off the old one the caller names, in one edit
 # (edit-labels.sh). run-in-t3's kickoff.sh and the orchestrator write an
 # answer this way.
 #
-# Usage: answer-label.sh <owner/repo> <answer> [--size XS|S|M|L|XL] [--remove <label>] [--name <text>] < <issue json>
+# Usage: answer-label.sh <owner/repo> <answer> [--size XS|S|M|L|XL|XXL] [--remove <label>] [--name <text>] < <issue json>
 #
 # <answer> is skip or a word of route_list in labels.sh, and --size goes
 # with ship only. --remove is a label the caller owns and the answer
@@ -32,6 +32,7 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 # shellcheck source=labels.sh
 . "$here/labels.sh"
+. "$here/../github/gh.sh"
 . "$here/../die.sh"
 usage="usage: answer-label.sh <owner/repo> <skip|$route_list> [--size $size_list] [--remove <label>] [--name <text>] < <issue json>"
 
@@ -71,6 +72,39 @@ reply() {
 }
 # last_err: the last line of stderr, without its `stop: `.
 last_err() { local e; e="$(tail -1 "$errf")"; printf '%s' "${e#stop: }"; }
+
+# answer_label <owner/repo> <answer> [<size>]: the label an answer to a
+# proposal writes on the issue, so no skill guesses it again: bug for
+# triage, seed for grill, manual for task, and for ship the repo's saved size
+# label. With no saved map, the first of the repo's GitHub labels that names
+# the size, or size/<size> when none does. Nothing for the rest.
+# Returns 1, with `stop:` on stderr, when python3, jq, or gh is not
+# installed, when the saved size labels cannot be read, or when the repo's
+# labels cannot be read.
+answer_label() {
+  local conv c rc l out err status
+  case "$2" in
+    triage) echo bug ;;
+    grill) echo seed ;;
+    task) echo manual ;;
+    ship)
+      for c in python3 jq gh; do
+        command -v "$c" >/dev/null || { printf 'stop: %s is not installed\n' "$c" >&2; return 1; }
+      done
+      rc=0; conv="$(python3 "$here/../github/issue_conventions.py" get "$1")" || rc=$?
+      case "$rc" in
+        0) jq -r --arg z "$3" '.size[$z] // "size/\($z)"' <<<"$conv" ;;
+        3)  # MISS: the repo has no size labels saved
+          gh_out label list --repo "$1" --limit 200 --json name -q '.[].name' \
+            || { printf 'stop: could not read the labels of %s: %s\n' "$1" "$err" >&2; return 1; }
+          while IFS= read -r l; do
+            if [ "$(size_of "$l")" = "$3" ]; then echo "$l"; return 0; fi
+          done <<<"$out"
+          echo "size/$3" ;;
+        *) printf 'stop: could not read the saved size labels of %s (exit %s)\n' "$1" "$rc" >&2; return 1 ;;
+      esac ;;
+  esac
+}
 
 if ! new="$(answer_label "$slug" "$answer" "$size" 2>"$errf")"; then
   reply false "" "not labeled $name: $(last_err)"; exit 0
