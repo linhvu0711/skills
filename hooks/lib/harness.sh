@@ -12,6 +12,28 @@ read_input() { INPUT=$(cat) || INPUT=""; }
 
 field() { jq -r "$1 // empty" <<<"$INPUT" 2>/dev/null; }
 
+# caller_id: the id of the subagent that makes this call, empty for the main
+# agent.
+caller_id() {
+  case $HARNESS in
+    # Antigravity's payload marks no subagent; T3 helpers are found by t3_helper.
+    antigravity) ;;
+    *) field .agent_id ;;
+  esac
+}
+
+# caller_agent: the agent type of the subagent that makes this call, empty for
+# the main agent.
+caller_agent() { [ -n "$(caller_id)" ] && field .agent_type; }
+
+# session_id: this chat's id.
+session_id() {
+  case $HARNESS in
+    antigravity) field .conversationId ;;
+    *) field .session_id ;;
+  esac
+}
+
 # session_log: this session's own log when the file exists, else nothing. A
 # Claude subagent's payload names its parent's log, and a subagent does not
 # see its parent's context, so it reads its own log, kept beside that one.
@@ -21,7 +43,7 @@ session_log() {
     antigravity) log=$(field .transcriptPath) ;;
     *) log=$(field .transcript_path) ;;
   esac
-  agent=$(field .agent_id); session=$(field .session_id)
+  agent=$(caller_id); session=$(session_id)
   if [ "$HARNESS" = claude ] && [ -n "$agent" ] && [ -n "$session" ]; then
     sub="$(dirname "$log")/$session/subagents/agent-$agent.jsonl"
     [ -f "$sub" ] && log=$sub
