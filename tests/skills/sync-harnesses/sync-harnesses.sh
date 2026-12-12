@@ -70,6 +70,17 @@ t_sync_names_stale_tier_model() {
   eq agent "$before" "$(cat "$T/machine/repo/skills/demo/agents/helper.md")"
 }
 
+t_sync_names_model_of_company_not_in_use() {
+  # Given: Codex marked not in use, and Codex's own list without one of its tier models
+  fake_machine
+  printf '{"models":[{"slug":"gpt-6-luna"},{"slug":"gpt-6.1-terra"},{"slug":"gpt-6.2-sol"}]}\n' > "$H/.codex/models_cache.json"
+  # When
+  sync_machine
+  # Then
+  eq exit 1 "$code"
+  has model 'gpt-6.2-astra' "$out"
+}
+
 t_sync_names_agent_link_cannot_render() {
   # Given: a second agent with no tier line
   fake_machine
@@ -121,6 +132,7 @@ cases=(
   "sync rewrites a missing subagent file|t_sync_rewrites_subagent_file"
   "sync puts back the subagent gate|t_sync_puts_back_subagent_gate"
   "sync names a tier model T3 no longer offers|t_sync_names_stale_tier_model"
+  "sync names a model of a company not in use|t_sync_names_model_of_company_not_in_use"
   "sync names an agent link.sh cannot render once|t_sync_names_agent_link_cannot_render"
   "sync counts the hooks of a healthy machine|t_sync_counts_hooks_of_healthy_machine"
   "sync names a hook file it cannot read|t_sync_names_unread_hook_file"

@@ -62,7 +62,7 @@ row	claude	codex	antigravity
 
 ## In use
 
-sync-harnesses checks the models only of a company in use, and fails a try order that reaches a company not in use.
+sync-harnesses checks the models of every company, in use or not, and fails a try order that reaches a company not in use.
 
 ```tsv
 company	in use

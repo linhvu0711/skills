@@ -2,7 +2,7 @@
 # sync-harnesses.sh: check that Claude Code, Codex, and Antigravity on this
 # machine have the repo's skills, subagents, and hooks and the owner's rules,
 # that each model the try orders of core/subagents/model-tiers.md reach is offered,
-# for the companies it marks in use.
+# for every company, and that no try order reaches a company it marks not in use.
 #
 #   sync-harnesses.sh
 #
@@ -165,23 +165,25 @@ t3_on() {
 # offers <list file> <model>: whether the list holds the model.
 offers() { jq -e --arg m "$2" 'any(.models[]?; .slug == $m)' "$1" >/dev/null 2>&1; }
 
-# The companies core/subagents/model-tiers.md marks in use. Only a main harness in
-# use has its try orders read, and only a company in use has its models
-# checked.
+# The companies core/subagents/model-tiers.md marks in use. A try order of a
+# main harness in use may reach only them; every company's models are checked,
+# in use or not, so a stale model shows before its company is turned on.
 in_use=" $(bash "$root/core/subagents/agents.sh" in-use | tr '\n' ' ')"
 used() { case "$in_use" in *" $1 "*) return 0 ;; esac; return 1; }
 
-# Models: each company and model a try order of a main harness in use
-# reaches, checked once. Claude's against T3's Claude list, Codex's against
-# Codex's own list, Antigravity's against T3's list for it while T3 has it
-# on.
-checked=" "
 for h in claude codex antigravity; do
   used "$h" || continue
+  while read -r tier chk company _; do
+    used "$company" || problem "core/subagents/model-tiers.md: try order $tier $chk for $h reaches $company, which is not in use"
+  done < <(bash "$root/core/subagents/agents.sh" orders "$h")
+done
+
+# Models: each company and model the try orders of any main harness reach,
+# checked once. Claude's against T3's Claude list, Codex's against Codex's own
+# list, Antigravity's against T3's list for it while T3 has it on.
+checked=" "
+for h in claude codex antigravity; do
   while read -r tier chk company model _; do
-    if ! used "$company"; then
-      problem "core/subagents/model-tiers.md: try order $tier $chk for $h reaches $company, which is not in use"; continue
-    fi
     case "$checked" in *" $company/$model "*) continue ;; esac
     checked="$checked$company/$model "
     t3_id "$company" || { problem "core/subagents/model-tiers.md: $company has no T3 provider in sync-harnesses.sh, so its models are not checked"; continue; }
