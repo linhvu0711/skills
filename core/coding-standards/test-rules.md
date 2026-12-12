@@ -7,7 +7,7 @@ These rules say which tests to write and how. A repo rule on the same topic, fro
    Why: each test costs upkeep, so it must guard a real cost.
 2. **Cheapest layer.** Each behavior is tested once, at the cheapest layer that fails when the bug is there. Real parts when they are fast. Logic moves out of slow UI and is tested alone. A browser test only for what needs a browser: layout, focus, pointer input.
    Why: one result tested at two layers doubles the upkeep and slows the suite.
-3. **Extend first.** Extend before you add: a new case is a row or a check in an existing test or table. A new test only when no case fits.
+3. **Extend first.** Extend before you add: a new case is a row or a check in an existing test or table. A new test only when no case fits. Setup or a check that two tests share is written once: one helper each test calls, or one table row per case. Each test still makes its own data, per rule 6.
    Why: one place holds each behavior, and the suite grows by lines, not files.
 4. **Bug first.** A logic, data, or protocol bug gets a failing test first, then the fix. A purely visual bug (spacing, color, alignment) gets before and after screenshots and no test.
    Why: a test of a visual detail breaks at each restyle and catches nothing.
