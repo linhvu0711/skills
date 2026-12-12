@@ -9,7 +9,7 @@ Can do: follow clear steps, pull out facts, sort things into named kinds, run to
 Slips on: vague goals, long reasoning, spotting what is missing, very long briefs.
 Example job: "Read this log and say which test failed."
 
-**Tier 2: the steady worker** (Sonnet, Terra medium).
+**Tier 2: the steady worker** (Sonnet, Terra high).
 Can do: read and judge real code, apply a long list of rules, run long multi-step work without losing the thread.
 Slips on: open problems with no frame, subtle bugs that need deep tracing.
 Example job: "Check this file against these 30 rules."
@@ -39,9 +39,9 @@ Example job: "Is this the right shape for code that does not exist yet?"
 ```tsv
 tier	claude	codex	antigravity
 1	claude-haiku-5-5 high	gpt-6.1-terra low	none
-2	claude-sonnet-5-5 high	gpt-6.1-terra medium	gemini-4-neon low
-3	claude-opus-5-5 high	gpt-6.2-sol medium	gemini-4-neon medium
-4	claude-fable-5-2 high	gpt-6.2-astra high	gemini-4-neon high
+2	claude-sonnet-5-5 xhigh	gpt-6.1-terra high	gemini-4-neon medium
+3	claude-opus-5-5 xhigh	gpt-6.2-sol medium	gemini-4-neon high
+4	claude-fable-5-2 high	gpt-6.3-astra high	gemini-4-neon xhigh
 ```
 
 ## Try order
@@ -53,7 +53,7 @@ row	claude	codex	antigravity
 1 no	claude	codex	claude
 1 yes	claude	codex	claude
 2 no	claude	codex	antigravity
-2 yes	claude	codex	antigravity
+2 yes	codex, claude	claude, codex	codex, antigravity
 3 no	claude	codex	antigravity
 3 yes	antigravity, claude	claude, codex	claude, antigravity
 4 no	claude	codex	antigravity
@@ -67,7 +67,7 @@ sync-harnesses checks the models of every company, in use or not, and fails a tr
 ```tsv
 company	in use
 claude	yes
-codex	no
+codex	yes
 antigravity	yes
 ```
 
