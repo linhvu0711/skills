@@ -31,6 +31,9 @@ _Avoid_: home models, fallback chain
 **Checker**:
 A subagent whose file says `checker: yes`: it judges work the main agent's model family made, such as a plan, the grill's decisions, or a PR. Its try order puts another company before the main agent's own.
 
+**In use**:
+A company that try orders may reach, set in the In use table of `core/subagents/model-tiers.md`. sync-harnesses checks the models of every company, in use or not.
+
 **Explorer**:
 The read-only subagent that fetches facts for a skill. The repo ships it, with the same name in every harness.
 _Avoid_: reader, Explore

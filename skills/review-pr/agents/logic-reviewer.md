@@ -1,6 +1,6 @@
 ---
 name: logic-reviewer
-description: "Reviews one PR diff on the Logic axis for /review-pr, the correctness of each changed branch: a wrong condition, a missed case, a broken caller. Spawned only by review-pr, beside the other two axis reviewers. Read-only."
+description: "Reviews one PR diff on the Logic axis for /review-pr, the correctness of each changed branch: a wrong condition, a missed case, a broken caller. Spawned only by review-pr, beside the other axis reviewers. It runs the axis's checks, or the share its brief names. Read-only."
 tools: Read, Grep, Glob, Bash
 tier: 3
 checker: yes

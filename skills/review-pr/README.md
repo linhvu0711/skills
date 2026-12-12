@@ -1,6 +1,6 @@
 # review-pr
 
-Reviews a pull request on three separate checks (logic, scope, standards), one subagent each, with your repo's Standard and its decisions folded in.
+Reviews a pull request on three separate checks (logic, scope, standards): one subagent for scope, and as many for logic and standards as the diff needs, with your repo's Standard and its decisions folded in.
 
 ## Use it when
 
@@ -21,7 +21,7 @@ Each fact it states now carries an evidence label (Seen, Inferred, Guess, or Unk
 ## Needs
 
 - `git` and `gh`, signed in.
-- Subagents: the axis agents `logic-reviewer`, `scope-reviewer`, and `standards-reviewer`, in `agents/`, each started per `../../core/subagents/facts.md` § Skill agents on the try list its tier gives for your harness, and explorers that read the Standard and the ADRs. The harness table, `../../core/subagents/harness.md`, says how your harness starts them. [link.sh](../../scripts/link.sh) installs the agent files into Claude Code and Codex.
+- Subagents: the axis agents `logic-reviewer`, `scope-reviewer`, and `standards-reviewer`, in `agents/`, one scope reviewer and as many logic and standards reviewers as the review picks, each with its share of the axis's checks, each started per `../../core/subagents/facts.md` § Skill agents on the try list its tier gives for your harness, and explorers that read the Standard and the ADRs. The harness table, `../../core/subagents/harness.md`, says how your harness starts them. [link.sh](../../scripts/link.sh) installs the agent files into Claude Code and Codex.
 - The core files `../../core/subagents/facts.md`, `../../core/review/general-rules.md`, `../../core/coding-standards/test-rules.md`, the shared test rules the logic check judges tests by, `../../core/coding-standards/repo-rules.md`, which says which files hold the repo rules, and `../../core/coding-standards/standard.md`, which says which lines of the Standard are rules.
 
 ## Fits with

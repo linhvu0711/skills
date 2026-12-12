@@ -71,7 +71,7 @@ T3
 printf '{"models":[{"slug":"claude-haiku-5-5"},{"slug":"claude-sonnet-5-5"},{"slug":"claude-opus-5-5"},{"slug":"claude-fable-5-2"}]}\n' > "$h/.t3/caches/claudeAgent.json"
 printf '{"models":[]}\n' > "$h/.t3/caches/codex.json"
 printf '{"models":[{"slug":"gemini-4-neon"}]}\n' > "$h/.t3/caches/antigravity.json"
-printf '{"models":[{"slug":"gpt-6-luna"}]}\n' > "$h/.codex/models_cache.json"
+printf '{"models":[{"slug":"gpt-6-luna"},{"slug":"gpt-6.1-terra"},{"slug":"gpt-6.2-sol"},{"slug":"gpt-6.2-astra"}]}\n' > "$h/.codex/models_cache.json"
 
 env -i HOME="$h" PATH="$h/bin:/usr/bin:/bin" bash "$r/scripts/link.sh" >/dev/null
 
