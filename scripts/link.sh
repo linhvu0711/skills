@@ -387,8 +387,9 @@ rules_target() {
 # one state per hook, each stale when the plugin is not this repo's or its
 # hooks.json is not JSON, and st one for the plugin. want is the plugin's
 # files in scratch, or empty when no hook line asks for the plugin, so fix
-# removes it. An unasked plugin whose hooks.json names no hook, as when it is
-# missing or not JSON, gets one skills-hooks entry, so it is still removed.
+# removes it. A plugin of ours that no hook line asks for is stale as a whole,
+# so fix removes it, and --status names it skills-hooks when its hooks.json
+# names no hook.
 plugin_store() {
   local d="$plugins/skills-hooks" w ours="" same=1 f old
   kind=hook; h=antigravity; name=skills-hooks; path="$d/hooks.json"; folder="$plugins"; why=""; stale_why=""
@@ -404,17 +405,16 @@ plugin_store() {
   if [ -z "$why" ] && [ -e "$d/hooks.json" ]; then old="$(jq -c . "$d/hooks.json" 2>/dev/null)" || { old='{}'; stale_why="$d/hooks.json is not JSON"; }; fi
   # A hooks.json that is JSON but not an object fails the program: it gives no
   # hook, and set -e does not stop the run.
-  hook_states="$(jq -rn --argjson old "$old" --slurpfile new "$scratch/skills-hooks/hooks.json" --argjson w "$w" --arg same "$same" --arg ours "$ours" --arg broken "${why:-$stale_why}" '
+  hook_states="$(jq -rn --argjson old "$old" --slurpfile new "$scratch/skills-hooks/hooks.json" --argjson w "$w" --arg same "$same" --arg broken "${why:-$stale_why}" '
     def proj($n): [(.["skills-hooks"] // {}) | to_entries[] | .key as $ev | .value[]?
       | select((.command // .hooks[0].command) == "./run-hook.sh " + $n) | {ev: $ev, e: .}];
     def names: [(.["skills-hooks"] // {})[][]? | (.command // .hooks[0].command // "") | select(startswith("./run-hook.sh ")) | ltrimstr("./run-hook.sh ")];
     ([$w[].name] | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end)) as $wn
     | ($wn[] | . as $n | ($old | proj($n)) as $a | ($new[0] | proj($n)) as $b
         | [if $broken != "" then "stale" elif $a == [] then "missing" elif $a == $b and $same == "1" then "ok" else "stale" end, $n]),
-      (($old | names | unique) - $wn | .[] | ["stale", .]),
-      (if $wn == [] and $ours == "1" and ($old | names) == [] then ["stale", "skills-hooks"] else empty end)
+      (($old | names | unique) - $wn | .[] | ["stale", .])
     | @tsv')" || hook_states=""
-  hook_file_state; "$1"
+  hook_file_state; [ -n "$want" ] || [ -z "$ours" ] || st=stale; "$1"
 }
 
 # each_target <visit>: work out the state of every target, in order, and call
@@ -478,11 +478,12 @@ each_target() {
 }
 
 # record: the --status lines of the target the pass is on: one line, or one
-# line per hook of a hook file, each with the file's why, or its stale_why.
+# line per hook of a hook file, each with the file's why, or its stale_why. A
+# hook file that is not ok and holds no hook gets one line under its own name.
 record() {
   local s n
   if [ "$kind" != hook ]; then status_line "$st" "$name" "$why"; return 0; fi
-  [ -n "$hook_states" ] || return 0
+  if [ -z "$hook_states" ]; then [ "$st" = ok ] || status_line "$st" "$name" "${why:-$stale_why}"; return 0; fi
   while IFS=$'\t' read -r s n; do status_line "$s" "$n" "${why:-$stale_why}"; done <<<"$hook_states"
 }
 
