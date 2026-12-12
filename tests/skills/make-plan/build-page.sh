@@ -114,8 +114,37 @@ t_build_page_builds_whole_plan() {
   eq stdout "page: $T/plan-acme-shop-42.html" "$out"
 }
 
+t_build_page_names_bad_records() {
+  # Given: a whole plan with a map part whose grid is empty, a Proof row of 3 cells, and a Proved line with no date
+  whole_plan
+  python3 - "$T/plan-acme-shop-42.md" <<'EOF'
+import sys
+path = sys.argv[1]
+with open(path, encoding="utf-8") as f:
+    text = f.read()
+text = text.replace("None: no part or flow changes.",
+                    "| Ref | Part | Job | Change | Kind | At | Grid |\n|---|---|---|---|---|---|---|\n"
+                    "| M1 | export | writes csv | changed | part | `src/export.ts` | |")
+text = text.replace('| 1 | the export writes CSV | `export.test.ts` "writes csv" | none | none | test |',
+                    "| 1 | the export writes CSV | none |")
+text = text.replace("## Seams", "## Proved\n- P1 the csv lib quotes newlines\n\n## Seams")
+with open(path, "w", encoding="utf-8") as f:
+    f.write(text)
+EOF
+  # When
+  build_page "$T/plan-acme-shop-42.md"
+  # Then
+  eq exit 1 "$code"
+  has stderr 'M1 grid' "$err"
+  has stderr 'proof: row 1 has 3 cells, needs 6' "$err"
+  has stderr 'proved: P1 needs' "$err"
+  lacks stderr Traceback "$err"
+  eq page no "$([ -e "$T/plan-acme-shop-42.html" ] && echo yes || echo no)"
+}
+
 cases=(
   "build_page refuses a plan with no Gates|t_build_page_refuses_no_gates"
   "build_page refuses a plan with a Stack block|t_build_page_refuses_stack"
   "build_page builds a whole plan|t_build_page_builds_whole_plan"
+  "build_page names a bad Proof row, Proved line, and grid|t_build_page_names_bad_records"
 )
