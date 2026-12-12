@@ -70,8 +70,6 @@ walk() {
   done <<<"$kids"
 }
 
-g() { git -C "$wt" "$@"; }
-
 # old_of <branch>: its tip before this run moved it.
 old_of() {
   local i
@@ -83,15 +81,14 @@ old_of() {
 
 # move_one: move the PR in base, head, url, fork. Sets `result`; 1 is a stop.
 move_one() {
-  local parent_old child_old
+  local parent_old tips
   [ "$fork" = "fork=false" ] || { result="SKIP $url: fork PR, not mine"; return 1; }
   parent_old="$(old_of "$base")" || { result="SKIP $url: $base was not moved"; return 1; }
-  # The old tip, read before the move: a PR stacked on this one finds its
-  # fork point from it.
-  g fetch -q origin "$head" 2>/dev/null || { result="SKIP $url: cannot fetch $head"; return 1; }
-  child_old="$(g rev-parse "origin/$head")"
   result="$(bash "$core/git/move-branch.sh" "$wt" "$head" "$base" "$parent_old" "$url")" || return 1
-  olds_b+=("$head"); olds_s+=("$child_old")
+  # The old tip, from the MOVED line: a PR stacked on this one finds its
+  # fork point from it.
+  read -r _ _ tips _ <<<"$result"
+  olds_b+=("$head"); olds_s+=("${tips%..*}")
 }
 
 own=""
