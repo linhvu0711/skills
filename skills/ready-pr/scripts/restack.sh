@@ -15,7 +15,7 @@
 # (`--onto`, from the merge base with the base's old tip), and pushed with
 # `--force-with-lease` against its own old tip. A local branch of that name
 # follows: `branch -f`, or `reset --keep` in the clean worktree that holds it.
-# One line per PR: `MOVED <url> <old>..<new>`, or the stop and its reason:
+# One line per PR: `MOVED <url> <old>..<new> onto <base>`, full SHAs, or the stop and its reason:
 #   SKIP <url>: fork PR, not mine
 #   SKIP <url>: <base> was not moved
 #   SKIP <url>: cannot fetch <head>

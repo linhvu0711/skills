@@ -315,11 +315,12 @@ stack_send() {
 # stack_catch_up <layer prs>: the move of the Layer the pass holds at, when
 # it is behind the branch it sits on and did not clash at this head, by
 # core/git/move-branch.sh, from the tip that branch had when the Layer last
-# sat on it. Records the new head and base tip, or the clash. Prints {state,
-# line, code}: the new S, the script's line, and its exit code, 1 when it did
-# not move.
+# sat on it. Records the new head and the base tip the move used, both from
+# the script's MOVED line, or the clash; a MOVED line is printed with
+# seven-character tips, as ship-stack posts it. Prints {state, line, code}:
+# the new S, the script's line, and its exit code, 1 when it did not move.
 stack_catch_up() {
-  local at ref branch on onto path head line rc=0 state="$S"
+  local at ref branch on onto path head line url tips new base rc=0 state="$S"
   [ "$(jq '.stack.pass != null' <<<"$S")" = true ] || die "no Layer is due to catch up"
   at="$(jq '.stack.pass.at' <<<"$S")"
   [ "$at" -lt "$(jq '.stack.layers | length' <<<"$S")" ] || die "no Layer is due to catch up"
@@ -333,9 +334,11 @@ stack_catch_up() {
   line="$(bash "$core/git/move-branch.sh" "$path" "$branch" "$onto" "$on" "$(jq -r --arg r "$ref" '.[$r].url' <<<"$1")")" || rc=$?
   case "$line" in
     MOVED*)
-      stack_fetch "$path" "$onto" "$branch" || die "could not fetch $branch: $(tail -1 "$errf")"
-      state="$(jq -c --arg r "$ref" --argjson i "$at" --arg new "$(git -C "$path" rev-parse "origin/$branch")" --arg on "$(git -C "$path" rev-parse "origin/$onto")" \
-        '.stack.pass.moved[$r] = $new | .stack.layers[$i].on = $on' <<<"$S")" ;;
+      read -r _ url tips _ base <<<"$line"
+      new="${tips#*..}"
+      state="$(jq -c --arg r "$ref" --argjson i "$at" --arg new "$new" --arg on "$base" \
+        '.stack.pass.moved[$r] = $new | .stack.layers[$i].on = $on' <<<"$S")"
+      line="MOVED $url ${tips:0:7}..${new:0:7}" ;;
     CLASH*) state="$(jq -c --arg r "$ref" --arg h "$head" '.stack.pass.clash[$r] = $h' <<<"$S")" ;;
   esac
   jq -cn --argjson state "$state" --arg line "$line" --argjson code "$rc" '{state: $state, line: $line, code: $code}'
