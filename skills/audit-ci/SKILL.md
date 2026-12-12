@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
-Read `references/playbook.md` first. It holds the three rules every fix keeps, how a target and a time limit are proposed, and every kind of **find** this skill looks for, by goal: speed, honesty, security, and other. Use its words in every brief, every card, and every question. The domain terms come from `CONTEXT.md`. ADRs under `docs/adr/`, and the `## Docs to write` text in open issues, record decisions this skill does not re-litigate.
+Read `references/playbook.md` first. It holds the three rules every fix keeps, how a target and a time limit are proposed, and every kind of **find** this skill looks for, by goal: speed, honesty, security, and other. Use its words in every brief, every card, and every question. The domain terms come from `CONTEXT.md`. ADRs under `docs/adr/`, and the `## Docs to write` text in open issues, are defaults, per `../../core/adr/adrs.md` § Auditing: a find one settles is no find while its reason still holds, and a find whose ADR's reason stopped holding names the ADR and why.
 
 A find is **big** (a design choice, or many jobs) or **small** (one clear edit, such as adding a cancel-old-runs rule). You judge the size from the find itself.
 

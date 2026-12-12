@@ -21,7 +21,7 @@ With no issue named, there is no issue to read. It writes a short brief from the
 
 ## What you get
 
-A plan file, `plan-<owner>-<repo>-<n>.md` (or `plan-<owner>-<repo>-chat-<words>.md` for a plan with no issue) under `~/.agents/artifacts/plan/`, and the same plan as an HTML page opened in your browser. The plan opens with its issue, size, and date and holds a short Summary that the page shows on its Overview tab. [build_page.py](scripts/build_page.py) builds the page from the `.md`.
+A plan file, `plan-<owner>-<repo>-<n>.md` (or `plan-<owner>-<repo>-chat-<words>.md` for a plan with no issue) under `~/.agents/artifacts/plan/`, and the same plan as an HTML page opened in your browser. The plan opens with its issue, size, and date and holds a short Summary that the page shows on its Overview tab. [build_page.py](scripts/build_page.py) builds the page from the `.md`. When the work goes against a decision one of your ADRs records, and the issue does not say to overturn it, it asks you whether to keep it or overturn it. On `go`, it posts one comment on the issue naming each overturn you approved, so the PR review sees it. When the comment fails, it says so, puts the command on your clipboard, and keeps the plan.
 
 The page opens on a Review tab, written for you, the person who approves the plan: what changes, the approach and why not the other way, the blast radius (the parts it touches, and whether it adds a dependency, a schema change, an API, config, or CI), the choices you should know about, the risks the plan rests on, how we know it works, and the scope. Each part has a size limit, and the builder refuses a plan that breaks one.
 

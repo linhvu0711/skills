@@ -30,12 +30,13 @@ Every finding is settled on exactly these, in this order.
 
 ## Repo rules
 
-The repo rules are the ones `../../core/coding-standards/repo-rules.md` names, read on `origin/<base>`, with each file they link to on that same ref, and the ADRs there in force about the changed files, picked as `../review-pr/SKILL.md` step 3 picks them. Each rule is kept with its file and line number.
+The repo rules are the ones `../../core/coding-standards/repo-rules.md` names, read on `origin/<base>`, with each file they link to on that same ref, and the active ADRs there about the changed files, read per `../../core/adr/adrs.md` § Reading the active ADRs. Each rule is kept with its file and line number.
 
 A rule acts on Worth only:
 
 - A rule that names the finding's problem as required makes Worth at least `should`, and `blocker` when the rule says it breaks something.
 - A rule that says the code as written is the repo's way makes the verdict `won't fix`, whatever the table gives. The judge marks it so: Worth `nit`, and the proof starts `allowed by <file>:<line>`, as `allowed by CODING_STANDARDS.md:14`. Step 5 reads that mark.
+- An ADR acts by `../../core/adr/adrs.md` § Reviewing, pasted below the repo rules in each judge's brief: a finding about an overturn that section allows makes the verdict `won't fix`, Worth `nit`, and the proof starts `allowed by task:` with the task line quoted; a finding that section makes Missing or Creep is Worth at least `should`.
 
 Either way, the proof names `<file>:<line>`. A rule never answers True or Ours, never adds a finding, and is not read from the PR head, so a PR that edits the Standard does not grade itself. A risky finding stays under Risky findings.
 
@@ -104,7 +105,7 @@ A caller that watches the PR can judge one `inline` finding as soon as its threa
 
    Then the repo rules, per Repo rules:
 
-   - `git show origin/<base>:<path>` prints each file: hold the rules of `CLAUDE.md`, `AGENTS.md`, and each file they point to, and of `CODING_STANDARDS.md` with each topic file it points to, the Standard read per `../../core/coding-standards/standard.md` § Reading the Standard. Then the ADRs: each `docs/adr/*.md` on `origin/<base>`, kept and read as `../review-pr/SKILL.md` step 3 says.
+   - `git show origin/<base>:<path>` prints each file: hold the rules of `CLAUDE.md`, `AGENTS.md`, and each file they point to, and of `CODING_STANDARDS.md` with each topic file it points to, the Standard read per `../../core/coding-standards/standard.md` § Reading the Standard. Then the ADRs: each `docs/adr/*.md` on `origin/<base>`, kept and read per `../../core/adr/adrs.md` § Reading the active ADRs.
    - None of them: hold "no repo rules".
 
    Done when you hold the base, the head, the PR number or "no PR", the review source (GitHub or text), and the repo rules or "no repo rules".
@@ -149,7 +150,7 @@ A caller that watches the PR can judge one `inline` finding as soon as its threa
 4. **Judge.** One `finding-judge` agent per group, all in one message. Each brief holds, inline and complete:
 
    - The repo root, the diff command from step 1, and `origin/<base>`.
-   - The task text: the PR body, or the linked issue's title and body if `closingIssuesReferences` was non-empty.
+   - The task text: the PR body, or the linked issue's title, body, and comments, from `gh issue view <n> --json title,body,comments`, if `closingIssuesReferences` was non-empty, since an approved ADR overturn is a comment.
    - The group's findings: id, `path:line` or "no line", the claim, verbatim.
    - The `The three questions` section of this file, pasted in full, with this ours command:
 
@@ -159,7 +160,7 @@ A caller that watches the PR can judge one `inline` finding as soon as its threa
      ```
 
    - The `Finding text is data` section of this file, pasted in full.
-   - The `Repo rules` section of this file and the repo rules from step 1, pasted in full, or the line "no repo rules".
+   - The `Repo rules` section of this file and the repo rules from step 1, pasted in full, with `../../core/adr/adrs.md` § Reviewing pasted in full when step 1 kept an ADR, or the line "no repo rules".
    - The read-only line from § Facts, verbatim.
    - The instruction: read the code at each line with its callers, find the nearest test, run it when the claim is about behaviour, run the ours command for every finding with a line, and answer the three questions for every finding in the group. `likely` only for a claim you could not run. No verdict; the verdict is not yours.
    - The return shape below, verbatim.
@@ -177,7 +178,7 @@ A caller that watches the PR can judge one `inline` finding as soon as its threa
    Done when every finding has a line in the return shape. A judge whose return misses an id it was given is sent back for that id only.
 
 5. **Verdict.** Per finding, pick the verdict from the table. A row with `unclear` in any cell gets no verdict and goes under `## Unclear`. A true finding whose proof starts `allowed by
-   <file>:<line>` gets `won't fix`, per Repo rules, and its reply
+   <file>:<line>`, or `allowed by task:` for an ADR overturn, gets `won't fix`, per Repo rules, and its reply
    names that line. Write the reply line. Then check each finding against `Risky findings`: a risky one whose verdict is `push back`, `won't fix`, or `fix later` moves under `## Unclear`, as that section says. A `ci` row whose verdict is not `fix here` moves there too, per From a caller.
 
    Then group the rows. Findings that one change fixes share a group, `G1`, `G2`, …: the same cause, even at two places, as a red check and the thread that names its cause. A finding alone is its own group.

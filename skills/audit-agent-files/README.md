@@ -17,7 +17,7 @@ A report page in your browser with four kinds of row:
 
 Each row's reason gives the read count of the files it names, from Claude Code, Codex, and Antigravity sessions, and for a skill's file how often that skill ran: `read 4 times in 30 days (claude, codex, antigravity); skill demo ran 3 times`. A read counts through a skill link, a worktree, a helper agent, or a shell `cat`, `head`, or `sed -n`. A file that loads in every project, as a linked skill and the core files it names, counts sessions from every project. `AGENTS.md`, `CLAUDE.md`, rules, hooks, and agent files never show as never opened, since they load without a read. A harness whose logs it could not read is listed under Not checked.
 
-ADRs and READMEs are never rows to cut. A rule in one can still get a row asking for a check, and the line stays.
+ADRs and READMEs are never rows to cut. An ADR the code no longer matches is a row for you to decide: fix the code, or replace or retire the ADR. A rule in one can still get a row asking for a check, and the line stays.
 
 Then it asks about the rows that need you through [grill](../grill/), prints one change list, and after your `go` files the tickets, two or more under an epic. It changes no file in the repo. The one write is a line in the Run table at `~/.agents/artifacts/codebase/runs-<owner>-<repo>.md`, so the next run knows what is new.
 

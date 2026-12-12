@@ -8,7 +8,7 @@ Paths in this skill are relative to its real folder: the one that holds this `SK
 
 Every line of an agent file costs attention on each run that loads it. A line that only repeats the code goes stale, a rule a program could check is a rule the agent can miss, and a file no session opens is read by no one. This skill sweeps the agent files of one repo, puts each line in one of three groups (it repeats the code, a program owns it, or it needs judgment), and shows each file no session opened. After the user's go it files a ticket for each fix. It changes no text: each fix is a ticket.
 
-Read `../../core/subagents/facts.md` first: you are the brain, helpers retrieve, short lookups are yours.
+Read `../../core/subagents/facts.md` first: you are the brain, helpers retrieve, short lookups are yours. Read `../../core/adr/adrs.md` § Status and § Auditing too: they say which ADRs are active and how a row about one reads.
 
 Then read `../../core/clean-codebase/run.md` and follow it whole. It scans and reports, then hands the rows to the health flow of `../../core/clean-codebase/health-flow.md`: grill, gap check, change list, file, and links. It asks this skill for four things: § Kinds, § Search, § Helper, and § Apply, below. Before the run's Scan, take two steps of your own:
 
@@ -34,7 +34,7 @@ Id `repeats`, title `Repeats the code`. Two kinds of row:
 - **Says what the code says**: a line that only says what code, config, or a file name already shows, as `scripts/check.sh runs the checks` beside that script. Advice `fix`: delete it. One row per file.
 - **No longer true**: a line the code contradicts, as a flag the script no longer takes. Advice `fix`: correct it. One row per file. A README that no longer matches its skill is a No longer true row.
 
-An ADR or a README is never a row to cut: a line in one is a row only to correct it, or as a row of § A program owns it.
+A README is never a row to cut: a line in one is a row only to correct it, or as a row of § A program owns it. An ADR is never a row to cut or to correct in place: a rule in one can be a row of § A program owns it, and an active ADR the code disagrees with is a No longer true row whose `choice` is true: fix the code that drifted, or supersede or deprecate the ADR, per `adrs.md` § Overturning an ADR. Its advice never rewrites the old ADR's body. A proposed, deprecated, or superseded ADR, per `adrs.md` § Status, makes no row.
 
 ### A program owns it
 
@@ -69,7 +69,7 @@ No agent file: the rows file has no rows, and its `not_checked` holds `Agent fil
 
 ## Helper
 
-`text-judge`, one per batch of about ten agent files, judges the first three kinds in one pass. Never-opened rows come from the read count, with no helper. Each brief holds the batch's files, the span start, and the list of programs from § Search, and pastes § Kinds whole.
+`text-judge`, one per batch of about ten agent files, judges the first three kinds in one pass. Never-opened rows come from the read count, with no helper. Each brief holds the batch's files, the span start, the list of programs from § Search, and the full path of `../../core/adr/adrs.md`, and pastes § Kinds whole.
 
 ## Apply
 
