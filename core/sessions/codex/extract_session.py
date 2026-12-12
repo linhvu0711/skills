@@ -98,33 +98,35 @@ def user_message_of(row):
 
 
 def summarize_exec_input(input_text):
-    """One-line summary of an `exec` custom_tool_call: the first tool call it
-    wraps, per calls.py, and its argument; the JS when it wraps none."""
+    """One-line summary of an `exec` custom_tool_call: each tool call it
+    wraps, per calls.py, in order, joined by "; "; the JS when it wraps none."""
     if not isinstance(input_text, str):
         return str(input_text)[:200]
-    call = next(call_reader.wrapped_calls(input_text), None)
-    if call is None:
+    calls = list(call_reader.wrapped_calls(input_text))
+    if not calls:
         first = input_text.strip().splitlines()[0] if input_text.strip() else ""
         return f"js: {first[:180]}"
-    name, arg = call.name, call.text
-    if name == "apply_patch":
+    return "; ".join(_summarize_wrapped(input_text, call) for call in calls)
+
+
+def _summarize_wrapped(input_text, call):
+    """`<name>: <summary>` of one wrapped call."""
+    if call.name == "apply_patch":
         # the patch usually sits in a JS string const; read the file headers straight from the JS
         files = patch_files(input_text)
         if files:
             return "apply_patch: " + "; ".join(files)[:300]
-    if arg is None:
-        return f"{name}: {input_text[call.end:call.end + 160].strip()}"
-    return f"{name}: {summarize_call(name, arg)}"
+    if call.text is None:
+        return f"{call.name}: {input_text[call.end:call.end + 160].strip()}"
+    return f"{call.name}: {summarize_call(call.name, call.text)}"
 
 
 def summarize_call(name, arguments):
-    """One-line summary of a function_call's JSON-string arguments."""
-    try:
-        inp = json.loads(arguments) if isinstance(arguments, str) else arguments
-    except ValueError:
-        return (arguments or "")[:200]
-    if not isinstance(inp, dict):
-        return str(inp)[:200]
+    """One-line summary of a call's arguments: JSON text, a JS object
+    literal, or a dict. Arguments with no key print as they came."""
+    inp = call_reader.arguments(arguments)
+    if inp is None:
+        return (arguments if isinstance(arguments, str) else str(arguments))[:200]
     for key in ("cmd", "command", "code", "file_path", "path", "pattern", "query", "url", "message"):
         if key in inp:
             v = inp[key]

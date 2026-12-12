@@ -76,9 +76,41 @@ codex 0 **Render mode:** summary 0
 antigravity 0 **Render mode:** prompts and replies 0" "${got%$'\n'}"
 }
 
+# ex_exec <id> <js>: a Codex rollout in the folder of CX whose one call is
+# an exec with this JS input; prints its path.
+ex_exec() {
+  local f; f="$(dirname "$CX")/rollout-2026-10-01T10-00-00-$1.jsonl"
+  jq -nc --arg id "$1" '{type: "session_meta", payload: {id: $id, cwd: "/p/app", timestamp: "2026-10-01T10:00:00Z", source: "cli"}}' > "$f"
+  jq -nc '{type: "response_item", payload: {type: "message", role: "user", content: [{type: "input_text", text: "add the flag"}]}}' >> "$f"
+  jq -nc --arg js "$2" '{type: "response_item", payload: {type: "custom_tool_call", name: "exec", input: $js}}' >> "$f"
+  printf '%s' "$f"
+}
+
+t_ex_codex_bare_keys() {
+  # Given
+  ex_home
+  local f; f="$(ex_exec c2 'const a = await tools.exec_command({cmd:"cat docs/a.md",workdir:"/r"}); text(a.output);')"
+  # When
+  run python3 "$A/codex/adapter.py" extract "$f"
+  # Then
+  has call "→ exec(exec_command: cat docs/a.md)" "$out"
+}
+
+t_ex_codex_every_call() {
+  # Given
+  ex_home
+  local f; f="$(ex_exec c3 'const a = await tools.exec_command({"cmd":"cat docs/a.md"}); const b = await tools.exec_command({"cmd":"head -n 2 docs/b.md"}); text(a.output);')"
+  # When
+  run python3 "$A/codex/adapter.py" extract "$f"
+  # Then
+  has calls "→ exec(exec_command: cat docs/a.md; exec_command: head -n 2 docs/b.md)" "$out"
+}
+
 cases=(
   "extract prints a Claude session with its call and a result cut at 300 characters|t_ex_claude"
   "extract prints a Codex session with its call and a result cut at 300 characters|t_ex_codex"
   "extract prints an Antigravity chat's prompt and reply|t_ex_antigravity"
   "extract --summary --after-compact keeps each harness to what its log has|t_ex_summary_after_compact"
+  "extract prints the command of a Codex exec call whose keys are bare|t_ex_codex_bare_keys"
+  "extract prints every call a Codex exec call wraps|t_ex_codex_every_call"
 )
