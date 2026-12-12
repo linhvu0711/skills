@@ -61,7 +61,7 @@ t_ready_clean() {
   ready
   eq exit 0 "$code"
   eq "line 1" "READY $url" "$(line 1)"
-  eq "line 2" "checks: 1 green on abc1234 · open threads: 0 · merge state: CLEAN" "$(line 2)"
+  eq "line 2" "checks: 1 green on abc1234def5678 · open threads: 0 · merge state: CLEAN" "$(line 2)"
 }
 
 t_ready_gh_hint() {
@@ -79,7 +79,7 @@ t_ready_behind() {
   ready
   eq exit 0 "$code"
   eq "line 1" "READY $url" "$(line 1)"
-  eq "line 2" "checks: 1 green on abc1234 · open threads: 0 · merge state: BEHIND" "$(line 2)"
+  eq "line 2" "checks: 1 green on abc1234def5678 · open threads: 0 · merge state: BEHIND" "$(line 2)"
 }
 
 t_ready_dirty() {
@@ -127,7 +127,7 @@ t_ready_resolved_thread_done() {
   ready
   # Then
   eq exit 0 "$code"
-  eq "line 2" "checks: 1 green on abc1234 · open threads: 0 · merge state: CLEAN" "$(line 2)"
+  eq "line 2" "checks: 1 green on abc1234def5678 · open threads: 0 · merge state: CLEAN" "$(line 2)"
 }
 
 t_ready_blocked_waiting_approval() {
@@ -135,7 +135,7 @@ t_ready_blocked_waiting_approval() {
   ready
   eq exit 0 "$code"
   eq "line 1" "READY $url (waiting for approval)" "$(line 1)"
-  eq "line 2" "checks: 1 green on abc1234 · open threads: 0 · merge state: BLOCKED" "$(line 2)"
+  eq "line 2" "checks: 1 green on abc1234def5678 · open threads: 0 · merge state: BLOCKED" "$(line 2)"
 }
 
 t_ready_blocked_changes_requested() {
@@ -252,7 +252,7 @@ t_ready_bot_check_counts() {
   ready
   eq exit 0 "$code"
   eq "line 1" "READY $url" "$(line 1)"
-  eq "line 2" "checks: 2 green on abc1234 · open threads: 0 · merge state: CLEAN" "$(line 2)"
+  eq "line 2" "checks: 2 green on abc1234def5678 · open threads: 0 · merge state: CLEAN" "$(line 2)"
 }
 
 t_ready_watch_bot_then_ready() {
@@ -266,7 +266,7 @@ t_ready_watch_bot_then_ready() {
   # Then
   eq exit 0 "$code"
   eq "line 1" "READY $url" "$(line 1)"
-  eq "line 2" "checks: 1 green on abc1234 · open threads: 0 · merge state: CLEAN" "$(line 2)"
+  eq "line 2" "checks: 1 green on abc1234def5678 · open threads: 0 · merge state: CLEAN" "$(line 2)"
 }
 
 # real_sleep: the real sleep in place of fake_gh's no-op one, for a case

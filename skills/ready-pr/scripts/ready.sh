@@ -57,12 +57,13 @@
 # A thread waits when it is not resolved and its last comment is not by --me
 # (default: the login `gh api user` prints).
 # The verdict and its exit code:
-#   READY <url>                          0  the reason is `checks: <n> green on <sha7>
+#   READY <url>                          0  the reason is `checks: <n> green on <sha>
 #   READY <url> (waiting for approval)   0  · open threads: 0 · merge state: <state>`
 #   BLOCKED <url>                        1  the reason lists every reason, `; ` between;
 #   WAITING <url>                        2  (no blocked reason among them) a red check
 #                                           blocks, a pending one waits; each is named,
 #                                           as in `1 check(s) red: test`
+#                                           <sha> is the whole head SHA, which /ship merges at
 # A gh call that fails is BLOCKED with the reason `gh failed: <its last error
 # line>`, on the first fail outside the watch. In the watch, a read that fails
 # is tried again every --poll-sec until the limit, then BLOCKED with
@@ -393,7 +394,7 @@ elif [ "$approval" -eq 1 ]; then verdict="READY $url (waiting for approval)"; co
 else verdict="READY $url"; code=0
 fi
 if [ "$code" -eq 0 ]; then
-  reason="checks: $(get CHECKS_GREEN) green on $sha7 · open threads: $open · merge state: $(get MERGE_STATE)"
+  reason="checks: $(get CHECKS_GREEN) green on $(get SHA) · open threads: $open · merge state: $(get MERGE_STATE)"
 else
   reason="$(IFS=';'; printf '%s' "${why[*]}" | sed 's/;/; /g')"
 fi

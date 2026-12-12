@@ -95,7 +95,7 @@ The PR closes every issue the plan names: its head issue and each ticket on its 
 
    It ends with `READY` or a stop point.
 
-9. **Merge.** Ship mode `merge` only; any other mode skips this step. Hold the PR's `REPO`, `NUMBER`, its worktree `WT`, and the `SHA` its ready step checked: the full 40-character `headRefOid` from ready-pr's step 1, or from the `--watch` of its last round, never the short SHA of a report line.
+9. **Merge.** Ship mode `merge` only; any other mode skips this step. Hold the PR's `REPO`, `NUMBER`, its worktree `WT`, and `SHA`: the full 40-character head SHA on the reason line of the `READY` verdict its ready step read, `checks: <n> green on <SHA> · …`, never the short SHA of a report line.
 
    - Its last line is not `READY <url>`, or it ends `(waiting for approval)`: leave it unmerged. Its report line is `NOT MERGED <url>: <its NOT READY reason, or waits for approval>`.
    - Its base is a PR this run did not open (the `on <pr>` form): `NOT MERGED <url>: its base PR #<n> is not this run's`.
