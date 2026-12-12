@@ -44,8 +44,7 @@ esac
 read_input
 
 # The caller is empty for the main agent.
-caller=""
-[ -z "$(field .agent_id)" ] || caller="$(field .agent_type)"
+caller="$(caller_agent)"
 action="$(tool_kind)"
 target=""
 case "$action" in
@@ -53,7 +52,7 @@ case "$action" in
   # Why the first line: see docs/adr/0061-the-gate-reads-a-t3-helpers-name-from-its-first-line.md
   start_t3) target="$(tool_arg task | head -1 | sed -nE 's/^Agent: ([A-Za-z0-9_-]+)$/\1/p')" ;;
 esac
-session="$(field .session_id)"
+session="$(session_id)"
 
 in_list() { case " $2 " in *" $1 "*) return 0 ;; esac; return 1; }
 

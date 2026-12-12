@@ -325,6 +325,14 @@ t_gate_t3_blocks_explorer_start_through_t3_antigravity() {
   eq stdout "$(jq -cn --arg r "$(start_rule explorer runner)" '{decision: "deny", reason: $r}')" "$out"
 }
 
+t_gate_t3_antigravity_main_starts_helper() {
+  # Given: T3 is on, and the chat is a main chat
+  # When: the main agent starts a helper
+  t3_gate antigravity '{"conversationId":"c1","hookEventName":"PreToolUse","toolCall":{"name":"invoke_subagent","args":{"Prompt":"x"}},"transcriptPath":"/tmp/t","cwd":"/tmp"}'
+  # Then
+  eq "exit and stdout" "0|" "$code|$out"
+}
+
 t_gate_claude_checker_starts_explorer() {
   # Given: plan-correctness-checker starts the explorer
   # When
@@ -459,4 +467,5 @@ cases=(
   "gate lets the main T3 chat start any helper through T3|t_gate_t3_main_starts_through_t3"
   "gate blocks a T3 explorer's write in Antigravity|t_gate_t3_blocks_explorer_write_antigravity"
   "gate blocks a T3 explorer's start through T3 in Antigravity|t_gate_t3_blocks_explorer_start_through_t3_antigravity"
+  "gate lets the antigravity main agent start a helper in T3|t_gate_t3_antigravity_main_starts_helper"
 )
