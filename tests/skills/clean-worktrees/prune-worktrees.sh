@@ -216,6 +216,19 @@ t_prune_keeps_late_in_use() {
   [ -d "$T/w/feat-1-a" ] || eq "$T/w/feat-1-a" "a folder" "missing"
 }
 
+t_prune_in_use_check_fails() {
+  # Given: a dirty worktree, no proc folder, and an lsof that fails
+  wt_repo; gh_remote; fake_gh; wt "$T/w/feat-3-c" feat/3-c; printf 'a\n' > "$T/w/feat-3-c/a.txt"
+  printf '#!/bin/sh\nexit 1\n' > "$T/bin/lsof"; chmod +x "$T/bin/lsof"
+  export PRUNE_WORKTREES_PROC="$T/no-proc"
+  # When
+  run bash "$P" --remove "$T/w/feat-3-c"
+  # Then
+  eq exit 0 "$code"
+  eq stdout "$(printf 'in-use check not possible: lsof failed\nremoved %s (<1M), branch feat/3-c kept: git branch -d refused\nfreed <1M' "$T/w/feat-3-c")" "$out"
+  [ ! -e "$T/w/feat-3-c" ] || eq "$T/w/feat-3-c" "gone" "still there"
+}
+
 # free_branch <branch>: a branch with one commit off main and no worktree.
 free_branch() {
   git checkout -q -b "$1"; git commit -q --allow-empty -m "$1"; git checkout -q main
@@ -278,4 +291,5 @@ cases=(
   "prune keeps a locked worktree|t_prune_keeps_locked"
   "prune keeps a worktree a live process is in|t_prune_keeps_in_use"
   "prune keeps a worktree a process enters while it runs|t_prune_keeps_late_in_use"
+  "prune warns when the in-use check cannot run and still removes a named worktree|t_prune_in_use_check_fails"
 )
