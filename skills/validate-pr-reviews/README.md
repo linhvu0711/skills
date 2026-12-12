@@ -34,7 +34,7 @@ A caller such as ready-pr can hand over a text review file, such as review-pr's 
 
 - Calls [capture](../capture/) after go.
 - Called by [ready-pr](../ready-pr/), which runs it on every review round.
-- Reads the repo rules from the base branch: your agent files, the files they point to, the Standard that [audit-coding-standards](../audit-coding-standards/) writes, and the ADRs in force about the changed files.
+- Reads the repo rules from the base branch: your agent files, the files they point to, the Standard that [audit-coding-standards](../audit-coding-standards/) writes, and the ADRs in force about the changed files. A finding about an ADR overturn the issue asked for, with the new ADR and the old one's status edit in the PR, is `won't fix`.
 - [build-in-cloud](../build-in-cloud/) sorts a cloud agent's review questions with the same verdict table.
 
 ## Credits
