@@ -15,6 +15,7 @@
 #   box.sh gates <proof-dir> [--ci <worktree> <base>]
 #                [--on-local <command>]...
 #                [--not-run <command> <why>]... -- <command>...
+#   box.sh perf <proof-dir> <line>
 #   box.sh down <proof-dir>
 #
 # auth first checks that `proofbox click --help` lists --mark, which the walker
@@ -129,6 +130,11 @@
 # Gate or needs proofbox, so the caller can start one and call again. The
 # short SHA comes from <worktree>.
 #
+# perf saves the perf line in <proof-dir>/box-perf.txt and writes it into
+# checks.txt, in place of the perf line it saved before. gates writes the saved
+# line last on every call, with the SHA it was measured on. perf needs no
+# proofbox.
+#
 # up with a box.env already in <proof-dir> reuses that Sandbox and prints its
 # id; it creates nothing.
 #
@@ -154,9 +160,9 @@ walk_log=/tmp/walk-browser.log
 mac_bars=80
 cover="$here/../../../core/github/ci-covers.sh"
 
-usage="usage: box.sh auth <linux|macos> | up <proof-dir> <worktree> <linux|macos> <owner/repo> | run <proof-dir> [--from <folder>] -- <command>... | start <proof-dir> [--from <folder>] [--url <url>] -- <Run line> | stop <proof-dir> [--url <url>] | open <proof-dir> -- <command>... | close <proof-dir> [--out <file>] | fit <proof-dir> [<w>,<h>] | gates <proof-dir> [--ci <worktree> <base>] [--on-local <command>]... [--not-run <command> <why>]... -- <command>... | down <proof-dir> | gates exits 3 on a red Gate and 4 when a Gate is left for the Sandbox and none is up"
+usage="usage: box.sh auth <linux|macos> | up <proof-dir> <worktree> <linux|macos> <owner/repo> | run <proof-dir> [--from <folder>] -- <command>... | start <proof-dir> [--from <folder>] [--url <url>] -- <Run line> | stop <proof-dir> [--url <url>] | open <proof-dir> -- <command>... | close <proof-dir> [--out <file>] | fit <proof-dir> [<w>,<h>] | gates <proof-dir> [--ci <worktree> <base>] [--on-local <command>]... [--not-run <command> <why>]... -- <command>... | perf <proof-dir> <line> | down <proof-dir> | gates exits 3 on a red Gate and 4 when a Gate is left for the Sandbox and none is up"
 verb="${1:-}"; [ $# -gt 0 ] && shift
-case "$verb" in up|run|start|stop|open|close|fit|gates|down|auth) ;; *) die_usage "$usage" ;; esac
+case "$verb" in up|run|start|stop|open|close|fit|gates|perf|down|auth) ;; *) die_usage "$usage" ;; esac
 # up and auth call proofbox with no Sandbox loaded; every other verb checks in load.
 case "$verb" in up|auth) command -v proofbox >/dev/null || die "proofbox is not installed" ;; esac
 
@@ -563,9 +569,29 @@ case "$verb" in
     while [ $# -ge 2 ]; do
       printf '%s · %s · not run: %s\n' "$1" "$sha" "$2" >> "$tmp"; shift 2
     done
+    [ ! -f "$dir/box-perf.txt" ] || cat "$dir/box-perf.txt" >> "$tmp"
     mv "$tmp" "$dir/checks.txt"
     printf 'logs: %s\n' "$logs" >&2
     [ "$red" -eq 0 ] || exit 3
+    ;;
+  perf)
+    [ $# -eq 2 ] && [ -n "$2" ] && [[ "$2" != *$'\n'* ]] || die_usage "$usage"
+    dir="$1"; new="$2"; old=""
+    mkdir -p "$dir"
+    [ ! -f "$dir/box-perf.txt" ] || old="$(cat "$dir/box-perf.txt")"
+    # checks.txt goes first, and drops the new line too, so a run again after a
+    # stop between the two writes ends in the same file.
+    t="$(mktemp "$dir/.checks.txt.XXXXXX")"; tmps+=("$t")
+    if [ -f "$dir/checks.txt" ]; then
+      while IFS= read -r l; do
+        [ "$l" = "$old" ] || [ "$l" = "$new" ] || printf '%s\n' "$l"
+      done < "$dir/checks.txt" > "$t"
+    fi
+    printf '%s\n' "$new" >> "$t"
+    mv "$t" "$dir/checks.txt"
+    t="$(mktemp "$dir/.box-perf.txt.XXXXXX")"; tmps+=("$t")
+    printf '%s\n' "$new" > "$t"
+    mv "$t" "$dir/box-perf.txt"
     ;;
   down)
     [ $# -eq 1 ] || die_usage "$usage"

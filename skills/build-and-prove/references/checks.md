@@ -16,7 +16,7 @@ With a `PERF` block, after the Gates, with no other Gate running. Measure per `.
 bash ../../core/git/base-tree.sh "$WT" <BASE>
 ```
 
-Run the block's `Command` in turns, `cd <BASE_TREE> && <Command>` then `cd "$WT" && <Command>`, as many times each as the `Pass rule` says. Write one line to `checks.txt`: `<Command> · <short SHA> ·
+Run the block's `Command` in turns, `cd <BASE_TREE> && <Command>` then `cd "$WT" && <Command>`, as many times each as the `Pass rule` says. Save one line with `bash scripts/box.sh perf "$PROOF" '<line>'`, the line `<Command> · <short SHA> ·
 <metric>: <base median> → <head median> <unit>, median of <n> in
 turns, spread <low> to <high> (local machine)`. A base median outside the `Before` spread adds ` (issue Baseline: <Before>)` before `(local machine)`, per `../../core/github/pr-shape.md` § Proof. Then `bash ../../core/git/base-tree.sh --remove <BASE_TREE>`.
 

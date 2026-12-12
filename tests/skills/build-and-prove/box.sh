@@ -377,6 +377,35 @@ t_box_gates_replaces_special() {
 pnpm e2e · $sha · not run: no browser" "$(cat "$P/checks.txt")"
 }
 
+t_box_perf_writes_line() {
+  # Given: a Gate line, and an older perf line
+  special_fixture
+  box gates "$P" -- 'pnpm test'
+  box perf "$P" 'bench · 0f0f0f0 · p50: 130 → 90 ms, median of 5 in turns, spread 88 to 93 (sandbox)'
+  # When: run twice
+  box perf "$P" 'bench · 1a2b3c4 · p50: 120 → 80 ms, median of 5 in turns, spread 78 to 83 (sandbox)'
+  box perf "$P" 'bench · 1a2b3c4 · p50: 120 → 80 ms, median of 5 in turns, spread 78 to 83 (sandbox)'
+  # Then
+  eq exit 0 "$code"
+  eq checks "pnpm test · $sha · 116 passed, 0 failed (sandbox)
+bench · 1a2b3c4 · p50: 120 → 80 ms, median of 5 in turns, spread 78 to 83 (sandbox)" "$(cat "$P/checks.txt")"
+}
+
+t_box_gates_keeps_perf() {
+  # Given: a perf line measured on 1a2b3c4, then a new commit
+  special_fixture
+  box gates "$P" -- 'pnpm test'
+  box perf "$P" 'bench · 1a2b3c4 · p50: 120 → 80 ms, median of 5 in turns, spread 78 to 83 (sandbox)'
+  git -C "$R" commit -q --allow-empty -m next
+  sha2="$(git -C "$R" rev-parse --short HEAD)"
+  # When
+  box gates "$P" -- 'pnpm test'
+  # Then
+  eq exit 0 "$code"
+  eq checks "pnpm test · $sha2 · 116 passed, 0 failed (sandbox)
+bench · 1a2b3c4 · p50: 120 → 80 ms, median of 5 in turns, spread 78 to 83 (sandbox)" "$(cat "$P/checks.txt")"
+}
+
 t_box_gates_ci() {
   # Given
   special_fixture
@@ -799,6 +828,8 @@ cases=(
   "gates writes a --not-run line|t_box_gates_not_run"
   "gates runs the saved special Gates again on a call that names none|t_box_gates_keeps_special"
   "gates replaces the saved special Gates on a call that names one|t_box_gates_replaces_special"
+  "perf writes its line into checks.txt in place of the older one|t_box_perf_writes_line"
+  "gates writes the saved perf line again with its own SHA|t_box_gates_keeps_perf"
   "gates --ci leaves a Gate CI runs to CI and runs the rest in the Sandbox|t_box_gates_ci"
   "gates --ci needs no Sandbox when CI runs every Gate|t_box_gates_ci_no_sandbox"
   "gates --ci needs no proofbox when CI runs every Gate|t_box_gates_ci_no_proofbox"
