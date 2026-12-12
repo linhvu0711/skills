@@ -2359,6 +2359,28 @@ t_fs_catch_up_after_own_rebase() {
   eq ahead 1 "$(git -C "$T/remote.git" rev-list --count feat/42-a..feat/43-b)"
 }
 
+t_fs_catch_up_keeps_onto_tip() {
+  # Given: #42 placed and ready, main moved on, and a check found it due;
+  # the remote moves main again once the move pushes feat/42-a
+  fs_one_layer; fs_push main.txt "main moves"; fs_go check acme/app
+  local tip; tip="$(git -C "$T/remote.git" rev-parse main)"
+  cat > "$T/remote.git/hooks/post-receive" <<'HOOK'
+#!/usr/bin/env bash
+while read -r _ _ ref; do
+  [ "$ref" = refs/heads/feat/42-a ] || continue
+  later="$(GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid \
+    git commit-tree -p refs/heads/main -m later 'refs/heads/main^{tree}')"
+  git update-ref refs/heads/main "$later"
+done
+HOOK
+  chmod +x "$T/remote.git/hooks/post-receive"
+  git -C "$T/remote.git" config core.hooksPath "$T/remote.git/hooks"
+  # When
+  fs_go catch-up acme/app
+  # Then
+  eq on "$tip" "$(fs_state -r '.stack.layers[0].on')"
+}
+
 t_fs_pass_rechecks_ready() {
   # Given: #42 and #43 placed and ready, and a check that passed both; then
   # #42's last run goes red
@@ -2599,6 +2621,7 @@ cases=(
   "a pass that reached the top catches up a Layer that fell behind again|t_fs_pass_rechecks_lower"
   "a pass that reached the top goes back to a Layer that is no longer ready|t_fs_pass_rechecks_ready"
   "catch-up replays only the Layer's own commits after its thread rebased it|t_fs_catch_up_after_own_rebase"
+  "catch-up records the onto tip the move used, not a newer one|t_fs_catch_up_keeps_onto_tip"
   "a ship-stack Run with no Layer is done|t_fs_stack_empty_done"
   "finish before the merge lists the open PRs|t_fs_finish_before_merge"
   "finish after the merge closes the epic and updates main|t_fs_finish_after_merge"

@@ -13,7 +13,7 @@
 # `branch -f`, or `reset --keep` in the clean worktree that holds it.
 #
 # Prints one line:
-#   MOVED <pr-url> <old>..<new>                         (exit 0)
+#   MOVED <pr-url> <old>..<new> onto <base>             (exit 0)
 #   SKIP <pr-url>: cannot fetch <branch>                (exit 1)
 #   SKIP <pr-url>: <branch> has <n> commit(s) not on origin
 #   SKIP <pr-url>: worktree <path> has uncommitted changes
@@ -22,6 +22,8 @@
 #   SKIP <pr-url>: <branch> has merge commits; move it by hand
 #   CLASH <pr-url>: <files>                             (the rebase is aborted)
 #   SKIP <pr-url>: push refused: <git's last line>
+# <old> and <new> are the branch's tips before and after, and <base> the tip
+# of <onto> the rebase used, each a full SHA.
 # A temp worktree git cannot remove prints `WARN <path>: <git's last line>`
 # on stderr. A wrong command line prints the usage on stderr, exit 64.
 set -euo pipefail
@@ -51,7 +53,7 @@ tmp="$(mktemp -d)"; pwt=""; trap 'drop_tmp; rmdir "$tmp" 2>/dev/null || true' EX
 stop() { printf '%s\n' "$1"; exit 1; }
 
 g fetch -q origin "$onto" "$branch" 2>/dev/null || stop "SKIP $url: cannot fetch $branch"
-old="$(g rev-parse "origin/$branch")"
+old="$(g rev-parse "origin/$branch")"; base="$(g rev-parse "origin/$onto")"
 if g show-ref -q --verify "refs/heads/$branch"; then
   n="$(g rev-list --count "origin/$branch..$branch")"
   [ "$n" -eq 0 ] || stop "SKIP $url: $branch has $n commit(s) not on origin"
@@ -65,7 +67,7 @@ pwt="$tmp/wt"
 up="$(git -C "$pwt" merge-base "$fork_point" HEAD)" || stop "SKIP $url: no commit in common with $onto"
 # A rebase drops merge commits, and with them any resolution made there.
 [ "$(git -C "$pwt" rev-list --merges --count "$up..HEAD")" -eq 0 ] || stop "SKIP $url: $branch has merge commits; move it by hand"
-if ! git -C "$pwt" rebase -q --onto "origin/$onto" "$up" >/dev/null 2>&1; then
+if ! git -C "$pwt" rebase -q --onto "$base" "$up" >/dev/null 2>&1; then
   files="$(git -C "$pwt" diff --name-only --diff-filter=U | tr '\n' ',' | sed 's/,$//; s/,/, /g')"
   git -C "$pwt" rebase --abort
   stop "CLASH $url: $files"
@@ -78,4 +80,4 @@ drop_tmp
 if [ -n "$hold" ]; then git -C "$hold" reset -q --keep "$new"
 elif g show-ref -q --verify "refs/heads/$branch"; then g branch -f "$branch" "$new" >/dev/null
 fi
-printf 'MOVED %s %s..%s\n' "$url" "${old:0:7}" "${new:0:7}"
+printf 'MOVED %s %s..%s onto %s\n' "$url" "$old" "$new" "$base"

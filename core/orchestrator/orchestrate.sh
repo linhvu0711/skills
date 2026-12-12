@@ -619,7 +619,7 @@ cmd_start() {
 observe() {
   # The set first, then each round of issues it brings: the open sub-issues
   # of an issue in it, and the follow-ups a PR that closes one lists.
-  local got todo new t3list issues joined statuses stack=false layer_prs="{}" left="[]" followups="[]"
+  local got todo new t3list issues joined statuses step stack=false layer_prs="{}" left="[]" followups="[]"
   issues="{}"; joined="[]"
   # A proposal that names a route no longer on the list, as `xxl` before cut
   # replaced it, is dropped, so its issue is proposed again.
@@ -632,8 +632,8 @@ observe() {
   if [ "$(jq -r .skill <<<"$S")" = ship-stack ]; then
     stack=true
     layer_prs="$(stack_prs)"
-    stack_link
-    stack_comment
+    run_step step stack_link "$layer_prs"
+    run_step step stack_comment "$layer_prs"
     followups="$(jq -c --arg h "$slug" "$followups_jq"'[.[] | select(. != null) | .body // "" | followups | "\($h)#\(.)"]' <<<"$layer_prs")"
   fi
   todo="$(jq -c .set <<<"$S")"
@@ -643,9 +643,11 @@ observe() {
     issues="$(jq -c --argjson g "$got" '. + $g' <<<"$issues")"
     new="$(jq -c --argjson S "$S" "$joins" <<<"$got")"
     if [ "$stack" = true ]; then
-      stack_judge "$(jq -c --argjson S "$S" --argjson f "$followups" '. + $f
+      run_step step stack_judge "$(jq -c --argjson S "$S" --argjson f "$followups" '. + $f
         | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end)
-        | map(select(. as $x | ($S.set | index([$x]) | not) and ($S.removed | index([$x]) | not) and ($S.stack.judging | has($x) | not)))' <<<"$new")"
+        | map(select(. as $x | ($S.set | index([$x]) | not) and ($S.removed | index([$x]) | not) and ($S.stack.judging | has($x) | not)))' <<<"$new")" \
+        "$issues" "$layer_prs"
+      left="$(jq -c --argjson s "$step" '. + $s.left' <<<"$left")"
       new="[]"; followups="[]"
     fi
     S="$(jq -c --argjson new "$new" '.set += $new | .made = (.made // []) + $new' <<<"$S")"
@@ -837,12 +839,15 @@ observe() {
      | {ref, label: $row.label, stage, command, thread, link, status: $t.status, run: $t.run, now: $now}] end' <<<"$S")"
   local catch_up=null board_stack=null
   if [ "$stack" = true ]; then
-    stack_on
-    stack_pass
+    run_step step stack_on
+    run_step step stack_pass "$stages" "$statuses" "$layer_prs" "$sent"
+    catch_up="$(jq -c .catch_up <<<"$step")"
+    sends="$(jq -c --argjson s "$step" '. + $s.sends' <<<"$sends")"
+    sent="$(jq -c --argjson s "$step" '. + $s.sent' <<<"$sent")"
     # A ship-stack Run is done when the pass has passed every Layer: its PRs
     # stay open, for the user to merge.
-    if stack_built && jq -e '.stack.pass != null and .stack.pass.at == (.stack.layers | length)' <<<"$S" >/dev/null; then done=true; else done=false; fi
-    board_stack="$(stack_board)"
+    if stack_built "$stages" "$statuses" "$layer_prs" && jq -e '.stack.pass != null and .stack.pass.at == (.stack.layers | length)' <<<"$S" >/dev/null; then done=true; else done=false; fi
+    board_stack="$(stack_board "$rows" "$gone_rows" "$layer_prs" "$statuses" "$sends")"
   fi
   local judge
   judge="$(jq -c '[(.stack.judging // {}) | to_entries[] | select(.value.asked == null) | {ref: .key} + (.value | {label, title, sub_of, lines, in_diff, layer_pr})]' <<<"$S")"
@@ -872,6 +877,16 @@ read_run() {
   [ "$(jq .timer.fails <<<"$S")" -lt "$fail_limit" ] || "$1" "$why"
   save
   die "$stop"
+}
+
+# run_step <var> <step> [args...]: runs a stack step in $( ) with set -e on
+# again, since bash turns it off there. S takes the state the step prints,
+# when it prints one, and <var> gets the step's whole JSON for its other keys.
+run_step() {
+  local json
+  json="$(set -euo pipefail; "${@:2}")"
+  if jq -e 'has("state")' <<<"$json" >/dev/null; then S="$(jq -c .state <<<"$json")"; fi
+  printf -v "$1" '%s' "$json"
 }
 
 # check_at_limit <why>: no one wakes the agent's own check; its stop line says
@@ -966,11 +981,14 @@ cmd_started() {
 cmd_place() {
   [ $# -eq 3 ] || die_usage "usage: orchestrate.sh place <owner/repo> --thread <thread-id> <issue> <worktree> <branch>"
   led_run
-  local r
+  local r step was
   r="$(to_ref "$1")" || exit
   [ "$(jq -r .skill <<<"$S")" = ship-stack ] || die "place is only for a ship-stack Run"
   [ "$(jq --arg r "$r" '.set | index([$r]) != null' <<<"$S")" = true ] || die "$(label_of "$r") is not in the set"
-  stack_place "$r" "$2" "$3"
+  was="$S"
+  run_step step stack_place "$r" "$2" "$3"
+  jq -en --argjson a "$was" --argjson b "$S" '$a == $b' >/dev/null || save
+  jq -r .answer <<<"$step"
 }
 
 # finish: after the user merged the Stack, close-epics and sync. Said
@@ -994,7 +1012,12 @@ cmd_catch_up() {
   [ $# -eq 0 ] || die_usage "usage: orchestrate.sh catch-up <owner/repo> --thread <thread-id>"
   led_run
   [ "$(jq -r .skill <<<"$S")" = ship-stack ] || die "catch-up is only for a ship-stack Run"
-  stack_catch_up
+  local prs step
+  prs="$(stack_prs)"
+  run_step step stack_catch_up "$prs"
+  save
+  jq -r .line <<<"$step"
+  return "$(jq -r .code <<<"$step")"
 }
 
 # judged <issue> in|out|ask <why>: the orchestrator's judgment of an issue a
