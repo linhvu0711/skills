@@ -443,7 +443,7 @@ The issues a Run works through. It is fixed at the start, from a list, an epic, 
 _Avoid_: queue, backlog, scope
 
 **Router**:
-The shared script that reads one issue and gives the step its next thread runs and the effort that thread gets, or no step with the reason. Both run-in-t3 and the orchestrator use it.
+The shared script that reads one issue and gives the step its next thread runs, the model and effort that thread gets, and for small /ship work the Opus model it falls back to, or no step with the reason. Both run-in-t3 and the orchestrator use it, and /ship asks it for its own work.
 _Avoid_: decider, dispatcher, kickoff
 
 **Proposal**:

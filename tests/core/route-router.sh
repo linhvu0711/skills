@@ -93,10 +93,10 @@ t_rr_ship_efforts() {
     '["size/XXL","difficulty/easy"]' '["size/S","difficulty/easy","difficulty/hard"]'; do
     # When
     rr_go "$labs"
-    lines="$lines${lines:+ · }$(jq -r '"\(.step) \(.effort)"' <<<"$out")"
+    lines="$lines${lines:+ · }$(jq -r '"\(.step) \(.model) \(.effort) \(.fallback.effort // "none")"' <<<"$out")"
   done
   # Then
-  eq lines "ship medium · ship high · ship xhigh · ship medium · ship xhigh" "$lines"
+  eq lines "ship gemini-4-neon medium medium · ship gemini-4-neon medium high · ship opus xhigh none · ship opus medium none · ship gemini-4-neon high xhigh" "$lines"
 }
 
 t_rr_ready_to_build() {
@@ -104,7 +104,7 @@ t_rr_ready_to_build() {
   # When
   rr_go '["ready-to-build","size/XS","difficulty/hard"]'
   # Then
-  has stdout '"effort":"xhigh"' "$out"
+  has stdout '"model":"gemini-4-neon","model_from":"default","effort":"high"' "$out"
 }
 
 t_rr_rate() {
@@ -112,8 +112,8 @@ t_rr_rate() {
   # When
   rr_go '["size/S"]'
   # Then
-  has stdout '"effort":"high"' "$out"
-  has stdout '"pr":null,"rate":true}' "$out"
+  has stdout '"effort":"medium"' "$out"
+  has stdout '"size":"S","rate":true}' "$out"
 }
 
 t_rr_set_effort_not_rated() {
@@ -139,7 +139,7 @@ t_rr_answer_routes() {
   rr_go '["p1"]' -- --answer ship --size m
   # Then
   has stdout '"stage":"unlabeled","step":"ship"' "$out"
-  has stdout '"effort":"high"' "$out"
+  has stdout '"model":"gemini-4-neon","model_from":"default","effort":"medium"' "$out"
   has stdout '"reason":"answer ship, size M"' "$out"
 }
 
@@ -195,7 +195,7 @@ cases=(
   "a bug starts triage|t_rr_bug"
   "a seed starts grill|t_rr_seed"
   "an XXL ticket ships|t_rr_xxl_ships"
-  "ship effort by difficulty|t_rr_ship_efforts"
+  "ship model and effort by size and difficulty|t_rr_ship_efforts"
   "ready-to-build keeps the difficulty effort|t_rr_ready_to_build"
   "an unrated ticket asks to be rated|t_rr_rate"
   "a set effort is not rated|t_rr_set_effort_not_rated"

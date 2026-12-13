@@ -92,12 +92,13 @@ kt_go() {
   run env -u T3CODE_CLI_PATH PATH="$path" "$t3" KICKOFF_DEV_ROOT="$T/dev" KICKOFF_REPO_MAP="$T/map.tsv" bash "$K" "$@"
 }
 
-# kt_thread <step> <effort> <reason> <message> <title> <project>: the thread
-# line for the checkout at $T/dev/app.
+# kt_thread <step> <model> <effort> <fallback-json> <reason> <message> <title> <project>:
+# the thread line for the checkout at $T/dev/app.
 kt_thread() {
-  jq -cn --arg step "$1" --arg effort "$2" --arg reason "$3" --arg message "$4" --arg title "$5" --arg project "$6" --arg path "$T/dev/app" \
-    '{step: $step, model: "opus", model_from: "default", effort: $effort, effort_from: "default", reason: $reason,
-      path: $path, slash_command: "/\($step)", message: $message, thread_title: $title, project: $project}'
+  jq -cn --arg step "$1" --arg model "$2" --arg effort "$3" --argjson fallback "$4" --arg reason "$5" --arg message "$6" \
+    --arg title "$7" --arg project "$8" --arg path "$T/dev/app" \
+    '{step: $step, model: $model, model_from: "default", effort: $effort, effort_from: "default", reason: $reason,
+      path: $path, slash_command: "/\($step)", message: $message, thread_title: $title, project: $project, fallback: $fallback}'
 }
 
 t_kt_route_steps() {
@@ -109,7 +110,7 @@ t_kt_route_steps() {
   eq exit 0 "$code"
   eq stdout '{"number":42,"title":"Login fails","parent":null,"stage":"bug","step":"triage","stop":false,"model":"opus","model_from":"default","effort":"high","effort_from":"default","reason":"bug","pr":null}
 {"number":43,"title":"Fix export","parent":null,"stage":"pr","step":"ready-pr","stop":false,"model":"opus","model_from":"default","effort":"medium","effort_from":"default","reason":"open PR https://github.com/acme/app/pull/80","pr":"https://github.com/acme/app/pull/80"}
-{"number":44,"title":"Export orders","parent":null,"stage":"ticket","step":"ship","stop":false,"model":"opus","model_from":"default","effort":"medium","effort_from":"default","reason":"size S","pr":null}' "$out"
+{"number":44,"title":"Export orders","parent":null,"stage":"ticket","step":"ship","stop":false,"model":"gemini-4-neon","model_from":"default","effort":"medium","effort_from":"default","reason":"size S","pr":null,"fallback":{"model":"opus","effort":"medium"},"size":"S"}' "$out"
 }
 
 t_kt_bug_thread() {
@@ -119,7 +120,7 @@ t_kt_bug_thread() {
   kt_go thread acme/app triage 42
   # Then
   eq exit 0 "$code"
-  eq stdout "$(kt_thread triage high bug "/triage #42" "#42 Login fails" found)" "$out"
+  eq stdout "$(kt_thread triage opus high null bug "/triage #42" "#42 Login fails" found)" "$out"
 }
 
 t_kt_pr_thread() {
@@ -129,7 +130,7 @@ t_kt_pr_thread() {
   kt_go thread acme/app ready-pr 43
   # Then
   eq exit 0 "$code"
-  eq stdout "$(kt_thread ready-pr medium "open PR https://github.com/acme/app/pull/80" "/ready-pr #80" "#43 Fix export" found)" "$out"
+  eq stdout "$(kt_thread ready-pr opus medium null "open PR https://github.com/acme/app/pull/80" "/ready-pr #80" "#43 Fix export" found)" "$out"
 }
 
 t_kt_ship_thread() {
@@ -139,7 +140,7 @@ t_kt_ship_thread() {
   kt_go thread acme/app ship 44
   # Then
   eq exit 0 "$code"
-  eq stdout "$(kt_thread ship medium "size S" "/ship #44" "#44 Export orders" found)" "$out"
+  eq stdout "$(kt_thread ship gemini-4-neon medium '{"model":"opus","effort":"medium"}' "size S" "/ship #44" "#44 Export orders" found)" "$out"
 }
 
 t_kt_adds_project_once() {
@@ -150,8 +151,8 @@ t_kt_adds_project_once() {
   kt_go thread acme/app ship 44
   # Then
   eq "project add calls" "project add $T/dev/app" "$(grep '^project add' "$T/t3.log")"
-  eq "run 1" "$(kt_thread ship medium "size S" "/ship #44" "#44 Export orders" added)" "$first"
-  eq "run 2" "$(kt_thread ship medium "size S" "/ship #44" "#44 Export orders" found)" "$out"
+  eq "run 1" "$(kt_thread ship gemini-4-neon medium '{"model":"opus","effort":"medium"}' "size S" "/ship #44" "#44 Export orders" added)" "$first"
+  eq "run 2" "$(kt_thread ship gemini-4-neon medium '{"model":"opus","effort":"medium"}' "size S" "/ship #44" "#44 Export orders" found)" "$out"
 }
 
 t_kt_t3_off_path() {
@@ -162,7 +163,7 @@ t_kt_t3_off_path() {
   kt_go off-path thread acme/app ship 44
   # Then
   eq exit 0 "$code"
-  eq stdout "$(kt_thread ship medium "size S" "/ship #44" "#44 Export orders" added)" "$out"
+  eq stdout "$(kt_thread ship gemini-4-neon medium '{"model":"opus","effort":"medium"}' "size S" "/ship #44" "#44 Export orders" added)" "$out"
 }
 
 t_kt_run_of_epic() {
@@ -183,7 +184,18 @@ t_kt_grouped_level() {
   # When
   kt_go thread acme/app --difficulty 12=hard ship 12 14
   # Then
-  has stdout '"effort":"xhigh"' "$out"
+  eq stdout "$(kt_thread ship gemini-4-neon high '{"model":"opus","effort":"xhigh"}' "size M of 2 tickets" "/ship #70 #12 #14" "#12 #14 Add CSV" found)" "$out"
+}
+
+t_kt_grouped_total_l() {
+  # Given: #12 (size/M, difficulty/easy) and #14 (size/M, difficulty/medium) of epic #70
+  kt_setup found
+  jq -c --argjson l '[{"name":"size/M"},{"name":"difficulty/easy"}]' '.data.repository.i12.labels.nodes = $l' "$FAKE_GH/graphql.app.json" > "$T/g.json"
+  mv "$T/g.json" "$FAKE_GH/graphql.app.json"
+  # When
+  kt_go thread acme/app ship 12 14
+  # Then
+  eq stdout "$(kt_thread ship opus high null "size L of 2 tickets" "/ship #70 #12 #14" "#12 #14 Add CSV" found)" "$out"
 }
 
 t_kt_whole_epic() {
@@ -334,7 +346,7 @@ t_kt_pick_thread() {
   kt_go thread acme/app --pick 44=triage triage 44
   # Then
   eq exit 0 "$code"
-  eq stdout "$(kt_thread triage high "you picked /triage" "/triage #44" "#44 Export orders" found)" "$out"
+  eq stdout "$(kt_thread triage opus high null "you picked /triage" "/triage #44" "#44 Export orders" found)" "$out"
 }
 
 t_kt_label_writes() {
@@ -393,6 +405,7 @@ t_kt_size_alone() {
 cases=(
   "route gives each issue its step|t_kt_route_steps"
   "a grouped thread takes the highest level|t_kt_grouped_level"
+  "a grouped thread of total size L runs on Opus|t_kt_grouped_total_l"
   "a bug thread is triage at high|t_kt_bug_thread"
   "a PR thread names the PR|t_kt_pr_thread"
   "a size S thread is ship at medium|t_kt_ship_thread"

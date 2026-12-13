@@ -18,19 +18,21 @@ Name a model, an effort, or how far `/ship` goes ("review the plan first", "ship
 
 ## What you get
 
-The shared Router reads each issue's labels and open PRs and picks the skill and the effort. You can name `/triage`, `/grill`, or `/ready-pr` for an issue, as "triage 44", "grill it", or "ready the PR", and it beats the labels. A pick does not apply to a closed issue or to an epic itself, and `/ready-pr` needs one open PR:
+The shared Router reads each issue's labels and open PRs and picks the skill, the model, and the effort. You can name `/triage`, `/grill`, or `/ready-pr` for an issue, as "triage 44", "grill it", or "ready the PR", and it beats the labels. A pick does not apply to a closed issue or to an epic itself, and `/ready-pr` needs one open PR:
 
-| Issue | Skill | Effort |
-|---|---|---|
-| `bug` | `/triage` | high |
-| `seed` | `/grill` | high |
-| one open PR closes it | `/ready-pr` on that PR | medium |
-| `manual` | `/complete-task`, which posts what the task is and starts at once | medium |
-| `difficulty/easy` | `/ship` | medium |
-| `difficulty/medium`, or none | `/ship` | high |
-| `difficulty/hard` | `/ship` | xhigh |
+| Issue | Skill | Model | Effort |
+|---|---|---|---|
+| `bug` | `/triage` | opus | high |
+| `seed` | `/grill` | opus | high |
+| one open PR closes it | `/ready-pr` on that PR | opus | medium |
+| `manual` | `/complete-task`, which posts what the task is and starts at once | opus | medium |
+| size XS to M, `difficulty/easy`, `/medium`, or none | `/ship` | gemini-4-neon | medium |
+| size XS to M, `difficulty/hard` | `/ship` | gemini-4-neon | high |
+| size L and up, `difficulty/easy` | `/ship` | opus | medium |
+| size L and up, `difficulty/medium`, or none | `/ship` | opus | high |
+| size L and up, `difficulty/hard` | `/ship` | opus | xhigh |
 
-Every thread runs on opus unless you name a model. Each issue gets its own thread unless your words group `/ship` tickets, as "12 and 14 together"; a grouped thread runs at the highest effort among them. A ticket with no difficulty label is rated by a helper before its thread starts, and the label and the two answers go on the issue. Issues that need different skills each get their own thread, and when your words leave the grouping unclear, it asks before it starts anything.
+A thread runs on the model in the table unless you name one. When Neon cannot run, the thread starts on Opus at the effort L work gets. Each issue gets its own thread unless your words group `/ship` tickets, as "12 and 14 together". A grouped thread takes the sizes of its tickets added up and the hardest Difficulty among them. A ticket with no difficulty label is rated by a helper before its thread starts, and the label and the two answers go on the issue. Issues that need different skills each get their own thread, and when your words leave the grouping unclear, it asks before it starts anything.
 
 An issue with no label that picks a skill gets a proposal: the skill it guesses, the effort, the reason, and a short quote from the issue. Nothing starts until you say yes. Your yes goes on the issue as a label (`bug`, `seed`, `manual`, or a size), so no skill has to guess that issue again.
 

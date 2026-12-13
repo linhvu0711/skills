@@ -1404,7 +1404,7 @@ t_fs_proposed_prints_row() {
   fs_go proposed acme/app 42 ship --size M
   # Then
   eq exit 0 "$code"
-  eq stdout '{"ref":"acme/app#42","label":"#42","route":"ship","size":"M","model":"opus","effort":"high"}' "$out"
+  eq stdout '{"ref":"acme/app#42","label":"#42","route":"ship","size":"M","model":"gemini-4-neon","effort":"medium"}' "$out"
   eq proposals '{"acme/app#42":{"route":"ship","answer":null,"size":"M"}}' "$(fs_state .proposals)"
 }
 
@@ -1436,7 +1436,7 @@ t_fs_ship_proposal_size_launches() {
   fs_go check acme/app
   # Then
   eq exit 0 "$code"
-  has stdout '"command":"ship","mode":"","model":"opus","model_from":"default","effort":"high","effort_from":"default","reason":"answer ship, size S"' "$out"
+  has stdout '"command":"ship","mode":"","model":"gemini-4-neon","model_from":"default","effort":"medium","effort_from":"default","reason":"answer ship, size S"' "$out"
 }
 
 t_fs_label_wins_proposal_size() {
@@ -1492,7 +1492,7 @@ t_fs_rated_starts_on_level() {
   # When
   fs_go check acme/app
   # Then
-  has stdout '"effort":"xhigh"' "$out"
+  has stdout '"model":"gemini-4-neon","model_from":"default","effort":"high"' "$out"
   has stdout '"rate":[]' "$out"
 }
 
@@ -1505,7 +1505,7 @@ t_fs_failed_rating_starts_high() {
   # When
   fs_go check acme/app
   # Then
-  has stdout '"effort":"high","effort_from":"default"' "$out"
+  has stdout '"effort":"medium","effort_from":"default"' "$out"
 }
 
 t_fs_ship_yes_rates() {
@@ -1586,7 +1586,7 @@ t_fs_ship_answer_size_starts() {
   fs_go check acme/app
   # Then
   has stdout '"message":"/ship #42"' "$out"
-  has stdout '"effort":"high"' "$out"
+  has stdout '"effort":"medium"' "$out"
 }
 
 t_fs_changed_answer_swaps_label() {
@@ -2549,7 +2549,7 @@ cases=(
   "a ready-to-build ticket with no size ships|t_fs_ready_to_build_ships"
   "an unrated ticket is listed and waits|t_fs_unrated_waits"
   "a rated ticket starts on its level|t_fs_rated_starts_on_level"
-  "a failed rating starts on high|t_fs_failed_rating_starts_high"
+  "a failed rating starts on medium|t_fs_failed_rating_starts_high"
   "a ship yes writes the difficulty|t_fs_ship_yes_rates"
   "a quiet thread's row says to restart it|t_fs_quiet_thread_restart_action"
   "a yes writes the label that fits|t_fs_yes_writes_labels"
