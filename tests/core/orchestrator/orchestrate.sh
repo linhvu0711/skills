@@ -176,7 +176,7 @@ t_fs_ticket_starts_ship() {
   # Then
   eq exit 0 "$code"
   has stdout '"command":"ship","mode":"","model":"opus","model_from":"default","effort":"high","effort_from":"default"' "$out"
-  has stdout '"message":"/ship #42"' "$out"
+  has stdout '"message":"/ship --here #42"' "$out"
   has stdout '"thread_title":"#42 Export orders"' "$out"
   lacks stdout '"runtime_mode"' "$out"
 }
@@ -543,7 +543,7 @@ t_fs_closed_blockers_free() {
   fs_go check acme/app
   # Then
   has stdout '"free":true,"blocked_by":[]' "$out"
-  has stdout '"message":"/ship #42"' "$out"
+  has stdout '"message":"/ship --here #42"' "$out"
 }
 
 t_fs_restart_fresh_thread() {
@@ -792,7 +792,7 @@ t_fs_ship_merge_one() {
   fs_go check acme/app
   # Then
   has stdout '"command":"ship","mode":"merge"' "$out"
-  has stdout '"message":"/ship --merge #42"' "$out"
+  has stdout '"message":"/ship --merge --here #42"' "$out"
 }
 
 t_fs_ship_merge_all() {
@@ -1394,7 +1394,7 @@ t_fs_added_unlabeled_listed() {
   fs_go check acme/app
   # Then
   has stdout '"propose":["acme/app#43"]' "$out"
-  has stdout '"message":"/ship #42"' "$out"
+  has stdout '"message":"/ship --here #42"' "$out"
 }
 
 t_fs_proposed_prints_row() {
@@ -1470,7 +1470,7 @@ t_fs_ship_answer_starts() {
   # When
   fs_go check acme/app
   # Then
-  has stdout '"message":"/ship #42"' "$out"
+  has stdout '"message":"/ship --here #42"' "$out"
 }
 
 t_fs_unrated_waits() {
@@ -1527,7 +1527,7 @@ t_fs_ready_to_build_ships() {
   fs_go check acme/app
   # Then
   eq exit 0 "$code"
-  has stdout '"message":"/ship #42"' "$out"
+  has stdout '"message":"/ship --here #42"' "$out"
   has stdout '"effort":"medium"' "$out"
   has stdout '"stage":"ticket"' "$out"
   eq chip refactor "$(fs_board -r '.issues[0].chip')"
@@ -1586,7 +1586,7 @@ t_fs_ship_answer_size_starts() {
   eq proposal '{"route":"grill","answer":"ship","size":"M","labeled":"size/M"}' "$(fs_state '.proposals["acme/app#42"]')"
   fs_go check acme/app
   # Then
-  has stdout '"message":"/ship #42"' "$out"
+  has stdout '"message":"/ship --here #42"' "$out"
   has stdout '"effort":"medium"' "$out"
 }
 
@@ -1975,7 +1975,7 @@ t_fs_blocked_by_placed_starts_on_top() {
   fs_go check acme/app
   # Then
   local msg; msg="$(jq -r '.starts[0].message' <<<"$out")"
-  has message "/ship --ready #43 on feat/42-a --place 'bash " "$msg"
+  has message "/ship --ready --here #43 on feat/42-a --place 'bash " "$msg"
   eq "message end" " place acme/app --thread f1 acme/app#43'" "${msg##*orchestrate.sh}"
 }
 

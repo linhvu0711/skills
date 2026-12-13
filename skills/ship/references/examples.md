@@ -32,7 +32,7 @@ Step 2 picks `merge`: `copy change in one file, no risk in the plan`. Typing `/s
 
 `Route: local (no UI)`. One PR, 72 on `main`, with `Closes #71, closes #73`, and `READY`. Its diff matches the plan. `merge.sh` on 72 prints `MERGED … squash 7c1d2e3`, and GitHub closes #71 and #73. Prune. One report block.
 
-**User:** `/ship --ready #44 on feat/42-teams --place 'bash place.sh 44'`, from a caller.
+**User:** `/ship --ready --here #44 on feat/42-teams --place 'bash place.sh 44'`, from a caller.
 
 make-plan plans #44 with `Base: feat/42-teams`. build-and-prove ends `BUILT feat/44-invite-emails`. Step 6 runs `bash place.sh 44 <WT> feat/44-invite-emails` from the session's folder, and its last line is `MOVE feat/43-invite`. Ship takes the merge base of `HEAD` and `origin/feat/42-teams`, fetches `feat/43-invite`, rebases `--onto origin/feat/43-invite`, and runs build-and-prove's follow-up with `rebased on feat/43-invite` and `--base feat/43-invite`. It asks again and gets `BASE feat/43-invite`. make-pr opens the PR on `feat/43-invite`, and ready-pr readies it. Report: `Ship mode: ready (set) · none`.
 

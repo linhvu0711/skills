@@ -75,11 +75,11 @@ The Router, `../../core/route/router.sh`, reads one issue and gives the step its
 
 **User:** `/run-in-t3 https://github.com/acme/shop/issues/42`, in a T3 chat; #42 is `size/S` and `difficulty/easy`.
 
-`kickoff.sh route acme/shop 42` gives step `ship`, model `gemini-4-neon`, effort `medium`, and fallback `opus` at `medium`. `kickoff.sh thread acme/shop ship 42` gives `message` `/ship #42`. T3's model list holds `gemini-4-neon` under Antigravity, with effort option `thought_level`, and the project with that `workspaceRoot` is found. One thread launch, and its first turn still runs after the wait. Say `#42 Export orders as CSV → [#42 Export orders as CSV](t3-thread://v1/…) · /ship · gemini-4-neon medium (default) · size S`. Stop.
+`kickoff.sh route acme/shop 42` gives step `ship`, model `gemini-4-neon`, effort `medium`, and fallback `opus` at `medium`. `kickoff.sh thread acme/shop ship 42` gives `message` `/ship --here #42`. T3's model list holds `gemini-4-neon` under Antigravity, with effort option `thought_level`, and the project with that `workspaceRoot` is found. One thread launch, and its first turn still runs after the wait. Say `#42 Export orders as CSV → [#42 Export orders as CSV](t3-thread://v1/…) · /ship · gemini-4-neon medium (default) · size S`. Stop.
 
 **User:** `/run-in-t3 12 and 14 together, 15 alone`; #12 is `size/S` and `difficulty/easy`, #14 `size/M` and `difficulty/medium`, #15 `bug`.
 
-`route` gives #12 and #14 `ship`, #15 `triage`. The words group the two tickets and give #15 its own thread: `thread acme/shop ship 12 14` gives `message` `/ship #12 #14`, model `gemini-4-neon`, effort `medium`, fallback `opus` at `high`, reason `size M of 2 tickets`; `thread acme/shop triage 15` gives `/triage #15` at `high`. With no words after `12 14 15`, ask first: two steps.
+`route` gives #12 and #14 `ship`, #15 `triage`. The words group the two tickets and give #15 its own thread: `thread acme/shop ship 12 14` gives `message` `/ship --here #12 #14`, model `gemini-4-neon`, effort `medium`, fallback `opus` at `high`, reason `size M of 2 tickets`; `thread acme/shop triage 15` gives `/triage #15` at `high`. With no words after `12 14 15`, ask first: two steps.
 
 **User:** `/run-in-t3 44, triage it`; #44 is `size/S`.
 

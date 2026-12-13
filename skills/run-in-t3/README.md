@@ -46,7 +46,7 @@ The chat gets one line per thread, then one line per issue with no thread:
 #16 Old idea · no thread, skipped
 ```
 
-The thread gets the command with issue numbers, not URLs: `/ship #12 #14`, `/triage #42`, or `/ready-pr #80`. If `gh` in that checkout sees another repo, as a fork clone can, it gets the full URLs.
+The thread gets the command with issue numbers, not URLs: `/ship --here #12 #14`, `/triage #42`, or `/ready-pr #80`. If `gh` in that checkout sees another repo, as a fork clone can, it gets the full URLs.
 
 The script makes the repo a T3 project if it is not one yet. The agent starts each thread with T3's own tool, because `t3 thread start` cannot set the effort. Each thread runs on the newest T3 model of that name, in the permission mode of the chat that starts it. Your tree stays as it is: any branch, edits or not.
 

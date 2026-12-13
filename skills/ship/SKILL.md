@@ -34,9 +34,10 @@ Mark each item in progress as it starts and done as it ends. A step the run does
 
 ## Forms
 
-The arguments are `/make-plan`'s, every form of them, passed to it unchanged. An issue or PR is named any way make-plan takes: a URL, a number, or words that point at one. Three things come off first and never reach make-plan:
+The arguments are `/make-plan`'s, every form of them, passed to it unchanged. An issue or PR is named any way make-plan takes: a URL, a number, or words that point at one. Four things come off first and never reach make-plan:
 
-- `--review`, `--ready`, or `--merge`, the first word after `/ship`: it sets the ship mode (step 2). One at most. With none, the agent picks.
+- `--review`, `--ready`, or `--merge`, among the first words after `/ship`: it sets the ship mode (step 2). One at most. With none, the agent picks.
+- `--here`, among the first words after `/ship`, with the mode in either order: the run builds in this thread on its model, and § Model does not run. A thread another skill starts gets it.
 - `devin` or `cursor`, first or last of the rest: it names a cloud executor. It decides only where the build runs (step 3).
 - `--place '<command>'`, the last word of the line, quoted: a caller's place command (§ Place command). It turns on step 6.
 
@@ -46,6 +47,7 @@ The arguments are `/make-plan`'s, every form of them, passed to it unchanged. An
 - `/ship <epic>`: the whole epic, one plan, one PR.
 - `/ship <any of the above> on <pr>` or `on <branch>`: the PR opens on that PR's branch, or on that branch. With no `on`, it opens on the repo's base branch.
 - `/ship --merge <any of the above>`, `--ready`, or `--review`: the same, with the ship mode set.
+- `/ship --here <any of the above>`: the same, built in this thread on its model.
 - `/ship <any of the above> devin` or `… cursor`: the same, built in the cloud. With an option: `/ship --merge devin <issue>`.
 - `/ship <any of the above> --place '<command>'`: a caller's form (§ Place command).
 - `/ship`, no issue named, words after it or none: what this chat holds picks the start (§ No issue): a follow-up for the build this chat started, the plan this chat made, or a chat plan of the work this chat agreed on.

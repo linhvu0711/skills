@@ -140,7 +140,7 @@ t_kt_ship_thread() {
   kt_go thread acme/app ship 44
   # Then
   eq exit 0 "$code"
-  eq stdout "$(kt_thread ship gemini-4-neon medium '{"model":"opus","effort":"medium"}' "size S" "/ship #44" "#44 Export orders" found)" "$out"
+  eq stdout "$(kt_thread ship gemini-4-neon medium '{"model":"opus","effort":"medium"}' "size S" "/ship --here #44" "#44 Export orders" found)" "$out"
 }
 
 t_kt_adds_project_once() {
@@ -151,8 +151,8 @@ t_kt_adds_project_once() {
   kt_go thread acme/app ship 44
   # Then
   eq "project add calls" "project add $T/dev/app" "$(grep '^project add' "$T/t3.log")"
-  eq "run 1" "$(kt_thread ship gemini-4-neon medium '{"model":"opus","effort":"medium"}' "size S" "/ship #44" "#44 Export orders" added)" "$first"
-  eq "run 2" "$(kt_thread ship gemini-4-neon medium '{"model":"opus","effort":"medium"}' "size S" "/ship #44" "#44 Export orders" found)" "$out"
+  eq "run 1" "$(kt_thread ship gemini-4-neon medium '{"model":"opus","effort":"medium"}' "size S" "/ship --here #44" "#44 Export orders" added)" "$first"
+  eq "run 2" "$(kt_thread ship gemini-4-neon medium '{"model":"opus","effort":"medium"}' "size S" "/ship --here #44" "#44 Export orders" found)" "$out"
 }
 
 t_kt_t3_off_path() {
@@ -163,7 +163,7 @@ t_kt_t3_off_path() {
   kt_go off-path thread acme/app ship 44
   # Then
   eq exit 0 "$code"
-  eq stdout "$(kt_thread ship gemini-4-neon medium '{"model":"opus","effort":"medium"}' "size S" "/ship #44" "#44 Export orders" added)" "$out"
+  eq stdout "$(kt_thread ship gemini-4-neon medium '{"model":"opus","effort":"medium"}' "size S" "/ship --here #44" "#44 Export orders" added)" "$out"
 }
 
 t_kt_run_of_epic() {
@@ -173,7 +173,7 @@ t_kt_run_of_epic() {
   kt_go thread acme/app ship 12 14
   # Then
   eq exit 0 "$code"
-  eq message "/ship #70 #12 #14" "$(jq -r .message <<<"$out")"
+  eq message "/ship --here #70 #12 #14" "$(jq -r .message <<<"$out")"
 }
 
 t_kt_grouped_level() {
@@ -184,7 +184,7 @@ t_kt_grouped_level() {
   # When
   kt_go thread acme/app --difficulty 12=hard ship 12 14
   # Then
-  eq stdout "$(kt_thread ship gemini-4-neon high '{"model":"opus","effort":"xhigh"}' "size M of 2 tickets" "/ship #70 #12 #14" "#12 #14 Add CSV" found)" "$out"
+  eq stdout "$(kt_thread ship gemini-4-neon high '{"model":"opus","effort":"xhigh"}' "size M of 2 tickets" "/ship --here #70 #12 #14" "#12 #14 Add CSV" found)" "$out"
 }
 
 t_kt_grouped_total_l() {
@@ -195,7 +195,7 @@ t_kt_grouped_total_l() {
   # When
   kt_go thread acme/app ship 12 14
   # Then
-  eq stdout "$(kt_thread ship opus high null "size L of 2 tickets" "/ship #70 #12 #14" "#12 #14 Add CSV" found)" "$out"
+  eq stdout "$(kt_thread ship opus high null "size L of 2 tickets" "/ship --here #70 #12 #14" "#12 #14 Add CSV" found)" "$out"
 }
 
 t_kt_whole_epic() {
@@ -205,7 +205,7 @@ t_kt_whole_epic() {
   kt_go thread acme/app ship 70
   # Then
   eq exit 0 "$code"
-  eq line "/ship #70|size M of 2 tickets|#70 Order export" "$(jq -r '[.message, .reason, .thread_title] | join("|")' <<<"$out")"
+  eq line "/ship --here #70|size M of 2 tickets|#70 Order export" "$(jq -r '[.message, .reason, .thread_title] | join("|")' <<<"$out")"
 }
 
 t_kt_route_epic() {
@@ -271,7 +271,7 @@ t_kt_repo_case() {
   kt_go thread acme/app ship 73
   # Then
   eq exit 0 "$code"
-  eq message "/ship #73" "$(jq -r .message <<<"$out")"
+  eq message "/ship --here #73" "$(jq -r .message <<<"$out")"
 }
 
 t_kt_other_repo_parent() {
@@ -281,7 +281,7 @@ t_kt_other_repo_parent() {
   kt_go thread acme/app ship 46 47
   # Then
   eq exit 0 "$code"
-  eq message "/ship #46 #47" "$(jq -r .message <<<"$out")"
+  eq message "/ship --here #46 #47" "$(jq -r .message <<<"$out")"
 }
 
 t_kt_stack_on_open_pr() {
@@ -292,7 +292,7 @@ t_kt_stack_on_open_pr() {
   kt_go thread acme/app --on 80 ship 44
   # Then
   eq exit 0 "$code"
-  eq line "/ship #44 on #80|#44 on #80 Export orders" "$(jq -r '[.message, .thread_title] | join("|")' <<<"$out")"
+  eq line "/ship --here #44 on #80|#44 on #80 Export orders" "$(jq -r '[.message, .thread_title] | join("|")' <<<"$out")"
 }
 
 t_kt_stack_on_merged_pr() {
@@ -326,7 +326,7 @@ t_kt_on_pr_url() {
   kt_go thread acme/app --on https://github.com/acme/app/pull/80 ship 44
   # Then
   eq exit 0 "$code"
-  eq line "/ship #44 on #80|#44 on #80 Export orders" "$(jq -r '[.message, .thread_title] | join("|")' <<<"$out")"
+  eq line "/ship --here #44 on #80|#44 on #80 Export orders" "$(jq -r '[.message, .thread_title] | join("|")' <<<"$out")"
 }
 
 t_kt_on_branch() {
@@ -336,7 +336,7 @@ t_kt_on_branch() {
   kt_go thread acme/app --on feat/teams ship 44
   # Then
   eq exit 0 "$code"
-  eq line "/ship #44 on feat/teams|#44 on feat/teams Export orders" "$(jq -r '[.message, .thread_title] | join("|")' <<<"$out")"
+  eq line "/ship --here #44 on feat/teams|#44 on feat/teams Export orders" "$(jq -r '[.message, .thread_title] | join("|")' <<<"$out")"
 }
 
 t_kt_pick_thread() {
