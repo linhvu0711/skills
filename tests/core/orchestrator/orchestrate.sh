@@ -176,7 +176,7 @@ t_fs_ticket_starts_ship() {
   # Then
   eq exit 0 "$code"
   has stdout '"command":"ship","mode":"","model":"opus","model_from":"default","effort":"high","effort_from":"default"' "$out"
-  has stdout '"message":"/ship #42"' "$out"
+  has stdout '"message":"/ship --here #42"' "$out"
   has stdout '"thread_title":"#42 Export orders"' "$out"
   lacks stdout '"runtime_mode"' "$out"
 }
@@ -543,7 +543,7 @@ t_fs_closed_blockers_free() {
   fs_go check acme/app
   # Then
   has stdout '"free":true,"blocked_by":[]' "$out"
-  has stdout '"message":"/ship #42"' "$out"
+  has stdout '"message":"/ship --here #42"' "$out"
 }
 
 t_fs_restart_fresh_thread() {
@@ -792,7 +792,7 @@ t_fs_ship_merge_one() {
   fs_go check acme/app
   # Then
   has stdout '"command":"ship","mode":"merge"' "$out"
-  has stdout '"message":"/ship --merge #42"' "$out"
+  has stdout '"message":"/ship --merge --here #42"' "$out"
 }
 
 t_fs_ship_merge_all() {
@@ -1394,7 +1394,7 @@ t_fs_added_unlabeled_listed() {
   fs_go check acme/app
   # Then
   has stdout '"propose":["acme/app#43"]' "$out"
-  has stdout '"message":"/ship #42"' "$out"
+  has stdout '"message":"/ship --here #42"' "$out"
 }
 
 t_fs_proposed_prints_row() {
@@ -1404,7 +1404,7 @@ t_fs_proposed_prints_row() {
   fs_go proposed acme/app 42 ship --size M
   # Then
   eq exit 0 "$code"
-  eq stdout '{"ref":"acme/app#42","label":"#42","route":"ship","size":"M","model":"opus","effort":"high"}' "$out"
+  eq stdout '{"ref":"acme/app#42","label":"#42","route":"ship","size":"M","model":"gemini-4-neon","effort":"medium"}' "$out"
   eq proposals '{"acme/app#42":{"route":"ship","answer":null,"size":"M"}}' "$(fs_state .proposals)"
 }
 
@@ -1436,7 +1436,8 @@ t_fs_ship_proposal_size_launches() {
   fs_go check acme/app
   # Then
   eq exit 0 "$code"
-  has stdout '"command":"ship","mode":"","model":"opus","model_from":"default","effort":"high","effort_from":"default","reason":"answer ship, size S"' "$out"
+  has stdout '"command":"ship","mode":"","model":"gemini-4-neon","model_from":"default","effort":"medium","effort_from":"default","reason":"answer ship, size S"' "$out"
+  has stdout ',"fallback":{"model":"opus","effort":"high"}}' "$out"
 }
 
 t_fs_label_wins_proposal_size() {
@@ -1469,7 +1470,7 @@ t_fs_ship_answer_starts() {
   # When
   fs_go check acme/app
   # Then
-  has stdout '"message":"/ship #42"' "$out"
+  has stdout '"message":"/ship --here #42"' "$out"
 }
 
 t_fs_unrated_waits() {
@@ -1492,7 +1493,7 @@ t_fs_rated_starts_on_level() {
   # When
   fs_go check acme/app
   # Then
-  has stdout '"effort":"xhigh"' "$out"
+  has stdout '"model":"gemini-4-neon","model_from":"default","effort":"high"' "$out"
   has stdout '"rate":[]' "$out"
 }
 
@@ -1505,7 +1506,7 @@ t_fs_failed_rating_starts_high() {
   # When
   fs_go check acme/app
   # Then
-  has stdout '"effort":"high","effort_from":"default"' "$out"
+  has stdout '"effort":"medium","effort_from":"default"' "$out"
 }
 
 t_fs_ship_yes_rates() {
@@ -1526,7 +1527,7 @@ t_fs_ready_to_build_ships() {
   fs_go check acme/app
   # Then
   eq exit 0 "$code"
-  has stdout '"message":"/ship #42"' "$out"
+  has stdout '"message":"/ship --here #42"' "$out"
   has stdout '"effort":"medium"' "$out"
   has stdout '"stage":"ticket"' "$out"
   eq chip refactor "$(fs_board -r '.issues[0].chip')"
@@ -1585,8 +1586,8 @@ t_fs_ship_answer_size_starts() {
   eq proposal '{"route":"grill","answer":"ship","size":"M","labeled":"size/M"}' "$(fs_state '.proposals["acme/app#42"]')"
   fs_go check acme/app
   # Then
-  has stdout '"message":"/ship #42"' "$out"
-  has stdout '"effort":"high"' "$out"
+  has stdout '"message":"/ship --here #42"' "$out"
+  has stdout '"effort":"medium"' "$out"
 }
 
 t_fs_changed_answer_swaps_label() {
@@ -1974,7 +1975,7 @@ t_fs_blocked_by_placed_starts_on_top() {
   fs_go check acme/app
   # Then
   local msg; msg="$(jq -r '.starts[0].message' <<<"$out")"
-  has message "/ship --ready #43 on feat/42-a --place 'bash " "$msg"
+  has message "/ship --ready --here #43 on feat/42-a --place 'bash " "$msg"
   eq "message end" " place acme/app --thread f1 acme/app#43'" "${msg##*orchestrate.sh}"
 }
 
@@ -2549,7 +2550,7 @@ cases=(
   "a ready-to-build ticket with no size ships|t_fs_ready_to_build_ships"
   "an unrated ticket is listed and waits|t_fs_unrated_waits"
   "a rated ticket starts on its level|t_fs_rated_starts_on_level"
-  "a failed rating starts on high|t_fs_failed_rating_starts_high"
+  "a failed rating starts on medium|t_fs_failed_rating_starts_high"
   "a ship yes writes the difficulty|t_fs_ship_yes_rates"
   "a quiet thread's row says to restart it|t_fs_quiet_thread_restart_action"
   "a yes writes the label that fits|t_fs_yes_writes_labels"

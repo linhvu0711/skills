@@ -1,19 +1,22 @@
 # Launch a T3 thread
 
-Shared by every skill that starts a command in a new T3 Code thread. The caller holds a JSON line with `model`, `effort`, `path`, `thread_title`, and `message`, as run-in-t3's kickoff script prints it. This file starts the thread from that line with T3's tools. A `stop:` line below ends the caller's run: nothing started.
+Shared by every skill that starts a command in a new T3 Code thread. The caller holds a JSON line with `model`, `effort`, `fallback`, `path`, `thread_title`, and `message`, as run-in-t3's kickoff script prints it. `fallback` is null, or the `model` and `effort` the work runs on when the line's model cannot. This file starts the thread from that line with T3's tools. A `stop:` line below ends the caller's run: nothing started. A caller that starts several threads runs steps 1 to 3 for each line, then step 4 once.
 
 ## Steps
 
-1. **Model.** T3 keeps an alias as given and does not map it to a model, so you map it. A full model name, such as `claude-opus-5-5`, passes as is. An alias (`opus`, `sonnet`, `haiku`): call `orchestrator_capabilities` with `search` set to the alias, and take the first model of the `claudeAgent` provider whose id starts with `claude-<alias>-`. None: say `stop: T3 has no <alias> model` and stop.
+1. **Model.** Call `orchestrator_capabilities` with `search` set to the model. The place whose models hold the id is the provider, and that model's effort option names the key the effort goes in (`../subagents/harness.md` § T3). T3 keeps an alias as given and does not map it, so you map it: for `opus`, `sonnet`, or `haiku`, take the first `claudeAgent` model whose id starts with `claude-<alias>-`. A full model name, such as `claude-opus-5-5`, passes as is.
+
+   The model cannot run for a reason **Next try** in `../subagents/facts.md` § Skill agents names that shows before the start: its place is off, T3 lists no such model or no such effort for it, or it is in Antigravity and your mode is not `full-access`. Then, with a `fallback`: take its model and effort in place of the line's, set `fallback` to null, hold the note `on <fallback model>: <why>`, with the line's model by its short name, as `on opus: Neon needs full-access`, and do this step again. With none: say `stop: T3 cannot run <model> <effort>: <why>` and stop.
 2. **Project.** Call `t3_project_list`, and page with `nextCursor` until a project's `workspaceRoot` equals `path`. Hold its `id`. None: say `stop: no T3 project for <path>` and stop.
 3. **Thread.** One `t3_thread_launch`:
    - `projectId`: the id from step 2
    - `title`: `thread_title`
    - `message`: `message`
-   - `modelSelection`: `{instanceId: "claudeAgent", model: <the id from step 1>, options: {effort: <effort>}}`
+   - `modelSelection`: `{instanceId: <the place's providerInstanceId>, model: <the id from step 1>, options: {<its effort option>: <effort>}}`
    - no `runtimeMode`: the thread takes your mode, and T3 gives a thread no mode above its starter's.
    - no `workspaceStrategy`: the command makes its own worktree.
 
    An error or no reply: call `t3_thread_list` on that project before you try again, so you do not start the thread twice. Its title is there: it started.
+4. **First turn.** For each thread whose line still had a `fallback` when it started. **Next try** names one more reason a model cannot run, after the start: a first turn that fails at once. A Neon first turn fails about a second after it starts when the Antigravity quota is out, and the thread stays open. After the last launch, call `t3_thread_wait` on the last such thread with `timeoutMs: 45000`. A timeout means its turn still runs, so go on. Then read each such thread's latest run: the wait's answer for that thread, `t3_thread_read` for the others. A run that `failed`: read its error item's title, settle the thread with `t3_thread_organize`, `action: settle`, and run steps 1 and 3 again with the fallback's model and effort and `fallback` null. Hold the note `on opus: Neon failed: <error title>`, as `on opus: Neon failed: Usage limit reached`. The new thread's link takes the old one's place.
 
-Done when the thread runs and you hold its `link` from the reply.
+Done when each line's thread runs or its stop line is said, and you hold each running thread's `link` and its note, if it has one.

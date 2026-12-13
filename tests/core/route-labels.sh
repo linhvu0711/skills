@@ -81,6 +81,19 @@ t_kl_label_spec() {
   eq colors "6E7781,C5DEF5,8250DF,3FA9B0,F4C2E0,E26FB4,A8236F" "$got"
 }
 
+t_kl_size_total() {
+  # Given: labels.sh sourced
+  T="$(cd "$(mktemp -d)" && pwd -P)"
+  local sizes got="" sep=""
+  for sizes in "S S" "M M" "XS S" "L"; do
+    # When
+    run bash -c '. "$1"; shift; size_total "$@"' _ "$L" $sizes
+    got="$got$sep$out"; sep=" "
+  done
+  # Then
+  eq totals "M L S L" "$got"
+}
+
 cases=(
   "size/M reads as M|t_kl_size_slash"
   "Size: Medium reads as M|t_kl_size_words"
@@ -89,4 +102,5 @@ cases=(
   "a size label with a line range reads as its size|t_kl_size_with_range"
   "an XXL label is XXL|t_kl_size_xxl"
   "label_spec gives each answer label its color|t_kl_label_spec"
+  "size_total bands the summed sizes|t_kl_size_total"
 )

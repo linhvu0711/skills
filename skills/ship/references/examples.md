@@ -4,6 +4,10 @@
 
 make-plan runs its short path and writes the plan. Step 2 picks `ready`: `small fix, no schema or API, no risk in the plan`. Summary printed, no page, no wait. `Route: local (no UI)`. build-and-prove: worktree `~/development/worktrees/acme/shop/fix-57-export-date-iso` from `main`, no Sandbox in Coding, this session builds, every slice test on the local machine. CI runs `pnpm test`, so it is left to CI; `pnpm lint` runs in a Sandbox started for it. `BUILT fix/57-export-date-iso`, `Walks: none (no UI)`. make-pr opens PR 61 with the proof folder's `Proof` part. ready-pr: `READY https://github.com/acme/shop/pull/61`. Report, with `Ship mode: ready · small fix, no schema or API, no risk in the plan` above the `READY` line.
 
+**User:** `/ship #88` in a T3 thread on Opus xhigh; #88 has no labels.
+
+§ Model sizes it S and rates it medium, writes `labeled #88 size/S` and the rating, and the Router gives gemini-4-neon medium. The thread differs, so it starts `#88 Export orders` on Neon with `/ship --here #88`, prints `Moved to <link> · gemini-4-neon medium · size S`, and ends. Nothing is planned in the first thread.
+
 **User:** `/ship --ready https://github.com/acme/shop/issues/42` on Sonnet; the plan has three UI walks and two videos.
 
 The user typed the mode: `ready`. The plan's Blast radius lists a new column; you would have picked `review`. The worry is held. `Route: local (3 walks)`. build-and-prove builds in this session, the walker films two videos, round 2 passes. make-pr attaches the screenshots and videos. ready-pr readies PR 44. Report: `Ship mode: ready (set) · plan adds a column; I would have asked for a review`.
@@ -32,7 +36,7 @@ Step 2 picks `merge`: `copy change in one file, no risk in the plan`. Typing `/s
 
 `Route: local (no UI)`. One PR, 72 on `main`, with `Closes #71, closes #73`, and `READY`. Its diff matches the plan. `merge.sh` on 72 prints `MERGED … squash 7c1d2e3`, and GitHub closes #71 and #73. Prune. One report block.
 
-**User:** `/ship --ready #44 on feat/42-teams --place 'bash place.sh 44'`, from a caller.
+**User:** `/ship --ready --here #44 on feat/42-teams --place 'bash place.sh 44'`, from a caller.
 
 make-plan plans #44 with `Base: feat/42-teams`. build-and-prove ends `BUILT feat/44-invite-emails`. Step 6 runs `bash place.sh 44 <WT> feat/44-invite-emails` from the session's folder, and its last line is `MOVE feat/43-invite`. Ship takes the merge base of `HEAD` and `origin/feat/42-teams`, fetches `feat/43-invite`, rebases `--onto origin/feat/43-invite`, and runs build-and-prove's follow-up with `rebased on feat/43-invite` and `--base feat/43-invite`. It asks again and gets `BASE feat/43-invite`. make-pr opens the PR on `feat/43-invite`, and ready-pr readies it. Report: `Ship mode: ready (set) · none`.
 

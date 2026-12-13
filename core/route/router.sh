@@ -4,7 +4,7 @@
 # orchestrator ask it; it never calls GitHub, so a caller that holds many
 # issues reads them once and asks for each.
 #
-# Usage: router.sh [--pick <step>] [--answer <word>] [--size XS|S|M|L|XL|XXL] [--difficulty easy|medium|hard] [--model M] [--effort E] < <issue json>
+# Usage: router.sh [--pick <step>] [--answer <word>] [--size XS|S|M|L|XL|XXL] [--total XS|S|M|L|XL|XXL|none] [--difficulty easy|medium|hard] [--model M] [--effort E] < <issue json>
 #
 # stdin: one issue in the shape GitHub's GraphQL API gives it: number,
 # state, labels {nodes {name}}, subIssues {nodes}, and
@@ -18,7 +18,9 @@
 # labels.sh, and --size goes with --answer ship. An answer counts only when
 # no label routes the issue: a label always wins. --difficulty is the level a
 # caller rated and holds; a difficulty label wins over it. --model and
-# --effort are the user's, and win over the row.
+# --effort are the user's, and win over the row. --total is the size of the
+# work a /ship thread runs, given by a caller that groups tickets; none means
+# a ticket's size is unknown.
 #
 # The rows, the first that holds:
 #   closed                      done      no step
@@ -34,9 +36,10 @@
 #   none of these               unlabeled no step: propose one
 #
 # Exit 0: one JSON line: stage, step, stop, model, model_from, effort,
-# effort_from, reason, pr, and rate: true, only then, for a sized ticket to
-# ship that has no Difficulty and no set effort, so the caller rates it
-# first. A null step has null model and effort. stop is
+# effort_from, reason, pr; fallback and size on a ship line only: fallback
+# is null or the model and effort to run on when the model cannot; and
+# rate: true, only then, for a sized ticket to ship that has no Difficulty
+# and no set effort, so the caller rates it first. A null step has null model and effort. stop is
 # true when a step should run and cannot, so the caller shows the reason as
 # a wait: two or more open PRs, or a ready-pr pick or answer with no open PR.
 # Exit 1: jq is not installed, `stop: jq is not installed` on stderr.
@@ -49,11 +52,11 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 . "$here/labels.sh"
 
 . "$here/../die.sh"
-usage="usage: router.sh [--pick $pick_list] [--answer $route_list] [--size $size_list] [--difficulty $difficulty_list] [--model M] [--effort E] < <issue json>"
+usage="usage: router.sh [--pick $pick_list] [--answer $route_list] [--size $size_list] [--total $size_list|none] [--difficulty $difficulty_list] [--model M] [--effort E] < <issue json>"
 
 command -v jq >/dev/null || die "jq is not installed"
 
-pick=""; answer=""; size=""; given_level=""; set_model=""; set_effort=""
+pick=""; answer=""; size=""; total=""; given_level=""; set_model=""; set_effort=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --pick)
@@ -65,6 +68,11 @@ while [ $# -gt 0 ]; do
     --size)
       size="$(printf '%s' "${2:-}" | tr '[:lower:]' '[:upper:]')"
       one_of "$size_list" "$size" || die_usage "$usage" "--size must be $(spelled "$size_list"), got: ${2:-nothing}"
+      shift 2 ;;
+    --total)
+      total="$(printf '%s' "${2:-}" | tr '[:upper:]' '[:lower:]')"
+      [ "$total" = none ] || { total="$(printf '%s' "$total" | tr '[:lower:]' '[:upper:]')"; one_of "$size_list" "$total"; } \
+        || die_usage "$usage" "--total must be $(spelled "$size_list|none"), got: ${2:-nothing}"
       shift 2 ;;
     --difficulty)
       one_of "$difficulty_list" "${2:-}" || die_usage "$usage" "--difficulty must be $(spelled "$difficulty_list"), got: ${2:-nothing}"
@@ -87,6 +95,11 @@ labels="$(jq -r '(.labels.nodes // [])[].name | ascii_downcase' <<<"$issue")"
 has() { grep -qxF "$1" <<<"$labels"; }
 read -r kind label_size <<<"$(issue_kind "$issue")"
 level="$(difficulty_of "$issue")"
+case "$total" in
+  "") ship_size="${label_size:-$size}" ;;
+  none) ship_size="" ;;
+  *) ship_size="$total" ;;
+esac
 [ -n "$level" ] || level="$given_level"
 prs="$(jq -r '(.closedByPullRequestsReferences.nodes // [])[] | select(.state == "OPEN") | .url' <<<"$issue")"
 pr_count="$(jq '[(.closedByPullRequestsReferences.nodes // [])[] | select(.state == "OPEN")] | length' <<<"$issue")"
@@ -102,23 +115,37 @@ effort_of() {
   esac
 }
 
+# small_effort: the effort of the ship row's model.
+small_effort() {
+  case "$level" in hard) echo high ;; *) echo medium ;; esac
+}
+
 # out <stage> <step> <reason> [stop] [pr]: the line, with the model and
 # effort for a step.
 out() {
-  local model="" effort="" model_from="" effort_from="" rate=false
+  local model="" effort="" model_from="" effort_from="" fb_model="" fb_effort="" rate=false
   if [ -n "$2" ]; then
     model="$analysis_model"; model_from=default
     effort="$(effort_of "$2")"; effort_from=default
-    if [ -n "$set_model" ]; then model="$set_model"; model_from=set; fi
     if [ -n "$set_effort" ]; then effort="$set_effort"; effort_from=set; fi
+    if [ -n "$set_model" ]; then
+      model="$set_model"; model_from=set
+    elif [ "$2" = ship ] && one_of "$small_ship_sizes" "$ship_size"; then
+      fb_model="$model"; fb_effort="$effort"
+      model="$small_ship_model"
+      [ -n "$set_effort" ] || effort="$(small_effort)"
+    fi
   fi
   if [ "$1" = ticket ] && [ "$2" = ship ] && [ -n "$label_size" ] && [ -z "$level" ] && [ -z "$set_effort" ]; then rate=true; fi
   jq -cn --arg stage "$1" --arg step "$2" --arg reason "$3" --arg stop "${4:-false}" --arg pr "${5:-}" \
     --arg model "$model" --arg model_from "$model_from" --arg effort "$effort" --arg effort_from "$effort_from" \
+    --arg fb_model "$fb_model" --arg fb_effort "$fb_effort" --arg ship_size "$ship_size" \
     --argjson rate "$rate" \
     'def n: if . == "" then null else . end;
      {stage: $stage, step: ($step | n), stop: ($stop == "true"), model: ($model | n), model_from: ($model_from | n),
       effort: ($effort | n), effort_from: ($effort_from | n), reason: $reason, pr: ($pr | n)}
+     + (if $step == "ship" then {fallback: (if $fb_model == "" then null else {model: $fb_model, effort: $fb_effort} end),
+          size: ($ship_size | n)} else {} end)
      + (if $rate then {rate: true} else {} end)'
   exit 0
 }
@@ -143,11 +170,11 @@ case "$kind" in
   seed) out seed grill seed ;;
   ticket)
     if has ready-to-build; then out ticket ship ready-to-build; fi
-    out ticket ship "size $label_size" ;;
+    out ticket ship "size ${ship_size:-unknown}" ;;
 esac
 case "$answer" in
   grill|triage) out unlabeled "$answer" "answer $answer" ;;
-  ship) out unlabeled ship "answer ship, size $size" ;;
+  ship) out unlabeled ship "answer ship, size ${ship_size:-unknown}" ;;
   ready-pr) out unlabeled "" "#$number has no open PR" true ;;
   task) out unlabeled "" "answer task: yours" ;;
   close) out unlabeled "" "answer close: yours to close" ;;

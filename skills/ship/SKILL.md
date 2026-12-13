@@ -34,9 +34,10 @@ Mark each item in progress as it starts and done as it ends. A step the run does
 
 ## Forms
 
-The arguments are `/make-plan`'s, every form of them, passed to it unchanged. An issue or PR is named any way make-plan takes: a URL, a number, or words that point at one. Three things come off first and never reach make-plan:
+The arguments are `/make-plan`'s, every form of them, passed to it unchanged. An issue or PR is named any way make-plan takes: a URL, a number, or words that point at one. Four things come off first and never reach make-plan:
 
-- `--review`, `--ready`, or `--merge`, the first word after `/ship`: it sets the ship mode (step 2). One at most. With none, the agent picks.
+- `--review`, `--ready`, or `--merge`, among the first words after `/ship`: it sets the ship mode (step 2). One at most. With none, the agent picks.
+- `--here`, among the first words after `/ship`, with the mode in either order: the run builds in this thread on its model, and § Model does not run. A thread another skill starts gets it.
 - `devin` or `cursor`, first or last of the rest: it names a cloud executor. It decides only where the build runs (step 3).
 - `--place '<command>'`, the last word of the line, quoted: a caller's place command (§ Place command). It turns on step 6.
 
@@ -46,15 +47,27 @@ The arguments are `/make-plan`'s, every form of them, passed to it unchanged. An
 - `/ship <epic>`: the whole epic, one plan, one PR.
 - `/ship <any of the above> on <pr>` or `on <branch>`: the PR opens on that PR's branch, or on that branch. With no `on`, it opens on the repo's base branch.
 - `/ship --merge <any of the above>`, `--ready`, or `--review`: the same, with the ship mode set.
+- `/ship --here <any of the above>`: the same, built in this thread on its model.
 - `/ship <any of the above> devin` or `… cursor`: the same, built in the cloud. With an option: `/ship --merge devin <issue>`.
 - `/ship <any of the above> --place '<command>'`: a caller's form (§ Place command).
 - `/ship`, no issue named, words after it or none: what this chat holds picks the start (§ No issue): a follow-up for the build this chat started, the plan this chat made, or a chat plan of the work this chat agreed on.
 
 The PR closes every issue the plan names: its head issue and each ticket on its `Tickets:` line.
 
+## Model
+
+In T3, per `../../core/subagents/harness.md` § T3, run this before step 1, unless the line holds `--here` or § No issue case 1 or 2 holds. Outside T3 it does not run. It finds the model and effort the Router gives the work, and moves the run to a new thread when this thread has another.
+
+1. **Size.** Issues: `bash ../run-in-t3/scripts/kickoff.sh route <owner/repo> <n>...`. A route line with no step that asks for a proposal: size it per `../../core/route/propose.md` § Size, rate it per `../../core/route/rate.md`, and write both with `kickoff.sh label <owner/repo> <n> ship --size <size>` and `kickoff.sh rate <owner/repo> <n> --unknowns <answer> "<why>" --stakes <answer> "<why>"`. A route line with `rate: true`: rate it and write the rating. Post each line they print, `not labeled #<n>: <why>` too, and go on. Work with no issue (§ No issue case 3): write the brief now, per `../make-plan/SKILL.md` step 2 § Chat plan, size and rate it the same way, and add `Size:` and `Difficulty:` lines to it.
+2. **Line.** Issues: `kickoff.sh thread <owner/repo> [--mode <mode>] [--answer <n>=ship --size <n>=<size>]... [--difficulty <n>=<level>]... [--on <pr|branch>] ship <n>...`, with the size and level of each issue you sized or rated, so it routes when a label was not written. Work with no issue: `printf '{"number":0,"state":"OPEN"}' | bash ../../core/route/router.sh --answer ship --size <size> --difficulty <level>`, with `path` the checkout's root and `thread_title` the brief's title. The `message` is this `/ship` line as typed, with `--here` after `/ship`; work with no issue adds a blank line and the brief.
+3. **Compare.** Follow `../../core/launch/launch-t3.md` step 1 on the line, so it holds the model and effort a launch would start, the fallback taken when Neon cannot run. Read this thread's model and effort with `t3_thread_configure`, changing nothing. Both the same: go on to step 1 here; when launch-t3 step 1 held a note, print `Model: <model> <effort> · <note>` first, as `Model: opus high · on opus: Neon needs full-access`.
+4. **Move.** Follow launch-t3.md steps 2 to 4 with that line. Print `Moved to <link> · <model> <effort> · <reason>`, with ` · <note>` when the launch held one, and end the run: nothing is planned or built here.
+
+Staying: a `stop:` from kickoff or launch-t3, an issue or code that cannot be read, or no size or Difficulty: print `Model: staying on <model> <effort>: <why>` and go on to step 1 here.
+
 ## Steps
 
-1. **Plan.** A plan this chat made (§ No issue): skip this step. Else read `../make-plan/SKILL.md` and follow its steps 1 to 9 whole: base copy, issue, gate, facts, forks, plan, done rule, check, page. Its stop points are yours: a base that cannot be fetched, a gate that fails, a `manual` ticket, a claimed ticket you do not build anyway, a stale step, and every big fork (one question per message, wait), the plan check's questions included. Step 9 changes: run `build_page.py` on the `.md` and fix its problem lines on stderr, as make-plan says, but serve, open, publish, print, and wait for nothing yet; step 2 does that.
+1. **Plan.** In T3, § Model first. A plan this chat made (§ No issue): skip this step. Else read `../make-plan/SKILL.md` and follow its steps 1 to 9 whole: base copy, issue, gate, facts, forks, plan, done rule, check, page. Its stop points are yours: a base that cannot be fetched, a gate that fails, a `manual` ticket, a claimed ticket you do not build anyway, a stale step, and every big fork (one question per message, wait), the plan check's questions included. Step 9 changes: run `build_page.py` on the `.md` and fix its problem lines on stderr, as make-plan says, but serve, open, publish, print, and wait for nothing yet; step 2 does that.
 
    A worktree or branch an earlier ticket left goes only through `bash ../clean-worktrees/scripts/prune-worktrees.sh`, run from the session's folder. It removes a clean worktree whose PR merged at its last commit, and also one with no PR whose tip is in the default branch, as a worktree another ticket just made is. So run it only when no other ticket is building in this repo; when you cannot tell, leave the old worktree for step 9 or the end of the run. One it keeps stays, with its reason in the report. Never remove one by hand, with `git worktree remove` or `git branch -D`.
 

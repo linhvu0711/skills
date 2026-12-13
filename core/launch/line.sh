@@ -17,9 +17,11 @@
 #
 # Exit 0: one JSON line: path, command, mode, slash_command, message.
 # slash_command is the step as the thread runs it, with its ship mode or
-# --ready, as `/ship --merge`; message is slash_command, a space, and the
-# target, as `/ship --merge #42` or `/ship #70 #12 #14`. The target is a number when gh in the
-# checkout names the issue's repo, else the URL.
+# --ready, as `/ship --merge`; message is slash_command, ` --here` for ship,
+# a space, and the target, as `/ship --merge --here #42` or
+# `/ship --here #70 #12 #14`; --here keeps the thread from moving to another
+# model. The target is a number when gh in the checkout names the issue's
+# repo, else the URL.
 # Exit 1: a CLI it needs is not installed. Exit 3: no checkout of the repo on
 # this machine. Each has its reason as the last `stop:` line on stderr. Exit
 # 64: a wrong command line, with the usage after the reason.
@@ -113,4 +115,5 @@ fi
 
 jq -cn --arg path "$path" --arg command "$step" --arg mode "$mode" --arg target "$target" \
   '("/\($command)" + (if $mode != "" then " --\($mode)" else "" end)) as $slash
-   | {path: $path, command: $command, mode: $mode, slash_command: $slash, message: "\($slash) \($target)"}'
+   | (if $command == "ship" then "\($slash) --here" else $slash end) as $head
+   | {path: $path, command: $command, mode: $mode, slash_command: $slash, message: "\($head) \($target)"}'

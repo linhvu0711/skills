@@ -58,6 +58,22 @@ difficulty_level() {
   case "$highs" in 0) echo easy ;; 1) echo medium ;; 2) echo hard ;; esac
 }
 
+# size_total <size>...: the size of the work of several tickets: the middle
+# of each size's band added up, then banded by ../sizing/size.py, which holds
+# the scale. A word that is not on size_list makes the total unknown: nothing.
+size_total() {
+  local s sum=0
+  for s in "$@"; do
+    # The middle of each band of ../sizing/size.md.
+    case "$s" in
+      XS) sum=$((sum + 5)) ;; S) sum=$((sum + 20)) ;; M) sum=$((sum + 65)) ;;
+      L) sum=$((sum + 300)) ;; XL) sum=$((sum + 750)) ;; XXL) sum=$((sum + 1000)) ;;
+      *) return 0 ;;
+    esac
+  done
+  python3 "$(dirname "${BASH_SOURCE[0]}")/../sizing/size.py" --lines "$sum"
+}
+
 # The allow-lists, each a |-list.
 effort_list='low|medium|high|xhigh|max'
 ship_mode_list='review|ready|merge'
@@ -74,6 +90,11 @@ route_list='grill|triage|ship|ready-pr|task|close|cut'
 # gives /grill and /triage.
 analysis_model=opus
 analysis_effort=high
+
+# The ship row: a /ship of a small size runs on this model, and falls back
+# to the analysis model.
+small_ship_sizes='XS|S|M'
+small_ship_model=gemini-4-neon
 
 # label_spec <label>: the color, then the description, one per line, that
 # an answer label the repo lacks is made with, per ../github/issue-rules.md

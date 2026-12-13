@@ -22,13 +22,14 @@
 # no step. parent is null for a parent in another repo. It writes nothing.
 #
 # thread: the line one thread starts from: step, model, model_from, effort,
-# effort_from, reason, path, slash_command, message, thread_title, and
-# project (`found` or `added`). The Router must give every issue <step>.
+# effort_from, reason, path, slash_command, message, thread_title, project
+# (`found` or `added`), and fallback, the Router's. The Router must give
+# every issue <step>.
 # Only ship takes several issues: tickets that share one parent go as a run
 # under it, else as a set in the order given, and one epic named alone is
 # the whole epic. One issue named alone that is closed stops the run. A
 # ship thread skips a ticket that is a task, waits, or is done, as /ship's
-# plan lists tasks itself. The thread's effort is the highest of its issues. --on <pr-n|pr-url|branch> names the base of one
+# plan lists tasks itself. The thread's model and effort are the Router's for the ticket of the highest Opus effort, at the total size of the tickets. --on <pr-n|pr-url|branch> names the base of one
 # ticket's PR: that PR's branch, and the PR must be open, or that branch.
 # label: write the answer <word> to issue <n> through
 # core/route/answer-label.sh, the label writer, and print its line:
@@ -61,7 +62,7 @@ usage="usage: kickoff.sh route <owner/repo> [--model M] [--effort E] [--pick <n>
 
 # The T3 check comes first, so nothing is read outside T3 Code.
 bash "$core/subagents/t3-cli.sh" >/dev/null || exit 1
-for c in git jq gh; do command -v "$c" >/dev/null || die "$c is not installed"; done
+for c in git jq gh python3; do command -v "$c" >/dev/null || die "$c is not installed"; done
 
 cmd="${1:-}"
 case "$cmd" in route|thread|label|rate) shift ;; *) die_usage "$usage" ;; esac
@@ -158,14 +159,15 @@ check_given() {
   done
 }
 
-# route_one <issue json>: the issue's route line, with the per-issue flags
-# given for it.
+# route_one <issue json> [router flags...]: the issue's route line, with
+# the per-issue flags given for it and the flags after the issue.
 route_one() {
   local line n j flags=()
   n="$(jq -r .number <<<"$1")"
   for ((j = 0; j < ${#given[@]}; j += 3)); do
     [ "${given[j]}" != "$n" ] || flags+=("${given[j+1]}" "${given[j+2]}")
   done
+  flags+=("${@:2}")
   line="$(bash "$core/route/router.sh" ${router_flags[@]+"${router_flags[@]}"} ${flags[@]+"${flags[@]}"} <<<"$1")" || exit
   jq -c --argjson r "$line" --arg s "$slug" \
     '{number, title, parent: (if (.parent.repository.nameWithOwner // "" | ascii_downcase) == ($s | ascii_downcase) then .parent.number else null end)} + $r' <<<"$1"
@@ -247,7 +249,7 @@ rank() {
   die "the Router gave effort ${1:-nothing}; expected $(spelled "$effort_list")"
 }
 
-top=""; top_rank=0; k=0; parents=()
+top=""; top_issue=""; top_rank=0; k=0; parents=(); sizes=()
 for n in "${counted[@]}"; do
   i="$(issue_of "$issues" "$n")"
   r="$(route_one "$i")"
@@ -258,12 +260,18 @@ for n in "${counted[@]}"; do
   [ "$got" = "$step" ] || die "#$n goes to /$got, not /$step"
   k=$((k+1))
   parents+=("$(jq -r '.parent // "none"' <<<"$r")")
-  e="$(rank "$(jq -r .effort <<<"$r")")" || exit 1
-  if [ -z "$top" ] || [ "$e" -gt "$top_rank" ]; then top="$r"; top_rank="$e"; fi
+  sizes+=("$(jq -r '.size // ""' <<<"$r")")
+  # The Opus effort ranks the work: a small ticket's own effort is Neon's.
+  e="$(rank "$(jq -r '.fallback.effort // .effort' <<<"$r")")" || exit 1
+  if [ -z "$top" ] || [ "$e" -gt "$top_rank" ]; then top="$r"; top_issue="$i"; top_rank="$e"; fi
 done
 [ "$k" -gt 0 ] || die "#${nums[0]} has no open ticket for /ship"
 check_given "${counted[@]}"
-[ "$k" -eq 1 ] || top="$(jq -c --arg k "$k" '.reason += " of \($k) tickets"' <<<"$top")"
+if [ "$k" -gt 1 ]; then
+  total="$(size_total "${sizes[@]}")"
+  top="$(route_one "$top_issue" --total "${total:-none}")"
+  top="$(jq -c --arg k "$k" '.reason += " of \($k) tickets"' <<<"$top")"
+fi
 
 # The /ship target: the whole epic, a run under the tickets' one parent, or
 # a set in the order given.
@@ -311,4 +319,4 @@ fi
 jq -cn --argjson r "$top" --argjson l "$launch" --arg title "$heading $title" --arg project "$project" \
   '{step: $r.step, model: $r.model, model_from: $r.model_from, effort: $r.effort, effort_from: $r.effort_from,
     reason: $r.reason, path: $l.path, slash_command: $l.slash_command, message: $l.message,
-    thread_title: $title, project: $project}'
+    thread_title: $title, project: $project, fallback: $r.fallback}'

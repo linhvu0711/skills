@@ -5,6 +5,8 @@ Usage:
   size.py <base>
       Run it in the checkout. <base> is a commit or a branch, as
       origin/main; the diff is <base>...HEAD, from their merge base.
+  size.py --lines <n>
+      The size of n changed lines; reads no git.
 
 The count is the changed lines, added and removed. Test files count only
 when nothing else changed. Lines whose only change is whitespace, blank
@@ -119,8 +121,14 @@ def size_of(n):
 
 def main():
     ap = argparse.ArgumentParser(description="Print the size of the diff from a base to HEAD.")
-    ap.add_argument("base", help="a commit or branch, as origin/main")
+    ap.add_argument("base", nargs="?", help="a commit or branch, as origin/main")
+    ap.add_argument("--lines", type=int, help="print the size of this many changed lines")
     a = ap.parse_args()
+    if a.lines is not None:
+        print(size_of(a.lines))
+        return
+    if a.base is None:
+        ap.error("give a base, or --lines <n>")
     if not shutil.which("git"):
         sys.exit("stop: git not found; install git")
     if git("rev-parse", "--is-inside-work-tree").returncode != 0:
