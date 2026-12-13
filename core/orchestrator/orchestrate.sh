@@ -3,7 +3,7 @@
 #
 # Usage: orchestrate.sh start <owner/repo> --thread <thread-id> --skill <name> --name <words> --env <environment-id> <n>...
 #        orchestrate.sh check <owner/repo> --thread <thread-id>
-#        orchestrate.sh started <owner/repo> --thread <thread-id> <n> <stage> <thread-id> <link>
+#        orchestrate.sh started <owner/repo> --thread <thread-id> <n> <stage> <thread-id> <link> [--model M --effort E]
 #        orchestrate.sh started <owner/repo> --thread <thread-id> <n> <stage> --failed <why>
 #        orchestrate.sh settled <owner/repo> --thread <thread-id> <thread-id> <run-id> [--kept <why>]
 #        orchestrate.sh proposed <owner/repo> --thread <thread-id> <n> grill|triage|ship|ready-pr|task|close|cut|unsure [--size S]
@@ -758,7 +758,7 @@ observe() {
         '{ref: $r, stage: $st, label: $label, number: $j.number, title: $j.title, command: $l.command, mode: $l.mode,
           model: $x.model, model_from: $x.model_from, effort: $x.effort, effort_from: $x.effort_from, reason: $x.reason,
           pr: $x.pr, path: $l.path, slash_command: $l.slash_command, message: $l.message,
-          thread_title: "#\($j.number) \($j.title)"}')"
+          thread_title: "#\($j.number) \($j.title)", fallback: $x.fallback}')"
       starts="$(jq -c --argjson i "$item" '. + [$i]' <<<"$starts")"
       claims="$(jq -c --arg r "$r" --arg st "$st" --argjson l "$item" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
         '. + [{ref: $r, repo: ($r | split("#")[0]), path: $l.path, stage: $st, thread: null, link: null, status: "pending", why: null,
@@ -952,12 +952,15 @@ cmd_check() {
   printf '%s\n' "$line"
 }
 
-# started <issue> <stage> <thread-id> <link>, or <issue> <stage> --failed <why>: the
-# claim of that stage becomes the thread the agent launched, or a failed
-# launch. A failed one is never started again; `restart` clears it. A failed
+# started <issue> <stage> <thread-id> <link> [--model M --effort E], or
+# <issue> <stage> --failed <why>: the claim of that stage becomes the thread
+# the agent launched, or a failed launch. --model and --effort name what a
+# thread started on its fallback runs on, so the board shows it. A failed one is never started again; `restart` clears it. A failed
 # task launch frees the task turn now, so other runs need not wait a check.
 cmd_started() {
-  [ $# -eq 4 ] || die_usage "usage: orchestrate.sh started <owner/repo> --thread <thread-id> <issue> <stage> <thread-id> <link> | --failed <why>"
+  local susage="usage: orchestrate.sh started <owner/repo> --thread <thread-id> <issue> <stage> <thread-id> <link> [--model M --effort E] | --failed <why>"
+  [ $# -eq 4 ] || { [ $# -eq 8 ] && [ "$3" != --failed ] && [ "$5" = --model ] && [ -n "$6" ] && [ "$7" = --effort ] && one_of "$effort_list" "$8"; } \
+    || die_usage "$susage"
   led_run
   local r st="$2" upd
   r="$(to_ref "$1")" || exit
@@ -966,7 +969,8 @@ cmd_started() {
   if [ "$3" = --failed ]; then
     upd="$(jq -cn --arg why "$4" '{status: "failed", why: $why}')"
   else
-    upd="$(jq -cn --arg id "$3" --arg link "$4" '{thread: $id, link: $link, status: "started"}')"
+    upd="$(jq -cn --arg id "$3" --arg link "$4" --arg model "${6:-}" --arg effort "${8:-}" \
+      '{thread: $id, link: $link, status: "started"} + (if $model == "" then {} else {model: $model, effort: $effort} end)')"
   fi
   S="$(jq -c --arg r "$r" --arg s "$st" --argjson u "$upd" "$turn_jq"'
     (.threads | map(.ref == $r and .stage == $s and .status == "pending") | rindex(true)) as $i

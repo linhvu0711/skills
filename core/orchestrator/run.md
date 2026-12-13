@@ -36,10 +36,10 @@ orchestrate.sh check <owner/repo> --thread <lead>
 
 Exit 1: post the `stop:` line in this thread as it is. One that says `You must act` gets one more line: what the user can do, from its reason (`gh auth login`, wait out the rate limit, check the network, or open T3 Code). Nothing started.
 
-Exit 0: one JSON line. For each item of `starts`, in order:
+Exit 0: one JSON line. For the items of `starts`, in order:
 
-1. Follow `../launch/launch-t3.md` with the item as its line. Its stop lines end this item only.
-2. Started: `orchestrate.sh started <owner/repo> --thread <lead> <ref> <stage> <threadId> "<link>"`.
+1. Follow `../launch/launch-t3.md` steps 1 to 3 with each item as its line, then its step 4 once for them all. Its stop lines end that item only.
+2. Started: `orchestrate.sh started <owner/repo> --thread <lead> <ref> <stage> <threadId> "<link>"`, with ` --model <model> --effort <effort>` added when launch-t3 started the item on its fallback.
    Not started: `orchestrate.sh started <owner/repo> --thread <lead> <ref> <stage> --failed "<the stop line>"`.
    `<ref>` is the item's `ref`.
 
@@ -57,7 +57,7 @@ One line per issue, set order. An issue's `ref` is `owner/repo#n`; its label is 
 <label> <title> · <stage> · <action>
 ```
 
-`<action>` is the issue's `action`: the words its board card shows, from the one rule for who acts next. Add ` · ` and the thread's link when the issue has a thread: its `link`, or the link you recorded with `started` this turn. Add ` · ` and the issue's `why` when its `claim` is `failed`. A start you recorded `--failed` this turn reads `Launch failed: say restart <label> · <why>`. Lead with `Joined:` and the label of each `joined` ref when `joined` is not empty, and with `Paused.` when `status` is `paused`. `"done": true`: the skill's § Done. `judge`, `catch_up`, or `left` not empty: the skill's own section for it. `propose` not empty: § Propose, after these lines. `settles` not empty: one line per item, after the issue lines, per § Settle.
+`<action>` is the issue's `action`: the words its board card shows, from the one rule for who acts next. Add ` · ` and the thread's link when the issue has a thread: its `link`, or the link you recorded with `started` this turn, then ` · ` and launch-t3's note when this turn's launch held one. Add ` · ` and the issue's `why` when its `claim` is `failed`. A start you recorded `--failed` this turn reads `Launch failed: say restart <label> · <why>`. Lead with `Joined:` and the label of each `joined` ref when `joined` is not empty, and with `Paused.` when `status` is `paused`. `"done": true`: the skill's § Done. `judge`, `catch_up`, or `left` not empty: the skill's own section for it. `propose` not empty: § Propose, after these lines. `settles` not empty: one line per item, after the issue lines, per § Settle.
 
 ## Settle
 

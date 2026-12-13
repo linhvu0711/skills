@@ -12,7 +12,7 @@ The Run ends as one Stack: one line of PRs, each on the PR below it, the bottom 
 
 ## Never
 
-The orchestrator starts threads, judges new issues, and runs the Catch-up pass. It builds nothing and merges nothing: the merge is the user's, of the whole Stack at once. Each thread it starts is the user's from its first turn, as in run.md, and gets one kind of message: the watcher's `/ready-pr <url> --leave-above`, for a Layer that clashes or whose last run is red. Its GitHub writes are the script's: the Place push, the Catch-up moves, the stack link, and the repair comment; and run.md's labels for answered Proposals, and the epic close of § Finish.
+The orchestrator starts threads, judges new issues, and runs the Catch-up pass. It builds nothing and merges nothing: the merge is the user's, of the whole Stack at once. Each thread it starts is the user's from its first turn, as in run.md, but for a Neon thread whose first turn fails at once, which it settles and starts again on Opus, per `../../core/launch/launch-t3.md` step 4, and gets one kind of message: the watcher's `/ready-pr <url> --leave-above`, for a Layer that clashes or whose last run is red. Its GitHub writes are the script's: the Place push, the Catch-up moves, the stack link, and the repair comment; and run.md's labels for answered Proposals, and the epic close of § Finish.
 
 ## Start
 

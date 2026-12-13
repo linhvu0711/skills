@@ -61,21 +61,21 @@ The Router, `../../core/route/router.sh`, reads one issue and gives the step its
    ```
 
    A `ship` thread names all its tickets, or one epic alone; `--on` names the base of the ticket's PR: a PR number, a PR URL, or a branch name. Pass the `--pick`, `--answer`, `--size`, and `--difficulty` of the issues the thread counts: its own, or the epic's tickets. Pass `--mode` only to a `ship` thread. Hold each JSON line: `step`, `model`, `model_from`, `effort`, `effort_from`, `reason`, `path`, `slash_command`, `message`, `thread_title`, `project`, and `fallback`. A stop on any line starts no thread at all.
-7. **Launch.** Follow `../../core/launch/launch-t3.md` steps 1 and 2 for every line first, then step 3 for each line. A stop in steps 1 or 2 starts no thread at all. Hold each thread's `link`.
+7. **Launch.** Follow `../../core/launch/launch-t3.md` steps 1 and 2 for every line first, then step 3 for each line, then step 4 once. A stop in steps 1 or 2 starts no thread at all. Hold each thread's `link`, and its note when the launch held one.
 8. **Report.** One line per thread, then one line per issue with no thread, and stop:
 
    ```
-   <thread_title> → <link> · <slash_command> · effort <effort> (<effort_from>) · <reason>
+   <thread_title> → <link> · <slash_command> · <model> <effort> (<effort_from>) · <reason>
    #<n> <title> · no thread, <why>
    ```
 
-   `<link>` is the thread's `link` from step 7, as it is. Each command now talks to the user in its own thread. Do not watch it, read its plan, or run `/build-in-cloud` from here.
+   `<link>` is the thread's `link` from step 7, as it is. `<model>` and `<effort>` are the ones the thread started on, the fallback's when launch-t3 took it. A line whose launch held a note ends ` · <note>`. Each command now talks to the user in its own thread. Do not watch it, read its plan, or run `/build-in-cloud` from here.
 
 ## Examples
 
 **User:** `/run-in-t3 https://github.com/acme/shop/issues/42`, in a T3 chat; #42 is `size/S` and `difficulty/easy`.
 
-`kickoff.sh route acme/shop 42` gives step `ship`, model `gemini-4-neon`, effort `medium`, and fallback `opus` at `medium`. `kickoff.sh thread acme/shop ship 42` gives `message` `/ship #42`. `opus` maps to `claude-opus-5-5`, and the project with that `workspaceRoot` is found. One thread launch. Say `#42 Export orders as CSV → [#42 Export orders as CSV](t3-thread://v1/…) · /ship · effort medium (default) · size S`. Stop.
+`kickoff.sh route acme/shop 42` gives step `ship`, model `gemini-4-neon`, effort `medium`, and fallback `opus` at `medium`. `kickoff.sh thread acme/shop ship 42` gives `message` `/ship #42`. T3's model list holds `gemini-4-neon` under Antigravity, with effort option `thought_level`, and the project with that `workspaceRoot` is found. One thread launch, and its first turn still runs after the wait. Say `#42 Export orders as CSV → [#42 Export orders as CSV](t3-thread://v1/…) · /ship · gemini-4-neon medium (default) · size S`. Stop.
 
 **User:** `/run-in-t3 12 and 14 together, 15 alone`; #12 is `size/S` and `difficulty/easy`, #14 `size/M` and `difficulty/medium`, #15 `bug`.
 

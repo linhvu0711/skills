@@ -1437,6 +1437,7 @@ t_fs_ship_proposal_size_launches() {
   # Then
   eq exit 0 "$code"
   has stdout '"command":"ship","mode":"","model":"gemini-4-neon","model_from":"default","effort":"medium","effort_from":"default","reason":"answer ship, size S"' "$out"
+  has stdout ',"fallback":{"model":"opus","effort":"high"}}' "$out"
 }
 
 t_fs_label_wins_proposal_size() {
