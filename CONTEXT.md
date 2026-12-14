@@ -454,6 +454,10 @@ _Avoid_: suggestion, route guess
 Where an issue is, read from GitHub and the Label store: unlabeled, seed, bug, ticket, PR open, task, waiting, epic, or done. The Router turns a Stage into the skill a new thread starts with; at unlabeled, the user's answer to a Proposal picks it. One thread for each issue at each Stage.
 _Avoid_: status, state, phase
 
+**Label store**:
+The file on this computer that holds each open issue's labels, by repo and issue number. Skills write labels only here and read them only from here.
+_Avoid_: local labels, label cache
+
 **Task turn**:
 The one slot on the local machine for a task issue that has a thread. Its Run holds it while the issue is open, until the issue gets `waiting` or is removed. Other task issues wait for it.
 _Avoid_: lock, queue

@@ -256,10 +256,10 @@ Expected: one sentence, what should happen instead.
 ## Status
 Bug only. Not triaged, not planned. Becomes a `fix` ticket when the behaviour after the fix is written.
 EOF
-gh issue create --title "[bug] <short noun phrase, under 70 chars>" --body-file "$f" --assignee @me --label bug
+gh issue create --title "[bug] <short noun phrase, under 70 chars>" --body-file "$f"
 ```
 
-The label `bug` missing in the repo: create it once, `gh label create bug --color 8250DF --description "Seen broken. Not triaged. Becomes a fix ticket through file-issue."`, and retry. It is assigned to the user, `@me`, since your `gh` runs as the user. No priority label, no plan, no root cause, no approach in the body. One issue per finding; two findings with the same cause share one issue. Search `gh issue list --state open --search "<two words>"` first and reuse an open issue that is clearly the same thing. Each issue filed or reused gets its line under `## Follow-ups` in the PR body: write `pr-body.md` again and `gh pr edit <n> --body-file pr-body.md`.
+No label and no assignee: the finish step on the user's computer writes `bug` to its Label store. No priority label, no plan, no root cause, no approach in the body. One issue per finding; two findings with the same cause share one issue. Search `gh issue list --state open --search "<two words>"` first and reuse an open issue that is clearly the same thing. Each issue filed or reused gets its line under `## Follow-ups` in the PR body: write `pr-body.md` again and `gh pr edit <n> --body-file pr-body.md`.
 
 Every reply carries its proof: `fix here` the commit SHA, `fix later` the issue URL, `push back` the fact, `won't fix` the reason. Resolve a thread only after that reply is posted; a thread with no SHA and no issue URL stays open. A `fix here` whose change touches a seam, a Done-when line, a schema, an API, or a `Decided` line is a surprise: stop and ask before the fix, not after (see below).
 
