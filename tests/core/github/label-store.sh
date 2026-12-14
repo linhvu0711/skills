@@ -191,6 +191,50 @@ t_lst_remove_one() {
   eq stdout '{"12":["bug"]}' "$out"
 }
 
+# lst_swept: #12 and #13 in the store on the fixed day; the sweep's answer
+# gives #12 closed and #13 open.
+lst_swept() {
+  echo '[]' > "$FAKE_GH/repo.json"
+  lst_go add acme/app 12 size/S
+  lst_go add acme/app 13 bug
+  printf '%s\n' '{"data":{"repository":{"i12":{"state":"CLOSED"},"i13":{"state":"OPEN"}}}}' > "$FAKE_GH/graphql.json"
+}
+
+t_lst_sweep_once() {
+  # Given
+  fake_gh; lst_swept
+  # When
+  GH_LABEL_STORE_TODAY=2026-12-15 lst_go show acme/app; first="$out"
+  GH_LABEL_STORE_TODAY=2026-12-15 lst_go show acme/app
+  # Then
+  eq "first read and sweep calls" '{"13":["bug"]}|1' "$first|$(cat "$FAKE_GH/graphql.calls")"
+}
+
+t_lst_sweep_fails() {
+  # Given
+  fake_gh; lst_swept
+  echo 'error connecting to api.github.com' > "$FAKE_GH/graphql.1.fail"
+  # When
+  GH_LABEL_STORE_TODAY=2026-12-15 lst_go show acme/app; first="$code|$out"
+  GH_LABEL_STORE_TODAY=2026-12-15 lst_go show acme/app
+  # Then
+  eq "first and second read" '0|{"12":["size/S"],"13":["bug"]}|{"13":["bug"]}' "$first|$out"
+}
+
+t_lst_sweep_loses_race() {
+  # Given: #12 reopened between the two sweep calls.
+  fake_gh; echo '[]' > "$FAKE_GH/repo.json"
+  lst_go add acme/app 12 size/S
+  echo '{"data":{"repository":{"i12":{"state":"CLOSED"}}}}' > "$FAKE_GH/graphql.1.json"
+  echo '{"data":{"repository":{"i12":{"state":"OPEN"}}}}' > "$FAKE_GH/graphql.2.json"
+  export GH_LABEL_STORE_TODAY=2026-12-15
+  # When
+  lst_race graphql.1.hold "show acme/app" "add acme/app 12 bug"
+  # Then
+  lst_go show acme/app
+  eq stdout '{"12":["bug","size/S"]}' "$out"
+}
+
 cases=(
   "a first read copies our labels from GitHub, once|t_lst_import_once"
   "an add on a read-only repo writes only the store|t_lst_read_only_repo"
@@ -205,4 +249,7 @@ cases=(
   "an import that loses the race keeps the other write|t_lst_import_loses_race"
   "set makes the issue's labels the ones named|t_lst_set_replaces"
   "remove takes one label off|t_lst_remove_one"
+  "the first read of a day drops closed issues, once|t_lst_sweep_once"
+  "a sweep that fails keeps the store, and the next read sweeps|t_lst_sweep_fails"
+  "a sweep that loses the race drops nothing|t_lst_sweep_loses_race"
 )

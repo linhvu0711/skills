@@ -3,7 +3,9 @@
 
 Skills write an issue's labels only here and read them only from here; no
 label goes to GitHub. The first read of a repo copies our labels from its
-open GitHub issues once.
+open GitHub issues once. The first read of each later day asks GitHub which
+stored issues are closed and drops them; a sweep that fails warns, and the
+next read tries again.
 
 Usage:
   label_store.py show <owner/repo> [<n>...]
@@ -33,7 +35,8 @@ Env:
 
 Every write takes `<store>.lock`, waits up to 5 s for it, and reads the store
 again under it, so two writes at once both land. GitHub calls run before the
-lock.
+lock. A sweep drops an issue only when no other write swept that day and the
+issue's names are still the ones it read.
 
 Exit: 0 done; 1 stop, with `stop: <why>` on stderr (a store that is not one,
 gh that fails, a busy lock); 2 a wrong command line.
@@ -177,6 +180,25 @@ def import_labels(repo):
     return issues
 
 
+def sweep(repo, rec, day):
+    """The stored issues GitHub gives as closed, by number with the names read;
+    None when the repo was swept today, has no stored issue, or the call fails."""
+    if rec["swept"] == day or not rec["issues"]:
+        return None
+    owner, name = repo.split("/")
+    q = " ".join(f"i{n}: issue(number: {n}) {{ state }}" for n in rec["issues"])
+    try:
+        out = gh("api", "graphql",
+                 "-f", f"query=query($o: String!, $r: String!) {{ repository(owner: $o, name: $r) {{ {q} }} }}",
+                 "-F", f"o={owner}", "-F", f"r={name}")
+    except GH.GhError as e:
+        print(f"warn: could not sweep {repo}: {e}; the next read tries again", file=sys.stderr)
+        return None
+    got = json.loads(out)["data"]["repository"]
+    return {n: names for n, names in rec["issues"].items()
+            if (got.get(f"i{n}") or {}).get("state") == "CLOSED"}
+
+
 def add(names, adds, removes):
     out = set(names) - set(removes)
     for name in adds:
@@ -232,7 +254,8 @@ def main():
     while True:
         data = read(path)
         imported = None if repo in data else import_labels(repo)
-        if args.cmd == "show" and imported is None:
+        closed = None if imported is not None else sweep(repo, data[repo], day)
+        if args.cmd == "show" and imported is None and closed is None:
             print(shown(data[repo]["issues"], args.numbers))
             return
 
@@ -246,6 +269,12 @@ def main():
                     continue
                 data[repo] = {"imported": day, "swept": day, "issues": imported}
             issues = data[repo]["issues"]
+            # Another write swept since our read: its sweep stands.
+            if closed is not None and data[repo]["swept"] != day:
+                for n, names in closed.items():
+                    if issues.get(n) == names:
+                        del issues[n]
+                data[repo]["swept"] = day
             if args.cmd != "show":
                 key = str(args.number)
                 names = add([] if args.cmd == "set" else issues.get(key, []), adds, removes)
