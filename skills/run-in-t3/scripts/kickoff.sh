@@ -33,8 +33,8 @@
 # ticket's PR: that PR's branch, and the PR must be open, or that branch.
 # label: write the answer <word> to issue <n> through
 # core/route/answer-label.sh, the label writer, and print its line:
-# `labeled #<n> <label>`, with ` (made the label)` when the repo lacked it,
-# or `not labeled #<n>: <why>`. An answer with no label prints nothing.
+# `labeled #<n> <label>` or `not labeled #<n>: <why>`. An answer with no
+# label prints nothing.
 # rate: write the rating of issue <n> through core/route/rate.sh, the
 # rating writer, and print its JSON line, {level, lines}.
 #

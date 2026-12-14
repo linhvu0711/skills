@@ -1,6 +1,6 @@
 # Rate a ticket
 
-How to rate the Difficulty of a ticket to ship that has none, the Router's `"rate": true`, before its thread starts. The rating sets the thread's effort; the rating writer, `rate.sh`, puts it on the issue.
+How to rate the Difficulty of a ticket to ship that has none, the Router's `"rate": true`, before its thread starts. The rating sets the thread's effort; the rating writer, `rate.sh`, writes it to the Label store and comments the Difficulty lines on the issue.
 
 ## Helpers
 

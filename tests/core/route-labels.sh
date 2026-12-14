@@ -68,19 +68,6 @@ t_kl_size_xxl() {
   eq stdout XXL "$out"
 }
 
-t_kl_label_spec() {
-  # Given: labels.sh sourced
-  T="$(cd "$(mktemp -d)" && pwd -P)"
-  local l got="" sep=""
-  for l in manual seed bug "Size: Medium" difficulty/easy difficulty/medium difficulty/hard; do
-    # When
-    run bash -c '. "$1"; label_spec "$2"' _ "$L" "$l"
-    got="$got$sep$(head -1 <<<"$out")"; sep=,
-  done
-  # Then
-  eq colors "6E7781,C5DEF5,8250DF,3FA9B0,F4C2E0,E26FB4,A8236F" "$got"
-}
-
 t_kl_size_total() {
   # Given: labels.sh sourced
   T="$(cd "$(mktemp -d)" && pwd -P)"
@@ -101,6 +88,5 @@ cases=(
   "a numbered label such as S1 is no size|t_kl_numbered_no_size"
   "a size label with a line range reads as its size|t_kl_size_with_range"
   "an XXL label is XXL|t_kl_size_xxl"
-  "label_spec gives each answer label its color|t_kl_label_spec"
   "size_total bands the summed sizes|t_kl_size_total"
 )

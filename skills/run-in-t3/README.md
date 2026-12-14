@@ -32,9 +32,9 @@ The shared Router reads each issue's labels and open PRs and picks the skill, th
 | size L and up, `difficulty/medium`, or none | `/ship` | opus | high |
 | size L and up, `difficulty/hard` | `/ship` | opus | xhigh |
 
-A thread runs on the model in the table unless you name one. When Neon cannot run, the thread starts on Opus at the effort L work gets. Each issue gets its own thread unless your words group `/ship` tickets, as "12 and 14 together". A grouped thread takes the sizes of its tickets added up and the hardest Difficulty among them. A ticket with no difficulty label is rated by a helper before its thread starts, and the label and the two answers go on the issue. Issues that need different skills each get their own thread, and when your words leave the grouping unclear, it asks before it starts anything.
+A thread runs on the model in the table unless you name one. When Neon cannot run, the thread starts on Opus at the effort L work gets. Each issue gets its own thread unless your words group `/ship` tickets, as "12 and 14 together". A grouped thread takes the sizes of its tickets added up and the hardest Difficulty among them. A ticket with no difficulty label is rated by a helper before its thread starts: the label goes in the Label store on this computer, and the two answers in a comment on the issue. Issues that need different skills each get their own thread, and when your words leave the grouping unclear, it asks before it starts anything.
 
-An issue with no label that picks a skill gets a proposal: the skill it guesses, the effort, the reason, and a short quote from the issue. Nothing starts until you say yes. Your yes goes on the issue as a label (`bug`, `seed`, `manual`, or a size), so no skill has to guess that issue again.
+An issue with no label that picks a skill gets a proposal: the skill it guesses, the effort, the reason, and a short quote from the issue. Nothing starts until you say yes. Your yes goes in the Label store on this computer as a label (`bug`, `seed`, `manual`, or a size), not on the issue, so no skill has to guess that issue again.
 
 A closed issue, a task that waits outside, and an issue with two open PRs get no thread, and the report says why.
 
@@ -61,5 +61,5 @@ The script makes the repo a T3 project if it is not one yet. The agent starts ea
 
 - Asks the shared Router, `../../core/route/router.sh`, about each issue, as [ship-set](../ship-set/) does, so both skills start the same step for the same issue.
 - Builds each thread's folder and first message with the shared launcher, `../../core/launch/line.sh`, and starts it by the shared launch steps, `../../core/launch/launch-t3.md`.
-- Guesses a step for an unlabeled issue by the shared rules in `../../core/route/propose.md`, and writes your yes with the shared label writer, `../../core/route/answer-label.sh`.
+- Guesses a step for an unlabeled issue by the shared rules in `../../core/route/propose.md`, and writes your yes to the Label store with the shared label writer, `../../core/route/answer-label.sh`.
 - Often follows [file-issue](../file-issue/) or [capture](../capture/), which make the issue.

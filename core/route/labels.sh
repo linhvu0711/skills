@@ -126,31 +126,6 @@ analysis_effort=high
 small_ship_sizes='XS|S|M'
 small_ship_model=gemini-4-neon
 
-# label_spec <label>: the color, then the description, one per line, that
-# an answer label the repo lacks is made with, per ../github/issue-rules.md
-# § Repo convention, capture's seed and bug, and the difficulty labels of
-# § Difficulty. A size label of any name, XS to XXL, gets its size's row.
-# Nothing for another label.
-label_spec() {
-  case "$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')" in
-    manual) printf '%s\n' 6E7781 "Work in a platform outside the repo; /complete-task drives it" ;;
-    seed) printf '%s\n' C5DEF5 "Captured idea. Not triaged. May be dropped." ;;
-    bug) printf '%s\n' 8250DF "Seen broken. Not triaged. Becomes a fix ticket through file-issue." ;;
-    difficulty/easy) printf '%s\n' F4C2E0 "Easy: Unknowns and Stakes both low" ;;
-    difficulty/medium) printf '%s\n' E26FB4 "Medium: Unknowns or Stakes high" ;;
-    difficulty/hard) printf '%s\n' A8236F "Hard: Unknowns and Stakes both high" ;;
-    *)
-      case "$(size_of "$1")" in
-        XS) printf '%s\n' BFDADC "0-9 changed lines" ;;
-        S) printf '%s\n' 7FC8CC "10-29 changed lines" ;;
-        M) printf '%s\n' 3FA9B0 "30-99 changed lines" ;;
-        L) printf '%s\n' 1B7A82 "100-499 changed lines" ;;
-        XL) printf '%s\n' 0F5C62 "500-999 changed lines" ;;
-        XXL) printf '%s\n' 0A3F44 "1,000+ changed lines" ;;
-      esac ;;
-  esac
-}
-
 # one_of <list> <word>: true when <word> is on the |-list.
 one_of() { [[ "$2" =~ ^($1)$ ]]; }
 

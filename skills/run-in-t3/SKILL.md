@@ -1,6 +1,6 @@
 ---
 name: run-in-t3
-description: "Start the skill each named issue needs in a new T3 Code thread: the shared Router picks /triage, /grill, /ready-pr, /complete-task, or /ship and its effort from the skill the user names, or each issue's labels and PRs. Issues are named by number, URL, or words. An unlabeled issue gets a proposal and waits for a yes, written as a label. Stops once the threads run. Use when the user asks to start issues in new T3 Code threads."
+description: "Start the skill each named issue needs in a new T3 Code thread: the shared Router picks /triage, /grill, /ready-pr, /complete-task, or /ship and its effort from the skill the user names, or each issue's labels and PRs. Issues are named by number, URL, or words. An unlabeled issue gets a proposal and waits for a yes, written to the Label store as a label. Stops once the threads run. Use when the user asks to start issues in new T3 Code threads."
 disable-model-invocation: true
 ---
 
@@ -87,7 +87,7 @@ The Router, `../../core/route/router.sh`, reads one issue and gives the step its
 
 **User:** `/run-in-t3 16`; #16 has no label, and its body says the export button does nothing.
 
-`route` gives stage `unlabeled`. The body names something broken today, so the guess is `triage`. `route acme/shop --answer 16=triage 16` gives effort `high`. Post `Proposals. …` and `#16 Export button · /triage · opus high · broken today · "clicking Export does nothing"`, and wait. The user says `all yes`: `kickoff.sh label acme/shop 16 triage` prints `labeled #16 bug`, and `route` now gives step `triage` from the label.
+`route` gives stage `unlabeled`. The body names something broken today, so the guess is `triage`. `route acme/shop --answer 16=triage 16` gives effort `high`. Post `Proposals. …` and `#16 Export button · /triage · opus high · broken today · "clicking Export does nothing"`, and wait. The user says `all yes`: `kickoff.sh label acme/shop 16 triage` writes `bug` to the Label store and prints `labeled #16 bug`, and `route` now gives step `triage` from the label.
 
 **User:** `/run-in-t3 42 with sonnet xhigh`, in a session about acme/shop.
 

@@ -348,36 +348,36 @@ t_kt_pick_thread() {
   eq stdout "$(kt_thread triage opus high null "you picked /triage" "/triage #44" "#44 Export orders" found)" "$out"
 }
 
+# kt_store <n>: issue <n>'s labels in the store, as show prints them.
+kt_store() { python3 "$here/../../../core/github/label_store.py" show acme/app "$1"; }
+
 t_kt_label_writes() {
   # Given: #16 "Old idea" with no label
   kt_setup found
-  : > "$FAKE_GH/issue-edit.json"
   # When
   kt_go label acme/app 16 triage
   # Then
-  eq "issue edit args" 'issue edit 16 --repo acme/app --add-label "bug"' "$(cat "$FAKE_GH/issue-edit.args")"
+  eq "line and store" 'labeled #16 bug|{"16":["bug"]}' "$out|$(kt_store 16)"
 }
 
 t_kt_rate_writes() {
-  # Given: #16 "Old idea" with no label; the edit and the comment succeed
+  # Given: #16 "Old idea" with no label; the comment succeeds
   kt_setup found
-  : > "$FAKE_GH/issue-edit.json"; : > "$FAKE_GH/issue-comment.json"
+  : > "$FAKE_GH/issue-comment.json"
   # When
   kt_go rate acme/app 16 --unknowns low "one file" --stakes high "a saved file format"
   # Then
-  eq "rating and edit" '{"level":"medium","lines":["labeled #16 difficulty/medium"]}|issue edit 16 --repo acme/app --add-label "difficulty/medium"' \
-    "$out|$(cat "$FAKE_GH/issue-edit.args")"
+  eq "rating and store" '{"level":"medium","lines":["labeled #16 difficulty/medium"]}|{"16":["difficulty/medium"]}' \
+    "$out|$(kt_store 16)"
 }
 
 t_kt_label_size() {
-  # Given: #16 "Old idea" with no label, no size labels saved, and no size
-  # label in the repo
+  # Given: #16 "Old idea" with no label
   kt_setup found
-  : > "$FAKE_GH/issue-edit.json"; echo '[]' > "$FAKE_GH/label-list.json"
   # When
   kt_go label acme/app 16 ship --size M
   # Then
-  eq "issue edit args" 'issue edit 16 --repo acme/app --add-label "size/M"' "$(cat "$FAKE_GH/issue-edit.args")"
+  eq "line and store" 'labeled #16 size/M|{"16":["size/M"]}' "$out|$(kt_store 16)"
 }
 
 t_kt_bad_value() {

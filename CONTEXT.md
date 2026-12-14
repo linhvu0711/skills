@@ -447,7 +447,7 @@ The shared script that reads one issue and gives the step its next thread runs, 
 _Avoid_: decider, dispatcher, kickoff
 
 **Proposal**:
-The step the agent guesses for an issue with no label that picks one, read from the issue and, for `/ship`, the code. It starts nothing until the user says yes. The skill then writes the answer to the issue as a label when one fits.
+The step the agent guesses for an issue with no label that picks one, read from the issue and, for `/ship`, the code. It starts nothing until the user says yes. The skill then writes the answer to the Label store as a label when one fits.
 _Avoid_: suggestion, route guess
 
 **Stage**:

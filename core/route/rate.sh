@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# rate.sh: the rating writer. It puts a ticket's Difficulty on the issue: the
-# label difficulty/<level> (edit-labels.sh, which makes it from label_spec on
-# first use), then a comment with the Difficulty lines of
+# rate.sh: the rating writer. It writes a ticket's Difficulty: the label
+# difficulty/<level> to the Label store (../github/label_store.py), then a
+# comment on the issue with the Difficulty lines of
 # ../github/issue-rules.md § Difficulty. The orchestrator's `rated`, a yes to
 # a ship Proposal, and run-in-t3's kickoff.sh rate a ticket this way.
 #
@@ -14,10 +14,11 @@
 # already is rated: nothing is written, and the level is its label's.
 #
 # Exit 0: one JSON line, {level, lines}. lines is what the caller prints:
-#   labeled <name> difficulty/<level>[ (made the label)]
-#   not labeled <name>: <why>, when the edit failed; the comment still posts
+#   labeled <name> difficulty/<level>
+#   not labeled <name>: <why>, when the store write failed; the comment
+#     still posts
 #   not commented <name>: <why>, when the comment failed
-# Exit 1: jq or gh is not installed, `stop:` on stderr.
+# Exit 1: jq, gh, or python3 is not installed, `stop:` on stderr.
 # Exit 64: a wrong command line, or stdin that is not one issue, with the
 # usage after the reason on stderr.
 set -euo pipefail
@@ -31,6 +32,7 @@ usage="usage: rate.sh <owner/repo> --unknowns low|high <why> --stakes low|high <
 
 command -v jq >/dev/null || die "jq is not installed"
 command -v gh >/dev/null || die "gh is not installed"
+command -v python3 >/dev/null || die "python3 is not installed"
 
 [ $# -ge 1 ] || die_usage "$usage"
 slug="$1"; shift
@@ -71,9 +73,8 @@ if [ -n "$rated" ]; then reply "$rated"; exit 0; fi
 level="$(difficulty_level "$unknowns" "$stakes")"
 label="difficulty/$level"
 lines=()
-if edited="$(bash "$here/edit-labels.sh" "$slug" "$number" --add "$label" 2>"$errf")"; then
-  made=""; [ "$edited" != made ] || made=" (made the label)"
-  lines+=("labeled $name $label$made")
+if python3 "$here/../github/label_store.py" add "$slug" "$number" "$label" >/dev/null 2>"$errf"; then
+  lines+=("labeled $name $label")
 else
   lines+=("not labeled $name: $(last_err)")
 fi
