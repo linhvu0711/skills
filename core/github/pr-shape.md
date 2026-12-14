@@ -1,5 +1,5 @@
 <!-- template: the PR shape, one source. make-pr reads it, grill through make-pr; render.sh pastes it into the handoff rules under ## The pull request. Keep it free of executor blocks and of links to other files: the include pastes it raw. Edit here only. -->
-Every pull request has this shape: a branch, a title, a body, a label.
+Every pull request has this shape: a branch, a title, and a body.
 
 ### Branch
 
@@ -117,9 +117,9 @@ The parts, in this order. `Summary`, `Where to look`, and `Proof` are always the
 
 Write the body to a file kept out of every commit, and pass it with `--body-file`. `gh pr edit --body-file` replaces the whole body, so write the file whole each time.
 
-### Label
+### Size
 
-One size label, the size the count script gives for the PR's own diff against its base. gh reads `--add-label` and `--remove-label` as a comma list, so the label name goes in double quotes, with a `"` inside it written twice; the single quotes around that are the shell's, so a `'` inside the name is written `'\''`. Put on the repo's label for that size and take off any other size label, in two calls, in this order: `gh pr edit <n> --add-label '"<label>"'`, then, when the PR has another size label, `gh pr edit <n> --remove-label '"<old label>"'`. The PR already has the right label: no call. A repo with no size labels gets none, and no label is created. A write GitHub refuses: a refused add changed nothing; a refused remove is undone with `gh pr edit <n> --remove-label '"<label>"'`, so the PR keeps the label it had. Say `size label not set: <gh's last error line>` in the report.
+No label. The PR's size is the count script's letter for its own diff against its base, said in the report; with a repo's own size workflow, the size is that workflow's label, read as the skill's rules say. No size label is put on a PR, and none is created.
 
 ### A repo's own PR template
 

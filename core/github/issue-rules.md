@@ -66,7 +66,7 @@ Priority and size never appear in the title. They are labels.
 
 ## Size
 
-The ruler is `../sizing/size.md`; read it. A ticket's size is a guess of its changed lines on that scale, from the files the chat and the lookup round name, said as one estimate line, as `L: about 300 lines, 6 files`. The PR's script measures the same scale, so the ticket's label and the PR's label mean the same thing. A ticket may be any size, XXL too.
+The ruler is `../sizing/size.md`; read it. A ticket's size is a guess of its changed lines on that scale, from the files the chat and the lookup round name, said as one estimate line, as `L: about 300 lines, 6 files`. The PR's script measures the same scale, so the ticket's size and the PR's size mean the same thing. A ticket may be any size, XXL too.
 
 Work whose parts can ship on their own, each with its own goal, goes to `file-epic` at any size: `file-issue` stops and names it. Focused work stays one ticket at any size.
 
@@ -344,7 +344,7 @@ Save with `set` only when at least 5 titles were seen; otherwise use the default
 
 With a size workflow, the skill puts on no size label and creates none. The PR's size is the size label the workflow put on, mapped to its letter, read once the workflow's run on the PR's head is done; `size.py`'s count is not used. Find the run with `gh run list --repo owner/repo --workflow <its file name> --commit <head SHA> --json databaseId,status,conclusion`, which finds a `pull_request_target` run too; wait for one not done with `gh run watch <id> --repo owner/repo --exit-status`, which exits non-zero when the run fails; then read the labels with `gh pr view <n> --repo owner/repo --json labels -q '.labels[].name'`. Each size the skill reports is that letter, a forecast line such as `Issue said S; the PR is M` too. No run on the head a minute after the push, a run whose conclusion is not `success`, or no size label once it is done: the size is not read, and the report says why, since the label left on the PR may be the last head's.
 
-With no size workflow, make-pr and ready-pr find a repo's size labels, XS to XXL, the way the `size` line above reads them: the saved map from `get`, else the labels that clearly name a size in `gh label list --repo owner/repo --limit 200 --json name -q '.[].name'`. A repo with no size labels: no PR label, and none created. A repo with size labels that lacks the one a PR needs, as `size/XXL` the first time: create it from the block above, then retry once.
+With no size workflow, the PR's size is `size.py`'s count. No label is put on, and none is created.
 
 ## Duplicates and seeds
 
