@@ -206,6 +206,16 @@ t_ready_same_name_two_apps() {
   eq "line 1" "BLOCKED $url" "$(line 1)"
 }
 
+t_ready_unstarted_cancel_not_red() {
+  # Given: a run cancelled before it started, then a newer run of the same check that passed
+  fake_gh
+  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run check COMPLETED CANCELLED "$job22" CI 0001-01-01T00:00:00Z),$(check_run check COMPLETED SUCCESS "$job33" CI 2026-12-14T10:05:00Z)]"
+  # When
+  ready
+  # Then
+  eq "line 1" "READY $url" "$(line 1)"
+}
+
 t_ready_blocked_no_review_rule() {
   fake_gh; pr_json pr-view.json BLOCKED MERGEABLE "" false "[$ci_green]"
   ready
@@ -664,6 +674,7 @@ cases=(
   "ready-pr: a newer run still running after a cancel reads WAITING|t_ready_newer_run_pending"
   "ready-pr: same-named checks of two workflows count apart|t_ready_same_name_two_workflows"
   "ready-pr: same-named checks of two outside apps count apart|t_ready_same_name_two_apps"
+  "ready-pr: a run cancelled before it started, then a green run, reads READY|t_ready_unstarted_cancel_not_red"
   "ready-pr: BLOCKED with no review rule reads BLOCKED|t_ready_blocked_no_review_rule"
   "ready-pr: a required check not posted reads BLOCKED|t_ready_required_check_missing"
   "ready-pr: a ruleset check not posted reads BLOCKED|t_ready_ruleset_check_missing"

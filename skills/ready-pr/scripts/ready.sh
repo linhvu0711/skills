@@ -157,7 +157,7 @@ states='def st: (.state // .conclusion // .status // "UNKNOWN") | ascii_upcase;
   def green: ["SUCCESS","NEUTRAL","SKIPPED"];
   def from_workflow: .__typename == "CheckRun" and (.workflowName // "") != "";
   def latest: (map(select(from_workflow)) | group_by([.workflowName, .name])
-    | map(max_by(.startedAt // "" | if . == "" or startswith("0001-") then "9999" else . end)))
+    | map(max_by(if (.status // "" | ascii_upcase) == "COMPLETED" then .startedAt // "" else "9999" end)))
     + map(select(from_workflow | not));'
 
 # pr_facts: sets facts, one KEY=value per line, read only through get. Keys:
