@@ -13,10 +13,14 @@ Usage:
       Takes off each --remove name, then adds each name. A size, difficulty,
       or priority name takes the place of the issue's name in that group.
       Prints the issue as show does.
+  label_store.py set <owner/repo> <n> [<label>...]
+      Makes the issue's names exactly the ones given; none clears it.
+  label_store.py remove <owner/repo> <n> <label>...
+      Takes each name off.
 
 The names are fixed: NAMES below. A name is matched case folded and kept as
-NAMES spells it. An unknown name, or two names of one group, exits 2 before
-the store is read.
+NAMES spells it. An unknown name, or two names of one group in set or add,
+exits 2 before the store is read.
 
 The store, one JSON file for every repo:
   {"<owner/repo, lower case>": {"imported": "YYYY-MM-DD", "swept": "YYYY-MM-DD",
@@ -73,13 +77,19 @@ def group(name):
     return None
 
 
+def known(parser, raw):
+    """The label as NAMES spells it; refuses an unknown name."""
+    name = BY_FOLD.get(raw.casefold())
+    if name is None:
+        parser.error(f"unknown label {raw}; the names are {', '.join(NAMES)}")
+    return name
+
+
 def names_arg(parser, given):
     """The given labels as NAMES spells them; refuses an unknown name or two of one group."""
     names, seen = [], {}
     for raw in given:
-        name = BY_FOLD.get(raw.casefold())
-        if name is None:
-            parser.error(f"unknown label {raw}; the names are {', '.join(NAMES)}")
+        name = known(parser, raw)
         g = group(name)
         if g and g in seen and seen[g] != name:
             parser.error(f"two {g} labels: {seen[g]} and {name}; name one")
@@ -194,15 +204,27 @@ def main():
     a.add_argument("number", type=int)
     a.add_argument("labels", nargs="+")
     a.add_argument("--remove", action="append", default=[])
+    st = sub.add_parser("set")
+    st.add_argument("repo")
+    st.add_argument("number", type=int)
+    st.add_argument("labels", nargs="*")
+    r = sub.add_parser("remove")
+    r.add_argument("repo")
+    r.add_argument("number", type=int)
+    r.add_argument("labels", nargs="+")
     args = ap.parse_args()
 
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", args.repo):
         ap.error(f"the repo must be owner/repo, got: {args.repo}")
     repo = args.repo.lower()
     adds = removes = []
-    if args.cmd == "add":
+    if args.cmd in ("add", "set"):
         adds = names_arg(ap, args.labels)
+    if args.cmd == "add":
         removes = names_arg(ap, args.remove)
+    if args.cmd == "remove":
+        # Two names of one group may both come off.
+        removes = [known(ap, x) for x in args.labels]
 
     path = os.environ.get("GH_LABEL_STORE") or os.path.expanduser("~/.config/gh-issues/labels.json")
     day = os.environ.get("GH_LABEL_STORE_TODAY") or time.strftime("%Y-%m-%d")
@@ -224,9 +246,9 @@ def main():
                     continue
                 data[repo] = {"imported": day, "swept": day, "issues": imported}
             issues = data[repo]["issues"]
-            if args.cmd == "add":
+            if args.cmd != "show":
                 key = str(args.number)
-                names = add(issues.get(key, []), adds, removes)
+                names = add([] if args.cmd == "set" else issues.get(key, []), adds, removes)
                 if names:
                     issues[key] = names
                 else:
@@ -236,7 +258,7 @@ def main():
             os.close(fd)
         break
 
-    numbers = [args.number] if args.cmd == "add" else args.numbers
+    numbers = args.numbers if args.cmd == "show" else [args.number]
     print(shown(issues, numbers))
 
 

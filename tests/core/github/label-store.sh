@@ -173,6 +173,24 @@ t_lst_import_loses_race() {
   eq show '{"12":["size/S"],"13":["bug"]}' "$out"
 }
 
+t_lst_set_replaces() {
+  # Given
+  fake_gh; echo '[]' > "$FAKE_GH/repo.json"; lst_go add acme/app 12 bug p1
+  # When
+  lst_go set acme/app 12 size/M
+  # Then
+  eq stdout '{"12":["size/M"]}' "$out"
+}
+
+t_lst_remove_one() {
+  # Given
+  fake_gh; echo '[]' > "$FAKE_GH/repo.json"; lst_go add acme/app 12 bug p1
+  # When
+  lst_go remove acme/app 12 p1
+  # Then
+  eq stdout '{"12":["bug"]}' "$out"
+}
+
 cases=(
   "a first read copies our labels from GitHub, once|t_lst_import_once"
   "an add on a read-only repo writes only the store|t_lst_read_only_repo"
@@ -185,4 +203,6 @@ cases=(
   "a write waits for a busy store|t_lst_busy_waits"
   "two writes at once both land|t_lst_two_writes_land"
   "an import that loses the race keeps the other write|t_lst_import_loses_race"
+  "set makes the issue's labels the ones named|t_lst_set_replaces"
+  "remove takes one label off|t_lst_remove_one"
 )
