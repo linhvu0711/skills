@@ -184,6 +184,14 @@ EOF
   export GH_LABEL_STORE="$T/labels.json" GH_LABEL_STORE_TODAY=2026-12-14
 }
 
+# fake_labels <owner/repo> <n> [<name>...]: issue <n>'s labels in the Label
+# store fake_gh points at, set by label_store.py. GitHub's open issues are
+# `[]` unless repo.json is there, so a repo's first set imports nothing.
+fake_labels() {
+  [ -f "$FAKE_GH/repo.json" ] || echo '[]' > "$FAKE_GH/repo.json"
+  python3 "$tests_dir/../core/github/label_store.py" set "$@" >/dev/null
+}
+
 # fake_curl: a fake curl first on PATH, in the temp folder T (made when T is
 # not set yet). cd into T.
 # The curl answers from fixture files in $FAKE_CURL, by route: the method and

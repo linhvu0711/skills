@@ -20,7 +20,7 @@ The Router, `../../core/route/router.sh`, reads one issue and gives the step its
    `--pick` is a skill the user named for that issue: it beats the labels. `--difficulty` is the level step 4 rated for that issue.
 
    It prints one JSON line per issue: `number`, `title`, `parent`, and the Router's `stage`, `step`, `stop`, `model`, `model_from`, `effort`, `effort_from`, `reason`, and `pr`, with `fallback` and `size` on a `ship` line, plus `rate: true` for a ticket with no Difficulty. Hold them.
-3. **Propose.** Each line at stage `unlabeled` and with no step: read the issue (`gh issue view <n> --repo <owner/repo> --json number,title,body,labels,comments`) and guess its route and size per `../../core/route/propose.md`; a `ship` also gets its Difficulty, per `../../core/github/issue-rules.md` § Difficulty, from what this step read. Run `route` again for those issues with `--answer <n>=<route>` and, for `ship`, `--size <n>=<size>` and `--difficulty <n>=<level>`, for the model and effort the thread would get. Post one list, and wait. Nothing starts before the answer:
+3. **Propose.** Each line at stage `unlabeled` and with no step: read the issue (`gh issue view <n> --repo <owner/repo> --json number,title,body,comments`) and guess its route and size per `../../core/route/propose.md`; a `ship` also gets its Difficulty, per `../../core/github/issue-rules.md` § Difficulty, from what this step read. Run `route` again for those issues with `--answer <n>=<route>` and, for `ship`, `--size <n>=<size>` and `--difficulty <n>=<level>`, for the model and effort the thread would get. Post one list, and wait. Nothing starts before the answer:
 
    ```
    Proposals. Answer in one reply: all yes, #n <skill>, #n yes, or skip #n.

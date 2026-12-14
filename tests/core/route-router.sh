@@ -19,7 +19,7 @@ rr_go() {
   [ $# -eq 0 ] || shift
   local labels="${pos[0]}" state="${pos[1]:-OPEN}" subs="${pos[2]:-[]}" prs="${pos[3]:-[]}"
   json="$(jq -cn --argjson l "$labels" --arg s "$state" --argjson u "$subs" --argjson p "$prs" \
-    '{number: 42, state: $s, labels: {nodes: [$l[] | {name: .}]}, subIssues: {nodes: $u},
+    '{number: 42, state: $s, labels: $l, subIssues: {nodes: $u},
       closedByPullRequestsReferences: {nodes: $p}}')"
   T="$(cd "$(mktemp -d)" && pwd -P)"
   run bash "$RT" "$@" <<<"$json"

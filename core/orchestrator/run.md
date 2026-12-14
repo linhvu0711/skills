@@ -102,7 +102,7 @@ T3 still alerts on a turn in a snoozed thread today; once it stops, the quiet tu
 
 The refs in `propose` are unlabeled issues with no proposal yet. For each, in order, with `<n>` its number and `<label>` its label:
 
-1. **Read.** `gh issue view <n> --repo <the ref's owner/repo> --json number,title,body,labels,comments`.
+1. **Read.** `gh issue view <n> --repo <the ref's owner/repo> --json number,title,body,comments`.
 2. **Route and size.** Per `../route/propose.md`. A `ship` also gets its Difficulty, per `../github/issue-rules.md` § Difficulty. A read that fails: the route is `unsure`, and the line is `<label> · not sure: could not read <label>: <gh's last stderr line>`.
 3. **Record.** `orchestrate.sh proposed <owner/repo> --thread <lead> <ref> <route>`, with `<route>` one of `grill`, `triage`, `ship`, `ready-pr`, `task`, `close`, `cut`, or `unsure`, plus `--size <size>` when step 2 gave one, and for a `ship` `--unknowns <answer> "<why>" --stakes <answer> "<why>"`. It prints one JSON line: the `model` and `effort` the thread would get, from the same Router the launch asks, or both `null` with a `why`.
 

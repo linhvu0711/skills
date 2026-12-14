@@ -12,7 +12,7 @@ RW="$here/../../../core/route/rate.sh"
 rw_go() {
   local labels="$1" json; shift
   json="$(jq -cn --argjson l "$labels" \
-    '{number: 16, state: "OPEN", labels: {nodes: [$l[] | {name: .}]}, subIssues: {nodes: []},
+    '{number: 16, state: "OPEN", labels: $l, subIssues: {nodes: []},
       closedByPullRequestsReferences: {nodes: []}}')"
   run bash "$RW" acme/app "$@" <<<"$json"
 }

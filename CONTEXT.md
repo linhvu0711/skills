@@ -451,7 +451,7 @@ The step the agent guesses for an issue with no label that picks one, read from 
 _Avoid_: suggestion, route guess
 
 **Stage**:
-Where an issue is, read from GitHub: unlabeled, seed, bug, ticket, PR open, task, waiting, epic, or done. The Router turns a Stage into the skill a new thread starts with; at unlabeled, the user's answer to a Proposal picks it. One thread for each issue at each Stage.
+Where an issue is, read from GitHub and the Label store: unlabeled, seed, bug, ticket, PR open, task, waiting, epic, or done. The Router turns a Stage into the skill a new thread starts with; at unlabeled, the user's answer to a Proposal picks it. One thread for each issue at each Stage.
 _Avoid_: status, state, phase
 
 **Task turn**:

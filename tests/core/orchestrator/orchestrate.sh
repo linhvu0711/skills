@@ -52,18 +52,21 @@ EOF
 }
 
 # fs_issue <n> <state> <labels> [blocked-by] [prs] [subs] [title] [body]: issue #n
-# in the GraphQL answer of acme/app, or of acme/$FS_REPO when that is set.
+# in the GraphQL answer of acme/app, or of acme/$FS_REPO when that is set, its
+# labels in the Label store.
 # <labels> is a JSON list of names; the rest are JSON lists of nodes, empty
 # when left out. A blocker or sub-issue node with no repository is in the
 # issue's repo. The title is "Export orders" unless given; the body is empty.
 fs_issue() {
   local title="${7:-Export orders}" dir="$T/issues${FS_REPO:+-$FS_REPO}"
   mkdir -p "$dir"
-  jq -cn --argjson n "$1" --arg s "$2" --argjson l "$3" --argjson b "${4:-[]}" \
+  # shellcheck disable=SC2046 # each label is one word
+  fake_labels "acme/${FS_REPO:-app}" "$1" $(jq -r '.[]' <<<"$3")
+  jq -cn --argjson n "$1" --arg s "$2" --argjson b "${4:-[]}" \
     --argjson p "${5:-[]}" --argjson u "${6:-[]}" --arg t "$title" --arg body "${8:-}" --arg repo "acme/${FS_REPO:-app}" \
     'def inrepo: map(.repository //= {nameWithOwner: $repo});
      {number: $n, title: $t, state: $s, body: $body, createdAt: "2026-10-01T00:00:00Z",
-      labels: {nodes: [$l[] | {name: .}]}, subIssues: {nodes: ($u | inrepo)},
+      subIssues: {nodes: ($u | inrepo)},
       blockedBy: {nodes: ($b | inrepo)}, closedByPullRequestsReferences: {nodes: $p}}' > "$dir/$1.json"
   jq -s '{data: {repository: (map({key: "i\(.number)", value: .}) | from_entries)}}' "$dir"/*.json \
     > "$FAKE_GH/graphql${FS_REPO:+.$FS_REPO}.json"
@@ -838,7 +841,7 @@ t_fs_check_writes_nothing() {
   fs_go check acme/app
   # Then
   eq exit 0 "$code"
-  eq writes "" "$(cat "$FAKE_GH"/*.args | grep -vE '^(api graphql|issue view|repo view)' || true)"
+  eq writes "" "$(cat "$FAKE_GH"/*.args | grep -vE '^(api graphql|issue view|repo view|api repos/[^ ]*/issues\?state=open)' || true)"
 }
 
 t_fs_two_prs_waits() {
@@ -1376,8 +1379,10 @@ t_fs_resume_named() {
 }
 
 t_fs_unlabeled_listed() {
-  # Given: a run of #42, open, labelled only p1
+  # Given: a run of #42, open, p1 in the store, and seed a label only on GitHub
   fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42
+  jq '.data.repository.i42.labels = {nodes: [{name: "seed"}]}' "$FAKE_GH/graphql.json" > "$T/g.json"
+  mv "$T/g.json" "$FAKE_GH/graphql.json"
   # When
   fs_go check acme/app
   # Then
@@ -1675,7 +1680,7 @@ t_fs_close_answer() {
   has stdout '"propose":[]' "$out"
   has stdout '"answer":"close"' "$out"
   has stdout '"done":false' "$out"
-  eq writes "" "$(cat "$FAKE_GH"/*.args | grep -vE '^(api graphql|issue view|repo view)' || true)"
+  eq writes "" "$(cat "$FAKE_GH"/*.args | grep -vE '^(api graphql|issue view|repo view|api repos/[^ ]*/issues\?state=open)' || true)"
   lacks stdout '"wake"' "$out"
 }
 

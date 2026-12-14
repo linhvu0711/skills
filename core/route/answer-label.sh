@@ -113,7 +113,7 @@ lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
 [ "$(lower "$old")" != "$(lower "$new")" ] || old=""
 if [ -z "$new$old" ]; then reply false "" ""; exit 0; fi
 
-routed="$(jq -c --arg o "$old" '.labels.nodes |= ((. // []) | map(select((.name | ascii_downcase) != ($o | ascii_downcase))))' <<<"$issue" \
+routed="$(jq -c --arg o "$old" '.labels |= ((. // []) | map(select(ascii_downcase != ($o | ascii_downcase))))' <<<"$issue" \
   | bash "$here/router.sh")" || exit 1
 if [ "$(jq -r .stage <<<"$routed")" != unlabeled ]; then
   reply false "$new" "not labeled $name: its labels route it: $(jq -r .reason <<<"$routed")"; exit 0

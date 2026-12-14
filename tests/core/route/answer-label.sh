@@ -12,7 +12,7 @@ AL="$here/../../../core/route/answer-label.sh"
 al_go() {
   local labels="$1" json; shift
   json="$(jq -cn --argjson l "$labels" \
-    '{number: 16, state: "OPEN", labels: {nodes: [$l[] | {name: .}]}, subIssues: {nodes: []},
+    '{number: 16, state: "OPEN", labels: $l, subIssues: {nodes: []},
       closedByPullRequestsReferences: {nodes: []}}')"
   run env GH_ISSUE_STORE="$T/conv.json" bash "$AL" acme/app "$@" <<<"$json"
 }

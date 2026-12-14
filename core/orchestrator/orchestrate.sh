@@ -249,22 +249,20 @@ copy_page() {
     "$here/board.html"
 }
 
-fields='number title state body createdAt labels(first:50){nodes{name}} subIssues(first:100){nodes{number state repository{nameWithOwner}}} blockedBy(first:50){nodes{number state repository{nameWithOwner}}} closedByPullRequestsReferences(first:20,includeClosedPrs:false){nodes{number url state createdAt body mergeable headRefOid}}'
+fields='number title state body createdAt subIssues(first:100){nodes{number state repository{nameWithOwner}}} blockedBy(first:50){nodes{number state repository{nameWithOwner}}} closedByPullRequestsReferences(first:20,includeClosedPrs:false){nodes{number url state createdAt body mergeable headRefOid}}'
 
-# read_issues <ref>...: one GraphQL call per repo, the run repo first,
-# printed as one object keyed by ref. The run repo's call failing fails it,
-# with gh's last error line in errf. Another repo's call failing gives each
-# of its refs {error: <that line>}, so the rest of the run goes on.
+# read_issues <ref>...: one read_repo per repo, the run repo first, printed
+# as one object keyed by ref. The run repo's read failing fails it, with the
+# last error line in errf. Another repo's read failing gives each of its refs
+# {error: <that line>}, so the rest of the run goes on.
 read_issues() {
-  local all="{}" rr q r n out err
+  local all="{}" rr r nums out err
   while IFS= read -r rr; do
-    q=""
-    for r in "$@"; do [ "${r%#*}" = "$rr" ] || continue; n="${r##*#}"; q="$q i$n: issue(number: $n) { ...F }"; done
-    # shellcheck disable=SC2016 # the $ names are GraphQL variables
-    if gh_out api graphql -f query='query($o: String!, $r: String!) { repository(owner: $o, name: $r) {'"$q"' } } fragment F on Issue { '"$fields"' }' \
-        -F o="${rr%/*}" -F r="${rr#*/}"; then
-      all="$(jq -c --arg rr "$rr" --argjson all "$all" --args '.data.repository as $d
-        | $all + ([$ARGS.positional[] | select(startswith($rr + "#")) | {key: ., value: $d["i" + split("#")[1]]}] | from_entries)' "$@" <<<"$out")"
+    nums=()
+    for r in "$@"; do [ "${r%#*}" = "$rr" ] || continue; nums+=("${r##*#}"); done
+    if read_repo "$rr" "$fields" "${nums[@]}"; then
+      all="$(jq -c --arg rr "$rr" --argjson all "$all" --args '. as $d
+        | $all + ([$ARGS.positional[] | select(startswith($rr + "#")) | {key: ., value: $d[split("#")[1]]}] | from_entries)' "$@" <<<"$out")"
     elif [ "$rr" = "$slug" ]; then
       printf '%s\n' "$err" >"$errf"
       return 1
@@ -1194,7 +1192,7 @@ label_answers() {
     fi
     # A label the run wrote that is gone from the issue is no longer the
     # run's: one put back later is a teammate's.
-    if [ -n "$old" ] && ! jq -e --arg o "$old" 'any(.labels.nodes[]?; (.name | ascii_downcase) == ($o | ascii_downcase))' <<<"$j" >/dev/null; then
+    if [ -n "$old" ] && ! jq -e --arg o "$old" 'any(.labels[]?; ascii_downcase == ($o | ascii_downcase))' <<<"$j" >/dev/null; then
       old=""
       S="$(jq -c --arg r "$r" '.proposals[$r] |= del(.labeled)' <<<"$S")"; save
     fi
