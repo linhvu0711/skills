@@ -95,6 +95,11 @@ agent() {
 # `pr list … --base <b>` or `--head <b>` prints pr-list.<b, with / as _>.json,
 # or `[]` when there is none, and every other route prints <route>.<n>.json or
 # <route>.json. The answer goes through `jq -r` when given -q or --jq.
+# Call n of a route whose <route>.<n>.hold or <route>.hold is a named pipe
+# reads one line from it first, after the call is logged, so a race case
+# holds that call open while another command runs.
+# It also points the Label store at $T/labels.json and fixes its day, so
+# every case has its own store and a clock that does not move.
 fake_gh() {
   [ -n "${T:-}" ] || T="$(cd "$(mktemp -d)" && pwd -P)"
   mkdir -p "$T/bin" "$T/gh"
@@ -144,6 +149,9 @@ case "$args" in
 esac
 n=$(( $(cat "$FAKE_GH/$key.calls" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$FAKE_GH/$key.calls"
 printf '%s\n' "${args# }" >> "$FAKE_GH/$key.args"
+for h in "$FAKE_GH/$key.$n.hold" "$FAKE_GH/$key.hold"; do
+  if [ -p "$h" ]; then read -r _ <"$h"; break; fi
+done
 if [ "$key" = graphql ] && [[ "$args" =~ \ -F\ r=([^ ]+) ]]; then
   r="${BASH_REMATCH[1]}"
   if [ -f "$FAKE_GH/graphql.$r.fail" ]; then cat "$FAKE_GH/graphql.$r.fail" >&2; exit 1; fi
@@ -173,6 +181,7 @@ EOF
   printf '#!/usr/bin/env bash\nexit 0\n' > "$T/bin/sleep"
   chmod +x "$T/bin/gh" "$T/bin/sleep"
   export PATH="$T/bin:$PATH" FAKE_GH="$T/gh"
+  export GH_LABEL_STORE="$T/labels.json" GH_LABEL_STORE_TODAY=2026-12-14
 }
 
 # fake_curl: a fake curl first on PATH, in the temp folder T (made when T is
