@@ -54,7 +54,7 @@ Everything else you find first and ask second. One question per message, with yo
 
 ## Steps
 
-1. **Gate.** An issue named (`#12` or its URL): read it first, `gh issue view <number-or-url> --json number,title,body,labels,comments` (a URL as given, so an issue in another repo stays in its repo). Read the comments too; a later comment can change the symptom, the repro, or where it fails. Symptom stated, in the chat or the issue: continue. Not stated: ask, stop.
+1. **Gate.** An issue named (`#12` or its URL): read it first, `gh issue view <number-or-url> --json number,title,body,comments` (a URL as given, so an issue in another repo stays in its repo). Read the comments too; a later comment can change the symptom, the repro, or where it fails. Symptom stated, in the chat or the issue: continue. Not stated: ask, stop.
 
 2. **Place it.** Answer "where does it work, where does it not" from the sources in the table. That gives the category in `categories.md`. The category sets what you look at and what the exit is.
 

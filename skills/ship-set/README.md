@@ -61,7 +61,7 @@ Say these in the orchestrator thread:
 - `#12 with sonnet xhigh`, or `all with opus high`. This wins over the table, and over the model a proposal named.
 - `all yes`, `#14 grill`, `#14 yes`, `skip #15`: answer the proposals.
 - `skip #16` on a task: take it out of the run, so the next task gets its turn.
-- `resume #16` on a waiting task: take off its `waiting` label, and start a new ready thread when the turn is free.
+- `resume #16` on a waiting task: take its `waiting` label off in the Label store, and start a new ready thread when the turn is free.
 
 A check that cannot read GitHub or T3 starts nothing, and the watcher writes why to `watch.log`. After three in a row, the watcher wakes the thread, and it tells you why and what to do. When every issue is closed, with no open PR left on one, the watcher ends, and the orchestrator posts one summary line per issue (its stages, its PR, its threads), closes each epic of the run that is still open, since all its sub-issues are closed (an epic inside another epic of the run counts as done once its own sub-issues are, and closes first; it reads each epic again just before, so an epic whose sub-issue opened again stays open; an epic GitHub will not close stays open too, and its line says why), fast-forwards the default branch of the main checkout of each repo it started work in to GitHub's, so the cleanup sees the merged work (it skips a branch with your own commits or with edits in the way, and says why), and runs [clean-worktrees](../clean-worktrees/) in each of those repos. It closes no other issue, and no epic outside the run, such as the parent epic of a ticket you named.
 

@@ -39,7 +39,7 @@ You read names, never values. While a page shows a secret, take no snapshot, no 
 
 ## Steps
 
-1. **Read.** `gh issue view <n> --repo <owner/repo> --json number,title,body,labels,comments,state`. A closed issue, or one with no `manual` label: say which, and stop with nothing changed.
+1. **Read.** `gh issue view <n> --repo <owner/repo> --json number,title,body,comments,state`, and its labels from the Label store, `python3 ../../core/github/label_store.py show <owner/repo> <n>`. A closed issue, or one with no `manual` label: say which, and stop with nothing changed.
 2. **Sort.** List each step from `## Steps`. Mark each one: yours to do, a your step, or ask first. With no steps, work them out from `## What to build` and `## Done when`; when that still leaves a doubt, ask one question with your pick.
 3. **Show.** Post the task in this shape, each line from the issue:
 
@@ -71,6 +71,6 @@ You read names, never values. While a page shows a secret, take no snapshot, no 
 ## Wrong path
 
 - **A step fails.** Try it once more when that is safe: a read, a page load, a form that saved nothing. Else stop, and give the user numbered steps for what is left, with what you saw.
-- **A long wait**, such as an app review or a DNS change that takes hours. Comment `Waiting for <what>, about <time>. Say resume #<n> to the orchestrator when it is over.`, then `gh issue edit <n> --repo <owner/repo> --add-label waiting`. When `gh` fails because the label is missing, create it with its line in `../../core/github/issue-rules.md` § Labels, and add it again. Then end: the task turn moves on to the next task.
+- **A long wait**, such as an app review or a DNS change that takes hours. Comment `Waiting for <what>, about <time>. Say resume #<n> to the orchestrator when it is over.`, then `python3 ../../core/github/label_store.py add <owner/repo> <n> waiting`. Then end: the task turn moves on to the next task.
 - **No reach to the browser.** A script error about JavaScript from Apple Events, or an Automation pop-up. Give a your step that turns it on: in Brave, View > Developer > Allow JavaScript from Apple Events; for the pop-up, OK, or System Settings > Privacy & Security > Automation, then your terminal app, then the browser. With Ardia, `ardia browse` exits 2 when it cannot reach Ardia: give a your step from its message, such as opening Ardia.
 - **No rights.** Name the account you are in and the right it lacks, such as `signed in as <account>, which is not an owner of the Cloudflare account`, and give a your step to switch accounts or get the right.

@@ -13,9 +13,9 @@ Read `../../core/github/issue-rules.md` first. It holds the gate, types, sizes, 
    - **Raw**: nobody has decided what to build, or how a broken thing must behave after the fix: a loose idea, or a bug seen with no agreed fix. And the chat names no origin, per the rules file § Duplicates and seeds. Start the `capture` skill, with the thing in the chat's words. After its `Captured:` line, add one line, `Not a ticket yet: <the gate's first gap>.`, and stop.
    - **Decided**: anything else, such as agreed work with a missing unhappy path, or a thing whose origin issue is named. List the gaps and stop, per the rules file.
 
-2. **Repo convention.** Load it, or learn it once. Done when `style`, `size` labels, and (only if the user named a priority) the priority label are known.
+2. **Repo convention.** Load it, or learn it once. Done when `style` is known.
 
-3. **Type and size.** Pick the type from the table. Size: the estimate line, per the rules file § Size. When a size fact is unknown, run the one lookup round, then decide. When the ticket looks XS or S, the same round also fetches the lines, the pattern to copy (the Standard's way first, per the rules file § Lookup), and the test, so Steps can be written. Work whose parts can ship on their own, each with its own goal: give the estimate line, say `file-epic` is the tool for it, and stop. Nothing is created. Focused work is one ticket at any size, XXL too, with the repo's XXL size label. Difficulty: per the rules file § Difficulty, from the facts this step holds. `task`: no size and no Difficulty. The lookup round goes to the platform's docs instead, per the rules file § Lookup, so Steps can be written.
+3. **Type and size.** Pick the type from the table. Size: the estimate line, per the rules file § Size. When a size fact is unknown, run the one lookup round, then decide. When the ticket looks XS or S, the same round also fetches the lines, the pattern to copy (the Standard's way first, per the rules file § Lookup), and the test, so Steps can be written. Work whose parts can ship on their own, each with its own goal: give the estimate line, say `file-epic` is the tool for it, and stop. Nothing is created. Focused work is one ticket at any size, XXL too, with `size/XXL`. Difficulty: per the rules file § Difficulty, from the facts this step holds. `task`: no size and no Difficulty. The lookup round goes to the platform's docs instead, per the rules file § Lookup, so Steps can be written.
 
 4. **Duplicate check.** Two searches, open then closed, in the issue's repo, per the rules file § Duplicates and seeds. Same open work, not a seed: show it, stop. Origin found: remember its number, and whether it is a bug or a seed. A closed match goes on the Related line.
 
@@ -24,14 +24,13 @@ Read `../../core/github/issue-rules.md` first. It holds the gate, types, sizes, 
 6. **Create.** Origin bug or seed: rewrite it instead, per the rules file § Origin bug or § Origin seed, with the same labels and `--repo`. Nothing new is created, and nothing is closed. Otherwise:
 
    ```bash
-   gh issue create --repo owner/repo --title "<title>" --body-file "$f" --assignee @me \
-     --label '"<size label>"' --label '"difficulty/<level>"' [--label '"<ready-to-build label>"'] [--label '"<priority label>"'] \
-     [--type <Name>]
+   gh issue create --repo owner/repo --title "<title>" --body-file "$f" [--assignee <login>] [--type <Name>]
+   python3 ../../core/github/label_store.py set owner/repo <n> size/<X> difficulty/<level> [ready-to-build] [p<N>]
    ```
 
-   `--assignee @me` per the rules file § Assignee: the user, unless the user named someone else or said no assignee. `ready-to-build` goes on every ticket that has Steps, and on no other. A `task` is the exception: its only label is `manual`, no size label and no difficulty label. Each label name goes in double quotes, per the rules file § Labels.
+   `<n>` is the number at the end of the URL `gh` prints. `--assignee <login>` only when the user named someone, per the rules file § Assignee. `ready-to-build` goes on every ticket that has Steps, and on no other. A `task` is the exception: its only label is `manual`, no size label and no difficulty label. The labels go to the Label store on this computer, never on GitHub, per the rules file § Labels; a store write that fails follows that section.
 
-   A missing label from the rules file: create it, retry once. An assignee failure: per the rules file § Assignee, Check first and Never twice. Any other failure: show the error, stop.
+   An assignee failure: per the rules file § Assignee, Check first and Never twice. Any other failure: show the error, stop.
 
 7. **Report.** One line: the URL, also put on the clipboard, then the estimate line, the Difficulty, and the type, as `https://github.com/acme/shop/issues/42 · M: about 60 lines, 3 files · medium · feat`.
 
@@ -47,7 +46,7 @@ Size XS: one file, one test. Title `[FIX] CSV export shows dates as epoch number
 
 **User:** `/file-issue` after a chat that found why `[bug] Checkout button does nothing` (#42) fails in Safari.
 
-#42 is the origin bug. Same fix body as above, but `gh issue edit 42`: new title `[FIX] Checkout button does nothing in Safari`, `bug` label off, size label on, the old body kept under Original report. One line back with the URL of #42.
+#42 is the origin bug. Same fix body as above, but `gh issue edit 42`: new title `[FIX] Checkout button does nothing in Safari`, `bug` off and the size on, in the Label store, the old body kept under Original report. One line back with the URL of #42.
 
 **User:** `/file-issue` after a chat that noticed the Retry button does nothing when the server returns 500, and moved on without deciding what it should do.
 
