@@ -196,6 +196,16 @@ t_ready_same_name_two_workflows() {
   eq "line 1" "BLOCKED $url" "$(line 1)"
 }
 
+t_ready_same_name_two_apps() {
+  # Given: a check named scan from two outside apps, no workflow; the red one is older
+  fake_gh
+  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run scan COMPLETED FAILURE "$job22" "" 2026-12-14T10:00:00Z),$(check_run scan COMPLETED SUCCESS "$job33" "" 2026-12-14T10:05:00Z)]"
+  # When
+  ready
+  # Then
+  eq "line 1" "BLOCKED $url" "$(line 1)"
+}
+
 t_ready_blocked_no_review_rule() {
   fake_gh; pr_json pr-view.json BLOCKED MERGEABLE "" false "[$ci_green]"
   ready
@@ -653,6 +663,7 @@ cases=(
   "ready-pr: a newer red run after a green one reads BLOCKED|t_ready_newer_failure_red"
   "ready-pr: a newer run still running after a cancel reads WAITING|t_ready_newer_run_pending"
   "ready-pr: same-named checks of two workflows count apart|t_ready_same_name_two_workflows"
+  "ready-pr: same-named checks of two outside apps count apart|t_ready_same_name_two_apps"
   "ready-pr: BLOCKED with no review rule reads BLOCKED|t_ready_blocked_no_review_rule"
   "ready-pr: a required check not posted reads BLOCKED|t_ready_required_check_missing"
   "ready-pr: a ruleset check not posted reads BLOCKED|t_ready_ruleset_check_missing"

@@ -155,19 +155,21 @@ add_clock() {
 states='def st: (.state // .conclusion // .status // "UNKNOWN") | ascii_upcase;
   def red: ["FAILURE","ERROR","TIMED_OUT","CANCELLED","ACTION_REQUIRED","STARTUP_FAILURE"];
   def green: ["SUCCESS","NEUTRAL","SKIPPED"];
-  def latest: group_by([.__typename, (.workflowName // ""), (.context // .name)])
-    | map(max_by(.startedAt // "" | if . == "" or startswith("0001-") then "9999" else . end));'
+  def from_workflow: .__typename == "CheckRun" and (.workflowName // "") != "";
+  def latest: (map(select(from_workflow)) | group_by([.workflowName, .name])
+    | map(max_by(.startedAt // "" | if . == "" or startswith("0001-") then "9999" else . end)))
+    + map(select(from_workflow | not));'
 
 # pr_facts: sets facts, one KEY=value per line, read only through get. Keys:
 # URL STATE DRAFT SHA MERGEABLE MERGE_STATE REVIEW_DECISION CHECKS_RED
 # CHECKS_PENDING CHECKS_GREEN RED_NAMES PENDING_NAMES REQUIRED_MISSING. The
-# CHECKS_* counts cover the newest run of each status and check on the head,
-# one per kind, workflow, and name, and the *_NAMES list the red and the
-# pending ones, comma separated. REQUIRED_MISSING lists, comma separated, the
-# checks that the base branch requires (branch protection and rulesets) and
-# the head does not have at all. It also sets reds, one
-# tab-separated line per red check: key, name, workflow, state, url. A failed
-# gh call sets err, returns 1.
+# CHECKS_* counts cover the newest run of each workflow check on the head, one
+# per workflow and name, and every other status and check, since nothing else
+# tells two of them apart. The *_NAMES list the red and the pending ones, comma
+# separated. REQUIRED_MISSING lists, comma separated, the checks that the base
+# branch requires (branch protection and rulesets) and the head does not have
+# at all. It also sets reds, one tab-separated line per red check: key, name,
+# workflow, state, url. A failed gh call sets err, returns 1.
 pr_facts() {
   local json base prot rules
   gh_out pr view "$num" --repo "$repo" --json url,state,isDraft,baseRefName,headRefOid,mergeable,mergeStateStatus,reviewDecision,statusCheckRollup || return 1
