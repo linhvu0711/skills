@@ -13,10 +13,10 @@
 # waits for the author; no review asks for changes; GitHub says MERGEABLE
 # with a merge state of CLEAN, HAS_HOOKS, or BEHIND; at least one check or
 # status is on the head; every check the base branch requires is on the head;
-# and no check on the head is red or pending. A merge state of BLOCKED counts
-# as ready only when the one thing missing is an approving review. A merge
-# state of UNKNOWN is GitHub still computing: it is asked again a few times
-# before it counts.
+# and the newest run of no check on the head is red or pending. A merge state
+# of BLOCKED counts as ready only when the one thing missing is an approving
+# review. A merge state of UNKNOWN is GitHub still computing: it is asked
+# again a few times before it counts.
 #
 # A review tool starts its check seconds after a push and ends it after its
 # comments, and one that finds problems ends grey (neutral), not red. So
@@ -154,15 +154,18 @@ add_clock() {
 # Both jq programs below read a check's state by this one rule.
 states='def st: (.state // .conclusion // .status // "UNKNOWN") | ascii_upcase;
   def red: ["FAILURE","ERROR","TIMED_OUT","CANCELLED","ACTION_REQUIRED","STARTUP_FAILURE"];
-  def green: ["SUCCESS","NEUTRAL","SKIPPED"];'
+  def green: ["SUCCESS","NEUTRAL","SKIPPED"];
+  def latest: group_by([.__typename, (.workflowName // ""), (.context // .name)])
+    | map(max_by(.startedAt // "" | if . == "" or startswith("0001-") then "9999" else . end));'
 
 # pr_facts: sets facts, one KEY=value per line, read only through get. Keys:
 # URL STATE DRAFT SHA MERGEABLE MERGE_STATE REVIEW_DECISION CHECKS_RED
 # CHECKS_PENDING CHECKS_GREEN RED_NAMES PENDING_NAMES REQUIRED_MISSING. The
-# CHECKS_* counts cover every status and check run on the head, and the
-# *_NAMES list the red and the pending ones, comma separated. REQUIRED_MISSING lists,
-# comma separated, the checks that the base branch requires (branch protection
-# and rulesets) and the head does not have at all. It also sets reds, one
+# CHECKS_* counts cover the newest run of each status and check on the head,
+# one per kind, workflow, and name, and the *_NAMES list the red and the
+# pending ones, comma separated. REQUIRED_MISSING lists, comma separated, the
+# checks that the base branch requires (branch protection and rulesets) and
+# the head does not have at all. It also sets reds, one
 # tab-separated line per red check: key, name, workflow, state, url. A failed
 # gh call sets err, returns 1.
 pr_facts() {
@@ -186,7 +189,7 @@ pr_facts() {
     return 1
   fi
   facts="$(jq -r --argjson prot "$prot" --argjson rules "$rules" "$states"'
-    def all: [.statusCheckRollup[]?];
+    def all: [.statusCheckRollup[]?] | latest;
     def is_red: st as $s | red | index($s);
     def is_pending: st as $s | (red + green) | index($s) | not;
     "URL=\(.url)",
