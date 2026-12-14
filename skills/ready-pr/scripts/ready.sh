@@ -208,7 +208,7 @@ pr_facts() {
       | ($prot + $rules) | unique | map(select(. as $c | $have | index($c) | not)) | join(","))
   ' <<<"$json")"
   reds="$(jq -r "$states"'
-    .statusCheckRollup[]? | st as $s | select(red | index($s))
+    [.statusCheckRollup[]?] | latest | .[] | st as $s | select(red | index($s))
     | (.detailsUrl // .targetUrl // "" | if . == "" then "-" else . end) as $u
     | (.context // .name) as $n
     | [(if $u == "-" then $n else $u end), $n, (.workflowName // "" | if . == "" then "-" else . end), $s, $u]

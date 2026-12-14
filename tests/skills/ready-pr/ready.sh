@@ -459,6 +459,16 @@ t_ready_watch_red_with_step() {
   eq "job calls" 1 "$(cat "$FAKE_GH/job.calls")"
 }
 
+t_ready_watch_replaced_cancel_not_red() {
+  # Given: a run cancelled by a newer run of the same check, which passed
+  fake_gh
+  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run check COMPLETED CANCELLED "$job22" CI 2026-12-14T10:00:00Z),$(check_run check COMPLETED SUCCESS "$job33" CI 2026-12-14T10:05:00Z)]"
+  # When
+  ready --watch abc1234def5678 --poll-sec 1
+  # Then
+  eq "line 1" "READY $url" "$(line 1)"
+}
+
 t_ready_watch_new_thread() {
   # Given: no thread on the first poll, then one; Devin Review runs, then ends green
   fake_gh
@@ -665,6 +675,7 @@ cases=(
   "ready-pr: --watch waits no longer than the time left|t_ready_watch_wait_ends_at_limit"
   "ready-pr: --poll-sec 08 reads as 8 seconds|t_ready_watch_poll_leading_zero"
   "ready-pr: --watch prints a red check with its workflow and failed step, once|t_ready_watch_red_with_step"
+  "ready-pr: --watch prints no red line for a run a newer green run replaced|t_ready_watch_replaced_cancel_not_red"
   "ready-pr: --watch prints a new thread when it appears|t_ready_watch_new_thread"
   "ready-pr: --watch goes on past a red check until none is pending|t_ready_watch_past_red"
   "ready-pr: --watch prints a red check when the thread list fails|t_ready_watch_red_when_threads_fail"
