@@ -1,5 +1,5 @@
 ---
-status: replaces "Size alone sets a `/ship` thread's effort" in ADR-0043; amended by ADR-0086
+status: replaces "Size alone sets a `/ship` thread's effort" in ADR-0043; amended by ADR-0086, ADR-0087
 ---
 
 # Difficulty sets a ship thread's effort, and the filer rates it

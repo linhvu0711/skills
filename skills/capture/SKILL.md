@@ -24,8 +24,8 @@ Both are raw: neither is a typed ticket, and `[bug]` is not `[fix]`. The point i
 - **Written for a stranger.** The reader has neither this chat nor this machine. Follow `../../core/github/issue-rules.md` § Written for a stranger: nothing local, no session words, code by permalink, evidence in the issue, environment when it matters, proven apart from guessed.
 - **One question at most:** "Which repo?", when it cannot be determined.
 - **Learn the repo convention once.** It is saved per repo. Do not re-read old issues on a repo that already has a saved entry.
-- **Labels:** the kind's label, `seed` or `bug`, plus one priority label only when the user gave a priority. Only ever create `seed`, `bug`, or a `p<N>` when the repo lacks it. A repo's own `seed`, `bug`, or `p1`, any case, is used as it is. Never any other label.
-- **Assignee: the user**, per `../../core/github/issue-rules.md` § Assignee. No milestone, no project board.
+- **Labels:** the kind's label, `seed` or `bug`, plus `p<N>` only when the user gave a priority. They go to the Label store on this computer, never on GitHub, per `../../core/github/issue-rules.md` § Labels. Never any other label.
+- **No assignee** unless the user names someone, per `../../core/github/issue-rules.md` § Assignee. No milestone, no project board.
 - **Never edit or close existing issues.**
 
 ## Steps
@@ -60,16 +60,15 @@ CONV="../../core/github/issue_conventions.py"
 python3 "$CONV" seed-get owner/repo
 ```
 
-**Hit** (exit 0, prints JSON with `prefix`, `seed_label`, `bug_label`, and `priority.p0..p3` when the repo has priority labels): use those values and go to step 4, skipping the learning commands. The bug prefix is the seed prefix with the word swapped: `[seed] ` gives `[bug] `, `seed: ` gives `bug: `.
+**Hit** (exit 0, prints JSON with `prefix`): use it and go to step 4, skipping the learning command. The bug prefix is the seed prefix with the word swapped: `[seed] ` gives `[bug] `, `seed: ` gives `bug: `.
 
-The script keeps the priority labels in a store any issue tool can reuse (`~/.config/gh-issues/priority-labels.json`), and the seed `prefix` and `seed_label` in capture's own store (`~/.config/capture/conventions.json`). It reads and writes both; leave the files to it.
+The script keeps the `prefix` in capture's own store (`~/.config/capture/conventions.json`); leave the file to it.
 
 **Miss** (prints `MISS`, exit 3), or the user said `--relearn` / "relearn": learn it now, once.
 
 ```bash
 python3 "$CONV" seed-forget owner/repo   # only for --relearn
 gh issue list --repo owner/repo --state all --limit 30 --json title -q '.[].title'
-gh label list --repo owner/repo --limit 200 --json name -q '.[].name'
 ```
 
 Prefix shape from the titles:
@@ -82,22 +81,10 @@ Prefix shape from the titles:
 
 The word is always `seed` (or `bug` for a bug), lowercase, like the type words in the repo. Only the wrapping follows the repo.
 
-Seed label: the repo's `seed`, any case. Bug label: the repo's `bug`, any case. If the repo lacks one, it gets created in step 6.
-
-Priority label names, from what the repo already has:
-
-| Repo labels look like                        | Use                          |
-|----------------------------------------------|------------------------------|
-| `p0`, `p1` … or `P0`, `P1` …                 | that exact name              |
-| `priority/p0`, `priority: P1`, `prio-p2` …   | same style, each level       |
-| `priority: high`, `priority-low` … (words)   | p0 -> critical if present, else high; p1 -> high; p2 -> medium; p3 -> low |
-| No priority labels at all                    | `p0`, `p1`, `p2`, `p3` (created on demand) |
-
 Save it:
 
 ```bash
-python3 "$CONV" seed-set owner/repo --prefix "[seed] " --seed-label seed --bug-label bug \
-  --p0 p0 --p1 p1 --p2 p2 --p3 p3 --sampled <number of titles seen>
+python3 "$CONV" seed-set owner/repo --prefix "[seed] " --sampled <number of titles seen>
 ```
 
 Save only when at least 5 titles were seen. With fewer, use the defaults above for this run and save nothing, so the repo is learned again once it has real history.
@@ -170,29 +157,15 @@ Before step 6, read the body once as the stranger. It fails, and you fix it, whe
 f=$(mktemp) && cat > "$f" <<'EOF'
 <body>
 EOF
-gh issue create --repo owner/repo --title "<title>" --body-file "$f" --assignee @me --label '"<seed_label or bug_label>"' --label '"<priority_label>"'
-# Each label name goes in double quotes, per ../../core/github/issue-rules.md § Labels.
-# When the user gave no priority, drop the second --label and create with
-# the kind's label alone.
+gh issue create --repo owner/repo --title "<title>" --body-file "$f"
+# Add --assignee <login> only when the user named someone.
 ```
 
 When the body references a screenshot or recording, first check that this `gh` can upload it: `gh issue create --help` lists `--attach`. It does: run the create from the folder that holds the files and add one `--attach './file.png#<alt text>'` per file; `gh` uploads each and swaps the `./file.png` reference for its URL. Then check that no `(./` reference is left in the issue body. It does not: replace each reference with one sentence of what the file showed, file the issue without the flag, and add `Screenshot not attached: this gh has no --attach.` to the report line.
 
-**If `gh` fails because a label does not exist**, handle it once, then retry once:
+If `gh issue create` fails, show the error and stop.
 
-- The missing label is `seed`, `bug`, or a lowercase `p<N>`: create it and retry.
-
-  ```bash
-  gh label create --repo owner/repo "seed" --color C5DEF5 --description "Captured idea. Not triaged. May be dropped."
-  gh label create --repo owner/repo "bug"  --color 8250DF --description "Seen broken. Not triaged. Becomes a fix ticket through file-issue."
-  gh label create --repo owner/repo "p1"   --color D93F0B --description "Priority 1"
-  ```
-
-  Colors: `p0` `B60205`, `p1` `D93F0B`, `p2` `FBCA04`, `p3` `FEF2C0`, a heat ramp. These names and colors are owned by `../../core/github/issue-rules.md` § Labels and § Repo convention; change them there first.
-
-- The missing label is anything else (the repo renamed or deleted it): the saved convention is stale. Run `seed-forget`, redo step 3, retry.
-
-If the retry also fails, show the error and stop.
+`gh` prints the issue's URL. Then write its labels per `../../core/github/issue-rules.md` § Labels: `seed` or `bug`, and `p<N>` when the user gave a priority. A store write that fails follows the same section.
 
 ### 7. Report
 
@@ -210,12 +183,10 @@ Nothing else, except the `Screenshot not attached` note from step 6 when it appl
 
 ## Edge cases, handled
 
-- **Store file missing or corrupt.** Either store is treated as empty; a corrupt file is moved aside to `<name>.bak-<time>` and the get returns `MISS`. Learn again.
-- **Label renamed or deleted in the repo.** Step 6 catches the create error, forgets the entry, learns again, retries once.
+- **Store file missing or corrupt.** The store is treated as empty; a corrupt file is moved aside to `<name>.bak-<time>` and the get returns `MISS`. Learn again.
 - **Repo renamed or moved.** `gh repo view` returns the new name, which is a miss. It gets learned under the new name. The old entry is harmless.
 - **Repo had no history when first seen.** Nothing was saved (under 5 titles), so it gets learned properly later.
 - **User wants a fresh read.** `--relearn` or the word "relearn" in the request forces step 3 to run again.
-- **Saved entry has no `bug_label`.** It was learned before bugs existed here. Use `bug` for this run; `seed-set` again with `--bug-label` when the repo's own label differs.
 
 ## Examples
 
@@ -229,7 +200,7 @@ No priority given. Do not ask. File it with the `seed` label only. Title: `[seed
 
 **User:** "capture this, urgent: the nightly job silently skips rows with a null email"
 
-"Silently skips" is behaviour that is wrong today: a bug. Title: `[bug] Nightly job skips rows with null email`. Labels: `bug` and the repo's p0 label (`p0`, `priority/p0`, or `priority: critical`, whichever the saved convention says). Body `## Bug`: `Seen:` their sentence; no `Expected:` line, they did not say. `## Repro`: `Not known yet.`, the chat ran nothing.
+"Silently skips" is behaviour that is wrong today: a bug. Title: `[bug] Nightly job skips rows with null email`. Labels: `bug` and `p0`. Body `## Bug`: `Seen:` their sentence; no `Expected:` line, they did not say. `## Repro`: `Not known yet.`, the chat ran nothing.
 
 **User:** `/capture bug: the post modal shows ready while a media file is missing; the server rejects the publish`
 

@@ -6,8 +6,9 @@
 #
 # Usage: router.sh [--pick <step>] [--answer <word>] [--size XS|S|M|L|XL|XXL] [--total XS|S|M|L|XL|XXL|none] [--difficulty easy|medium|hard] [--model M] [--effort E] < <issue json>
 #
-# stdin: one issue in the shape GitHub's GraphQL API gives it: number,
-# state, labels {nodes {name}}, subIssues {nodes}, and
+# stdin: one issue in the shape GitHub's GraphQL API gives it, with its
+# labels from the Label store as a list of names: number, state, labels
+# [<name>], subIssues {nodes}, and
 # closedByPullRequestsReferences {nodes {url state}}. The caller passes only
 # the PRs it counts: the orchestrator leaves out the ones its own threads
 # opened.
@@ -91,7 +92,7 @@ issue="$(cat)"
 jq -e 'type == "object" and has("number") and has("state")' <<<"$issue" >/dev/null 2>&1 \
   || die_usage "$usage" "stdin must be one issue as JSON"
 number="$(jq -r .number <<<"$issue")"
-labels="$(jq -r '(.labels.nodes // [])[].name | ascii_downcase' <<<"$issue")"
+labels="$(jq -r '(.labels // [])[] | ascii_downcase' <<<"$issue")"
 has() { grep -qxF "$1" <<<"$labels"; }
 read -r kind label_size <<<"$(issue_kind "$issue")"
 level="$(difficulty_of "$issue")"

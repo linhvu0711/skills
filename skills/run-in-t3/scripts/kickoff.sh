@@ -33,8 +33,8 @@
 # ticket's PR: that PR's branch, and the PR must be open, or that branch.
 # label: write the answer <word> to issue <n> through
 # core/route/answer-label.sh, the label writer, and print its line:
-# `labeled #<n> <label>`, with ` (made the label)` when the repo lacked it,
-# or `not labeled #<n>: <why>`. An answer with no label prints nothing.
+# `labeled #<n> <label>` or `not labeled #<n>: <why>`. An answer with no
+# label prints nothing.
 # rate: write the rating of issue <n> through core/route/rate.sh, the
 # rating writer, and print its JSON line, {level, lines}.
 #
@@ -130,17 +130,13 @@ for n in "${nums[@]}"; do
 done
 nums=("${nums[@]#\#}")
 
-# read_issues <n>...: the issues in one GraphQL call, in the shape the Router
-# reads, printed as one object keyed by number.
-fields='number title state url parent { number repository { nameWithOwner } } labels(first:50){nodes{name}} subIssues(first:100){nodes{number title state repository { nameWithOwner }}} closedByPullRequestsReferences(first:20,includeClosedPrs:false){nodes{url state}}'
+# read_issues <n>...: the issues in one GraphQL call, with their labels from
+# the Label store, in the shape the Router reads, printed as one object keyed
+# by number. A failure of either read stops.
+fields='number title state url parent { number repository { nameWithOwner } } subIssues(first:100){nodes{number title state repository { nameWithOwner }}} closedByPullRequestsReferences(first:20,includeClosedPrs:false){nodes{url state}}'
 read_issues() {
-  local q="" n
-  for n in "$@"; do q="$q i$n: issue(number: $n) { $fields }"; done
-  # shellcheck disable=SC2016 # the $ names are GraphQL variables
-  gh_out api graphql -f query='query($o: String!, $r: String!) { repository(owner: $o, name: $r) {'"$q"' } }' \
-    -F o="${slug%/*}" -F r="${slug#*/}" \
-    || { printf 'stop: gh could not read %s: %s\n' "$slug" "$err" >&2; exit 2; }
-  jq -c '.data.repository | with_entries(.key |= ltrimstr("i"))' <<<"$out"
+  read_repo "$slug" "$fields" "$@" || { printf 'stop: could not read %s: %s\n' "$slug" "$err" >&2; exit 2; }
+  printf '%s\n' "$out"
 }
 
 # issue_of <issues> <n>: one issue of a read_issues answer, or a stop.

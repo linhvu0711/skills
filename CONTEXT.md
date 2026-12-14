@@ -447,12 +447,16 @@ The shared script that reads one issue and gives the step its next thread runs, 
 _Avoid_: decider, dispatcher, kickoff
 
 **Proposal**:
-The step the agent guesses for an issue with no label that picks one, read from the issue and, for `/ship`, the code. It starts nothing until the user says yes. The skill then writes the answer to the issue as a label when one fits.
+The step the agent guesses for an issue with no label that picks one, read from the issue and, for `/ship`, the code. It starts nothing until the user says yes. The skill then writes the answer to the Label store as a label when one fits.
 _Avoid_: suggestion, route guess
 
 **Stage**:
-Where an issue is, read from GitHub: unlabeled, seed, bug, ticket, PR open, task, waiting, epic, or done. The Router turns a Stage into the skill a new thread starts with; at unlabeled, the user's answer to a Proposal picks it. One thread for each issue at each Stage.
+Where an issue is, read from GitHub and the Label store: unlabeled, seed, bug, ticket, PR open, task, waiting, epic, or done. The Router turns a Stage into the skill a new thread starts with; at unlabeled, the user's answer to a Proposal picks it. One thread for each issue at each Stage.
 _Avoid_: status, state, phase
+
+**Label store**:
+The file on this computer that holds each open issue's labels, by repo and issue number. Skills write labels only here and read them only from here.
+_Avoid_: local labels, label cache
 
 **Task turn**:
 The one slot on the local machine for a task issue that has a thread. Its Run holds it while the issue is open, until the issue gets `waiting` or is removed. Other task issues wait for it.

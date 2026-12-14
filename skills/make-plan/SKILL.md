@@ -39,7 +39,7 @@ Name each issue or PR any way: a URL, `42`, `#42`, `issue 42`, `PR 80`, or words
 
    Then prune old plans: `python3 scripts/prune.py`. It deletes the files of every plan whose issues are all closed. Its result never stops the run. Chat gets its last line only when it pruned something or printed a `stray` line; name the strays.
 
-2. **Read the issue.** `gh issue view <n> --json number,title,body,labels,comments`. Read the comments too; a later comment can change a line. Carrying `ready-to-build`: the **short path**, `plan.md` § Ready-to-build. The Steps are trusted. Step 4 asks only what that section lists, step 5 closes only the issue's `Open` lines, steps 6 to 9 run as written.
+2. **Read the issue.** `gh issue view <n> --json number,title,body,comments`, then its labels from the Label store, `python3 ../../core/github/label_store.py show <owner/repo> <n>...`, for `ready-to-build` and `manual`. Read the comments too; a later comment can change a line. Carrying `ready-to-build`: the **short path**, `plan.md` § Ready-to-build. The Steps are trusted. Step 4 asks only what that section lists, step 5 closes only the issue's `Open` lines, steps 6 to 9 run as written.
 
    The title's leading word is the issue's type, read through the repo's `words` map, per `plan.md` § Type variants, its opening lines. A `fix`, a `refactor`, or a `perf` also follows the part of § Type variants for its type, `plan.md` § fix, § refactor, or § perf: step 4 asks what that section adds, and steps 6 and 7 hold its rules.
 

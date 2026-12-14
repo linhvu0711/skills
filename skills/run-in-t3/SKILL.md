@@ -1,6 +1,6 @@
 ---
 name: run-in-t3
-description: "Start the skill each named issue needs in a new T3 Code thread: the shared Router picks /triage, /grill, /ready-pr, /complete-task, or /ship and its effort from the skill the user names, or each issue's labels and PRs. Issues are named by number, URL, or words. An unlabeled issue gets a proposal and waits for a yes, written as a label. Stops once the threads run. Use when the user asks to start issues in new T3 Code threads."
+description: "Start the skill each named issue needs in a new T3 Code thread: the shared Router picks /triage, /grill, /ready-pr, /complete-task, or /ship and its effort from the skill the user names, or each issue's labels and PRs. Issues are named by number, URL, or words. An unlabeled issue gets a proposal and waits for a yes, written to the Label store as a label. Stops once the threads run. Use when the user asks to start issues in new T3 Code threads."
 disable-model-invocation: true
 ---
 
@@ -20,7 +20,7 @@ The Router, `../../core/route/router.sh`, reads one issue and gives the step its
    `--pick` is a skill the user named for that issue: it beats the labels. `--difficulty` is the level step 4 rated for that issue.
 
    It prints one JSON line per issue: `number`, `title`, `parent`, and the Router's `stage`, `step`, `stop`, `model`, `model_from`, `effort`, `effort_from`, `reason`, and `pr`, with `fallback` and `size` on a `ship` line, plus `rate: true` for a ticket with no Difficulty. Hold them.
-3. **Propose.** Each line at stage `unlabeled` and with no step: read the issue (`gh issue view <n> --repo <owner/repo> --json number,title,body,labels,comments`) and guess its route and size per `../../core/route/propose.md`; a `ship` also gets its Difficulty, per `../../core/github/issue-rules.md` § Difficulty, from what this step read. Run `route` again for those issues with `--answer <n>=<route>` and, for `ship`, `--size <n>=<size>` and `--difficulty <n>=<level>`, for the model and effort the thread would get. Post one list, and wait. Nothing starts before the answer:
+3. **Propose.** Each line at stage `unlabeled` and with no step: read the issue (`gh issue view <n> --repo <owner/repo> --json number,title,body,comments`) and guess its route and size per `../../core/route/propose.md`; a `ship` also gets its Difficulty, per `../../core/github/issue-rules.md` § Difficulty, from what this step read. Run `route` again for those issues with `--answer <n>=<route>` and, for `ship`, `--size <n>=<size>` and `--difficulty <n>=<level>`, for the model and effort the thread would get. Post one list, and wait. Nothing starts before the answer:
 
    ```
    Proposals. Answer in one reply: all yes, #n <skill>, #n yes, or skip #n.
@@ -87,7 +87,7 @@ The Router, `../../core/route/router.sh`, reads one issue and gives the step its
 
 **User:** `/run-in-t3 16`; #16 has no label, and its body says the export button does nothing.
 
-`route` gives stage `unlabeled`. The body names something broken today, so the guess is `triage`. `route acme/shop --answer 16=triage 16` gives effort `high`. Post `Proposals. …` and `#16 Export button · /triage · opus high · broken today · "clicking Export does nothing"`, and wait. The user says `all yes`: `kickoff.sh label acme/shop 16 triage` prints `labeled #16 bug`, and `route` now gives step `triage` from the label.
+`route` gives stage `unlabeled`. The body names something broken today, so the guess is `triage`. `route acme/shop --answer 16=triage 16` gives effort `high`. Post `Proposals. …` and `#16 Export button · /triage · opus high · broken today · "clicking Export does nothing"`, and wait. The user says `all yes`: `kickoff.sh label acme/shop 16 triage` writes `bug` to the Label store and prints `labeled #16 bug`, and `route` now gives step `triage` from the label.
 
 **User:** `/run-in-t3 42 with sonnet xhigh`, in a session about acme/shop.
 

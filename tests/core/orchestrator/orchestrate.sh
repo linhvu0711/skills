@@ -52,18 +52,21 @@ EOF
 }
 
 # fs_issue <n> <state> <labels> [blocked-by] [prs] [subs] [title] [body]: issue #n
-# in the GraphQL answer of acme/app, or of acme/$FS_REPO when that is set.
+# in the GraphQL answer of acme/app, or of acme/$FS_REPO when that is set, its
+# labels in the Label store.
 # <labels> is a JSON list of names; the rest are JSON lists of nodes, empty
 # when left out. A blocker or sub-issue node with no repository is in the
 # issue's repo. The title is "Export orders" unless given; the body is empty.
 fs_issue() {
   local title="${7:-Export orders}" dir="$T/issues${FS_REPO:+-$FS_REPO}"
   mkdir -p "$dir"
-  jq -cn --argjson n "$1" --arg s "$2" --argjson l "$3" --argjson b "${4:-[]}" \
+  # shellcheck disable=SC2046 # each label is one word
+  fake_labels "acme/${FS_REPO:-app}" "$1" $(jq -r '.[]' <<<"$3")
+  jq -cn --argjson n "$1" --arg s "$2" --argjson b "${4:-[]}" \
     --argjson p "${5:-[]}" --argjson u "${6:-[]}" --arg t "$title" --arg body "${8:-}" --arg repo "acme/${FS_REPO:-app}" \
     'def inrepo: map(.repository //= {nameWithOwner: $repo});
      {number: $n, title: $t, state: $s, body: $body, createdAt: "2026-10-01T00:00:00Z",
-      labels: {nodes: [$l[] | {name: .}]}, subIssues: {nodes: ($u | inrepo)},
+      subIssues: {nodes: ($u | inrepo)},
       blockedBy: {nodes: ($b | inrepo)}, closedByPullRequestsReferences: {nodes: $p}}' > "$dir/$1.json"
   jq -s '{data: {repository: (map({key: "i\(.number)", value: .}) | from_entries)}}' "$dir"/*.json \
     > "$FAKE_GH/graphql${FS_REPO:+.$FS_REPO}.json"
@@ -97,6 +100,10 @@ fs_run() { ls -1d "$T"/orchestrate/acme-app/*/ | sort | tail -1 | sed 's#/$##'; 
 
 # fs_board [jq flags] <jq>: the jq filter on the newest run's board.json.
 fs_board() { jq -c "$@" "$(fs_run)/board.json"; }
+
+# fs_store <n>...: the issues' labels in the store for acme/app, as show
+# prints them.
+fs_store() { python3 "$here/../../../core/github/label_store.py" show acme/app "$@"; }
 
 # fs_remote: a bare repo $T/remote.git made from the checkout, which the
 # checkout's GitHub origin URL now reaches, and a second clone $T/other to
@@ -838,7 +845,7 @@ t_fs_check_writes_nothing() {
   fs_go check acme/app
   # Then
   eq exit 0 "$code"
-  eq writes "" "$(cat "$FAKE_GH"/*.args | grep -vE '^(api graphql|issue view|repo view)' || true)"
+  eq writes "" "$(cat "$FAKE_GH"/*.args | grep -vE '^(api graphql|issue view|repo view|api repos/[^ ]*/issues\?state=open)' || true)"
 }
 
 t_fs_two_prs_waits() {
@@ -1376,8 +1383,10 @@ t_fs_resume_named() {
 }
 
 t_fs_unlabeled_listed() {
-  # Given: a run of #42, open, labelled only p1
+  # Given: a run of #42, open, p1 in the store, and seed a label only on GitHub
   fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42
+  jq '.data.repository.i42.labels = {nodes: [{name: "seed"}]}' "$FAKE_GH/graphql.json" > "$T/g.json"
+  mv "$T/g.json" "$FAKE_GH/graphql.json"
   # When
   fs_go check acme/app
   # Then
@@ -1430,14 +1439,15 @@ t_fs_answer_keeps_size() {
 }
 
 t_fs_ship_proposal_size_launches() {
-  # Given: unlabeled #42, proposed ship at size S, answered yes
+  # Given: unlabeled #42, proposed ship at size S, answered yes, then rated
   fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42; fs_go proposed acme/app 42 ship --size S; fs_go change acme/app answer 42 yes
+  fs_go rated acme/app 42 --unknowns low a --stakes low b
   # When
   fs_go check acme/app
   # Then
   eq exit 0 "$code"
-  has stdout '"command":"ship","mode":"","model":"gemini-4-neon","model_from":"default","effort":"medium","effort_from":"default","reason":"answer ship, size S"' "$out"
-  has stdout ',"fallback":{"model":"opus","effort":"high"}}' "$out"
+  has stdout '"command":"ship","mode":"","model":"gemini-4-neon","model_from":"default","effort":"medium","effort_from":"default","reason":"size S"' "$out"
+  has stdout ',"fallback":{"model":"opus","effort":"medium"}}' "$out"
 }
 
 t_fs_label_wins_proposal_size() {
@@ -1459,14 +1469,15 @@ t_fs_grill_answer_starts() {
   fs_go check acme/app
   # Then
   has stdout '"message":"/grill #42"' "$out"
-  has stdout '"stage":"unlabeled"' "$out"
-  eq threads '[{"ref":"acme/app#42","stage":"unlabeled","status":"pending"}]' "$(fs_state '[.threads[] | {ref, stage, status}]')"
+  has stdout '"stage":"seed"' "$out"
+  eq threads '[{"ref":"acme/app#42","stage":"seed","status":"pending"}]' "$(fs_state '[.threads[] | {ref, stage, status}]')"
 }
 
 t_fs_ship_answer_starts() {
-  # Given: unlabeled #42, answered ship at size S with no proposal
+  # Given: unlabeled #42, answered ship at size S with no proposal, then rated
   fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42; fs_go change acme/app answer 42 ship --size S
   eq "answer exit" 0 "$code"
+  fs_go rated acme/app 42 --unknowns low a --stakes low b
   # When
   fs_go check acme/app
   # Then
@@ -1484,9 +1495,8 @@ t_fs_unrated_waits() {
 }
 
 t_fs_rated_starts_on_level() {
-  # Given: a run of #42, label size/S alone; GitHub refuses the edit and the lookup finds the label; one check ran; #42 rated
+  # Given: a run of #42, label size/S alone; one check ran; #42 rated
   fs_setup; fs_issue 42 OPEN '["size/S"]'; fs_start 42
-  echo "HTTP 403: no access" > "$FAKE_GH/issue-edit.fail"; echo '{}' > "$FAKE_GH/label.json"
   fs_go check acme/app
   fs_go rated acme/app 42 --unknowns high x --stakes high y
   eq "rated exit" 0 "$code"
@@ -1516,8 +1526,7 @@ t_fs_ship_yes_rates() {
   # When
   fs_go change acme/app answer 44 yes
   # Then
-  eq writes 'issue edit 44 --repo acme/app --add-label "size/S"
-issue edit 44 --repo acme/app --add-label "difficulty/medium" 1' "$(cat "$FAKE_GH/issue-edit.args") $(cat "$FAKE_GH/issue-comment.calls")"
+  eq "store and comments" '{"44":["difficulty/medium","size/S"]}|1' "$(fs_store 44)|$(cat "$FAKE_GH/issue-comment.calls")"
 }
 
 t_fs_ready_to_build_ships() {
@@ -1558,7 +1567,7 @@ t_fs_yes_writes_labels() {
 labeled #43 bug
 labeled #44 size/S
 labeled #45 manual" "$out"
-  eq "first edit" 'issue edit 42 --repo acme/app --add-label "seed"' "$(sed -n 1p "$FAKE_GH/issue-edit.args")"
+  eq store '{"42":["p1","seed"],"43":["bug"],"44":["size/S"],"45":["manual"]}' "$(fs_store 42 43 44 45)"
 }
 
 t_fs_no_label_answers() {
@@ -1574,7 +1583,7 @@ t_fs_no_label_answers() {
   done
   # Then
   eq answers "[0:][0:][0:][0:]" "$got"
-  eq "edit calls" no "$([ -e "$FAKE_GH/issue-edit.calls" ] && echo yes || echo no)"
+  eq store '{"42":["p1"],"43":[],"44":[],"45":[]}' "$(fs_store 42 43 44 45)"
 }
 
 t_fs_ship_answer_size_starts() {
@@ -1584,6 +1593,7 @@ t_fs_ship_answer_size_starts() {
   fs_go change acme/app answer 42 ship --size M
   eq "answer stdout" "labeled #42 size/M" "$out"
   eq proposal '{"route":"grill","answer":"ship","size":"M","labeled":"size/M"}' "$(fs_state '.proposals["acme/app#42"]')"
+  fs_go rated acme/app 42 --unknowns low a --stakes low b
   fs_go check acme/app
   # Then
   has stdout '"message":"/ship --here #42"' "$out"
@@ -1591,15 +1601,14 @@ t_fs_ship_answer_size_starts() {
 }
 
 t_fs_changed_answer_swaps_label() {
-  # Given: unlabeled #42 answered grill, so GitHub gave it seed
+  # Given: unlabeled #42 answered grill, so the store gave it seed
   fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42; fs_go proposed acme/app 42 grill; fs_go change acme/app answer 42 yes
-  fs_issue 42 OPEN '["p1","seed"]'
   # When
   fs_go change acme/app answer 42 ship --size M
   # Then
   eq exit 0 "$code"
   eq stdout "labeled #42 size/M, took off seed" "$out"
-  eq "second edit" 'issue edit 42 --repo acme/app --add-label "size/M" --remove-label "seed"' "$(sed -n 2p "$FAKE_GH/issue-edit.args")"
+  eq store '{"42":["p1","size/M"]}' "$(fs_store 42)"
 }
 
 t_fs_teammate_label_stays() {
@@ -1610,12 +1619,12 @@ t_fs_teammate_label_stays() {
   fs_go change acme/app answer 42 ship --size M
   # Then
   eq exit 0 "$code"
-  eq "edit calls" no "$([ -e "$FAKE_GH/issue-edit.calls" ] && echo yes || echo no)"
+  eq store '{"42":["p1","seed"]}' "$(fs_store 42)"
 }
 
 t_fs_removed_label_not_owned() {
-  # Given: #42 answered grill, so it got seed; seed came off on GitHub, the
-  # user skipped it, and a teammate put seed back
+  # Given: #42 answered grill, so it got seed; seed came off in the store,
+  # the user skipped it, and someone put seed back
   fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42; fs_go proposed acme/app 42 grill; fs_go change acme/app answer 42 yes
   fs_issue 42 OPEN '["p1"]'; fs_go change acme/app answer 42 skip
   fs_issue 42 OPEN '["p1","seed"]'
@@ -1623,23 +1632,7 @@ t_fs_removed_label_not_owned() {
   fs_go change acme/app answer 42 triage
   # Then
   eq exit 0 "$code"
-  eq "edit calls" 1 "$(cat "$FAKE_GH/issue-edit.calls")"
-}
-
-t_fs_missing_label_made() {
-  # Given: unlabeled #42 proposed task, in a repo with no manual label
-  fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42; fs_go proposed acme/app 42 task
-  printf "failed to update https://github.com/acme/app/issues/42: 'manual' not found\n" > "$FAKE_GH/issue-edit.1.fail"
-  printf 'gh: Not Found (HTTP 404)\n' > "$FAKE_GH/label.1.fail"
-  printf '{"message":"Not Found","status":"404"}\n' > "$FAKE_GH/label.1.body"
-  echo https://github.com/acme/app/labels/manual > "$FAKE_GH/label-create.json"
-  # When
-  fs_go change acme/app answer 42 yes
-  # Then
-  eq exit 0 "$code"
-  eq stdout "labeled #42 manual (made the label)" "$out"
-  eq "label create" "label create manual --repo acme/app --color 6E7781 --description Work in a platform outside the repo; /complete-task drives it" "$(cat "$FAKE_GH/label-create.args")"
-  eq "edit calls" 2 "$(cat "$FAKE_GH/issue-edit.calls")"
+  eq store '{"42":["p1","seed"]}' "$(fs_store 42)"
 }
 
 t_fs_all_yes() {
@@ -1675,7 +1668,7 @@ t_fs_close_answer() {
   has stdout '"propose":[]' "$out"
   has stdout '"answer":"close"' "$out"
   has stdout '"done":false' "$out"
-  eq writes "" "$(cat "$FAKE_GH"/*.args | grep -vE '^(api graphql|issue view|repo view)' || true)"
+  eq writes "" "$(cat "$FAKE_GH"/*.args | grep -vE '^(api graphql|issue view|repo view|api repos/[^ ]*/issues\?state=open)' || true)"
   lacks stdout '"wake"' "$out"
 }
 
@@ -1688,7 +1681,7 @@ t_fs_answers_survive_resume() {
   # Then
   has stdout '"propose":[]' "$out"
   has stdout '"answer":"task"' "$out"
-  has stdout '"starts":[]' "$out"
+  has stdout '"message":"/complete-task --ready #42"' "$out"
 }
 
 t_fs_board_one_file() {
@@ -2461,7 +2454,30 @@ t_fs_finish_after_merge() {
   has stdout "main fast-forwarded" "$out"
 }
 
+t_fs_done_keeps_chip() {
+  # Given: #42 a fix ticket of size S, checked once; then closed, and the
+  # store without #42, as a sweep leaves it
+  fs_setup; fs_issue 42 OPEN '["size/S"]' '[]' '[]' '[]' '[fix] Export orders'; fs_start 42
+  fs_go check acme/app
+  fs_issue 42 CLOSED '[]' '[]' '[]' '[]' '[fix] Export orders'
+  # When
+  fs_go check acme/app
+  # Then
+  eq chip "fix · S" "$(fs_board -r '.issues[] | select(.number == 42) | .chip')"
+}
+
+t_fs_closed_no_saved_chip() {
+  # Given: #43 a closed fix with no label and no check before; #44 a seed
+  fs_setup; fs_issue 43 CLOSED '[]' '[]' '[]' '[]' '[fix] Export orders'; fs_issue 44 OPEN '["seed"]'; fs_start 43 44
+  # When
+  fs_go check acme/app
+  # Then
+  eq chip fix "$(fs_board -r '.issues[] | select(.number == 43) | .chip')"
+}
+
 cases=(
+  "a done card keeps its saved chip|t_fs_done_keeps_chip"
+  "a closed issue with no saved chip shows its type|t_fs_closed_no_saved_chip"
   "start writes the run and its set|t_fs_start_writes_run"
   "start writes the run under the default home|t_fs_start_uses_default_home"
   "a free ticket starts ship|t_fs_ticket_starts_ship"
@@ -2557,7 +2573,6 @@ cases=(
   "close, skip, ready-pr, and cut write no label|t_fs_no_label_answers"
   "a ship answer records its size and starts|t_fs_ship_answer_size_starts"
   "a changed answer swaps the label|t_fs_changed_answer_swaps_label"
-  "a missing label is made, then added|t_fs_missing_label_made"
   "a teammate's label stays when the answer changes|t_fs_teammate_label_stays"
   "a label gone from the issue is no longer the run's|t_fs_removed_label_not_owned"
   "a new PR keeps the two-PR wait|t_fs_new_pr_keeps_two_prs_wait"

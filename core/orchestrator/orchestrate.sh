@@ -249,22 +249,20 @@ copy_page() {
     "$here/board.html"
 }
 
-fields='number title state body createdAt labels(first:50){nodes{name}} subIssues(first:100){nodes{number state repository{nameWithOwner}}} blockedBy(first:50){nodes{number state repository{nameWithOwner}}} closedByPullRequestsReferences(first:20,includeClosedPrs:false){nodes{number url state createdAt body mergeable headRefOid}}'
+fields='number title state body createdAt subIssues(first:100){nodes{number state repository{nameWithOwner}}} blockedBy(first:50){nodes{number state repository{nameWithOwner}}} closedByPullRequestsReferences(first:20,includeClosedPrs:false){nodes{number url state createdAt body mergeable headRefOid}}'
 
-# read_issues <ref>...: one GraphQL call per repo, the run repo first,
-# printed as one object keyed by ref. The run repo's call failing fails it,
-# with gh's last error line in errf. Another repo's call failing gives each
-# of its refs {error: <that line>}, so the rest of the run goes on.
+# read_issues <ref>...: one read_repo per repo, the run repo first, printed
+# as one object keyed by ref. The run repo's read failing fails it, with the
+# last error line in errf. Another repo's read failing gives each of its refs
+# {error: <that line>}, so the rest of the run goes on.
 read_issues() {
-  local all="{}" rr q r n out err
+  local all="{}" rr r nums out err
   while IFS= read -r rr; do
-    q=""
-    for r in "$@"; do [ "${r%#*}" = "$rr" ] || continue; n="${r##*#}"; q="$q i$n: issue(number: $n) { ...F }"; done
-    # shellcheck disable=SC2016 # the $ names are GraphQL variables
-    if gh_out api graphql -f query='query($o: String!, $r: String!) { repository(owner: $o, name: $r) {'"$q"' } } fragment F on Issue { '"$fields"' }' \
-        -F o="${rr%/*}" -F r="${rr#*/}"; then
-      all="$(jq -c --arg rr "$rr" --argjson all "$all" --args '.data.repository as $d
-        | $all + ([$ARGS.positional[] | select(startswith($rr + "#")) | {key: ., value: $d["i" + split("#")[1]]}] | from_entries)' "$@" <<<"$out")"
+    nums=()
+    for r in "$@"; do [ "${r%#*}" = "$rr" ] || continue; nums+=("${r##*#}"); done
+    if read_repo "$rr" "$fields" "${nums[@]}"; then
+      all="$(jq -c --arg rr "$rr" --argjson all "$all" --args '. as $d
+        | $all + ([$ARGS.positional[] | select(startswith($rr + "#")) | {key: ., value: $d[split("#")[1]]}] | from_entries)' "$@" <<<"$out")"
     elif [ "$rr" = "$slug" ]; then
       printf '%s\n' "$err" >"$errf"
       return 1
@@ -279,14 +277,19 @@ read_issues() {
 # launch_for write their stderr to errf.
 errf="$(mktemp)"; obsf="$(mktemp)"; locked=(); tmps=(); trap 'rm -f "$errf" "$obsf" ${tmps[@]+"${tmps[@]}"}; [ ${#locked[@]} -eq 0 ] || rm -rf "${locked[@]}"' EXIT
 
-# chip <issue json>: the card's chip: the issue's kind, by issue_kind in
-# labels.sh, and for a ticket its type, then ` · <size>` when it has a size
-# label. A ticket's type is its title's leading word, `[fix] x` or
-# `fix(scope): x`, as issue-rules.md § Title writes it.
+# chip <issue json> <stage> <saved chip>: the card's chip, the one place it
+# is picked: the issue's kind, by issue_kind in labels.sh, and for a ticket
+# its type, then ` · <size>` when it has a size label. The daily sweep drops
+# a closed issue's labels from the Label store, so at stage done the chip the
+# last check saved wins, unless it is unlabeled; with none, a done issue with
+# no label shows its type alone. A type is the title's leading word,
+# `[fix] x` or `fix(scope): x`, as issue-rules.md § Title writes it, else
+# ticket.
 chip() {
   local kind size type
+  if [ "$2" = done ] && [ -n "$3" ] && [ "$3" != unlabeled ]; then echo "$3"; return; fi
   read -r kind size <<<"$(issue_kind "$1")"
-  if [ "$kind" != ticket ]; then echo "$kind"; return; fi
+  if [ "$kind" != ticket ] && { [ "$kind" != unlabeled ] || [ "$2" != done ]; }; then echo "$kind"; return; fi
   type="$(jq -r '.title | (capture("^\\[(?<t>[A-Za-z]+)\\]") // capture("^(?<t>[A-Za-z]+)(\\([^)]*\\))?!?:") // {t: "ticket"}).t | ascii_downcase' <<<"$1")"
   echo "$type${size:+ · $size}"
 }
@@ -529,7 +532,7 @@ board='
    | map(del(.order))}'
 
 # write_board <state> [obs]: board.json in the run folder, by put, the one
-# writer of it. With the Run read's value, the whole board: its live and
+# writer of it. The Run read reads it too, for the chips the last check saved. With the Run read's value, the whole board: its live and
 # removed rows, its cards, and T3's threads. Without it, only the run part of
 # the state, over the cards there: the run part follows every save, so the
 # page never shows a status or a timer the state has left, and the cards
@@ -670,8 +673,10 @@ observe() {
   statuses="$(jq -c 'map({key: .threadId, value: {status, createdAt, updatedAt, settled, run: .latestRunId}}) | from_entries' <<<"$t3list")"
 
   local r j st sk free blocked rec prop line wait ask own gone row conf owners others stages turn route routes item rc prs
-  local starts rows claims cards gone_rows sends sent holders task_turn done propose settles rate
+  local starts rows claims cards saved gone_rows sends sent holders task_turn done propose settles rate
   starts="[]"; rate="[]"; rows="[]"; claims="[]"; cards="{}"; gone_rows="[]"; sends="[]"; sent="[]"
+  saved="{}"
+  [ ! -f "$run/board.json" ] || saved="$(jq -c '[.issues[]? | {key: .ref, value: .chip}] | from_entries' "$run/board.json")"
   stages="{}"; routes="{}"
   while IFS= read -r r; do
     j="$(jq -c --arg r "$r" '.[$r]' <<<"$issues")"
@@ -791,7 +796,7 @@ observe() {
     # from layer_prs; it leads, since it is the one the ticket works in.
     prs="$(jq -c --argjson lp "$(jq -c --arg r "$r" '.[$r]' <<<"$layer_prs")" \
       '[($lp // empty), .closedByPullRequestsReferences.nodes[]] | reduce .[] as $p ([]; if any(.[]; .url == $p.url) then . else . + [$p] end)' <<<"$j")"
-    cards="$(jq -c --arg r "$r" --arg chip "$(chip "$j")" --argjson prs "$prs" \
+    cards="$(jq -c --arg r "$r" --arg chip "$(chip "$j" "$st" "$(jq -r --arg r "$r" '.[$r] // empty' <<<"$saved")")" --argjson prs "$prs" \
       '.[$r] = {chip: $chip, head: ([$prs[] | select(.state == "OPEN")] | first | .headRefOid // null)}' <<<"$cards")"
     row="$(jq -cn --argjson j "$j" --arg st "$st" --arg sk "$sk" --argjson free "$free" --argjson b "$blocked" \
       --argjson rec "$rec" --argjson ts "$statuses" --arg wait "$wait" --arg ask "$ask" --argjson prop "$prop" \
@@ -1194,7 +1199,7 @@ label_answers() {
     fi
     # A label the run wrote that is gone from the issue is no longer the
     # run's: one put back later is a teammate's.
-    if [ -n "$old" ] && ! jq -e --arg o "$old" 'any(.labels.nodes[]?; (.name | ascii_downcase) == ($o | ascii_downcase))' <<<"$j" >/dev/null; then
+    if [ -n "$old" ] && ! jq -e --arg o "$old" 'any(.labels[]?; ascii_downcase == ($o | ascii_downcase))' <<<"$j" >/dev/null; then
       old=""
       S="$(jq -c --arg r "$r" '.proposals[$r] |= del(.labeled)' <<<"$S")"; save
     fi

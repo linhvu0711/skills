@@ -9,7 +9,7 @@ full, in this order. `/build-and-prove` writes the file and the session follows 
 full, in this order. `devin.sh` sends it as an attachment: Devin's prompt is the head lines (everything above the first `# ` heading) and an `ATTACHMENT:"<url>"` line, and it reads the file whole. So the head lines must stand on their own, and every heading below stays in the file.
 <!-- /devin -->
 <!-- cursor -->
-full, in this order. `cursor.sh` sends the file whole as the prompt text: there is no attachment and no pointer line. The head lines (everything above the first `# ` heading) still open the file, because the rules block reads `Repo`, `Base branch`, and `Size labels` by name.
+full, in this order. `cursor.sh` sends the file whole as the prompt text: there is no attachment and no pointer line. The head lines (everything above the first `# ` heading) still open the file, because the rules block reads `Repo`, `Base branch`, and `Size workflow` by name.
 <!-- /cursor -->
 
 ## Skeleton
@@ -26,7 +26,7 @@ Worktree: ~/development/worktrees/acme/shop/feat-42-export-orders-csv
 Proof folder: ~/.agents/artifacts/proof/acme-shop-42
 <!-- /local -->
 <!-- cloud -->
-Size labels: XS size/XS · S size/S · M size/M · L size/L · XL size/XL · XXL size/XXL
+Size workflow: none
 <!-- /cloud -->
 Issue: #42 <title> (<url>) · size M
 
@@ -88,7 +88,7 @@ The headings are fixed. The rules block refers to them by name.
 <!-- cloud -->
 ## Size
 
-`Size labels` lists the six PR size labels in the repo's own spelling, as `{{caller}}` resolved and created them; the rules block picks one with the count script (§ Size in the rules). A repo with no size labels gets `Size labels: none`, and its PR gets no size label. The line starts with `bot ·` when a workflow in the repo labels PRs by size; then the names are the bot's, and the executor leaves the labelling to it. `size M` after the issue line is the issue's size label mapped to its letter, `size none` when the issue has no size label. The executor uses these only to say when the diff lands on another size than the forecast.
+`Size workflow` names the PR size labels of the repo's own size workflow, as `{{caller}}` read them, `XS <name> · … · XXL <name>` for the bands it has, or `none` when the repo has no size workflow. The executor puts no size label on a PR and creates none. With a size workflow, the PR's size is that workflow's label once its run on the last push is done; with none, it is the count script's letter (§ Size in the rules). `size M` after the issue line is the issue's size letter, `size none` when the issue has no size. The executor uses these only to say when the diff lands on another size than the forecast.
 
 <!-- /cloud -->
 ## Several tickets

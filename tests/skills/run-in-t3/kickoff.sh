@@ -35,14 +35,15 @@ EOF
 }
 
 # kt_issue <n> <title> <labels> [parent] [subs] [prs]: one issue as GitHub's
-# GraphQL gives it. <labels> is a comma list, [parent] a number, [subs] a
-# comma list of open sub-issue numbers, [prs] a comma list of open PR URLs.
+# GraphQL gives it, its labels in the Label store. <labels> is a comma list,
+# [parent] a number, [subs] a comma list of open sub-issue numbers, [prs] a
+# comma list of open PR URLs.
 kt_issue() {
-  jq -cn --argjson n "$1" --arg t "$2" --arg l "$3" --arg p "${4:-}" --arg s "${5:-}" --arg r "${6:-}" '
+  fake_labels acme/app "$1" ${3//,/ }
+  jq -cn --argjson n "$1" --arg t "$2" --arg p "${4:-}" --arg s "${5:-}" --arg r "${6:-}" '
     def list: if . == "" then [] else split(",") end;
     {number: $n, title: $t, state: "OPEN", url: "https://github.com/acme/app/issues/\($n)",
      parent: (if $p == "" then null else {number: ($p | tonumber), repository: {nameWithOwner: "acme/app"}} end),
-     labels: {nodes: [$l | list | .[] | {name: .}]},
      subIssues: {nodes: [$s | list | .[] | {number: tonumber, title: "", state: "OPEN", repository: {nameWithOwner: "acme/app"}}]},
      closedByPullRequestsReferences: {nodes: [$r | list | .[] | {url: ., state: "OPEN"}]}}'
 }
@@ -179,8 +180,7 @@ t_kt_run_of_epic() {
 t_kt_grouped_level() {
   # Given: #12 (size/S alone, so --difficulty counts for it) and #14 (size/M, difficulty/medium) of epic #70
   kt_setup found
-  jq -c --argjson l '[{"name":"size/S"}]' '.data.repository.i12.labels.nodes = $l' "$FAKE_GH/graphql.app.json" > "$T/g.json"
-  mv "$T/g.json" "$FAKE_GH/graphql.app.json"
+  fake_labels acme/app 12 size/S
   # When
   kt_go thread acme/app --difficulty 12=hard ship 12 14
   # Then
@@ -190,8 +190,7 @@ t_kt_grouped_level() {
 t_kt_grouped_total_l() {
   # Given: #12 (size/M, difficulty/easy) and #14 (size/M, difficulty/medium) of epic #70
   kt_setup found
-  jq -c --argjson l '[{"name":"size/M"},{"name":"difficulty/easy"}]' '.data.repository.i12.labels.nodes = $l' "$FAKE_GH/graphql.app.json" > "$T/g.json"
-  mv "$T/g.json" "$FAKE_GH/graphql.app.json"
+  fake_labels acme/app 12 size/M difficulty/easy
   # When
   kt_go thread acme/app ship 12 14
   # Then
@@ -349,36 +348,36 @@ t_kt_pick_thread() {
   eq stdout "$(kt_thread triage opus high null "you picked /triage" "/triage #44" "#44 Export orders" found)" "$out"
 }
 
+# kt_store <n>: issue <n>'s labels in the store, as show prints them.
+kt_store() { python3 "$here/../../../core/github/label_store.py" show acme/app "$1"; }
+
 t_kt_label_writes() {
   # Given: #16 "Old idea" with no label
   kt_setup found
-  : > "$FAKE_GH/issue-edit.json"
   # When
   kt_go label acme/app 16 triage
   # Then
-  eq "issue edit args" 'issue edit 16 --repo acme/app --add-label "bug"' "$(cat "$FAKE_GH/issue-edit.args")"
+  eq "line and store" 'labeled #16 bug|{"16":["bug"]}' "$out|$(kt_store 16)"
 }
 
 t_kt_rate_writes() {
-  # Given: #16 "Old idea" with no label; the edit and the comment succeed
+  # Given: #16 "Old idea" with no label; the comment succeeds
   kt_setup found
-  : > "$FAKE_GH/issue-edit.json"; : > "$FAKE_GH/issue-comment.json"
+  : > "$FAKE_GH/issue-comment.json"
   # When
   kt_go rate acme/app 16 --unknowns low "one file" --stakes high "a saved file format"
   # Then
-  eq "rating and edit" '{"level":"medium","lines":["labeled #16 difficulty/medium"]}|issue edit 16 --repo acme/app --add-label "difficulty/medium"' \
-    "$out|$(cat "$FAKE_GH/issue-edit.args")"
+  eq "rating and store" '{"level":"medium","lines":["labeled #16 difficulty/medium"]}|{"16":["difficulty/medium"]}' \
+    "$out|$(kt_store 16)"
 }
 
 t_kt_label_size() {
-  # Given: #16 "Old idea" with no label, no size labels saved, and no size
-  # label in the repo
+  # Given: #16 "Old idea" with no label
   kt_setup found
-  : > "$FAKE_GH/issue-edit.json"; echo '[]' > "$FAKE_GH/label-list.json"
   # When
   kt_go label acme/app 16 ship --size M
   # Then
-  eq "issue edit args" 'issue edit 16 --repo acme/app --add-label "size/M"' "$(cat "$FAKE_GH/issue-edit.args")"
+  eq "line and store" 'labeled #16 size/M|{"16":["size/M"]}' "$out|$(kt_store 16)"
 }
 
 t_kt_bad_value() {

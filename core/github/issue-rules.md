@@ -66,7 +66,7 @@ Priority and size never appear in the title. They are labels.
 
 ## Size
 
-The ruler is `../sizing/size.md`; read it. A ticket's size is a guess of its changed lines on that scale, from the files the chat and the lookup round name, said as one estimate line, as `L: about 300 lines, 6 files`. The PR's script measures the same scale, so the ticket's label and the PR's label mean the same thing. A ticket may be any size, XXL too.
+The ruler is `../sizing/size.md`; read it. A ticket's size is a guess of its changed lines on that scale, from the files the chat and the lookup round name, said as one estimate line, as `L: about 300 lines, 6 files`. The PR's script measures the same scale, so the ticket's size and the PR's size mean the same thing. A ticket may be any size, XXL too.
 
 Work whose parts can ship on their own, each with its own goal, goes to `file-epic` at any size: `file-issue` stops and names it. Focused work stays one ticket at any size.
 
@@ -99,14 +99,16 @@ A `task` and an epic parent have neither.
 
 ## Labels
 
-- **Size**: always one, from the convention's `size` map.
-- **Difficulty**: one, `difficulty/easy`, `difficulty/medium`, or `difficulty/hard`, on every code ticket, per § Difficulty. Never on a `task` or an epic parent. Created on first use.
-- **Priority**: only when the user named one in this request. Words map as in the table below. Never ask for one, never infer one.
-- **Ready to build**: `ready-to-build`, on every ticket that carries Steps (see Size). It says the Steps are final. `make-plan` reads it as "trust the Steps" and takes its short path (`../plan/plan.md` § Ready-to-build); the ticket still gets a plan before it goes to an executor. Created on first use. Never on a `task`, even though a task always carries Steps: the label means code steps a plan can be built from.
-- **Manual**: `manual`, on every `task` and on nothing else. It is the one label a task carries: no size, no `ready-to-build`. `make-plan` skips tickets that carry it, and lists them before planning an epic or a run. Created on first use.
-- **Type**: no label. The prefix carries the type. Exceptions, both only when the repo already has them: pass `--type <Name>` when the repo (an org repo) has issue types matching ours; add the repo's existing type label when it keeps such labels. Never create a type label.
-- **Plain names**: labels are plain text, no icon. A name in a command or a convention (`ready-to-build`, `size/M`) means the repo's existing label of that name, matched case folded. Only a label the repo lacks is created, from the block below. A repo's labels are used as they are and are never renamed. One color per family (the block below) tells families apart at a glance; the text tells labels apart inside a family.
-- **In a gh command**: gh reads `--label`, `--add-label`, and `--remove-label` as a comma list, so each label name goes in double quotes, with a `"` inside it written twice. The single quotes around that are the shell's, so a `'` inside the name is written `'\''`. Example: `--add-label '"Size, Small"'`, and `--add-label '"Size: '\''S'\''"'` for `Size: 'S'`. `gh label create` takes the name as it is.
+An issue's labels live in the Label store on this computer, never on GitHub. Write and read them with `python3 label_store.py`, the script next to this file; its header gives the commands. The names are the script's fixed names, as it spells them. No `gh` command puts a label on an issue or makes one.
+
+- **After a create**: `gh issue create` prints the issue's URL, its number last. Then `python3 label_store.py set owner/repo <n> <names>`, with the names below.
+- **The store write fails after the issue exists**: create nothing again; print the issue URL and the store command as you ran it, so the user can run it.
+- **Size**: always one, `size/XS`, `size/S`, `size/M`, `size/L`, `size/XL`, or `size/XXL`.
+- **Difficulty**: one, `difficulty/easy`, `difficulty/medium`, or `difficulty/hard`, on every code ticket, per § Difficulty. Never on a `task` or an epic parent.
+- **Priority**: `p0`, `p1`, `p2`, or `p3`, only when the user named one in this request. Words map as in the table below. Never ask for one, never infer one.
+- **Ready to build**: `ready-to-build`, on every ticket that carries Steps (see Size). It says the Steps are final. `make-plan` reads it as "trust the Steps" and takes its short path (`../plan/plan.md` § Ready-to-build); the ticket still gets a plan before it goes to an executor. Never on a `task`, even though a task always carries Steps: the label means code steps a plan can be built from.
+- **Manual**: `manual`, on every `task` and on nothing else. It is the one label a task carries: no size, no `ready-to-build`. `make-plan` skips tickets that carry it, and lists them before planning an epic or a run.
+- **Type**: no label. The prefix carries the type. When the repo (an org repo) has issue types matching ours, pass `--type <Name>` to `gh issue create`.
 
 | User says | Level |
 |---|---|
@@ -117,12 +119,10 @@ A `task` and an epic parent have neither.
 
 ## Assignee
 
-Every new issue these skills create is assigned to the user who runs them: `--assignee @me` on `gh issue create`. `@me` is the login `gh` is signed in as, the user's own, also on a cloud executor, whose `gh` runs on the user's token.
+A new issue gets no assignee. Pass `--assignee <login>` to `gh issue create` only when the user names someone in the request (`assign it to @bob`).
 
-- **Someone else.** The user names another person in the request (`assign it to @bob`): `--assignee <login>` instead.
-- **None.** The user says no assignee: no flag.
 - **Rewritten in place.** An issue rewritten in place (§ Origin bug, § Origin seed) keeps the assignees it has.
-- **Check first.** On github.com, `gh` creates the issue, then assigns it in a second call. A refused assign leaves the issue made, with no URL printed. So before the first create of a run, check the login: `gh api repos/<owner>/<repo>/assignees/<login> --silent`, where `<login>` for `@me` is `gh api user -q .login`. Exit 0: use the flag. Any other exit: create with no flag, and add `Not assigned: <login> cannot be assigned in <owner>/<repo>.` to the report.
+- **Check first.** On github.com, `gh` creates the issue, then assigns it in a second call. A refused assign leaves the issue made, with no URL printed. So before the first create of a run with an assignee, check the login: `gh api repos/<owner>/<repo>/assignees/<login> --silent`. Exit 0: use the flag. Any other exit: create with no flag, and add `Not assigned: <login> cannot be assigned in <owner>/<repo>.` to the report.
 - **Never twice.** A create that fails after the check: do not create again. Look for the issue in the repo's newest issues, which are read live, not from the search index that lags behind a new issue: `gh api "repos/<owner>/<repo>/issues?creator=<login>&sort=created&direction=desc&per_page=10" --jq '.[] | select(.pull_request == null) | "\(.html_url)\t\(.title)"'`. Report the one whose title matches exactly, with `Not assigned: <gh's error line>.` None matches: report the error and stop.
 
 ## Body
@@ -333,55 +333,29 @@ python3 "$CONV" get owner/repo
 
 ```bash
 gh issue list --repo owner/repo --state all --limit 30 --json title -q '.[].title'
-gh label list --repo owner/repo --limit 200 --json name,description -q '.[] | "\(.name)\t\(.description)"'
 ```
 
 - `style`: most titles look like `[bug] …` gives `bracket`; `bug: …` or `feat(scope): …` gives `colon`; no pattern gives `bracket`.
 - `words`: when the repo's titles use a different word for one of our types (`bug` for `fix`, `feature` for `feat`), record it.
-- `size`: labels that clearly denote size (`size/S`, `Size: Small`, `effort-large`, bare `S`), matched case-insensitively across separators, mapped onto XS, S, M, L, XL, XXL. A repo that has three sizes but no XS: map XS to its smallest. A repo that has size labels but no XL or no XXL: take its L label with the size word swapped (`size/L` gives `size/XL` and `size/XXL`, `Size: Large` gives `Size: XL` and `Size: XXL`), created on first use. A repo with no size labels: `size/XS` to `size/XXL`, created on first use when a ticket needs one. A saved map with no XL or XXL reads as `MISS`: learn again.
-- Priority: the shared store. `python3 issue_conventions.py priority-get owner/repo`. On miss, learn as capture does (exact `p0..p3` names, a `priority/…` or `priority: …` family, or words: p0 = critical else high, p1 = high, p2 = medium, p3 = low; none = `p0`, `p1`, `p2`, `p3` created on demand) and save with `priority-set`.
 
 Save with `set` only when at least 5 titles were seen; otherwise use the defaults for this run and leave the store empty so the repo is learned later.
 
-Label creation, only for labels this file names and only when `gh` fails on them:
-
-```bash
-gh label create --repo owner/repo "size/XS"  --color BFDADC --description "0-9 changed lines"
-gh label create --repo owner/repo "size/S"   --color 7FC8CC --description "10-29 changed lines"
-gh label create --repo owner/repo "size/M"   --color 3FA9B0 --description "30-99 changed lines"
-gh label create --repo owner/repo "size/L"   --color 1B7A82 --description "100-499 changed lines"
-gh label create --repo owner/repo "size/XL"  --color 0F5C62 --description "500-999 changed lines"
-gh label create --repo owner/repo "size/XXL" --color 0A3F44 --description "1,000+ changed lines"
-gh label create --repo owner/repo "ready-to-build" --color 0E8A16 --description "Steps in the body are final; make-plan trusts them and takes its short path"
-gh label create --repo owner/repo "manual" --color 6E7781 --description "Work in a platform outside the repo; /complete-task drives it"
-gh label create --repo owner/repo "waiting" --color D4C5F9 --description "A task that waits on someone outside; the task turn moves on"
-gh label create --repo owner/repo "difficulty/easy" --color F4C2E0 --description "Easy: Unknowns and Stakes both low"
-gh label create --repo owner/repo "difficulty/medium" --color E26FB4 --description "Medium: Unknowns or Stakes high"
-gh label create --repo owner/repo "difficulty/hard" --color A8236F --description "Hard: Unknowns and Stakes both high"
-```
-
-**PR size label.** make-pr, ready-pr, and build-in-cloud first look for a size workflow on the PR's base branch, whatever the checkout is on: `git fetch --quiet origin <base>`, then `git grep -il size origin/<base> -- .github/workflows`, and read each hit with `git show <hit>`; a hit already reads `origin/<base>:<path>`. A workflow that puts size labels on PRs (`pr-size-labeler`, `size-label`, a `labeler` with size rules, or its own script) is a size workflow, and it owns the label. Its label names come from its config, mapped onto XS to XXL the way the `size` line above maps a repo's labels; one with fewer bands has only those.
+**PR size label.** make-pr, ready-pr, and build-in-cloud first look for a size workflow on the PR's base branch, whatever the checkout is on: `git fetch --quiet origin <base>`, then `git grep -il size origin/<base> -- .github/workflows`, and read each hit with `git show <hit>`; a hit already reads `origin/<base>:<path>`. A workflow that puts size labels on PRs (`pr-size-labeler`, `size-label`, a `labeler` with size rules, or its own script) is a size workflow, and it owns the label. Its label names come from its config, mapped onto XS to XXL by name, matched case folded: `size/S`, `Size: Small`, `effort-large`, or a bare `S`; one with fewer bands has only those.
 
 With a size workflow, the skill puts on no size label and creates none. The PR's size is the size label the workflow put on, mapped to its letter, read once the workflow's run on the PR's head is done; `size.py`'s count is not used. Find the run with `gh run list --repo owner/repo --workflow <its file name> --commit <head SHA> --json databaseId,status,conclusion`, which finds a `pull_request_target` run too; wait for one not done with `gh run watch <id> --repo owner/repo --exit-status`, which exits non-zero when the run fails; then read the labels with `gh pr view <n> --repo owner/repo --json labels -q '.labels[].name'`. Each size the skill reports is that letter, a forecast line such as `Issue said S; the PR is M` too. No run on the head a minute after the push, a run whose conclusion is not `success`, or no size label once it is done: the size is not read, and the report says why, since the label left on the PR may be the last head's.
 
-With no size workflow, make-pr and ready-pr find a repo's size labels, XS to XXL, the way the `size` line above reads them: the saved map from `get`, else the labels that clearly name a size in `gh label list --repo owner/repo --limit 200 --json name -q '.[].name'`. A repo with no size labels: no PR label, and none created. A repo with size labels that lacks the one a PR needs, as `size/XXL` the first time: create it from the block above, then retry once.
-
-Priority labels: `p0` `B60205`, `p1` `D93F0B`, `p2` `FBCA04`, `p3` `FEF2C0`, a heat ramp. Seed: `seed` `C5DEF5` and bug: `bug` `8250DF`, both owned by `capture`.
-
-One hue per family, never reused: size teal, priority red to yellow, ready-to-build green, manual grey, seed light blue, bug purple, difficulty pink.
-
-A label the convention names that no longer exists: `forget` the repo, learn again, retry once.
+With no size workflow, the PR's size is `size.py`'s count. No label is put on, and none is created.
 
 ## Duplicates and seeds
 
 Before creating, two searches on the same 2 or 3 keywords. First the open issues:
 
 ```bash
-gh issue list --repo owner/repo --state open --search "<2 or 3 keywords>" --limit 10 --json number,title,labels,url
+gh issue list --repo owner/repo --state open --search "<2 or 3 keywords>" --limit 10 --json number,title,url
 ```
 
 - A result that is clearly the same work and is **not** a seed: show it and stop. Nothing is created.
-- A result that is clearly the same work and carries the `seed` or `bug` label, or a seed or bug number the conversation named: it is the **origin**. Continue.
+- A result that is clearly the same work and has `seed` or `bug` in the Label store, `python3 label_store.py show owner/repo <n>...`, or a seed or bug number the conversation named: it is the **origin**. Continue.
 
 Then the closed issues, so work that comes back keeps its history:
 
@@ -394,26 +368,25 @@ gh issue list --repo owner/repo --state closed --search "<2 or 3 keywords>" --li
 
 ### Origin bug
 
-A `bug` label, or a bug issue the conversation named, like the one `/triage #42` read. `file-issue` does not create a new issue. It rewrites the bug into the ticket, so the number, the comments, and the links stay:
+An issue with `bug` in the Label store, or a bug issue the conversation named, like the one `/triage #42` read. `file-issue` does not create a new issue. It rewrites the bug into the ticket, so the number, the comments, and the links stay:
 
 ```bash
-gh issue edit --repo owner/repo <bug> --title "<title>" --body-file "$f" [--remove-label '"bug"'] \
-  --add-label '"<size label>"' [--add-label '"<ready-to-build label>"'] \
-  [--add-label '"<priority label>"'] [--type <Name>]
+gh issue edit --repo owner/repo <bug> --title "<title>" --body-file "$f" [--type <Name>]
+python3 label_store.py set owner/repo <bug> <the labels a new ticket gets>
 ```
 
-Each label name goes in double quotes, per § Labels. The new body keeps the reporter's words: the old body goes at the end of Context, in `<details><summary>Original report</summary>…</details>`. Skip it when the old body only restates the new one, as a short `[bug]` from `capture` does. Remove `bug` only when the issue carries it.
+`set` takes `bug` off. The new body keeps the reporter's words: the old body goes at the end of Context, in `<details><summary>Original report</summary>…</details>`. Skip it when the old body only restates the new one, as a short `[bug]` from `capture` does.
 
 ### Origin seed
 
-An issue with the `seed` label. It is rewritten in place, like an origin bug: the number, the comments, and the links stay, and nothing is closed. A ticket: the seed becomes the ticket. An epic: the seed becomes the parent, and the sub-issues go under it.
+An issue with `seed` in the Label store. It is rewritten in place, like an origin bug: the number, the comments, and the links stay, and nothing is closed. A ticket: the seed becomes the ticket. An epic: the seed becomes the parent, and the sub-issues go under it.
 
 ```bash
-gh issue edit --repo owner/repo <seed> --title "<title>" --body-file "$f" \
-  [--remove-label '"seed"'] [--add-label '"<label>"' …] [--type <Name>]
+gh issue edit --repo owner/repo <seed> --title "<title>" --body-file "$f" [--type <Name>]
+python3 label_store.py set owner/repo <seed> <the labels a new issue of that kind gets>
 ```
 
-The labels are the ones a new issue of that kind gets, each in double quotes per § Labels. The old body goes at the end of Context, in `<details><summary>Original seed</summary>…</details>`; skip it when the new body restates it. A bug that grows into an epic becomes the parent the same way.
+`set` takes `seed` off. The old body goes at the end of Context, in `<details><summary>Original seed</summary>…</details>`; skip it when the new body restates it. A bug that grows into an epic becomes the parent the same way.
 
 ## Report
 
