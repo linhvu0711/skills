@@ -2454,7 +2454,30 @@ t_fs_finish_after_merge() {
   has stdout "main fast-forwarded" "$out"
 }
 
+t_fs_done_keeps_chip() {
+  # Given: #42 a fix ticket of size S, checked once; then closed, and the
+  # store without #42, as a sweep leaves it
+  fs_setup; fs_issue 42 OPEN '["size/S"]' '[]' '[]' '[]' '[fix] Export orders'; fs_start 42
+  fs_go check acme/app
+  fs_issue 42 CLOSED '[]' '[]' '[]' '[]' '[fix] Export orders'
+  # When
+  fs_go check acme/app
+  # Then
+  eq chip "fix · S" "$(fs_board -r '.issues[] | select(.number == 42) | .chip')"
+}
+
+t_fs_closed_no_saved_chip() {
+  # Given: #43 a closed fix with no label and no check before; #44 a seed
+  fs_setup; fs_issue 43 CLOSED '[]' '[]' '[]' '[]' '[fix] Export orders'; fs_issue 44 OPEN '["seed"]'; fs_start 43 44
+  # When
+  fs_go check acme/app
+  # Then
+  eq chip fix "$(fs_board -r '.issues[] | select(.number == 43) | .chip')"
+}
+
 cases=(
+  "a done card keeps its saved chip|t_fs_done_keeps_chip"
+  "a closed issue with no saved chip shows its type|t_fs_closed_no_saved_chip"
   "start writes the run and its set|t_fs_start_writes_run"
   "start writes the run under the default home|t_fs_start_uses_default_home"
   "a free ticket starts ship|t_fs_ticket_starts_ship"

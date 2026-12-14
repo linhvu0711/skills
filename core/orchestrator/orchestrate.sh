@@ -277,14 +277,19 @@ read_issues() {
 # launch_for write their stderr to errf.
 errf="$(mktemp)"; obsf="$(mktemp)"; locked=(); tmps=(); trap 'rm -f "$errf" "$obsf" ${tmps[@]+"${tmps[@]}"}; [ ${#locked[@]} -eq 0 ] || rm -rf "${locked[@]}"' EXIT
 
-# chip <issue json>: the card's chip: the issue's kind, by issue_kind in
-# labels.sh, and for a ticket its type, then ` · <size>` when it has a size
-# label. A ticket's type is its title's leading word, `[fix] x` or
-# `fix(scope): x`, as issue-rules.md § Title writes it.
+# chip <issue json> <stage> <saved chip>: the card's chip, the one place it
+# is picked: the issue's kind, by issue_kind in labels.sh, and for a ticket
+# its type, then ` · <size>` when it has a size label. The daily sweep drops
+# a closed issue's labels from the Label store, so at stage done the chip the
+# last check saved wins, unless it is unlabeled; with none, a done issue with
+# no label shows its type alone. A type is the title's leading word,
+# `[fix] x` or `fix(scope): x`, as issue-rules.md § Title writes it, else
+# ticket.
 chip() {
   local kind size type
+  if [ "$2" = done ] && [ -n "$3" ] && [ "$3" != unlabeled ]; then echo "$3"; return; fi
   read -r kind size <<<"$(issue_kind "$1")"
-  if [ "$kind" != ticket ]; then echo "$kind"; return; fi
+  if [ "$kind" != ticket ] && { [ "$kind" != unlabeled ] || [ "$2" != done ]; }; then echo "$kind"; return; fi
   type="$(jq -r '.title | (capture("^\\[(?<t>[A-Za-z]+)\\]") // capture("^(?<t>[A-Za-z]+)(\\([^)]*\\))?!?:") // {t: "ticket"}).t | ascii_downcase' <<<"$1")"
   echo "$type${size:+ · $size}"
 }
@@ -527,7 +532,7 @@ board='
    | map(del(.order))}'
 
 # write_board <state> [obs]: board.json in the run folder, by put, the one
-# writer of it. With the Run read's value, the whole board: its live and
+# writer of it. The Run read reads it too, for the chips the last check saved. With the Run read's value, the whole board: its live and
 # removed rows, its cards, and T3's threads. Without it, only the run part of
 # the state, over the cards there: the run part follows every save, so the
 # page never shows a status or a timer the state has left, and the cards
@@ -668,8 +673,10 @@ observe() {
   statuses="$(jq -c 'map({key: .threadId, value: {status, createdAt, updatedAt, settled, run: .latestRunId}}) | from_entries' <<<"$t3list")"
 
   local r j st sk free blocked rec prop line wait ask own gone row conf owners others stages turn route routes item rc prs
-  local starts rows claims cards gone_rows sends sent holders task_turn done propose settles rate
+  local starts rows claims cards saved gone_rows sends sent holders task_turn done propose settles rate
   starts="[]"; rate="[]"; rows="[]"; claims="[]"; cards="{}"; gone_rows="[]"; sends="[]"; sent="[]"
+  saved="{}"
+  [ ! -f "$run/board.json" ] || saved="$(jq -c '[.issues[]? | {key: .ref, value: .chip}] | from_entries' "$run/board.json")"
   stages="{}"; routes="{}"
   while IFS= read -r r; do
     j="$(jq -c --arg r "$r" '.[$r]' <<<"$issues")"
@@ -789,7 +796,7 @@ observe() {
     # from layer_prs; it leads, since it is the one the ticket works in.
     prs="$(jq -c --argjson lp "$(jq -c --arg r "$r" '.[$r]' <<<"$layer_prs")" \
       '[($lp // empty), .closedByPullRequestsReferences.nodes[]] | reduce .[] as $p ([]; if any(.[]; .url == $p.url) then . else . + [$p] end)' <<<"$j")"
-    cards="$(jq -c --arg r "$r" --arg chip "$(chip "$j")" --argjson prs "$prs" \
+    cards="$(jq -c --arg r "$r" --arg chip "$(chip "$j" "$st" "$(jq -r --arg r "$r" '.[$r] // empty' <<<"$saved")")" --argjson prs "$prs" \
       '.[$r] = {chip: $chip, head: ([$prs[] | select(.state == "OPEN")] | first | .headRefOid // null)}' <<<"$cards")"
     row="$(jq -cn --argjson j "$j" --arg st "$st" --arg sk "$sk" --argjson free "$free" --argjson b "$blocked" \
       --argjson rec "$rec" --argjson ts "$statuses" --arg wait "$wait" --arg ask "$ask" --argjson prop "$prop" \
