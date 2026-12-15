@@ -143,8 +143,8 @@ Task done:  every Proof row has its artifact, full suite green, lint green,
 
 ## Plan check
 By: plan-correctness-checker · <n> round(s); plan-design-checker · <n> round(s)
-- Correctness F1 <what was wrong>. Done: fixed (<ref>) | asked you (<answer>) | kept (<why>)
-- Design F1 <what was wrong>. Done: fixed (<ref>) | asked you (<answer>) | kept (<why>)
+- Correctness F1 <what was wrong>. Proof: <file:line, or command and result>. Done: fixed (<ref>) | asked you (<answer>) | kept (<why>)
+- Design F1 <what was wrong>. Proof: <file:line, or command and result>. Done: fixed (<ref>) | asked you (<answer>) | kept (<why>)
 ```
 
 ## Chat plan
@@ -373,7 +373,7 @@ Every small fork, one line each, so the user can veto any with one word. A choic
 
 ### Plan check
 
-Written by `../../skills/make-plan/SKILL.md` step 8, only when a checker ran and did not fail, and always last in the file. The head line names each checker that ran and how many rounds it ran, joined by `; `. Then one line per finding: the correctness findings first, each as `Correctness F<n>`, then the design findings as `Design F<n>`, each in its checker's order, with what became of it: `fixed`, with the ref of the block it changed; `asked you`, with the user's answer; or `kept`, with why the plan stands. A checker that found nothing: one line, `- Correctness none` or `- Design none`. The page does not show this block; the summary's `Plan check:` line points the reader to it.
+Written by `../../skills/make-plan/SKILL.md` step 8, only when a checker ran and did not fail, and always last in the file. The head line names each checker that ran and how many rounds it ran, joined by `; `. Then one line per finding: the correctness findings first, each as `Correctness F<n>`, then the design findings as `Design F<n>`, each in its checker's order, with one line of proof (`Proof: <file:line, or command and result>`) checked against the code in `BASE_WT`, and what became of it: `fixed`, with the ref of the block it changed; `asked you`, with the user's answer; or `kept`, with why the plan stands. A checker that found nothing: one line, `- Correctness none` or `- Design none`. The page does not show this block; the summary's `Plan check:` line points the reader to it.
 
 ## Done
 
