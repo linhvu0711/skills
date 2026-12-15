@@ -29,7 +29,7 @@ Solid line: starts the next skill by itself. Long dashes: you run the next skill
 Not drawn: when work is not ready, file-issue and file-epic stop and name grill or triage for you to run. file-issue first parks a loose idea or bug with capture.
 
 - Start with [grill](skills/grill/) when you have a plan or a design to settle. It files the work by itself: each ticket with [file-issue](skills/file-issue/), or a phased epic with [file-epic](skills/file-epic/) when the tickets depend on each other.
-- [capture](skills/capture/) parks an idea or a bug as an issue and stops. Later you grow a seed with grill (`/grill #88`), or give a bug to [triage](skills/triage/), which finds the cause and writes the fix ticket. Triage calls grill when the fix has an open choice.
+- [capture](skills/capture/) parks an idea or a bug as an issue and stops. Later you grow a seed with grill (`/grill #88`), or give a bug to [triage](skills/triage/), which finds the cause and writes the fix ticket. Triage calls grill when the fix has an open choice. It also takes a bug you describe in words: it shows its report, and files the ticket when you say `file`.
 - Before grill files a change to a screen, it asks you to run [create-prototype](skills/create-prototype/). [create-diagram](skills/create-diagram/) draws how the code is built, when a question needs a picture.
 - [explain-why](skills/explain-why/) answers why code is the way it is, from its history.
 
@@ -110,7 +110,7 @@ Solid line: starts the next skill by itself. Long dashes: you run the next skill
 |---|---|
 | [capture](skills/capture/) | Files a raw idea or a bug you just saw as a small GitHub issue, so it is not lost. |
 | [grill](skills/grill/) | Interviews you on a plan or a design, one question at a time, and writes the glossary and ADRs as answers settle. |
-| [triage](skills/triage/) | Finds the root cause of a bug, or the hot spot behind something slow, then turns the bug into a fix ticket. |
+| [triage](skills/triage/) | Finds the root cause of a bug, or the hot spot behind something slow, then files the fix ticket: at once from an issue, or when you say `file`. |
 | [explain-why](skills/explain-why/) | Answers why code is the way it is from git history, the PR and its reviews, the issue, the ADRs, and past sessions, each reason with an evidence label and its source. |
 | [create-prototype](skills/create-prototype/) | Builds a clickable HTML prototype of a UI change inside your app's real shell, before anyone writes the real code. |
 | [create-diagram](skills/create-diagram/) | Draws a diagram of your code as an interactive HTML page, built only from facts found in the code. |

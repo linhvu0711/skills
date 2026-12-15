@@ -355,7 +355,7 @@ gh issue list --repo owner/repo --state open --search "<2 or 3 keywords>" --limi
 ```
 
 - A result that is clearly the same work and is **not** a seed: show it and stop. Nothing is created.
-- A result that is clearly the same work and has `seed` or `bug` in the Label store, `python3 label_store.py show owner/repo <n>...`, or a seed or bug number the conversation named: it is the **origin**. Continue.
+- A result that is clearly the same work and has `seed` or `bug` in the Label store, `python3 label_store.py show owner/repo <n>...`, or a seed or bug number the conversation named as this work: it is the **origin**. Continue. An issue the conversation only mentions is background, never the origin.
 
 Then the closed issues, so work that comes back keeps its history:
 
@@ -368,7 +368,7 @@ gh issue list --repo owner/repo --state closed --search "<2 or 3 keywords>" --li
 
 ### Origin bug
 
-An issue with `bug` in the Label store, or a bug issue the conversation named, like the one `/triage #42` read. `file-issue` does not create a new issue. It rewrites the bug into the ticket, so the number, the comments, and the links stay:
+An issue with `bug` in the Label store, or a bug issue the conversation named as this work, like the one `/triage #42` read. `file-issue` does not create a new issue. It rewrites the bug into the ticket, so the number, the comments, and the links stay:
 
 ```bash
 gh issue edit --repo owner/repo <bug> --title "<title>" --body-file "$f" [--type <Name>]
