@@ -152,10 +152,11 @@ add_clock() {
 }
 
 # Both jq programs below read a check's state by this one rule. A workflow
-# check's URL holds its run id and job id, which GitHub hands out in order, so
-# the highest pair is its newest run, whenever each started or ended. latest($m)
-# keeps that newest run of each workflow check, one per workflow file, run id
-# to file id in $m, and name; a run that $m lacks counts as a file of its own.
+# check's URL holds its run id, which GitHub hands out in order, so the highest
+# is the newest run, whenever each started or ended. latest($m) keeps, for each
+# workflow check, one per workflow file, run id to file id in $m, and name,
+# every job of its newest run: two jobs of one run may share a name. A run that
+# $m lacks counts as a file of its own.
 # shellcheck disable=SC2016 # jq text, not shell
 states='def st: (.state // .conclusion // .status // "UNKNOWN") | ascii_upcase;
   def red: ["FAILURE","ERROR","TIMED_OUT","CANCELLED","ACTION_REQUIRED","STARTUP_FAILURE"];
@@ -163,7 +164,8 @@ states='def st: (.state // .conclusion // .status // "UNKNOWN") | ascii_upcase;
   def ids: .detailsUrl // "" | capture("/actions/runs/(?<r>[0-9]+)/job/(?<j>[0-9]+)") | [(.r | tonumber), (.j | tonumber)];
   def from_workflow: .__typename == "CheckRun" and (.workflowName // "") != "" and ([ids] | length > 0);
   def file($m): ids[0] | tostring | $m[.] // "run \(.)";
-  def latest($m): (map(select(from_workflow)) | group_by([.workflowName, .name, file($m)]) | map(max_by(ids)))
+  def latest($m): (map(select(from_workflow)) | group_by([.workflowName, .name, file($m)])
+    | map((map(ids[0]) | max) as $r | map(select(ids[0] == $r))) | add // [])
     + map(select(from_workflow | not));
   def clash: [.statusCheckRollup[]? | select(from_workflow)] | group_by([.workflowName, .name])
     | any(.[]; map(ids[0]) | unique | length > 1);'
@@ -171,9 +173,9 @@ states='def st: (.state // .conclusion // .status // "UNKNOWN") | ascii_upcase;
 # pr_facts: sets facts, one KEY=value per line, read only through get. Keys:
 # URL STATE DRAFT SHA MERGEABLE MERGE_STATE REVIEW_DECISION CHECKS_RED
 # CHECKS_PENDING CHECKS_GREEN RED_NAMES PENDING_NAMES REQUIRED_MISSING. The
-# CHECKS_* counts cover the newest run of each workflow check on the head, one
-# per workflow file and name, and every other status and check, since nothing
-# else tells two of them apart. The *_NAMES list the red and the pending ones, comma
+# CHECKS_* counts cover the jobs of the newest run of each workflow check on
+# the head, one run per workflow file and name, and every other status and
+# check, since nothing else tells two of them apart. The *_NAMES list the red and the pending ones, comma
 # separated. REQUIRED_MISSING lists, comma separated, the checks that the base
 # branch requires (branch protection and rulesets) and the head does not have
 # at all. It also sets reds, one tab-separated line per red check: key, name,

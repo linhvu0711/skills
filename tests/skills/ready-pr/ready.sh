@@ -156,19 +156,18 @@ t_ready_blocked_red_check() {
 
 t_ready_replaced_cancel_not_red() {
   # Given: a run cancelled by a newer run of the same check, which passed
-  fake_gh
-  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run check COMPLETED CANCELLED "$job22" CI 2026-12-14T10:00:00Z),$(check_run check COMPLETED SUCCESS "$job33" CI 2026-12-14T10:05:00Z)]"
+  fake_gh; runs_json 11=5 12=5
+  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run check COMPLETED CANCELLED "$job22" CI 2026-12-14T10:00:00Z),$(check_run check COMPLETED SUCCESS "$job44" CI 2026-12-14T10:05:00Z)]"
   # When
   ready
   # Then
   eq "line 1" "READY $url" "$(line 1)"
-  eq "runs calls" "" "$(cat "$FAKE_GH/runs.calls" 2>/dev/null)"
 }
 
 t_ready_newer_failure_red() {
   # Given: a green run, then a newer red run of the same check
-  fake_gh
-  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run check COMPLETED SUCCESS "$job22" CI 2026-12-14T10:00:00Z),$(check_run check COMPLETED FAILURE "$job33" CI 2026-12-14T10:05:00Z)]"
+  fake_gh; runs_json 11=5 12=5
+  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run check COMPLETED SUCCESS "$job22" CI 2026-12-14T10:00:00Z),$(check_run check COMPLETED FAILURE "$job44" CI 2026-12-14T10:05:00Z)]"
   # When
   ready
   # Then
@@ -177,8 +176,8 @@ t_ready_newer_failure_red() {
 
 t_ready_newer_run_pending() {
   # Given: a cancelled run, then a newer run of the same check still running
-  fake_gh
-  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run check COMPLETED CANCELLED "$job22" CI 2026-12-14T10:00:00Z),$(check_run check IN_PROGRESS "" "$job33" CI 2026-12-14T10:05:00Z)]"
+  fake_gh; runs_json 11=5 12=5
+  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run check COMPLETED CANCELLED "$job22" CI 2026-12-14T10:00:00Z),$(check_run check IN_PROGRESS "" "$job44" CI 2026-12-14T10:05:00Z)]"
   # When
   ready
   # Then
@@ -209,8 +208,8 @@ t_ready_same_name_two_apps() {
 
 t_ready_unstarted_cancel_not_red() {
   # Given: a run cancelled before it started, then a newer run of the same check that passed
-  fake_gh
-  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run check COMPLETED CANCELLED "$job22" CI 0001-01-01T00:00:00Z),$(check_run check COMPLETED SUCCESS "$job33" CI 2026-12-14T10:05:00Z)]"
+  fake_gh; runs_json 11=5 12=5
+  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run check COMPLETED CANCELLED "$job22" CI 0001-01-01T00:00:00Z),$(check_run check COMPLETED SUCCESS "$job44" CI 2026-12-14T10:05:00Z)]"
   # When
   ready
   # Then
@@ -247,6 +246,17 @@ t_ready_same_name_two_files() {
   # Then
   eq "line 1" "BLOCKED $url" "$(line 1)"
   has "runs args" "head_sha=abc1234def5678" "$(cat "$FAKE_GH/runs.args")"
+}
+
+t_ready_same_name_two_jobs() {
+  # Given: one workflow run with two jobs both named check; job 22 failed, job 33 passed
+  fake_gh
+  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run check COMPLETED FAILURE "$job22" CI),$(check_run check COMPLETED SUCCESS "$job33" CI)]"
+  # When
+  ready
+  # Then
+  eq "line 1" "BLOCKED $url" "$(line 1)"
+  eq "runs calls" "" "$(cat "$FAKE_GH/runs.calls" 2>/dev/null)"
 }
 
 t_ready_blocked_no_review_rule() {
@@ -521,8 +531,8 @@ t_ready_watch_red_with_step() {
 
 t_ready_watch_replaced_cancel_not_red() {
   # Given: a run cancelled by a newer run of the same check, which passed
-  fake_gh
-  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run check COMPLETED CANCELLED "$job22" CI 2026-12-14T10:00:00Z),$(check_run check COMPLETED SUCCESS "$job33" CI 2026-12-14T10:05:00Z)]"
+  fake_gh; runs_json 11=5 12=5
+  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run check COMPLETED CANCELLED "$job22" CI 2026-12-14T10:00:00Z),$(check_run check COMPLETED SUCCESS "$job44" CI 2026-12-14T10:05:00Z)]"
   # When
   ready --watch abc1234def5678 --poll-sec 1
   # Then
@@ -718,6 +728,7 @@ cases=(
   "ready-pr: an older run that started last does not hide a newer red run|t_ready_late_start_older_run"
   "ready-pr: an older run still running does not hide a newer red run|t_ready_older_run_still_running"
   "ready-pr: same-named checks of two workflow files count apart|t_ready_same_name_two_files"
+  "ready-pr: same-named jobs of one workflow run count apart|t_ready_same_name_two_jobs"
   "ready-pr: BLOCKED with no review rule reads BLOCKED|t_ready_blocked_no_review_rule"
   "ready-pr: a required check not posted reads BLOCKED|t_ready_required_check_missing"
   "ready-pr: a ruleset check not posted reads BLOCKED|t_ready_ruleset_check_missing"
