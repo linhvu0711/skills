@@ -1,4 +1,4 @@
-# kickoff.sh: the cases for run-in-t3's kickoff.sh: route, thread, label, and rate,
+# kickoff.sh: the cases for run-in-t3's kickoff.sh: route, thread, text, label, and rate,
 # the T3 check, and the project add, seen through the fake gh and a fake t3.
 # tests/run.sh sources this file after lib.sh and runs its cases.
 
@@ -401,6 +401,54 @@ t_kt_size_alone() {
   eq "exit and stop" "64|stop: --size goes only with --answer ship" "$code|$(grep -m1 '^stop:' <<<"$err")"
 }
 
+# kt_text <owner/repo>: kickoff text for a bug in plain words, whose
+# three lines hold quotes, a `$`, and an issue number. Sets text to those lines.
+kt_text() {
+  text='The "Export" button does nothing.
+
+- Proven: $HOME/x.ts:4 drops the click, see #42'
+  printf '%s\n' "$text" > "$T/text.md"
+  kt_go text "$1" --title "Export button does nothing" triage "$T/text.md"
+}
+
+t_kt_text_thread() {
+  # Given: a problem in plain words, with no issue
+  kt_setup found
+  # When
+  kt_text acme/app
+  # Then
+  eq exit 0 "$code"
+  eq stdout "$(kt_thread triage opus high null "answer triage" "/triage $text" "Export button does nothing" found)" "$out"
+}
+
+t_kt_text_ship_model() {
+  # Given: a hard size S change in plain words
+  kt_setup found
+  echo "Add a CSV export." > "$T/text.md"
+  # When: the line is made with the Router's model, then with a named one
+  lines=""
+  for named in "" "--model sonnet --effort low"; do
+    # shellcheck disable=SC2086 # the row's flags are words
+    kt_go text acme/app --title "CSV export" --size S --difficulty hard $named ship "$T/text.md"
+    lines="$lines$(jq -r '[.message, .model, .effort, .fallback.effort // "none"] | join("|")' <<<"$out")
+"
+  done
+  # Then
+  eq lines "/ship --here Add a CSV export.|gemini-4-neon|high|xhigh
+/ship --here Add a CSV export.|sonnet|low|none
+" "$lines"
+}
+
+t_kt_text_no_checkout() {
+  # Given: the same problem, in a repo with no checkout here
+  kt_setup found
+  # When
+  kt_text acme/lib
+  # Then
+  eq "exit and stdout" "3|" "$code|$out"
+  eq "last stderr line" "stop: no checkout of acme/lib under $T/dev. Clone it, or add a line to $T/map.tsv: acme/lib<TAB>/path" "$(printf '%s\n' "$err" | tail -1)"
+}
+
 cases=(
   "route gives each issue its step|t_kt_route_steps"
   "a grouped thread takes the highest level|t_kt_grouped_level"
@@ -428,6 +476,9 @@ cases=(
   "a ship yes writes its size label|t_kt_label_size"
   "a bad value stops once with the Router's message|t_kt_bad_value"
   "a size with no ship answer stops at the Router|t_kt_size_alone"
+  "a text is the thread's whole message|t_kt_text_thread"
+  "a ship text takes the Router's model unless one is named|t_kt_text_ship_model"
+  "a text with no checkout stops|t_kt_text_no_checkout"
   "a repo with no project is added once|t_kt_adds_project_once"
   "it runs the t3 that T3CODE_CLI_PATH names|t_kt_t3_off_path"
 )

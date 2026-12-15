@@ -8,6 +8,8 @@
 #                   [--model M] [--effort E] [--pick <n>=<step>]...
 #                   [--answer <n>=<word>]... [--size <n>=<size>]... [--difficulty <n>=<level>]...
 #                   [--on <pr-n|pr-url|branch>] <step> <n>...
+#        kickoff.sh text <owner/repo> --title <title> [--mode review|ready|merge]
+#                   [--model M] [--effort E] [--size <size>] [--difficulty <level>] <step> <file>
 #        kickoff.sh label <owner/repo> <n> <word> [--size <size>]
 #        kickoff.sh rate <owner/repo> <n> --unknowns low|high <why> --stakes low|high <why>
 #
@@ -31,6 +33,10 @@
 # ship thread skips a ticket that is a task, waits, or is done, as /ship's
 # plan lists tasks itself. The thread's model and effort are the Router's for the ticket of the highest Opus effort, at the total size of the tickets. --on <pr-n|pr-url|branch> names the base of one
 # ticket's PR: that PR's branch, and the PR must be open, or that branch.
+# text: the same line for work with no issue: the file holds the problem or
+# the idea, and the title names the thread. <step> is ship, triage, or grill,
+# and ship needs --size. The Router gets an issue with no label, and the step
+# as its answer.
 # label: write the answer <word> to issue <n> through
 # core/route/answer-label.sh, the label writer, and print its line:
 # `labeled #<n> <label>` or `not labeled #<n>: <why>`. An answer with no
@@ -57,6 +63,7 @@ core="$here/../../../core"
 . "$core/die.sh"
 usage="usage: kickoff.sh route <owner/repo> [--model M] [--effort E] [--pick <n>=<step>]... [--answer <n>=<word>]... [--size <n>=<size>]... [--difficulty <n>=<level>]... <n>...
        kickoff.sh thread <owner/repo> [--heading H] [--mode $ship_mode_list] [--model M] [--effort E] [--pick <n>=<step>]... [--answer <n>=<word>]... [--size <n>=<size>]... [--difficulty <n>=<level>]... [--on <pr-n|pr-url|branch>] <step> <n>...
+       kickoff.sh text <owner/repo> --title <title> [--mode $ship_mode_list] [--model M] [--effort E] [--size <size>] [--difficulty <level>] $text_list <file>
        kickoff.sh label <owner/repo> <n> <word> [--size <size>]
        kickoff.sh rate <owner/repo> <n> --unknowns low|high <why> --stakes low|high <why>"
 
@@ -65,21 +72,22 @@ bash "$core/subagents/t3-cli.sh" >/dev/null || exit 1
 for c in git jq gh python3; do command -v "$c" >/dev/null || die "$c is not installed"; done
 
 cmd="${1:-}"
-case "$cmd" in route|thread|label|rate) shift ;; *) die_usage "$usage" ;; esac
+case "$cmd" in route|thread|text|label|rate) shift ;; *) die_usage "$usage" ;; esac
 slug="${1:-}"
 [[ "$slug" =~ ^[^/[:space:]]+/[^/[:space:]]+$ ]] || die_usage "$usage" "first argument must be <owner/repo>, got: ${slug:-nothing}"
 shift
 
-heading=""; mode=""; on=""; ON_PR=""; ON_BRANCH=""; router_flags=(); nums=(); given=(); rate_flags=(); label_size=""
+heading=""; mode=""; on=""; ON_PR=""; ON_BRANCH=""; router_flags=(); nums=(); given=(); rate_flags=(); label_size=""; title=""
 # given: the per-issue flags, three words each: the issue, --<flag>, the value.
 while [ $# -gt 0 ]; do
   case "$1" in
     --heading) [ "$cmd" = thread ] && [ -n "${2:-}" ] || die_usage "$usage" "--heading needs text, with thread"; heading="$2"; shift 2 ;;
+    --title) [ "$cmd" = text ] && [ -n "${2:-}" ] || die_usage "$usage" "--title needs text, with text"; title="$2"; shift 2 ;;
     --mode)
-      [ "$cmd" = thread ] && one_of "$ship_mode_list" "${2:-}" || die_usage "$usage" "--mode must be $(spelled "$ship_mode_list"), with thread, got: ${2:-nothing}"
+      one_of 'thread|text' "$cmd" && one_of "$ship_mode_list" "${2:-}" || die_usage "$usage" "--mode must be $(spelled "$ship_mode_list"), with thread or text, got: ${2:-nothing}"
       mode="$2"; shift 2 ;;
     --on) [ "$cmd" = thread ] && [ -n "${2:-}" ] || die_usage "$usage" "--on needs a PR number, a PR URL, or a branch name, with thread"; on="$2"; shift 2 ;;
-    --model|--effort) [ "$cmd" != label ] && [ -n "${2:-}" ] || die_usage "$usage" "$1 needs a value, with route or thread"; router_flags+=("$1" "$2"); shift 2 ;;
+    --model|--effort) [ "$cmd" != label ] && [ -n "${2:-}" ] || die_usage "$usage" "$1 needs a value, with route, thread, or text"; router_flags+=("$1" "$2"); shift 2 ;;
     # The flags that give the Router one input for one issue, each as
     # --<flag> <n>=<value>: kickoff passes each on as given, and the Router
     # checks the value. A new one is a name in this pattern.
@@ -88,6 +96,9 @@ while [ $# -gt 0 ]; do
         z="$(printf '%s' "${2:-}" | tr '[:lower:]' '[:upper:]')"
         one_of "$size_list" "$z" || die_usage "$usage" "--size must be $(spelled "$size_list"), got: ${2:-nothing}"
         label_size="$z"
+      elif [ "$cmd" = text ] && one_of '--size|--difficulty' "$1"; then
+        [ -n "${2:-}" ] || die_usage "$usage" "$1 needs a value"
+        router_flags+=("$1" "$2")
       else
         [ "$cmd" = route ] || [ "$cmd" = thread ] || die_usage "$usage" "$1 goes with route or thread"
         a="${2:-}"; a="${a#\#}"
@@ -124,11 +135,17 @@ if [ "$cmd" = rate ]; then
   [ "${#nums[@]}" -eq 1 ] || die_usage "$usage" "rate takes one issue"
   [ "${#rate_flags[@]}" -eq 6 ] || die_usage "$usage" "rate needs --unknowns and --stakes"
 fi
-[ "${#nums[@]}" -gt 0 ] || die_usage "$usage" "name at least one issue"
-for n in "${nums[@]}"; do
-  [[ "$n" =~ ^#?[0-9]+$ ]] || die_usage "$usage" "an issue is a number, got: $n"
-done
-nums=("${nums[@]#\#}")
+if [ "$cmd" = text ]; then
+  [ "${#nums[@]}" -eq 2 ] && [ -n "$title" ] || die_usage "$usage" "text takes --title, one step, and one file"
+  step="${nums[0]}"; file="${nums[1]}"
+  one_of "$text_list" "$step" || die_usage "$usage" "a text starts $(spelled "$text_list"), got: $step"
+else
+  [ "${#nums[@]}" -gt 0 ] || die_usage "$usage" "name at least one issue"
+  for n in "${nums[@]}"; do
+    [[ "$n" =~ ^#?[0-9]+$ ]] || die_usage "$usage" "an issue is a number, got: $n"
+  done
+  nums=("${nums[@]#\#}")
+fi
 
 # read_issues <n>...: the issues in one GraphQL call, with their labels from
 # the Label store, in the shape the Router reads, printed as one object keyed
@@ -181,6 +198,24 @@ elsewhere() {
     | {number, title, parent: $p, stage: null, step: null, stop: false, model: null, model_from: null,
        effort: null, effort_from: null, reason: "in \(.repository.nameWithOwner): start it from there", pr: null}' <<<"$1"
 }
+
+# thread_line <route line> <title> <line.sh args...>: the line a thread
+# starts from, its checkout made a T3 project.
+thread_line() {
+  local launch project
+  launch="$(bash "$core/launch/line.sh" "${@:3}")" || exit
+  project="$(bash "$core/launch/project.sh" "$(jq -r .path <<<"$launch")")" || exit
+  jq -cn --argjson r "$1" --argjson l "$launch" --arg title "$2" --arg project "$project" \
+    '{step: $r.step, model: $r.model, model_from: $r.model_from, effort: $r.effort, effort_from: $r.effort_from,
+      reason: $r.reason, path: $l.path, slash_command: $l.slash_command, message: $l.message,
+      thread_title: $title, project: $project, fallback: $r.fallback}'
+}
+
+if [ "$cmd" = text ]; then
+  r="$(route_one '{"number":0,"state":"OPEN"}' --answer "$step")"
+  thread_line "$r" "$title" "$slug" "$step" --text "$file" ${mode:+--mode "$mode"}
+  exit 0
+fi
 
 issues="$(read_issues "${nums[@]}")"
 
@@ -296,9 +331,6 @@ else
 fi
 [ -z "$mode" ] || largs+=(--mode "$mode")
 [ "$step" != ready-pr ] || largs+=(--pr "$(jq -r .pr <<<"$top")")
-launch="$(bash "$core/launch/line.sh" "${largs[0]}" "$step" "${largs[@]:1}")" || exit
-path="$(jq -r .path <<<"$launch")"
-project="$(bash "$core/launch/project.sh" "$path")" || exit
 
 # The heading starts a T3 thread title, which takes any text: #42, #42 #43,
 # #42 on #80, and #70 for a whole epic. Too long: the numbers that fit in 27
@@ -312,7 +344,4 @@ if [ -z "$heading" ]; then
   if [ -n "$ON_PR" ]; then heading="$heading on #$ON_PR"; elif [ -n "$ON_BRANCH" ]; then heading="$heading on $ON_BRANCH"; fi
 fi
 
-jq -cn --argjson r "$top" --argjson l "$launch" --arg title "$heading $title" --arg project "$project" \
-  '{step: $r.step, model: $r.model, model_from: $r.model_from, effort: $r.effort, effort_from: $r.effort_from,
-    reason: $r.reason, path: $l.path, slash_command: $l.slash_command, message: $l.message,
-    thread_title: $title, project: $project, fallback: $r.fallback}'
+thread_line "$top" "$heading $title" "${largs[0]}" "$step" "${largs[@]:1}"
