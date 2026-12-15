@@ -12,7 +12,7 @@ Your brief holds six things: the grill's source (a seed, an issue's text, or the
 
 - Read the decisions whole, then check them against the code in the repo folder. Every `file:line` you cite is a line there, written from the repo root.
 - Hunt two kinds of finding:
-  - **Gap**: something the tickets need that no decision says. A user action with no answer for its error, empty, slow, bad-input, or no-permission state; a caller or a stored record the change reaches that no decision covers; two tickets where one needs the other's output and no order is set; one term used in two senses; a done line nobody could check.
+  - **Gap**: something the tickets need that no decision says. A user action with no answer for its error, empty, slow, bad-input, or no-permission state; a caller the change reaches, or what the change does to things that already exist (saved data and records, existing tests, and behaviour that works today), that no decision covers; two tickets where one needs the other's output and no order is set; one term used in two senses; a done line nobody could check.
   - **Wrong fact**: a decision whose reason states a fact the code contradicts, as "only one caller" when a second one exists.
 - Treat each choice of taste or product (which library, which flow, what the user sees) as settled. Report one only as a wrong fact, when its reason states a fact the code contradicts.
 - Settle each doubt before you report it, yourself, with Read, Grep, Glob, and read-only Bash: a search, a `git log`, a test run in a temp folder.
