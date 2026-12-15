@@ -65,10 +65,10 @@ flowchart LR
 
 Solid line: starts the next skill by itself. Long dashes: you run the next skill. Dots: calls a skill, then goes on. A round box says where the work goes next.
 
-Not drawn: when an issue is not ready, make-plan stops and names grill or triage for you to run.
+Not drawn: run-in-t3 also starts from plain text, with no issue. When an issue is not ready, make-plan stops and names grill or triage for you to run.
 
 - [ship](skills/ship/) runs the four steps in one run: plan, build and prove, open the PR, and ready it. After the plan it picks a ship mode: `review` opens the plan as a page and builds only after you say `go`, `ready` stops at a PR that is ready to merge, and `merge` merges it. Type `--review`, `--ready`, or `--merge` to pick the mode yourself. It builds on your machine by default; add `devin` or `cursor` to build in the cloud with [build-in-cloud](skills/build-in-cloud/).
-- [run-in-t3](skills/run-in-t3/) starts the next skill for each issue in a new T3 Code thread. [ship-set](skills/ship-set/) does the same for a whole set of issues from one pinned thread, every few minutes, until all are closed. Both pick the skill from the issue's labels: ship, [complete-task](skills/complete-task/) for a manual task, [ready-pr](skills/ready-pr/) for an open PR, or grill and triage for a seed or a bug.
+- [run-in-t3](skills/run-in-t3/) starts the next skill for each issue in a new T3 Code thread. It also takes a problem or an idea in plain text, with no issue: it picks triage, ship, or grill and starts at once. For issues, [ship-set](skills/ship-set/) does the same for a whole set of issues from one pinned thread, every few minutes, until all are closed. Both pick the skill from the issue's labels: ship, [complete-task](skills/complete-task/) for a manual task, [ready-pr](skills/ready-pr/) for an open PR, or grill and triage for a seed or a bug.
 - To go step by step, run [make-plan](skills/make-plan/) yourself. Then build the plan on your machine with [build-and-prove](skills/build-and-prove/), which films the walks in one proofbox Sandbox when the plan has any, or send it to Devin or Cursor with build-in-cloud, which watches the session until the PR is ready.
 - After build-and-prove, [make-pr](skills/make-pr/) opens the PR with its proof folder, and ready-pr takes it through review. ready-pr checks each review comment with [validate-pr-reviews](skills/validate-pr-reviews/) and resolves a stuck rebase by the shared conflict rules.
 - Built it yourself? Run make-pr, then ready-pr.
@@ -121,7 +121,7 @@ Solid line: starts the next skill by itself. Long dashes: you run the next skill
 
 | Skill | What it does |
 |---|---|
-| [run-in-t3](skills/run-in-t3/) | Starts the skill each issue needs in a new T3 Code thread: /ship, /triage, /grill, /ready-pr, or /complete-task. |
+| [run-in-t3](skills/run-in-t3/) | Starts issues or plain text in new T3 Code threads, each with the skill it needs: /ship, /triage, or /grill, and for an issue also /ready-pr or /complete-task. |
 | [ship-set](skills/ship-set/) | Runs a set of issues to closed from one pinned T3 Code thread, starting one thread per issue at each new stage. |
 | [ship-stack](skills/ship-stack/) | Runs a set of issues into one stack of PRs from one T3 Code thread, each PR on the last one done, and stops with the whole stack ready to merge. |
 | [ship](skills/ship/) | Takes an issue from plan to a pull request in one run. After the plan it picks how far to go: wait for your review of the plan, stop at a ready PR, or merge it. You can pick it yourself. |

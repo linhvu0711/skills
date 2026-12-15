@@ -1,11 +1,13 @@
 # run-in-t3
 
-Starts the skill each issue needs in a new T3 Code thread: `/triage` for a bug, `/grill` for a seed, `/ready-pr` for an issue with an open PR, `/complete-task` for a task, and `/ship` for a sized ticket.
+Starts work in new T3 Code threads, from issues or from plain text. A problem or an idea in your own words gets `/triage`, `/ship`, or `/grill`, and you file no issue first. An issue gets the skill it needs: `/triage` for a bug, `/grill` for a seed, `/ready-pr` for an issue with an open PR, `/complete-task` for a task, and `/ship` for a sized ticket.
 
 ## Use it when
 
-You work in T3 Code and want an issue's next step to run in its own thread while you keep going in this one. Name the issues the way you would to a person:
+You work in T3 Code and want work to run in its own thread while you keep going in this one. Say what is wrong or what you want, or name the issues the way you would to a person:
 
+- `/run-in-t3 the export button does nothing when I click it`: a problem in plain text. It picks the skill and starts.
+- `/run-in-t3 triage that bug, and ship 3388`: the bug this chat found and issue 3388, a thread each.
 - `/run-in-t3 42`: one issue.
 - `/run-in-t3 12 and 14 together`: two tickets in one `/ship` thread, one PR.
 - `/run-in-t3 12 14 15`: a thread for each, when all three go to `/ship`.
@@ -17,6 +19,10 @@ You work in T3 Code and want an issue's next step to run in its own thread while
 Name a model, an effort, or how far `/ship` goes ("review the plan first", "ship it" to stop at a ready PR, or "ship and merge") in your words to change the defaults. Name none, and each `/ship` run picks its own ship mode from its plan.
 
 ## What you get
+
+Plain text starts at once, and `/run-in-t3` never files an issue for it. Something broken or slow gets `/triage`, work that is decided gets `/ship`, and an idea or work with several parts gets `/grill`. Name the skill yourself, as in `triage this: …`, and it starts that one. The new thread cannot see this chat, so its first message holds the whole problem and the facts this chat found, each marked proven or suspected. For `/ship`, the agent first reads the code to size and rate the work. The thread then gets the model and effort an issue of that kind gets in the table below, and a model or effort you name wins.
+
+The agent asks one question, and starts nothing for that text, when it cannot choose between two skills or the text is too vague, as in `something is off`. It also asks when it cannot tell which repo you mean. Text never starts `/ready-pr` or `/complete-task`, which need a PR or an issue, and work only you can do gets no thread.
 
 The shared Router reads each issue's labels and open PRs and picks the skill, the model, and the effort. You can name `/triage`, `/grill`, or `/ready-pr` for an issue, as "triage 44", "grill it", or "ready the PR", and it beats the labels. A pick does not apply to a closed issue or to an epic itself, and `/ready-pr` needs one open PR:
 
@@ -34,20 +40,21 @@ The shared Router reads each issue's labels and open PRs and picks the skill, th
 
 A thread runs on the model in the table unless you name one. When Neon cannot run, the thread starts on Opus at the effort L work gets. Each issue gets its own thread unless your words group `/ship` tickets, as "12 and 14 together". A grouped thread takes the sizes of its tickets added up and the hardest Difficulty among them. A ticket with no difficulty label is rated by a helper before its thread starts: the label goes in the Label store on this computer, and the two answers in a comment on the issue. Issues that need different skills each get their own thread, and when your words leave the grouping unclear, it asks before it starts anything.
 
-An issue with no label that picks a skill gets a proposal: the skill it guesses, the effort, the reason, and a short quote from the issue. Nothing starts until you say yes. Your yes goes in the Label store on this computer as a label (`bug`, `seed`, `manual`, or a size), not on the issue, so no skill has to guess that issue again.
+An issue with no label that picks a skill gets a proposal: the skill it guesses, the effort, the reason, and a short quote from the issue. That issue does not start until you say yes, and plain text in the same request does not wait for it. Your yes goes in the Label store on this computer as a label (`bug`, `seed`, `manual`, or a size), not on the issue, so no skill has to guess that issue again.
 
 A closed issue, a task that waits outside, and an issue with two open PRs get no thread, and the report says why.
 
-The chat gets one line per thread, one line per issue with no thread, and a last line that says whether the chat settles:
+The chat gets one line per thread, one line per issue or text with no thread, and a last line that says whether the chat settles. The reason says when the skill is the agent's guess:
 
 ```
-#42 Login fails → #42 Login fails · /triage · effort high (default) · bug
-#12 #14 Add CSV → #12 #14 Add CSV · /ship · effort high (default) · size M of 2 tickets
+#42 Login fails → #42 Login fails · /triage · opus high (default) · bug
+#12 #14 Add CSV → #12 #14 Add CSV · /ship · gemini-4-neon medium (default) · size M of 2 tickets
+Export button does nothing → Export button does nothing · /triage · opus high (default) · my guess: broken today
 #16 Old idea · no thread, skipped
 Settling this chat.
 ```
 
-When nothing is left in the chat, the agent settles it in T3, so you don't have to. The chat stays open when no thread started or one failed to start, when a question or an issue in the report needs you, when the chat has unfinished work such as its own PR, or when you said to keep it open. It also stays open when the agent can't tell, or when T3 refuses to settle it. The last line then gives the reason, as in `Kept open: PR #80 is not merged`. The threads it started run on either way.
+When nothing is left in the chat, the agent settles it in T3, so you don't have to. The chat stays open when no thread started or one failed to start, when a question, an issue, or a text in the report needs you, when the chat has unfinished work such as its own PR, or when you said to keep it open. It also stays open when the agent can't tell, or when T3 refuses to settle it. The last line then gives the reason, as in `Kept open: PR #80 is not merged`. The threads it started run on either way.
 
 The thread gets the command with issue numbers, not URLs: `/ship --here #12 #14`, `/triage #42`, or `/ready-pr #80`. If `gh` in that checkout sees another repo, as a fork clone can, it gets the full URLs.
 
@@ -64,5 +71,5 @@ The script makes the repo a T3 project if it is not one yet. The agent starts ea
 
 - Asks the shared Router, `../../core/route/router.sh`, about each issue, as [ship-set](../ship-set/) does, so both skills start the same step for the same issue.
 - Builds each thread's folder and first message with the shared launcher, `../../core/launch/line.sh`, and starts it by the shared launch steps, `../../core/launch/launch-t3.md`.
-- Guesses a step for an unlabeled issue by the shared rules in `../../core/route/propose.md`, and writes your yes to the Label store with the shared label writer, `../../core/route/answer-label.sh`.
-- Often follows [file-issue](../file-issue/) or [capture](../capture/), which make the issue.
+- Guesses a step for an unlabeled issue, and for plain text, by the shared rules in `../../core/route/propose.md`, and writes your yes to the Label store with the shared label writer, `../../core/route/answer-label.sh`.
+- Often follows [file-issue](../file-issue/) or [capture](../capture/), which make the issue. Plain text needs neither.

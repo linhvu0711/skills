@@ -1,6 +1,6 @@
 # Propose a step
 
-How to read an issue no label routes, the Router's `"stage":"unlabeled"`, and guess the step its thread should run. A proposal starts nothing; the user's yes does, and the skill then writes the answer to the Label store as a label through the label writer, `answer-label.sh`.
+How to read an issue no label routes, the Router's `"stage":"unlabeled"`, and guess the step its thread should run. A proposal starts nothing; the user's yes does, and the skill then writes the answer to the Label store as a label through the label writer, `answer-label.sh`. § Text does the same for a problem or an idea with no issue.
 
 ## Step
 
@@ -14,6 +14,14 @@ Read the issue, its body and comments. The first case that holds:
 6. It is done, a duplicate, or out of date: `close`, with the proof: the PR, the issue, or the line that shows it.
 7. An idea that is not decided yet: `grill`.
 8. No case holds for sure: `unsure`, with the two best guesses and a reason for each.
+
+## Text
+
+A text is a problem or an idea with no issue, which run-in-t3 starts a thread for. Take the first case of § Step that holds for it, with three changes:
+
+- Case 3, work with several parts, gives `grill`, as case 7 does.
+- Cases 5 and 6 need an issue: skip them.
+- The guess starts its thread at once, with no yes.
 
 ## Size
 
