@@ -17,7 +17,7 @@ You have a ready issue and want the whole path done without starting each step b
   - a plan that `/make-plan` made in this chat: it skips the planning and starts at the build, and words with it are an edit to the plan;
   - neither: it plans the work this chat agreed on, with no issue. It prints a short brief (title, size, Done-when lines) and goes on. If the chat left a gap, it stops and names [grill](../grill/). The PR has no `Closes #<n>` line. A plan with no issue builds only on your machine: the cloud needs an issue, so make one with [file-issue](../file-issue/) first.
 
-Put `--review`, `--ready`, or `--merge` first to set the ship mode, as in `/ship --merge <issue>`. Add `--here` to build in this thread on its model. In T3, `/ship` first checks the model. When the Router gives the work another model or effort than the thread has, it labels the issue, starts a new thread on that model with the same `/ship` line, and ends with its link. Small work runs on Gemini Neon, and on Opus when Neon cannot run. It only runs when you call it.
+Put `--review`, `--ready`, or `--merge` first to set the ship mode, as in `/ship --merge <issue>`. Add `--here` to build in this thread on its model. In T3, `/ship` first checks the model. When the Router gives the work another model or effort than the thread has, it labels the issue, starts a new thread on that model with the same `/ship` line, and ends with its link. Small work runs on Gemini Neon. It runs on Opus when Neon cannot run, or when Codex is out of quota or off in T3. It only runs when you call it.
 
 ## What you get
 

@@ -38,7 +38,7 @@ The shared Router reads each issue's labels and open PRs and picks the skill, th
 | size L and up, `difficulty/medium`, or none | `/ship` | opus | high |
 | size L and up, `difficulty/hard` | `/ship` | opus | xhigh |
 
-A thread runs on the model in the table unless you name one. When Neon cannot run, the thread starts on Opus at the effort L work gets. Each issue gets its own thread unless your words group `/ship` tickets, as "12 and 14 together". A grouped thread takes the sizes of its tickets added up and the hardest Difficulty among them. A ticket with no difficulty label is rated by a helper before its thread starts: the label goes in the Label store on this computer, and the two answers in a comment on the issue. Issues that need different skills each get their own thread, and when your words leave the grouping unclear, it asks before it starts anything.
+A thread runs on the model in the table unless you name one. When Neon cannot run, or when Codex is out of quota or off in T3, the thread starts on Opus at the effort L work gets. Codex counts because the helpers that check work try it first and Antigravity next: with Codex gone, they need the quota Neon would use. Each issue gets its own thread unless your words group `/ship` tickets, as "12 and 14 together". A grouped thread takes the sizes of its tickets added up and the hardest Difficulty among them. A ticket with no difficulty label is rated by a helper before its thread starts: the label goes in the Label store on this computer, and the two answers in a comment on the issue. Issues that need different skills each get their own thread, and when your words leave the grouping unclear, it asks before it starts anything.
 
 An issue with no label that picks a skill gets a proposal: the skill it guesses, the effort, the reason, and a short quote from the issue. That issue does not start until you say yes, and plain text in the same request does not wait for it. Your yes goes in the Label store on this computer as a label (`bug`, `seed`, `manual`, or a size), not on the issue, so no skill has to guess that issue again.
 
@@ -64,6 +64,7 @@ The script makes the repo a T3 project if it is not one yet. The agent starts ea
 
 - A T3 Code chat. The script runs the `t3` command that T3 names in `T3CODE_CLI_PATH`, found by the shared T3 lookup, [t3-cli.sh](../../core/subagents/t3-cli.sh).
 - `gh` (signed in), `git`, and `jq`.
+- `codex` (signed in) and `python3`, to see whether Codex has quota left. Without them, small `/ship` work stays on Neon.
 - A main checkout the shared checkout resolver can find: the map `~/.config/kickoff/repos.tsv` (`owner/repo<TAB>path`, set `KICKOFF_REPO_MAP` to move it), the current folder, or a search under `~/development` (set `KICKOFF_DEV_ROOT` to change it).
 - The skills its threads start, installed for Claude Code: [ship](../ship/), [triage](../triage/), [grill](../grill/), [ready-pr](../ready-pr/), and [complete-task](../complete-task/).
 
