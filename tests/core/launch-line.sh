@@ -32,7 +32,7 @@ t_ll_ship_mode() {
   ll_run https://github.com/acme/app/issues/42 ship --mode merge
   # Then
   eq exit 0 "$code"
-  eq stdout "{\"path\":\"$T/repo\",\"command\":\"ship\",\"mode\":\"merge\",\"slash_command\":\"/ship --merge\",\"message\":\"/ship --merge --here #42\"}" "$out"
+  eq stdout "{\"path\":\"$T/repo\",\"command\":\"ship\",\"mode\":\"merge\",\"slash_command\":\"/ship --merge\",\"message\":\"\$ship --merge --here #42\"}" "$out"
 }
 
 t_ll_ready_pr() {
@@ -42,7 +42,7 @@ t_ll_ready_pr() {
   ll_run https://github.com/acme/app/issues/42 ready-pr --pr https://github.com/acme/app/pull/80
   # Then
   eq exit 0 "$code"
-  has stdout '"message":"/ready-pr #80"' "$out"
+  has stdout '"message":"$ready-pr #80"' "$out"
 }
 
 t_ll_complete_task() {
@@ -51,7 +51,7 @@ t_ll_complete_task() {
   # When
   ll_run https://github.com/acme/app/issues/42 complete-task
   # Then
-  has stdout '"mode":"","slash_command":"/complete-task","message":"/complete-task #42"' "$out"
+  has stdout '"mode":"","slash_command":"/complete-task","message":"$complete-task #42"' "$out"
 }
 
 t_ll_complete_task_ready() {
@@ -61,7 +61,7 @@ t_ll_complete_task_ready() {
   ll_run https://github.com/acme/app/issues/42 complete-task --mode ready
   # Then
   eq exit 0 "$code"
-  has stdout '"mode":"ready","slash_command":"/complete-task --ready","message":"/complete-task --ready #42"' "$out"
+  has stdout '"mode":"ready","slash_command":"/complete-task --ready","message":"$complete-task --ready #42"' "$out"
 }
 
 t_ll_ship_run() {
@@ -71,7 +71,7 @@ t_ll_ship_run() {
   ll_run https://github.com/acme/app/issues/70 ship '#12' '#14'
   # Then
   eq exit 0 "$code"
-  eq stdout "{\"path\":\"$T/repo\",\"command\":\"ship\",\"mode\":\"\",\"slash_command\":\"/ship\",\"message\":\"/ship --here #70 #12 #14\"}" "$out"
+  eq stdout "{\"path\":\"$T/repo\",\"command\":\"ship\",\"mode\":\"\",\"slash_command\":\"/ship\",\"message\":\"\$ship --here #70 #12 #14\"}" "$out"
 }
 
 t_ll_ship_on() {
@@ -81,7 +81,7 @@ t_ll_ship_on() {
   ll_run https://github.com/acme/app/issues/42 ship on https://github.com/acme/app/pull/80
   # Then
   eq exit 0 "$code"
-  eq stdout "{\"path\":\"$T/repo\",\"command\":\"ship\",\"mode\":\"\",\"slash_command\":\"/ship\",\"message\":\"/ship --here #42 on #80\"}" "$out"
+  eq stdout "{\"path\":\"$T/repo\",\"command\":\"ship\",\"mode\":\"\",\"slash_command\":\"/ship\",\"message\":\"\$ship --here #42 on #80\"}" "$out"
 }
 
 t_ll_ship_on_branch() {
@@ -91,7 +91,7 @@ t_ll_ship_on_branch() {
   ll_run https://github.com/acme/app/issues/42 ship on feat/teams
   # Then
   eq exit 0 "$code"
-  eq stdout "$(jq -cn --arg path "$T/repo" '{path: $path, command: "ship", mode: "", slash_command: "/ship", message: "/ship --here #42 on feat/teams"}')" "$out"
+  eq stdout "$(jq -cn --arg path "$T/repo" '{path: $path, command: "ship", mode: "", slash_command: "/ship", message: "$ship --here #42 on feat/teams"}')" "$out"
 }
 
 t_ll_ship_place() {
@@ -101,7 +101,7 @@ t_ll_ship_place() {
   ll_run https://github.com/acme/app/issues/43 ship on feat/42-a --mode ready --place 'bash /x/orchestrate.sh place acme/app --thread f1 acme/app#43'
   # Then
   eq exit 0 "$code"
-  eq message "/ship --ready --here #43 on feat/42-a --place 'bash /x/orchestrate.sh place acme/app --thread f1 acme/app#43'" "$(jq -r .message <<<"$out")"
+  eq message "\$ship --ready --here #43 on feat/42-a --place 'bash /x/orchestrate.sh place acme/app --thread f1 acme/app#43'" "$(jq -r .message <<<"$out")"
 }
 
 cases=(

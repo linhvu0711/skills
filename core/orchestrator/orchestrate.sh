@@ -44,7 +44,7 @@
 # by the board's rule in next_jq, and link, the thread's link.
 # It also finds each open PR with conflicts whose thread finished its turn,
 # once per head; a watcher check claims it in the state file like a start and
-# sends that thread `/ready-pr <pr-url>` itself. A send that fails keeps its
+# sends that thread `$ready-pr <pr-url>` itself. A send that fails keeps its
 # claim and saves its error line as the conflict's failed, which the card
 # shows.
 # It lists each ticket to ship that has no Difficulty, the Router's rate,
@@ -785,7 +785,7 @@ observe() {
          | . as $p | select(($S.conflicts // []) | any(.pr == $p.number and .head == $p.headRefOid) | not)
          | select($stack or $owners[$p.url] == $rec.ref)
          | {ref: $rec.ref, label: $label, pr: .number, url, head: .headRefOid, thread: $rec.thread, link: $rec.link,
-            message: "/ready-pr \(.url)\(if $stack then " --leave-above" else "" end)"}][:1]' <<<"$j")"
+            message: "$ready-pr \(.url)\(if $stack then " --leave-above" else "" end)"}][:1]' <<<"$j")"
       sends="$(jq -c --argjson c "$conf" '. + $c' <<<"$sends")"
       sent="$(jq -c --argjson c "$conf" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
         '. + [$c[] | {ref, pr, head, thread, at: $at}]' <<<"$sent")"
@@ -1527,7 +1527,7 @@ close_epics() {
   done
 }
 
-# wake <statuses>: send the orchestrator thread `/<skill> check`, the run's skill, unless T3's statuses show it
+# wake <statuses>: send the orchestrator thread `$<skill> check`, the run's skill, unless T3's statuses show it
 # busy: mid-turn, or waiting on the user, where a message would land as the
 # answer to its question. Prints true when it sent. A failed send is left on
 # stderr and not recorded, so the next watcher check tries again.
@@ -1538,7 +1538,7 @@ wake() {
   case "$st" in
     preparing|queued|starting|running|waiting) echo false; return ;;
   esac
-  if "$t3" thread send "$thread" "/$(jq -r .skill <<<"$S") check" >/dev/null 2>"$errf"; then echo true
+  if "$t3" thread send "$thread" "\$$(jq -r .skill <<<"$S") check" >/dev/null 2>"$errf"; then echo true
   else printf 'wake failed: %s\n' "$(tail -1 "$errf")" >&2; echo false; fi
 }
 

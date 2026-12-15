@@ -19,12 +19,13 @@
 # idea, which is the target word for word. Its step is ship, triage, or grill.
 #
 # Exit 0: one JSON line: path, command, mode, slash_command, message.
-# slash_command is the step as the thread runs it, with its ship mode or
-# --ready, as `/ship --merge`; message is slash_command, ` --here` for ship,
-# a space, and the target, as `/ship --merge --here #42` or
-# `/ship --here #70 #12 #14`; --here keeps the thread from moving to another
-# model. The target is a number when gh in the checkout names the issue's
-# repo, else the URL, or the text.
+# slash_command is the step as a report names it, with its ship mode or
+# --ready, as `/ship --merge`; message is the same words with `$`, T3 Code's
+# mark for a skill, in place of `/`, then ` --here` for ship, a space, and
+# the target, as `$ship --merge --here #42` or `$ship --here #70 #12 #14`;
+# --here keeps the thread from moving to another model. The target is a
+# number when gh in the checkout names the issue's repo, else the URL, or
+# the text.
 # Exit 1: a CLI it needs is not installed. Exit 3: no checkout of the repo on
 # this machine. Each has its reason as the last `stop:` line on stderr. Exit
 # 64: a wrong command line, with the usage after the reason.
@@ -132,6 +133,6 @@ fi
 [ -z "$place" ] || target="$target --place '$place'"
 
 jq -cn --arg path "$path" --arg command "$step" --arg mode "$mode" --arg target "$target" \
-  '("/\($command)" + (if $mode != "" then " --\($mode)" else "" end)) as $slash
-   | (if $command == "ship" then "\($slash) --here" else $slash end) as $head
-   | {path: $path, command: $command, mode: $mode, slash_command: $slash, message: "\($head) \($target)"}'
+  '($command + (if $mode != "" then " --\($mode)" else "" end)) as $words
+   | (if $command == "ship" then "\($words) --here" else $words end) as $head
+   | {path: $path, command: $command, mode: $mode, slash_command: "/\($words)", message: "$\($head) \($target)"}'

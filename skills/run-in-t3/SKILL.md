@@ -104,7 +104,7 @@ One thread per text.
    - Suspected: <fact>. <why>
    ```
 
-   Proven means this chat ran it or read it; the rest is suspected. A chat with no facts about it: leave the block out. An issue or a PR it mentions goes in as a full URL, and a secret as a placeholder. A model, effort, ship mode, or thread name the user gave is a flag in step 4, not text.
+   Proven means this chat ran it or read it; the rest is suspected. A chat with no facts about it: leave the block out. An issue or a PR it mentions goes in as a full URL, and a secret as a placeholder. Another skill the text names goes in without `$`, as `triage`, since T3 Code loads the last skill marked with `$`. A model, effort, ship mode, or thread name the user gave is a flag in step 4, not text.
 3. **Size.** For `/ship` only: read the code to size it per `propose.md` § Size, with its Difficulty from the same facts. With no issue, no label and no comment is written.
 4. **Line.**
 
@@ -118,7 +118,7 @@ One thread per text.
 
 **User:** `/run-in-t3 https://github.com/acme/shop/issues/42`, in a T3 chat; #42 is `size/S` and `difficulty/easy`.
 
-`kickoff.sh route acme/shop 42` gives step `ship`, model `gemini-4-neon`, effort `medium`, and fallback `opus` at `medium`. `kickoff.sh thread acme/shop ship 42` gives `message` `/ship --here #42`. T3's model list holds `gemini-4-neon` under Antigravity, with effort option `thought_level`, and the project with that `workspaceRoot` is found. One thread launch, and its first turn still runs after the wait. Nothing is left in the chat, so settle it. Say `#42 Export orders as CSV → [#42 Export orders as CSV](t3-thread://v1/…) · /ship · gemini-4-neon medium (default) · size S`, then `Settling this chat.` Stop.
+`kickoff.sh route acme/shop 42` gives step `ship`, model `gemini-4-neon`, effort `medium`, and fallback `opus` at `medium`. `kickoff.sh thread acme/shop ship 42` gives `message` `$ship --here #42`. T3's model list holds `gemini-4-neon` under Antigravity, with effort option `thought_level`, and the project with that `workspaceRoot` is found. One thread launch, and its first turn still runs after the wait. Nothing is left in the chat, so settle it. Say `#42 Export orders as CSV → [#42 Export orders as CSV](t3-thread://v1/…) · /ship · gemini-4-neon medium (default) · size S`, then `Settling this chat.` Stop.
 
 **User:** `/run-in-t3 42`, in a T3 chat that opened PR #80, which is not merged yet.
 
@@ -126,11 +126,11 @@ The thread starts as above. The chat's own PR is unfinished work, so do not sett
 
 **User:** `/run-in-t3 12 and 14 together, 15 alone`; #12 is `size/S` and `difficulty/easy`, #14 `size/M` and `difficulty/medium`, #15 `bug`.
 
-`route` gives #12 and #14 `ship`, #15 `triage`. The words group the two tickets and give #15 its own thread: `thread acme/shop ship 12 14` gives `message` `/ship --here #12 #14`, model `gemini-4-neon`, effort `medium`, fallback `opus` at `high`, reason `size M of 2 tickets`; `thread acme/shop triage 15` gives `/triage #15` at `high`. With no words after `12 14 15`, ask first: two steps.
+`route` gives #12 and #14 `ship`, #15 `triage`. The words group the two tickets and give #15 its own thread: `thread acme/shop ship 12 14` gives `message` `$ship --here #12 #14`, model `gemini-4-neon`, effort `medium`, fallback `opus` at `high`, reason `size M of 2 tickets`; `thread acme/shop triage 15` gives `$triage #15` at `high`. With no words after `12 14 15`, ask first: two steps.
 
 **User:** `/run-in-t3 44, triage it`; #44 is `size/S`.
 
-`route acme/shop --pick 44=triage 44` gives step `triage`, effort `high`, reason `you picked /triage`. `thread acme/shop --pick 44=triage triage 44` gives `/triage #44`. With no pick, the size label gives `/ship`.
+`route acme/shop --pick 44=triage 44` gives step `triage`, effort `high`, reason `you picked /triage`. `thread acme/shop --pick 44=triage triage 44` gives `$triage #44`. With no pick, the size label gives `/ship`.
 
 **User:** `/run-in-t3 16`; #16 has no label, and its body says the export button does nothing.
 
@@ -154,7 +154,7 @@ Run only `kickoff.sh route`, which writes nothing, and answer from its line: the
 
 **User:** `/run-in-t3 the export button does nothing when I click it`, in a session about acme/shop that has not looked at it yet.
 
-No issue and no skill named; something is broken today, so the guess is `triage`. Write the user's sentence to the file, with no facts block. `kickoff.sh text acme/shop --title "Export button does nothing" triage <file>` gives `message` `/triage the export button does nothing when I click it`, model `opus`, effort `high`. Launch, and say `Export button does nothing → [Export button does nothing](t3-thread://v1/…) · /triage · opus high (default) · my guess: broken today`, then `Settling this chat.` Stop.
+No issue and no skill named; something is broken today, so the guess is `triage`. Write the user's sentence to the file, with no facts block. `kickoff.sh text acme/shop --title "Export button does nothing" triage <file>` gives `message` `$triage the export button does nothing when I click it`, model `opus`, effort `high`. Launch, and say `Export button does nothing → [Export button does nothing](t3-thread://v1/…) · /triage · opus high (default) · my guess: broken today`, then `Settling this chat.` Stop.
 
 **User:** `/run-in-t3 triage that bug, and ship 3388`; this chat saw `pnpm test export` fail, and #3388 is `size/S` and `difficulty/easy`.
 

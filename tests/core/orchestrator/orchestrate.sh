@@ -183,7 +183,7 @@ t_fs_ticket_starts_ship() {
   # Then
   eq exit 0 "$code"
   has stdout '"command":"ship","mode":"","model":"opus","model_from":"default","effort":"high","effort_from":"default"' "$out"
-  has stdout '"message":"/ship --here #42"' "$out"
+  has stdout '"message":"$ship --here #42"' "$out"
   has stdout '"thread_title":"#42 Export orders"' "$out"
   lacks stdout '"runtime_mode"' "$out"
 }
@@ -251,7 +251,7 @@ t_fs_seed_starts_grill() {
   fs_go check acme/app
   # Then
   has stdout '"command":"grill","mode":"","model":"opus","model_from":"default","effort":"high"' "$out"
-  has stdout '"message":"/grill #42"' "$out"
+  has stdout '"message":"$grill #42"' "$out"
 }
 
 t_fs_bug_starts_triage() {
@@ -261,7 +261,7 @@ t_fs_bug_starts_triage() {
   fs_go check acme/app
   # Then
   has stdout '"command":"triage"' "$out"
-  has stdout '"message":"/triage #42"' "$out"
+  has stdout '"message":"$triage #42"' "$out"
 }
 
 t_fs_old_pr_starts_ready_pr() {
@@ -272,7 +272,7 @@ t_fs_old_pr_starts_ready_pr() {
   fs_go check acme/app
   # Then
   has stdout '"command":"ready-pr"' "$out"
-  has stdout '"message":"/ready-pr #43"' "$out"
+  has stdout '"message":"$ready-pr #43"' "$out"
   has stdout '"stage":"pr"' "$out"
 }
 
@@ -312,7 +312,7 @@ t_fs_conflict_listed() {
   # Then
   eq exit 0 "$code"
   eq line '[{"ref":"acme/app#42","pr":43,"thread":"t42"}]' "$(jq -c .sent <<<"$out")"
-  eq sends "thread send t42 /ready-pr https://github.com/acme/app/pull/43" "$(fs_sends)"
+  eq sends "thread send t42 \$ready-pr https://github.com/acme/app/pull/43" "$(fs_sends)"
   eq state '[{"ref":"acme/app#42","pr":43,"head":"aaa111","thread":"t42"}]' "$(fs_state '[.conflicts[] | {ref, pr, head, thread}]')"
 }
 
@@ -324,7 +324,7 @@ t_fs_conflict_once_per_head() {
   # Then
   eq line '[]' "$(jq -c .sent <<<"$out")"
   eq state 1 "$(fs_state '.conflicts | length')"
-  eq sends "thread send t42 /ready-pr https://github.com/acme/app/pull/43" "$(fs_sends)"
+  eq sends "thread send t42 \$ready-pr https://github.com/acme/app/pull/43" "$(fs_sends)"
 }
 
 t_fs_conflict_send_failed() {
@@ -345,7 +345,7 @@ t_fs_conflict_failed_once() {
   # When
   fs_go watch acme/app --once
   # Then
-  lacks sends "/ready-pr" "$(fs_sends)"
+  lacks sends "\$ready-pr" "$(fs_sends)"
 }
 
 t_fs_conflict_new_head() {
@@ -381,7 +381,7 @@ t_fs_conflict_shared_pr() {
   fs_go watch acme/app --once
   # Then
   eq line '[{"ref":"acme/app#42","pr":43}]' "$(jq -c '[.sent[] | {ref, pr}]' <<<"$out")"
-  eq sends "thread send t42 /ready-pr https://github.com/acme/app/pull/43" "$(fs_sends)"
+  eq sends "thread send t42 \$ready-pr https://github.com/acme/app/pull/43" "$(fs_sends)"
 }
 
 t_fs_conflict_shared_owner() {
@@ -428,7 +428,7 @@ t_fs_task_starts_complete_task() {
   has stdout '"command":"complete-task"' "$out"
   has stdout '"model":"opus"' "$out"
   has stdout '"effort":"medium"' "$out"
-  has stdout '"message":"/complete-task --ready #42"' "$out"
+  has stdout '"message":"$complete-task --ready #42"' "$out"
   has stdout '"thread_title":"#42 Export orders"' "$out"
   lacks stdout '"runtime_mode"' "$out"
 }
@@ -477,7 +477,7 @@ t_fs_dead_watcher_no_turn() {
   # When
   fs_go check acme/app
   # Then
-  has stdout '"message":"/complete-task --ready #42"' "$out"
+  has stdout '"message":"$complete-task --ready #42"' "$out"
 }
 
 t_fs_broken_run_stops() {
@@ -510,7 +510,7 @@ t_fs_closed_task_frees_turn() {
   # When
   fs_go check acme/app
   # Then
-  has stdout '"message":"/complete-task --ready #43"' "$out"
+  has stdout '"message":"$complete-task --ready #43"' "$out"
 }
 
 t_fs_unlabeled_waits() {
@@ -550,7 +550,7 @@ t_fs_closed_blockers_free() {
   fs_go check acme/app
   # Then
   has stdout '"free":true,"blocked_by":[]' "$out"
-  has stdout '"message":"/ship --here #42"' "$out"
+  has stdout '"message":"$ship --here #42"' "$out"
 }
 
 t_fs_restart_fresh_thread() {
@@ -612,7 +612,7 @@ t_fs_followup_joins() {
   fs_go check acme/app
   # Then
   has stdout '"joined":["acme/app#50"]' "$out"
-  has stdout '"message":"/grill #50"' "$out"
+  has stdout '"message":"$grill #50"' "$out"
 }
 
 # fs_lib: a checkout of acme/lib at $T/dev/lib.
@@ -799,7 +799,7 @@ t_fs_ship_merge_one() {
   fs_go check acme/app
   # Then
   has stdout '"command":"ship","mode":"merge"' "$out"
-  has stdout '"message":"/ship --merge --here #42"' "$out"
+  has stdout '"message":"$ship --merge --here #42"' "$out"
 }
 
 t_fs_ship_merge_all() {
@@ -1182,7 +1182,7 @@ t_fs_watch_wakes_start() {
   fs_go watch acme/app --once
   # Then
   eq line '{"wake":["start #42"],"woke":true,"sent":[]}' "$out"
-  eq sends "thread send f1 /ship-set check" "$(fs_sends)"
+  eq sends "thread send f1 \$ship-set check" "$(fs_sends)"
   eq threads '[]' "$(fs_state .threads)"
 }
 
@@ -1202,7 +1202,7 @@ t_fs_mark_wakes_once() {
   # When
   fs_go watch acme/app --once
   # Then
-  eq line '{"wake":[],"woke":false,"sent":[]} thread send f1 /ship-set check' "$out $(fs_sends)"
+  eq line '{"wake":[],"woke":false,"sent":[]} thread send f1 $ship-set check' "$out $(fs_sends)"
 }
 
 t_fs_mark_comes_back() {
@@ -1245,7 +1245,7 @@ t_fs_watch_third_fail_wakes() {
   # When
   fs_go watch acme/app --once; fs_go watch acme/app --once
   # Then
-  eq sends "thread send f1 /ship-set check" "$(fs_sends)"
+  eq sends "thread send f1 \$ship-set check" "$(fs_sends)"
   eq state '{"fails":4,"alerted":true}' "$(fs_state '{fails: .timer.fails, alerted: .timer.alerted}')"
 }
 
@@ -1403,7 +1403,7 @@ t_fs_added_unlabeled_listed() {
   fs_go check acme/app
   # Then
   has stdout '"propose":["acme/app#43"]' "$out"
-  has stdout '"message":"/ship --here #42"' "$out"
+  has stdout '"message":"$ship --here #42"' "$out"
 }
 
 t_fs_proposed_prints_row() {
@@ -1468,7 +1468,7 @@ t_fs_grill_answer_starts() {
   # When
   fs_go check acme/app
   # Then
-  has stdout '"message":"/grill #42"' "$out"
+  has stdout '"message":"$grill #42"' "$out"
   has stdout '"stage":"seed"' "$out"
   eq threads '[{"ref":"acme/app#42","stage":"seed","status":"pending"}]' "$(fs_state '[.threads[] | {ref, stage, status}]')"
 }
@@ -1481,7 +1481,7 @@ t_fs_ship_answer_starts() {
   # When
   fs_go check acme/app
   # Then
-  has stdout '"message":"/ship --here #42"' "$out"
+  has stdout '"message":"$ship --here #42"' "$out"
 }
 
 t_fs_unrated_waits() {
@@ -1536,7 +1536,7 @@ t_fs_ready_to_build_ships() {
   fs_go check acme/app
   # Then
   eq exit 0 "$code"
-  has stdout '"message":"/ship --here #42"' "$out"
+  has stdout '"message":"$ship --here #42"' "$out"
   has stdout '"effort":"medium"' "$out"
   has stdout '"stage":"ticket"' "$out"
   eq chip refactor "$(fs_board -r '.issues[0].chip')"
@@ -1596,7 +1596,7 @@ t_fs_ship_answer_size_starts() {
   fs_go rated acme/app 42 --unknowns low a --stakes low b
   fs_go check acme/app
   # Then
-  has stdout '"message":"/ship --here #42"' "$out"
+  has stdout '"message":"$ship --here #42"' "$out"
   has stdout '"effort":"medium"' "$out"
 }
 
@@ -1681,7 +1681,7 @@ t_fs_answers_survive_resume() {
   # Then
   has stdout '"propose":[]' "$out"
   has stdout '"answer":"task"' "$out"
-  has stdout '"message":"/complete-task --ready #42"' "$out"
+  has stdout '"message":"$complete-task --ready #42"' "$out"
 }
 
 t_fs_board_one_file() {
@@ -1791,7 +1791,7 @@ t_fs_watcher_own_run() {
   # When
   fs_go watch acme/app --loop "$T/orchestrate/acme-app/20200101T000000Z" t
   # Then
-  eq sends "thread send f1 /ship-set check" "$(fs_sends)"
+  eq sends "thread send f1 \$ship-set check" "$(fs_sends)"
 }
 
 t_fs_two_runs_two_pages() {
@@ -1854,7 +1854,7 @@ t_fs_watch_wakes_settle() {
   fs_go watch acme/app --once
   # Then
   eq line '{"wake":["settle #42"],"woke":true,"sent":[]}' "$out"
-  eq sends "thread send f1 /ship-set check" "$(fs_sends)"
+  eq sends "thread send f1 \$ship-set check" "$(fs_sends)"
 }
 
 # fs_stack_run <n>...: a ship-stack run of these issues, each open and
@@ -1968,7 +1968,7 @@ t_fs_blocked_by_placed_starts_on_top() {
   fs_go check acme/app
   # Then
   local msg; msg="$(jq -r '.starts[0].message' <<<"$out")"
-  has message "/ship --ready --here #43 on feat/42-a --place 'bash " "$msg"
+  has message "\$ship --ready --here #43 on feat/42-a --place 'bash " "$msg"
   eq "message end" " place acme/app --thread f1 acme/app#43'" "${msg##*orchestrate.sh}"
 }
 
@@ -2129,7 +2129,7 @@ t_fs_watch_wakes_judge() {
   # When
   fs_go watch acme/app --once --token t
   # Then
-  has sends "thread send f1 /ship-stack check" "$(cat "$T/t3-sends.log" 2>/dev/null || true)"
+  has sends "thread send f1 \$ship-stack check" "$(cat "$T/t3-sends.log" 2>/dev/null || true)"
   eq judging '["acme/app#71"]' "$(fs_state '.stack.judging | keys')"
 }
 
@@ -2144,7 +2144,7 @@ t_fs_layer_clash_leave_above() {
   # When
   fs_go watch acme/app --once --token t
   # Then
-  has sends "thread send t43 /ready-pr https://github.com/acme/app/pull/53 --leave-above" "$(cat "$T/t3-sends.log" 2>/dev/null || true)"
+  has sends "thread send t43 \$ready-pr https://github.com/acme/app/pull/53 --leave-above" "$(cat "$T/t3-sends.log" 2>/dev/null || true)"
   eq pr 53 "$(fs_board '.issues[] | select(.ref == "acme/app#43") | .pr.number')"
 }
 
@@ -2296,7 +2296,7 @@ t_fs_pass_red_layer() {
   # When
   fs_go watch acme/app --once --token t
   # Then
-  has sends "thread send t42 /ready-pr https://github.com/acme/app/pull/52 --leave-above" "$(cat "$T/t3-sends.log" 2>/dev/null || true)"
+  has sends "thread send t42 \$ready-pr https://github.com/acme/app/pull/52 --leave-above" "$(cat "$T/t3-sends.log" 2>/dev/null || true)"
   eq at 0 "$(fs_state '.stack.pass.at')"
 }
 
@@ -2311,7 +2311,7 @@ t_fs_pass_clash() {
   # Then
   eq "catch-up exit" 1 "$moved_code"
   eq "catch-up stdout" "CLASH https://github.com/acme/app/pull/52: main.txt" "$moved"
-  has sends "thread send t42 /ready-pr https://github.com/acme/app/pull/52 --leave-above" "$(cat "$T/t3-sends.log" 2>/dev/null || true)"
+  has sends "thread send t42 \$ready-pr https://github.com/acme/app/pull/52 --leave-above" "$(cat "$T/t3-sends.log" 2>/dev/null || true)"
   eq at 0 "$(fs_state '.stack.pass.at')"
 }
 
