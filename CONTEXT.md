@@ -423,7 +423,7 @@ _Avoid_: draft thread, idle thread
 ## Orchestrator
 
 **Orchestrator**:
-A skill, and its T3 thread, that runs a Set from one lead thread. There are two, `ship-set` and `ship-stack`. It starts one thread for each issue in the Set when the issue is free to start and reaches a new Stage, and it never builds or merges. In the threads it starts it only sends `/ready-pr` to a thread whose PR has conflicts and settles a finished /grill or /triage thread whose issue moved on. In a `ship-stack` Run it also judges each new issue and runs the Catch-up pass. The user handles each thread.
+A skill, and its T3 thread, that runs a Set from one lead thread. There are two, `ship-set` and `ship-stack`. It starts one thread for each issue in the Set when the issue is free to start and reaches a new Stage, and it never builds or merges. In the threads it starts it only sends `$ready-pr` to a thread whose PR has conflicts and settles a finished /grill or /triage thread whose issue moved on. In a `ship-stack` Run it also judges each new issue and runs the Catch-up pass. The user handles each thread.
 _Avoid_: factory, autopilot, scheduler
 
 **Run**:
@@ -467,7 +467,7 @@ One pass of the orchestrator's script. It reads the state file, GitHub, and T3, 
 _Avoid_: tick, poll, cycle
 
 **Watcher**:
-The background process of a Run that runs a Check every few minutes with no chat turn. It claims nothing, sends `/ready-pr` on a conflict, and wakes the orchestrator thread only when the agent must act: a thread to start, a proposal to make, a thread to settle, the Run done, or three failed Checks in a row.
+The background process of a Run that runs a Check every few minutes with no chat turn. It claims nothing, sends `$ready-pr` on a conflict, and wakes the orchestrator thread only when the agent must act: a thread to start, a proposal to make, a thread to settle, the Run done, or three failed Checks in a row.
 _Avoid_: daemon, poller, timer
 
 **Board**:

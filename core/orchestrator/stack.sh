@@ -234,7 +234,7 @@ stack_on() {
 # every Layer's own loop is done and each Layer's PR is ready: bottom up,
 # from .stack.pass.at, a Layer behind the branch it sits on is due to catch
 # up, unless it clashed at this head; one that clashed, or whose last run is not green,
-# gets `/ready-pr <url> --leave-above` in its thread; a ready one moves the
+# gets `$ready-pr <url> --leave-above` in its thread; a ready one moves the
 # pass on. Being behind is read first, since ready.sh counts a PR behind its
 # base as ready. The base branch can move, and a passed Layer's run or
 # review can turn, while the pass is above it, so a pass that reached the
@@ -292,7 +292,7 @@ stack_pass() {
   jq -cn --argjson state "$state" --argjson due "$due" --argjson one "$one" '$one + {state: $state, catch_up: $due}'
 }
 
-# stack_send <ref> <pr json> <head> <sent>: `/ready-pr <url> --leave-above`
+# stack_send <ref> <pr json> <head> <sent>: `$ready-pr <url> --leave-above`
 # for the Layer's thread, claimed once per head as a conflict send is, so a
 # failed send shows on its card and is not sent again. <sent> is the sends
 # this check already claimed. Prints {sends, sent}, each with the one entry
@@ -306,7 +306,7 @@ stack_send() {
   fi
   send="$(jq -cn --argjson rec "$rec" --argjson p "$2" --arg h "$3" --arg l "$(label_of "$1")" \
     '{ref: $rec.ref, label: $l, pr: $p.number, url: $p.url, head: $h, thread: $rec.thread, link: $rec.link,
-      message: "/ready-pr \($p.url) --leave-above"}')"
+      message: "$ready-pr \($p.url) --leave-above"}')"
   claim="$(jq -cn --argjson rec "$rec" --argjson p "$2" --arg h "$3" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
     '{ref: $rec.ref, pr: $p.number, head: $h, thread: $rec.thread, at: $at}')"
   jq -cn --argjson send "$send" --argjson claim "$claim" '{sends: [$send], sent: [$claim]}'

@@ -48,7 +48,7 @@ A check line's `catch_up` names the Layer the Catch-up pass has reached: it sits
 orchestrate.sh catch-up <owner/repo> --thread <lead>
 ```
 
-`MOVED <url> <old>..<new>`: its last check runs, and a later check moves the pass on. `CLASH <url>: <files>`: the next watcher check sends `/ready-pr <url> --leave-above` to the Layer's thread, and the pass waits there. `SKIP <url>: <why>`: the move needs the user; post it, and say what to do from its reason. Then run § Check again.
+`MOVED <url> <old>..<new>`: its last check runs, and a later check moves the pass on. `CLASH <url>: <files>`: the next watcher check sends `$ready-pr <url> --leave-above` to the Layer's thread, and the pass waits there. `SKIP <url>: <why>`: the move needs the user; post it, and say what to do from its reason. Then run § Check again.
 
 ## Done
 
