@@ -162,6 +162,7 @@ t_ready_replaced_cancel_not_red() {
   ready
   # Then
   eq "line 1" "READY $url" "$(line 1)"
+  eq "runs calls" "" "$(cat "$FAKE_GH/runs.calls" 2>/dev/null)"
 }
 
 t_ready_newer_failure_red() {
@@ -214,6 +215,38 @@ t_ready_unstarted_cancel_not_red() {
   ready
   # Then
   eq "line 1" "READY $url" "$(line 1)"
+}
+
+t_ready_late_start_older_run() {
+  # Given: two runs of check from one workflow file; the older run started last and passed, the newer one failed
+  fake_gh; runs_json 11=5 12=5
+  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run check COMPLETED SUCCESS "$job22" CI 2026-12-14T10:05:00Z),$(check_run check COMPLETED FAILURE "$job44" CI 2026-12-14T10:00:00Z)]"
+  # When
+  ready
+  # Then
+  eq "line 1" "BLOCKED $url" "$(line 1)"
+  eq "line 2" "1 check(s) red: check" "$(line 2)"
+}
+
+t_ready_older_run_still_running() {
+  # Given: two runs of check from one workflow file; the older one still runs, the newer one failed
+  fake_gh; runs_json 11=5 12=5
+  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run check IN_PROGRESS "" "$job22" CI 2026-12-14T10:00:00Z),$(check_run check COMPLETED FAILURE "$job44" CI 2026-12-14T10:05:00Z)]"
+  # When
+  ready
+  # Then
+  eq "line 2" "1 check(s) red: check" "$(line 2)"
+}
+
+t_ready_same_name_two_files() {
+  # Given: workflow files 5 and 6, both named CI with a job named check; file 5's run failed, file 6's newer run passed
+  fake_gh; runs_json 11=5 12=6
+  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run check COMPLETED FAILURE "$job22" CI 2026-12-14T10:00:00Z),$(check_run check COMPLETED SUCCESS "$job44" CI 2026-12-14T10:05:00Z)]"
+  # When
+  ready
+  # Then
+  eq "line 1" "BLOCKED $url" "$(line 1)"
+  has "runs args" "head_sha=abc1234def5678" "$(cat "$FAKE_GH/runs.args")"
 }
 
 t_ready_blocked_no_review_rule() {
@@ -461,6 +494,13 @@ job_json() {
 
 job22="https://github.com/acme/app/actions/runs/11/job/22"
 job33="https://github.com/acme/app/actions/runs/11/job/33"
+job44="https://github.com/acme/app/actions/runs/12/job/44"
+
+# runs_json <run>=<workflow>...: the workflow runs on the head, each run id with
+# the id of its workflow file.
+runs_json() {
+  printf '%s\n' "$@" | jq -Rn '{workflow_runs: [inputs | split("=") | {id: (.[0] | tonumber), workflow_id: (.[1] | tonumber)}]}' > "$FAKE_GH/runs.json"
+}
 
 t_ready_watch_red_with_step() {
   # Given: test is red on two polls while Devin Review runs, then Devin Review ends green
@@ -675,6 +715,9 @@ cases=(
   "ready-pr: same-named checks of two workflows count apart|t_ready_same_name_two_workflows"
   "ready-pr: same-named checks of two outside apps count apart|t_ready_same_name_two_apps"
   "ready-pr: a run cancelled before it started, then a green run, reads READY|t_ready_unstarted_cancel_not_red"
+  "ready-pr: an older run that started last does not hide a newer red run|t_ready_late_start_older_run"
+  "ready-pr: an older run still running does not hide a newer red run|t_ready_older_run_still_running"
+  "ready-pr: same-named checks of two workflow files count apart|t_ready_same_name_two_files"
   "ready-pr: BLOCKED with no review rule reads BLOCKED|t_ready_blocked_no_review_rule"
   "ready-pr: a required check not posted reads BLOCKED|t_ready_required_check_missing"
   "ready-pr: a ruleset check not posted reads BLOCKED|t_ready_ruleset_check_missing"

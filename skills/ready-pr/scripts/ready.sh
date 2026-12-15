@@ -151,27 +151,35 @@ add_clock() {
   [ -z "$seen_file" ] || printf '%s\n' "$line" >> "$seen_file"
 }
 
-# Both jq programs below read a check's state by this one rule.
+# Both jq programs below read a check's state by this one rule. A workflow
+# check's URL holds its run id and job id, which GitHub hands out in order, so
+# the highest pair is its newest run, whenever each started or ended. latest($m)
+# keeps that newest run of each workflow check, one per workflow file, run id
+# to file id in $m, and name; a run that $m lacks counts as a file of its own.
+# shellcheck disable=SC2016 # jq text, not shell
 states='def st: (.state // .conclusion // .status // "UNKNOWN") | ascii_upcase;
   def red: ["FAILURE","ERROR","TIMED_OUT","CANCELLED","ACTION_REQUIRED","STARTUP_FAILURE"];
   def green: ["SUCCESS","NEUTRAL","SKIPPED"];
-  def from_workflow: .__typename == "CheckRun" and (.workflowName // "") != "";
-  def latest: (map(select(from_workflow)) | group_by([.workflowName, .name])
-    | map(max_by(if (.status // "" | ascii_upcase) == "COMPLETED" then .startedAt // "" else "9999" end)))
-    + map(select(from_workflow | not));'
+  def ids: .detailsUrl // "" | capture("/actions/runs/(?<r>[0-9]+)/job/(?<j>[0-9]+)") | [(.r | tonumber), (.j | tonumber)];
+  def from_workflow: .__typename == "CheckRun" and (.workflowName // "") != "" and ([ids] | length > 0);
+  def file($m): ids[0] | tostring | $m[.] // "run \(.)";
+  def latest($m): (map(select(from_workflow)) | group_by([.workflowName, .name, file($m)]) | map(max_by(ids)))
+    + map(select(from_workflow | not));
+  def clash: [.statusCheckRollup[]? | select(from_workflow)] | group_by([.workflowName, .name])
+    | any(.[]; map(ids[0]) | unique | length > 1);'
 
 # pr_facts: sets facts, one KEY=value per line, read only through get. Keys:
 # URL STATE DRAFT SHA MERGEABLE MERGE_STATE REVIEW_DECISION CHECKS_RED
 # CHECKS_PENDING CHECKS_GREEN RED_NAMES PENDING_NAMES REQUIRED_MISSING. The
 # CHECKS_* counts cover the newest run of each workflow check on the head, one
-# per workflow and name, and every other status and check, since nothing else
-# tells two of them apart. The *_NAMES list the red and the pending ones, comma
+# per workflow file and name, and every other status and check, since nothing
+# else tells two of them apart. The *_NAMES list the red and the pending ones, comma
 # separated. REQUIRED_MISSING lists, comma separated, the checks that the base
 # branch requires (branch protection and rulesets) and the head does not have
 # at all. It also sets reds, one tab-separated line per red check: key, name,
 # workflow, state, url. A failed gh call sets err, returns 1.
 pr_facts() {
-  local json base prot rules
+  local json base prot rules files
   gh_out pr view "$num" --repo "$repo" --json url,state,isDraft,baseRefName,headRefOid,mergeable,mergeStateStatus,reviewDecision,statusCheckRollup || return 1
   json="$out"
   # Both read with plain read access; a repo with neither gives []. One path
@@ -190,8 +198,16 @@ pr_facts() {
   else
     return 1
   fi
-  facts="$(jq -r --argjson prot "$prot" --argjson rules "$rules" "$states"'
-    def all: [.statusCheckRollup[]?] | latest;
+  # Two runs of a workflow check may come from two workflow files with the same
+  # name, so only then are the head's runs asked which file each came from.
+  files='{}'
+  if [ "$(jq "$states"'clash' <<<"$json")" = true ]; then
+    gh_out api "repos/$repo/actions/runs?head_sha=$(jq -r .headRefOid <<<"$json")&per_page=100" --paginate \
+      -q '[.workflow_runs[] | {key: (.id | tostring), value: .workflow_id}] | from_entries' || return 1
+    files="$(jq -s 'add // {}' <<<"$out")"
+  fi
+  facts="$(jq -r --argjson prot "$prot" --argjson rules "$rules" --argjson m "$files" "$states"'
+    def all: [.statusCheckRollup[]?] | latest($m);
     def is_red: st as $s | red | index($s);
     def is_pending: st as $s | (red + green) | index($s) | not;
     "URL=\(.url)",
@@ -209,8 +225,8 @@ pr_facts() {
     "REQUIRED_MISSING=" + ([.statusCheckRollup[]? | .context // .name] as $have
       | ($prot + $rules) | unique | map(select(. as $c | $have | index($c) | not)) | join(","))
   ' <<<"$json")"
-  reds="$(jq -r "$states"'
-    [.statusCheckRollup[]?] | latest | .[] | st as $s | select(red | index($s))
+  reds="$(jq -r --argjson m "$files" "$states"'
+    [.statusCheckRollup[]?] | latest($m) | .[] | st as $s | select(red | index($s))
     | (.detailsUrl // .targetUrl // "" | if . == "" then "-" else . end) as $u
     | (.context // .name) as $n
     | [(if $u == "-" then $n else $u end), $n, (.workflowName // "" | if . == "" then "-" else . end), $s, $u]
