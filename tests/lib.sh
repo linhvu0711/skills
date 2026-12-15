@@ -81,6 +81,7 @@ agent() {
 # `api repos/…/rules/branches/…` rules, `api repos/…/branches/…` branch,
 # `api repos/…/status` status, `api repos/…/check-runs` check-runs,
 # `api repos/…/actions/jobs/…` job, `api repos/…/attempts/…/jobs` attempt-jobs,
+# `api repos/…/actions/runs?…` runs,
 # `api repos/…/actions/runs/…/jobs` run-jobs, `api repos/…/labels/…` label,
 # `api repos/…/stacks…` stacks, any other `api repos/…` repo, `pr merge`
 # pr-merge, and `pr comment` pr-comment. Each
@@ -138,6 +139,7 @@ case "$args" in
   " api repos/"*/actions/jobs/*) key=job ;;
   " api repos/"*/attempts/*/jobs*) key=attempt-jobs ;;
   " api repos/"*/actions/runs/*/jobs*) key=run-jobs ;;
+  " api repos/"*/actions/runs\?*) key=runs ;;
   " api repos/"*/labels/*) key=label ;;
   " api repos/"*/issues/*/comments*) key=issue-comments ;;
   " api repos/"*/issues/*/reactions*) key=reactions ;;

@@ -13,10 +13,10 @@
 # waits for the author; no review asks for changes; GitHub says MERGEABLE
 # with a merge state of CLEAN, HAS_HOOKS, or BEHIND; at least one check or
 # status is on the head; every check the base branch requires is on the head;
-# and no check on the head is red or pending. A merge state of BLOCKED counts
-# as ready only when the one thing missing is an approving review. A merge
-# state of UNKNOWN is GitHub still computing: it is asked again a few times
-# before it counts.
+# and the newest run of no check on the head is red or pending. A merge state
+# of BLOCKED counts as ready only when the one thing missing is an approving
+# review. A merge state of UNKNOWN is GitHub still computing: it is asked
+# again a few times before it counts.
 #
 # A review tool starts its check seconds after a push and ends it after its
 # comments, and one that finds problems ends grey (neutral), not red. So
@@ -151,22 +151,37 @@ add_clock() {
   [ -z "$seen_file" ] || printf '%s\n' "$line" >> "$seen_file"
 }
 
-# Both jq programs below read a check's state by this one rule.
+# Both jq programs below read a check's state by this one rule. A workflow
+# check's URL holds its run id, which GitHub hands out in order, so the highest
+# is the newest run, whenever each started or ended. latest($m) keeps, for each
+# workflow check, one per workflow file, run id to file id in $m, and name,
+# every job of its newest run: two jobs of one run may share a name. A run that
+# $m lacks counts as a file of its own.
+# shellcheck disable=SC2016 # jq text, not shell
 states='def st: (.state // .conclusion // .status // "UNKNOWN") | ascii_upcase;
   def red: ["FAILURE","ERROR","TIMED_OUT","CANCELLED","ACTION_REQUIRED","STARTUP_FAILURE"];
-  def green: ["SUCCESS","NEUTRAL","SKIPPED"];'
+  def green: ["SUCCESS","NEUTRAL","SKIPPED"];
+  def ids: .detailsUrl // "" | capture("/actions/runs/(?<r>[0-9]+)/job/(?<j>[0-9]+)") | [(.r | tonumber), (.j | tonumber)];
+  def from_workflow: .__typename == "CheckRun" and (.workflowName // "") != "" and ([ids] | length > 0);
+  def file($m): ids[0] | tostring | $m[.] // "run \(.)";
+  def latest($m): (map(select(from_workflow)) | group_by([.workflowName, .name, file($m)])
+    | map((map(ids[0]) | max) as $r | map(select(ids[0] == $r))) | add // [])
+    + map(select(from_workflow | not));
+  def clash: [.statusCheckRollup[]? | select(from_workflow)] | group_by([.workflowName, .name])
+    | any(.[]; map(ids[0]) | unique | length > 1);'
 
 # pr_facts: sets facts, one KEY=value per line, read only through get. Keys:
 # URL STATE DRAFT SHA MERGEABLE MERGE_STATE REVIEW_DECISION CHECKS_RED
 # CHECKS_PENDING CHECKS_GREEN RED_NAMES PENDING_NAMES REQUIRED_MISSING. The
-# CHECKS_* counts cover every status and check run on the head, and the
-# *_NAMES list the red and the pending ones, comma separated. REQUIRED_MISSING lists,
-# comma separated, the checks that the base branch requires (branch protection
-# and rulesets) and the head does not have at all. It also sets reds, one
-# tab-separated line per red check: key, name, workflow, state, url. A failed
-# gh call sets err, returns 1.
+# CHECKS_* counts cover the jobs of the newest run of each workflow check on
+# the head, one run per workflow file and name, and every other status and
+# check, since nothing else tells two of them apart. The *_NAMES list the red and the pending ones, comma
+# separated. REQUIRED_MISSING lists, comma separated, the checks that the base
+# branch requires (branch protection and rulesets) and the head does not have
+# at all. It also sets reds, one tab-separated line per red check: key, name,
+# workflow, state, url. A failed gh call sets err, returns 1.
 pr_facts() {
-  local json base prot rules
+  local json base prot rules files
   gh_out pr view "$num" --repo "$repo" --json url,state,isDraft,baseRefName,headRefOid,mergeable,mergeStateStatus,reviewDecision,statusCheckRollup || return 1
   json="$out"
   # Both read with plain read access; a repo with neither gives []. One path
@@ -185,8 +200,16 @@ pr_facts() {
   else
     return 1
   fi
-  facts="$(jq -r --argjson prot "$prot" --argjson rules "$rules" "$states"'
-    def all: [.statusCheckRollup[]?];
+  # Two runs of a workflow check may come from two workflow files with the same
+  # name, so only then are the head's runs asked which file each came from.
+  files='{}'
+  if [ "$(jq "$states"'clash' <<<"$json")" = true ]; then
+    gh_out api "repos/$repo/actions/runs?head_sha=$(jq -r .headRefOid <<<"$json")&per_page=100" --paginate \
+      -q '[.workflow_runs[] | {key: (.id | tostring), value: .workflow_id}] | from_entries' || return 1
+    files="$(jq -s 'add // {}' <<<"$out")"
+  fi
+  facts="$(jq -r --argjson prot "$prot" --argjson rules "$rules" --argjson m "$files" "$states"'
+    def all: [.statusCheckRollup[]?] | latest($m);
     def is_red: st as $s | red | index($s);
     def is_pending: st as $s | (red + green) | index($s) | not;
     "URL=\(.url)",
@@ -204,8 +227,8 @@ pr_facts() {
     "REQUIRED_MISSING=" + ([.statusCheckRollup[]? | .context // .name] as $have
       | ($prot + $rules) | unique | map(select(. as $c | $have | index($c) | not)) | join(","))
   ' <<<"$json")"
-  reds="$(jq -r "$states"'
-    .statusCheckRollup[]? | st as $s | select(red | index($s))
+  reds="$(jq -r --argjson m "$files" "$states"'
+    [.statusCheckRollup[]?] | latest($m) | .[] | st as $s | select(red | index($s))
     | (.detailsUrl // .targetUrl // "" | if . == "" then "-" else . end) as $u
     | (.context // .name) as $n
     | [(if $u == "-" then $n else $u end), $n, (.workflowName // "" | if . == "" then "-" else . end), $s, $u]
