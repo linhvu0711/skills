@@ -26,11 +26,11 @@ Does the change match the task, and nothing more?
 
 The task is, in this order: the linked GitHub issue and its parent epic; if none, the PR description; if neither, report "no task found" and flag only clear creep.
 
-1. **Creep**: behaviour in the diff the task did not ask for. Name it and quote the task.
+1. **Creep**: behaviour in the diff the task did not ask for. A hunk with no task line is a Creep finding. Name it and quote the task.
 2. **Missing**: what the task asked for that the diff does not do, or does in part.
 3. **Extra work**: recommend more work only when it is tight to this PR, the same files or the same feature. Before you recommend, check whether something already covers it: a sibling issue in the epic, an open issue, a TODO in the code. Covered means you name the issue and move on. A recommendation about code the PR did not touch is out. With no issue tracker, skip the coverage check and say so.
 
-Done when every hunk is matched to a line of the task or flagged as creep, and every recommendation carries the task line or the coverage check.
+Done when the report lists every hunk of the diff next to the task line it serves, flags every hunk with no task line as creep, and every recommendation carries the task line or the coverage check.
 
 ## Standards
 

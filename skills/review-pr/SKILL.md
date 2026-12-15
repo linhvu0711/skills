@@ -69,7 +69,7 @@ You change nothing: no file edits, no commits, no gh writes (no comment, review,
 
    ```
    ## Checks run
-   - <check name>: <hunks or files it covered, or "nothing in the diff triggers it">
+   - <check name>: <hunks or files it covered, or "nothing in the diff triggers it"> (for Scope, list every hunk of the diff next to the task line it serves, or flag it as a Creep finding; naming only the files covered is not complete)
 
    ## Findings
    - <🔴 blocker|🟠 should|🔵 nit> | <path:line> | <what is wrong, one sentence> | <rule, check number, or smell cited> | <fix, one sentence>
@@ -86,7 +86,7 @@ You change nothing: no file edits, no commits, no gh writes (no comment, review,
 
    - A finding belongs to one axis. The same `path:line` from two axes: keep the one whose axis owns the check, drop the other.
    - Two reviewers of one axis that flag one `path:line` for different rules: keep both.
-   - A reviewer whose `## Checks run` misses a check of its share: send that reviewer back for that check only, per `../../core/subagents/harness.md`, row Send a helper more work, then continue.
+   - A reviewer whose `## Checks run` misses a check of its share, or a scope reviewer whose `## Checks run` only names the files it covered or misses a hunk-to-task-line match: send that reviewer back for that check only, per `../../core/subagents/harness.md`, row Send a helper more work, then continue.
    - Two agents that disagree on a fact (a caller exists, a test covers it): one explorer, with the read-only line, fetches that one fact; the fact wins.
 
    Verdict: any `🔴 blocker` is `request changes`. No `🔴 blocker` and no `🟠 should` is `approve`. Else `comment`.
