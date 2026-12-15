@@ -62,11 +62,20 @@ The Router, `../../core/route/router.sh`, reads one issue and gives the step its
 
    A `ship` thread names all its tickets, or one epic alone; `--on` names the base of the ticket's PR: a PR number, a PR URL, or a branch name. Pass the `--pick`, `--answer`, `--size`, and `--difficulty` of the issues the thread counts: its own, or the epic's tickets. Pass `--mode` only to a `ship` thread. Hold each JSON line: `step`, `model`, `model_from`, `effort`, `effort_from`, `reason`, `path`, `slash_command`, `message`, `thread_title`, `project`, and `fallback`. A stop on any line starts no thread at all.
 7. **Launch.** Follow `../../core/launch/launch-t3.md` steps 1 and 2 for every line first, then step 3 for each line, then step 4 once. A stop in steps 1 or 2 starts no thread at all. Hold each thread's `link`, and its note when the launch held one.
-8. **Report.** One line per thread, then one line per issue with no thread, and stop:
+8. **Settle.** Settle this chat when nothing is left in it. Judge by reading the chat; no fixed words. Something is left when any of these holds:
+   - No new thread started, or one the user asked for failed to start.
+   - A question or a choice still waits for the user. An optional offer the user passed over, as "want me to also...?", does not count.
+   - An issue in the report needs something from the user: `a task for you`, `close it`, or `cut it with /file-epic`. An issue the user skipped does not count.
+   - The chat has unfinished work: something the user asked for, edits this chat made and did not commit, this chat's own PR that is not merged, or a background job.
+   - The user said to keep the chat open, or you cannot tell whether anything is left.
+
+   Nothing left: `t3_thread_organize` with `action: settle` and no `threadId`, now, before the report: T3 settles this thread when the turn ends, so the report still shows. The report's last line is `Settling this chat.` Something left, or the call fails: the last line is `Kept open: <why>`, as `Kept open: PR #80 is not merged`. The threads from step 7 keep running either way.
+9. **Report.** One line per thread, then one line per issue with no thread, then the last line from step 8, and stop:
 
    ```
    <thread_title> → <link> · <slash_command> · <model> <effort> (<effort_from>) · <reason>
    #<n> <title> · no thread, <why>
+   Settling this chat. | Kept open: <why>
    ```
 
    `<link>` is the thread's `link` from step 7, as it is. `<model>` and `<effort>` are the ones the thread started on, the fallback's when launch-t3 took it. A line whose launch held a note ends ` · <note>`. Each command now talks to the user in its own thread. Do not watch it, read its plan, or run `/build-in-cloud` from here.
@@ -75,7 +84,11 @@ The Router, `../../core/route/router.sh`, reads one issue and gives the step its
 
 **User:** `/run-in-t3 https://github.com/acme/shop/issues/42`, in a T3 chat; #42 is `size/S` and `difficulty/easy`.
 
-`kickoff.sh route acme/shop 42` gives step `ship`, model `gemini-4-neon`, effort `medium`, and fallback `opus` at `medium`. `kickoff.sh thread acme/shop ship 42` gives `message` `/ship --here #42`. T3's model list holds `gemini-4-neon` under Antigravity, with effort option `thought_level`, and the project with that `workspaceRoot` is found. One thread launch, and its first turn still runs after the wait. Say `#42 Export orders as CSV → [#42 Export orders as CSV](t3-thread://v1/…) · /ship · gemini-4-neon medium (default) · size S`. Stop.
+`kickoff.sh route acme/shop 42` gives step `ship`, model `gemini-4-neon`, effort `medium`, and fallback `opus` at `medium`. `kickoff.sh thread acme/shop ship 42` gives `message` `/ship --here #42`. T3's model list holds `gemini-4-neon` under Antigravity, with effort option `thought_level`, and the project with that `workspaceRoot` is found. One thread launch, and its first turn still runs after the wait. Nothing is left in the chat, so settle it. Say `#42 Export orders as CSV → [#42 Export orders as CSV](t3-thread://v1/…) · /ship · gemini-4-neon medium (default) · size S`, then `Settling this chat.` Stop.
+
+**User:** `/run-in-t3 42`, in a T3 chat that opened PR #80, which is not merged yet.
+
+The thread starts as above. The chat's own PR is unfinished work, so do not settle. The report's last line is `Kept open: PR #80 is not merged`. Stop.
 
 **User:** `/run-in-t3 12 and 14 together, 15 alone`; #12 is `size/S` and `difficulty/easy`, #14 `size/M` and `difficulty/medium`, #15 `bug`.
 
