@@ -38,13 +38,16 @@ An issue with no label that picks a skill gets a proposal: the skill it guesses,
 
 A closed issue, a task that waits outside, and an issue with two open PRs get no thread, and the report says why.
 
-The chat gets one line per thread, then one line per issue with no thread:
+The chat gets one line per thread, one line per issue with no thread, and a last line that says whether the chat settles:
 
 ```
 #42 Login fails → #42 Login fails · /triage · effort high (default) · bug
 #12 #14 Add CSV → #12 #14 Add CSV · /ship · effort high (default) · size M of 2 tickets
 #16 Old idea · no thread, skipped
+Settling this chat.
 ```
+
+When nothing is left in the chat, the agent settles it in T3, so you don't have to. The chat stays open when no thread started or one failed to start, when a question or an issue in the report needs you, when the chat has unfinished work such as its own PR, or when you said to keep it open. It also stays open when the agent can't tell, or when T3 refuses to settle it. The last line then gives the reason, as in `Kept open: PR #80 is not merged`. The threads it started run on either way.
 
 The thread gets the command with issue numbers, not URLs: `/ship --here #12 #14`, `/triage #42`, or `/ready-pr #80`. If `gh` in that checkout sees another repo, as a fork clone can, it gets the full URLs.
 
