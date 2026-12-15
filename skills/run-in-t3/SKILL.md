@@ -12,7 +12,7 @@ A **text** is a problem or an idea with no issue, in the user's words or held by
 
 ## Steps
 
-1. **Target.** Split the request into issues and texts. A number, a URL, or words that point at an issue this session made, read, or linked name an issue. Any other problem or idea is a text, one per problem: `triage that bug, and ship 3388` is one text and one issue. Nothing after the command means the issue the chat is about. Find the repo, and the issues, per `../../core/route/target.md` § Resolving the target from the session. Steps 2 to 6 are for the issues; each text goes per § Texts.
+1. **Target.** Split the request into issues and texts. A number, a URL, or words that point at an issue this session made, read, or linked name an issue. Any other problem or idea is a text, one per problem: `triage that bug, and ship 3388` is one text and one issue. Nothing after the command means the issue the chat is about. Find the repo, and the issues, per `../../core/route/target.md` § Resolving the target from the session; a question about the repo holds the whole request. Steps 2 to 6 are for the issues; each text goes per § Texts.
 
    Threads launch in **batches**, steps 7 to 9 once per batch. No issue waits for an answer: one batch, the texts and the issues. Step 3 or 5 must wait: the texts are the first batch, launched and reported above the question, and the issues are the second, after the answer.
 
@@ -93,8 +93,8 @@ One thread per text.
 
 1. **Skill.** The user names it, as in `triage this: …`: that one. Else guess per `../../core/route/propose.md` § Text. Two cases give no thread:
    - It is work only a person can do, or the user names `/ready-pr` or `/complete-task` for it. Its report line says `a task for you`, or `/ready-pr needs a PR or an issue`.
-   - You cannot choose between two skills, or the text is too vague to act on, with a skill named too, as in `something is off`. Ask in this chat the one question that settles it, as `What do you see, and where?`. Its answer joins the text, and this step runs again.
-2. **Write.** The new thread cannot see this chat, so put all it needs in a file in your scratch folder (`../../core/subagents/harness.md`, row Pick a scratch folder):
+   - You cannot choose between two skills, or the text is too vague to act on, as in `something is off` or `triage something is off`. Ask in this chat the one question that settles it, as `What do you see, and where?`. The rest of the request does not wait: launch and report it above the question. The answer joins the text, and this step runs again.
+2. **Write.** The new thread cannot see this chat. Put all it needs in a file, which step 4 sends word for word after the skill's name, in your scratch folder (`../../core/subagents/harness.md`, row Pick a scratch folder):
 
    ```
    <the problem or the work in full: what the user sees or wants, and where, in their words where they gave them; each decision, done line, and base branch this chat settled>
