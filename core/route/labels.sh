@@ -111,6 +111,8 @@ ship_mode_list='review|ready|merge'
 difficulty_list='easy|medium|hard'
 # The steps a user may pick by name, as "triage it", over the labels.
 pick_list='triage|grill|ready-pr'
+# The steps a text, a problem or an idea with no issue, may start.
+text_list='ship|triage|grill'
 # A ticket may be any size, XXL too (docs/adr/0081-a-ticket-is-cut-by-its-goal-never-by-its-size.md).
 size_list='XS|S|M|L|XL|XXL'
 # The words a proposal and an answer name a step by.

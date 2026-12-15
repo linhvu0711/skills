@@ -1,5 +1,5 @@
 ---
-status: amended by ADR-0087
+status: amended by ADR-0087; amended by ADR-0088
 ---
 
 # A guessed step waits for the user's yes

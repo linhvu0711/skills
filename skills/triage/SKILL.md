@@ -1,6 +1,6 @@
 ---
 name: triage
-description: "Find the root cause of a bug, or the hot spot behind a slow thing, then file the fix ticket. No code fix. When a real decision is open it runs the grill skill first. A bug issue it starts from becomes the ticket. Use when the user says 'triage', 'diagnose', 'debug this', 'why is X broken', or 'why is X slow'."
+description: "Find the root cause of a bug, or the hot spot behind a slow thing, then file the fix ticket: at once from an issue, which becomes the ticket, and from plain words only after the user says `file`. No code fix. When a real decision is open it runs the grill skill first. Use when the user says 'triage', 'diagnose', 'debug this', 'why is X broken', or 'why is X slow'."
 disable-model-invocation: true
 ---
 
@@ -54,7 +54,7 @@ Everything else you find first and ask second. One question per message, with yo
 
 ## Steps
 
-1. **Gate.** An issue named (`#12` or its URL): read it first, `gh issue view <number-or-url> --json number,title,body,comments` (a URL as given, so an issue in another repo stays in its repo). Read the comments too; a later comment can change the symptom, the repro, or where it fails. Symptom stated, in the chat or the issue: continue. Not stated: ask, stop.
+1. **Gate.** An issue named as the thing to triage (`#12` or its URL): read it first, `gh issue view <number-or-url> --json number,title,body,comments` (a URL as given, so an issue in another repo stays in its repo). Read the comments too; a later comment can change the symptom, the repro, or where it fails. That issue is the **origin**. Started from words, typed or sent by another skill: no origin, and an issue the words only mention is background, which you read and never write to. Symptom stated, in the chat or the issue: continue. Not stated: ask, stop.
 
 2. **Place it.** Answer "where does it work, where does it not" from the sources in the table. That gives the category in `categories.md`. The category sets what you look at and what the exit is.
 
@@ -86,18 +86,23 @@ Everything else you find first and ask second. One question per message, with yo
 
    When the category is local env, show the fix command in a code block and put it on the clipboard with `../../core/copy.sh`; on any other exit than 0, say `Clipboard copy skipped.` The user runs it. You do not change their machine. The same holds for the ops fix of live env and the data fix of data: name it in the report, the user does it.
 
-10. **Grill.** Test the report against § When grill fits. It fits: write the seed block in the same message, right after the report, and invoke read `../grill/SKILL.md` and follow it. The seed is the report, and the bug issue when there is one; the open decisions are the choices you found; `Close out: text.`, since step 11 files the ticket. After `Grill done.`, go to step 11 with the doc entries it handed back. It does not fit: go to step 11, with no question to the user. The report is the agreement.
+10. **Grill.** Test the report against § When grill fits. It fits: write the seed block in the same message, right after the report, and invoke read `../grill/SKILL.md` and follow it. The seed is the report, and the origin when there is one; the open decisions are the choices you found; `Close out: text.`, since step 11 files the ticket. After `Grill done.`, go to step 11 with the doc entries it handed back. It does not fit: go to step 11.
 
-11. **File.** Read `../file-issue/SKILL.md` and follow it, in the same turn. Do not ask first, and do not end with `Ready for /file-issue`.
+11. **File.** See first what there is to file:
 
     - Cause found: the ticket is the Exit of the category in `references/categories.md`: its type and its work, or nothing when the exit says so. A perf hot spot is a `perf` ticket. Only the code part of an exit is filed; the user's part stays in the report. The ticket's `## Context` carries the report's `Also at:` line, each place as a permalink per `../../core/github/issue-rules.md` § Written for a stranger, and `none found` with its search word for word. Carry the settled decisions after a grill, and its doc entries under `## Docs to write`, per `../../core/github/issue-rules.md` § Docs to write.
-    - Nothing to file: say why in one line and stop. The bug issue from step 1, if any, stays as it is. The grill handed back doc entries: they are true now, so write them and open the docs PR per `../grill/SKILL.md` § Close out, no work, with `Refs #<bug>`.
+    - Nothing to file: say why in one line and stop. The origin, if any, stays as it is. The grill handed back doc entries: they are true now, so write them and open the docs PR per `../grill/SKILL.md` § Close out, no work, with `Refs #<origin>` when there is one.
 
-    The bug issue from step 1 is the origin: file-issue rewrites it into the ticket, per `../../core/github/issue-rules.md` § Origin bug. No new issue, nothing closed. The file-issue gate fails: show its gaps, or its `Captured:` line when it filed the bug through capture, and stop. The report stays in chat.
+    Then when to file it:
+
+    - With an origin: in the same turn, with no question. The report is the agreement. file-issue rewrites the origin into the ticket, per `../../core/github/issue-rules.md` § Origin bug. No new issue, nothing closed.
+    - With no origin: end the turn with ``Reply `file` for a ticket.``, under the report, or under the grill's settled list when step 10 ran one. Open no issue before that reply. Any other reply: answer it, then end with that line again. On `file`, file-issue opens a new ticket.
+
+    To file, read `../file-issue/SKILL.md` and follow it, and do not end with `Ready for /file-issue`. Its gate fails: show its gaps, or its `Captured:` line when it filed the bug through capture, and stop. The report stays in chat.
 
 ## Blocked
 
-File nothing. Started from a bug issue: add the report to it as one comment, `gh issue comment <number-or-url> --body-file <file>`, so the next triage starts from what you found. The issue stays a bug. Then ask the user for the one thing you need, and stop. The user gives it: start again at step 4, from the report.
+File nothing. With an origin: add the report to it as one comment, `gh issue comment <number-or-url> --body-file <file>`, so the next triage starts from what you found. The issue stays a bug. Then ask the user for the one thing you need, and stop. The user gives it: start again at step 4, from the report.
 
 ## When grill fits
 
@@ -109,9 +114,9 @@ Run the grill skill when any one of these holds.
 
 For perf: grill when the fix is a trade-off, like cache it or drop the join.
 
-None holds: you know the fix. Skip the grill and file.
+None holds: you know the fix. Skip the grill and go to step 11.
 
-The seed block, verbatim, filled in: `Start the grill skill. Seed: <the report>, bug issue <#n or none>. Open decisions: <the list>. Close out: text. Then continue at step 11.` The grill owns the interview and the doc text; step 11 files the ticket with it. You wait for `Grill done.`
+The seed block, verbatim, filled in: `Start the grill skill. Seed: <the report>, origin <#n or none>. Open decisions: <the list>. Close out: text. Then continue at step 11.` The grill owns the interview and the doc text; step 11 files the ticket with it. You wait for `Grill done.`
 
 ## Paid or slow checks
 
@@ -125,23 +130,23 @@ Logs, env dumps, and configs carry secrets. Redact before they enter the chat or
 
 **User:** `/triage the CSV export shows dates as big numbers`
 
-Gate passes. An explorer fetches `src/orders/export.ts`, the date helper, its callers, the export test. Reading shows `export.ts:57` writes the raw `createdAt` and never calls `formatDate`, unlike line 49. One probe: the existing test with an ISO assertion fails on that field. Report with Category `Our code`. One fix, no open decision: no grill. Invoke file-issue right away; it creates an XS `fix` ticket.
+Gate passes. An explorer fetches `src/orders/export.ts`, the date helper, its callers, the export test. Reading shows `export.ts:57` writes the raw `createdAt` and never calls `formatDate`, unlike line 49. One probe: the existing test with an ISO assertion fails on that field. Report with Category `Our code`. One fix, no open decision: no grill. End with ``Reply `file` for a ticket.`` The user says `file`: file-issue creates an XS `fix` ticket.
 
 **User:** `/triage orders page is slow`
 
-Gate passes. Metric and baseline are not stated: measure the page, p95 is 1.2 s. Target is the user's: one question, default "under 300 ms". Then a timer around the handler shows the orders query runs 41 times per page, 900 of the 1200 ms. Hot spot found. The fix is a trade-off, batch the query or cache it. Report, then the seed block with open decision "batch or cache", and invoke the grill skill. After `Grill done.`, list the settled decision and invoke file-issue for the `perf` ticket.
+Gate passes. Metric and baseline are not stated: measure the page, p95 is 1.2 s. Target is the user's: one question, default "under 300 ms". Then a timer around the handler shows the orders query runs 41 times per page, 900 of the 1200 ms. Hot spot found. The fix is a trade-off, batch the query or cache it. Report, then the seed block with open decision "batch or cache", and invoke the grill skill. After `Grill done.`, list the settled decision and end with ``Reply `file` for a ticket.`` On `file`, file-issue creates the `perf` ticket with that decision in it.
 
 **User:** `/triage login fails on my machine`
 
-Where does it work: CI is green, a teammate is fine. Category `Local env`. Diff the env: `.env` lacks `AUTH_SECRET` that `.env.example` names. No code issue. Fix command on the clipboard. Invoke file-issue for a `docs` ticket only if the setup docs never mention the variable; else nothing to file.
+Where does it work: CI is green, a teammate is fine. Category `Local env`. Diff the env: `.env` lacks `AUTH_SECRET` that `.env.example` names. No code issue. Fix command on the clipboard. The setup docs never mention the variable: that is a `docs` ticket, so end with ``Reply `file` for a ticket.`` They do: say there is nothing to file, and stop.
 
 **User:** `/triage downloads through the helper sometimes never end`
 
-Gate passes. The helper's logs show the download gets almost every byte, then stops. A Sandbox is needed for a loop: `Renting a Linux Sandbox, about 30 min.` The loop runs the same download through the helper and through plain `ssh`: the helper path hangs 25 of 45 times, plain `ssh` 0 of 45. So the cause is in the helper process. That is a place, not a cause. Log lines at each step of the helper's path, in a throwaway worktree, and the loop again: the log line after the child's exit event never comes. More log lines between the last one that came and the first that did not, down to one line. Confirm it both ways. Report, `fix` ticket.
+Gate passes. The helper's logs show the download gets almost every byte, then stops. A Sandbox is needed for a loop: `Renting a Linux Sandbox, about 30 min.` The loop runs the same download through the helper and through plain `ssh`: the helper path hangs 25 of 45 times, plain `ssh` 0 of 45. So the cause is in the helper process. That is a place, not a cause. Log lines at each step of the helper's path, in a throwaway worktree, and the loop again: the log line after the child's exit event never comes. More log lines between the last one that came and the first that did not, down to one line. Confirm it both ways. Report, then ``Reply `file` for a ticket.`` for the `fix`.
 
 **User:** `/triage #42`
 
-Read issue 42 with its comments. The body says "checkout button does nothing"; the last comment says it only fails in Safari. Gate passes, and "where it does not work" is already Safari. Go on at step 2. At step 11, file-issue rewrites #42 into the `fix` ticket: new title, new body, the old body kept under Original report. Same number, nothing closed.
+Read issue 42 with its comments. The body says "checkout button does nothing"; the last comment says it only fails in Safari. Gate passes, and "where it does not work" is already Safari. Go on at step 2. #42 is the origin: at step 11, in the same turn, file-issue rewrites it into the `fix` ticket: new title, new body, the old body kept under Original report. Same number, nothing closed.
 
 **User:** `/triage something is off`
 
