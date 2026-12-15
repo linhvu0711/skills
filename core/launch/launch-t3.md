@@ -7,6 +7,10 @@ Shared by every skill that starts a command in a new T3 Code thread. The caller 
 1. **Model.** Call `orchestrator_capabilities` with `search` set to the model. The place whose models hold the id is the provider, and that model's effort option names the key the effort goes in (`../subagents/harness.md` § T3). T3 keeps an alias as given and does not map it, so you map it: for `opus`, `sonnet`, or `haiku`, take the first `claudeAgent` model whose id starts with `claude-<alias>-`. A full model name, such as `claude-opus-5-5`, passes as is.
 
    The model cannot run for a reason **Next try** in `../subagents/facts.md` § Skill agents names that shows before the start: its place is off, T3 lists no such model or no such effort for it, or it is in Antigravity and your mode is not `full-access`. Then, with a `fallback`: take its model and effort in place of the line's, set `fallback` to null, hold the note `on <fallback model>: <why>`, with the line's model by its short name, as `on opus: Neon needs full-access`, and do this step again. With none: say `stop: T3 cannot run <model> <effort>: <why>` and stop.
+
+   **Codex out.** A line that still has a `fallback` is small work on Neon. When Codex cannot run, the line takes its fallback the same way, so the Antigravity quota is left for the checkers (ADR 0089). Check once per run, for all such lines:
+   - The `orchestrator_capabilities` answer shows Codex off: the note is `on opus: Codex is off in T3`.
+   - Else run `python3 codex_usage.py`, the script next to this file. `CODEX=out`: the note is `on opus: Codex is out of quota`. `CODEX=ok`: the line stays as it is. `CODEX=unknown`: the line stays as it is, and you show the script's `warn:` line.
 2. **Project.** Call `t3_project_list`, and page with `nextCursor` until a project's `workspaceRoot` equals `path`. Hold its `id`. None: say `stop: no T3 project for <path>` and stop.
 3. **Thread.** One `t3_thread_launch`:
    - `projectId`: the id from step 2
