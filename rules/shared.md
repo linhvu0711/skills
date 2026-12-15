@@ -17,6 +17,10 @@ Whenever you ask the user to run a shell command themselves — because a permis
 
 Spawn a subagent only when it earns its startup cost. That means the work is bulky enough that the raw tool output would crowd the main context, or it can run alongside other independent work, or it needs a clean context of its own (a fresh review, a long repro loop). Work you can finish in a few tool calls yourself (read a file, one search, one command) stays with the main agent. When you already know the file, symbol, or value, look it up directly.
 
+## Skills in T3 Code
+
+In T3 Code, write every skill with `$`: `$triage #42`, `$ship --merge`. This holds for each message you send to a thread and each command you tell me to type there, in every harness, also when a skill's own text shows `/triage`. T3 Code starts a `$` skill anywhere in a message, but a `/` skill only as its first word. Mark only the skill that should run: one you just mention goes without `$`, since T3 Code runs the last one marked.
+
 ## Task scope
 
 - Treat the user's task, linked issue, and acceptance criteria as a hard boundary. Implement only the smallest coherent change required to satisfy them.
