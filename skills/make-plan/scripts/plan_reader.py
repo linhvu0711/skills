@@ -233,7 +233,7 @@ def records(lines, kind):
             n = int(re.match(r"\w+ (\d+)", t).group(1))
             if kind == "slice":
                 current = {"n": n, "seam": m.group(3), "proves": proves(m.group(1) or ""),
-                           "change": [], "docs": [], "tests": []}
+                           "reuses": [], "change": [], "docs": [], "tests": []}
                 if m.group(2):
                     current["deletes"] = True
             elif kind == "walk":
@@ -251,10 +251,10 @@ def records(lines, kind):
         elif kind == "video" and (m := re.match(r"\d+\.\s*(.*)", t)):
             current["steps"].append(m.group(1))
             last = (current["steps"], len(current["steps"]) - 1)
-        elif (m := re.match(r"(Change|Docs|Given|When|Then|Red|Mutate|Setup|Where|Steps|See|Must not|Before|Shows):\s*(.*)", t)):
+        elif (m := re.match(r"(Reuses|Change|Docs|Given|When|Then|Red|Mutate|Setup|Where|Steps|See|Must not|Before|Shows):\s*(.*)", t)):
             key, value = m.group(1).lower(), m.group(2)
             target = current["tests"][-1] if key in ("given", "when", "then", "red", "mutate") and current.get("tests") else current
-            if key in ("change", "docs", "steps"):
+            if key in ("reuses", "change", "docs", "steps"):
                 target[key].append(value)
                 last = (target[key], len(target[key]) - 1)
             else:

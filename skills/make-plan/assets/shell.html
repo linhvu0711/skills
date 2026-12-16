@@ -461,7 +461,8 @@ const DATA = {};
   function slicesView() {
     if (!(d.slices || []).length) return empty('No slices.');
     return el('div', {}, d.slices.map((s, i) => {
-      const changes = el('dl', { class: 'kv' }, (s.change || []).map((c) => [el('dt', {}, 'Change'), el('dd', {}, R(c))]),
+      const changes = el('dl', { class: 'kv' }, (s.reuses || []).map((c) => [el('dt', {}, 'Reuses'), el('dd', {}, R(c))]),
+        (s.change || []).map((c) => [el('dt', {}, 'Change'), el('dd', {}, R(c))]),
         (s.docs || []).map((c) => [el('dt', {}, 'Docs'), el('dd', {}, R(c))]));
       const tests = (s.tests || []).map((t, j) => el('div', { class: 'test' },
         el('div', { class: 'name' }, el('span', { class: 'ref' }, `S${i + 1}.T${j + 1}`), ' ', R(`${code(t.file)} "${t.name}"`)),

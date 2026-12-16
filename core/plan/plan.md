@@ -100,6 +100,7 @@ Pass rule: <median of n runs per side, in turns on base and head; head reaches t
 
 ## Slices
 Slice 1, proves #1 and #2: <seam name>
+  Reuses: `file:line`, <what it does for this slice> | none, D<n>
   Change: `file:line`, <what>. Copy the shape of `file:line`.
   Docs:   `README.md:88`, <what the doc says after this slice>.
   Test `orders.test.ts` "exports csv"

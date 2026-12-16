@@ -60,6 +60,9 @@ The export writes CSV.
 
 ## Slices
 Slice 1, proves #1: export
+  Reuses: `src/json.ts:3`, writes one order
+    as JSON
+  Reuses: none, D1
   Change: `src/export.ts:1`, write CSV.
   Test `export.test.ts` "writes csv"
     Given:  one order
@@ -112,6 +115,8 @@ t_build_page_builds_whole_plan() {
   # Then
   eq exit 0 "$code"
   eq stdout "page: $T/plan-acme-shop-42.html" "$out"
+  eq slice '[["`src/json.ts:3`, writes one order as JSON","none, D1"],["`src/export.ts:1`, write CSV."]]' \
+    "$(sed -n 's/^const DATA = \(.*\);$/\1/p' "$T/plan-acme-shop-42.html" | jq -c '.slices[0] | [.reuses, .change]')"
 }
 
 t_build_page_names_bad_records() {
