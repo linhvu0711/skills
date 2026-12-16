@@ -131,6 +131,8 @@ test("exports one order as CSV", async () => {
 
 ## When every slice is green
 
+A bug fix: first reread the tests the branch adds, and remove each one that would only fail when another already does (test rule 12, Fix tests). Commit the removal; the Proof row that named it names the test that stays.
+
 <!-- cloud -->
 1. Run the full test suite, typecheck, lint, and build, with the commands under `Facts`. All green before you go on.
 <!-- /cloud -->
@@ -187,7 +189,7 @@ A prompt with a `# Perf` block measures after the full suite is green, before th
 - One PR, ready for review, against the branch under `Base branch`.
 <!-- /devin -->
 <!-- cursor -->
-- One PR, against the branch under `Base branch`. Open it as a draft as soon as the first slice is green, so CI runs on every push: `gh pr create --draft`, never your built-in pull-request tool (it only registers a request and opens nothing). Right after it opens, subscribe to it with your subscription tool, so every comment, review, and check result on it reaches you as a new turn; say the PR URL and `subscribed` in your reply. Mark it ready, `gh pr ready <n>`, only when every gate holds, every Done-when line has its proof, and every check is green.
+- One PR, against the branch under `Base branch`. Open it as a draft as soon as the first slice is green, or, for a bug fix, once its tests are reread (§ When every slice is green), so CI runs on every push: `gh pr create --draft`, never your built-in pull-request tool (it only registers a request and opens nothing). Right after it opens, subscribe to it with your subscription tool, so every comment, review, and check result on it reaches you as a new turn; say the PR URL and `subscribed` in your reply. Mark it ready, `gh pr ready <n>`, only when every gate holds, every Done-when line has its proof, and every check is green.
 - CI. After every push, `gh pr checks <n> --watch`. A red check is work, the same as a red test: read the log, fix, push, watch again. A check that is red for a reason outside the plan's slices is a surprise; see below.
 <!-- /cursor -->
 - The media rules are under § Demo and § Proof above: the Demo part, the Proof table's media column, and `gh pr edit --attach`.
@@ -241,6 +243,8 @@ Then the verdict:
 | yes | no | blocker | `fix here` when the fix stays inside the plan's slices and `Out of scope`; else `fix later` |
 | yes | no | should | `fix later` |
 | yes | no | nit | `won't fix`: reply with one line why |
+
+A comment that asks for one more test is judged by the test rules above, after the repo's own rules. When they give that behavior no new test, as rule 12 does for most of a bug fix, the verdict is `won't fix`, with the reason in plain words.
 
 `fix later` means an issue exists before you reply. Never "noted", "out of scope", or "flagged to the owner" without a URL: those leave a real problem with no home. A true finding is a bug, so the issue is a `[bug]`: a raw record of what is broken, not a fix ticket. File it with:
 

@@ -3,7 +3,7 @@
 
 These rules say which tests to write and how. A repo rule on the same topic, from the repo's agent files or its Standard, wins over the rule here. Cite a rule by number and name, as test rule 5, Real signal.
 
-1. **Worth a test.** A behavior gets a test only when it can break and the break costs something: money, access, saved data, data from outside, a race, or the code a bug fix changes. No test for what the type checker proves, simple code, fixed text, or wiring.
+1. **Worth a test.** A behavior gets a test only when it can break and the break costs something: money, access, saved data, data from outside, a race, or a fixed bug that comes back. No test for what the type checker proves, simple code, fixed text, or wiring.
    Why: each test costs upkeep, so it must guard a real cost.
 2. **Cheapest layer.** Each behavior is tested once, at the cheapest layer that fails when the bug is there. Real parts when they are fast. Logic moves out of slow UI and is tested alone. A browser test only for what needs a browser: layout, focus, pointer input.
    Why: one result tested at two layers doubles the upkeep and slows the suite.
@@ -25,3 +25,5 @@ These rules say which tests to write and how. A repo rule on the same topic, fro
    Why: no test is written only to be deleted.
 11. **Review asks.** A review asks for a missing test only when the test would catch a real bug in a behavior these rules say gets a test, never one check per constant, label, or switch case.
    Why: a review that asks for more brings back the tests these rules leave out.
+12. **Fix tests.** In a bug fix, this rule wins over each rule that asks for more tests. Keep test code as small as it can be while still proving the fix. Usually that's one test, but add more when they catch a different way the bug can happen. Extend an existing test or add a table row before writing a new one. Reuse existing setup, and keep each test clean and easy to read: never cram unrelated checks into one test to save lines. Check everything else with existing tests or one-off checks, and put those results in the PR description. Before the PR opens, reread the tests the fix adds, and remove each one that would only fail when another already does.
+   Why: each extra test in a fix is more to review and keep, and it catches nothing new.
