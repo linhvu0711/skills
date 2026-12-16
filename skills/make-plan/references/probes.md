@@ -24,7 +24,7 @@ A probe runs without asking when all of these hold:
 - it touches nothing shared: no production or staging data, no real user, no push, no GitHub write, no message sent;
 - it sends no repo code or data to a service that does not hold it already.
 
-A probe that fails any of these waits for a yes. Put every such probe in one message: the question it settles, what it runs, what leaves the machine, and what it costs. A `no` leaves the fact to reading: it stays a doubt, and step 5 sorts it like any other.
+A probe that fails any of these waits for a yes. Put every such probe in one message: the question it settles, what it runs, what leaves the machine, and what it costs. A `no` leaves the fact to reading: it stays a doubt, and step 6 sorts it like any other.
 
 ## Where
 

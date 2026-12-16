@@ -59,7 +59,7 @@ def pick(record, keys):
 
 def page_slice(s):
     tests = [pick(t, ("file", "name", "given", "when", "then", "red", "mutate")) for t in s["tests"]]
-    return {**pick(s, ("seam", "proves", "change", "docs", "deletes")), "tests": tests}
+    return {**pick(s, ("seam", "proves", "reuses", "change", "docs", "deletes")), "tests": tests}
 
 
 def page_walk(w):

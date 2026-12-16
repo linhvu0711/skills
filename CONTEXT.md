@@ -110,6 +110,10 @@ _Avoid_: file list, diff
 A sign that someone else is already on an issue: an open PR that closes or mentions it, an assignee, or a comment that takes the work. make-plan asks before it plans a claimed issue.
 _Avoid_: lock, reservation
 
+**Reuse search**:
+make-plan's look for code the repo already has, before it writes the slices. A read-only helper gets the jobs the change needs in plain words, with no code names, and returns the closest matches. The planner uses one, extends it, or plans new code and says why.
+_Avoid_: duplicate check, prior art
+
 **Plan check**:
 A second model's read of a finished plan, with only the issue, the plan, and the code, before the user sees it. It has two parts that run side by side: a correctness check and a design check. make-plan starts each part on a plan of size L or more when the plan shows that part's signs. The findings sit at the end of the plan file.
 _Avoid_: plan review, critic, second opinion
