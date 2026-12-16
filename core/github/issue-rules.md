@@ -164,6 +164,8 @@ ticket, each as `#N owns <thing>. Do not build it here.`
 - Related: `Blocked by #N (<why>)`, `Blocks #M (<why>)`, `Part of #P`.
 - Known: facts the chat proved by running something, one per line, each
   with its proof (see Known). Drop the line when none.
+- Decided: choices the agent settled on its own, one per line, each with its
+  reason, so the user can see them and object. Drop the line when none.
 - Open: facts you could not settle, one per line. Drop the line when none.
 - Difficulty: <easy|medium|hard>, per § Difficulty. A `task` has none.
   - Unknowns: <low|high>. <why>

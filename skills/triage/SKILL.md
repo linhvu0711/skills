@@ -1,6 +1,6 @@
 ---
 name: triage
-description: "Find the root cause of a bug, or the hot spot behind a slow thing, then file the fix ticket: at once from an issue, which becomes the ticket, and from plain words only after the user says `file`. No code fix. When a real decision is open it runs the grill skill first. Use when the user says 'triage', 'diagnose', 'debug this', 'why is X broken', or 'why is X slow'."
+description: "Find the root cause of a bug, or the hot spot behind a slow thing, then file the fix ticket: at once from an issue, which becomes the ticket, and from plain words only after the user says `file`. No code fix. Picks the fix itself and runs the grill skill only when the choice is the user's. Use when the user says 'triage', 'diagnose', 'debug this', 'why is X broken', or 'why is X slow'."
 disable-model-invocation: true
 ---
 
@@ -18,7 +18,7 @@ You are the brain. Delegate work whose output is long and whose judgment is smal
 |---|---|
 | Read many files, callers, tests | Pick what to check next |
 | Run the repro loop and report pass or fail | Read the evidence, decide the cause |
-| Run `git bisect` with a script | Judge whether grill fits |
+| Run `git bisect` with a script | Pick the fix; judge whether grill fits |
 | Read a long log and pull the matching lines | Write expected, actual, repro, cause |
 | Diff two envs, versions, or configs | |
 
@@ -86,17 +86,17 @@ Everything else you find first and ask second. One question per message, with yo
 
    When the category is local env, show the fix command in a code block and put it on the clipboard with `../../core/copy.sh`; on any other exit than 0, say `Clipboard copy skipped.` The user runs it. You do not change their machine. The same holds for the ops fix of live env and the data fix of data: name it in the report, the user does it.
 
-10. **Grill.** Test the report against § When grill fits. It fits: write the seed block in the same message, right after the report, and invoke read `../grill/SKILL.md` and follow it. The seed is the report, and the origin when there is one; the open decisions are the choices you found; `Close out: text.`, since step 11 files the ticket. After `Grill done.`, go to step 11 with the doc entries it handed back. It does not fit: go to step 11.
+10. **Decide or grill.** Sort each fix choice against § When grill fits. For any choice that fails all three tests, pick the fix yourself from the code, docs, and active ADRs (`../../core/adr/adrs.md`), and write it with its reason under `Decided:` right after the report, stating the behaviour after the fix so file-issue's readiness gate passes. If a settled choice adds a new term or meets `../../core/adr/adrs.md` § When to offer an ADR, draft its `## Docs to write` entry yourself (glossary entry in the repo's `CONTEXT.md` shape, ADR per `../../core/adr/adrs.md` § Template). If any choice passes at least one test, write the seed block in the same message after the report and any `Decided:` lines, and start the `grill` skill: `Open decisions:` holds only the choices that pass, and `Close out: text.` hands back doc entries for step 11. After `Grill done.`, or when no choice passes, go to step 11.
 
 11. **File.** See first what there is to file:
 
-    - Cause found: the ticket is the Exit of the category in `references/categories.md`: its type and its work, or nothing when the exit says so. A perf hot spot is a `perf` ticket. Only the code part of an exit is filed; the user's part stays in the report. The ticket's `## Context` carries the report's `Also at:` line, each place as a permalink per `../../core/github/issue-rules.md` § Written for a stranger, and `none found` with its search word for word. Carry the settled decisions after a grill, and its doc entries under `## Docs to write`, per `../../core/github/issue-rules.md` § Docs to write.
-    - Nothing to file: say why in one line and stop. The origin, if any, stays as it is. The grill handed back doc entries: they are true now, so write them and open the docs PR per `../grill/SKILL.md` § Close out, no work, with `Refs #<origin>` when there is one.
+    - Cause found: the ticket is the Exit of the category in `references/categories.md`: its type and its work, or nothing when the exit says so. A perf hot spot is a `perf` ticket. Only the code part of an exit is filed; the user's part stays in the report. The ticket's `## Context` carries the report's `Also at:` line, each place as a permalink per `../../core/github/issue-rules.md` § Written for a stranger, and `none found` with its search word for word, plus a `Decided:` bullet for each choice triage settled on its own, with its reason. Carry the grill's settled decisions too, and every doc entry (from triage or a grill) under `## Docs to write`, per `../../core/github/issue-rules.md` § Docs to write.
+    - Nothing to file: say why in one line and stop. The origin, if any, stays as it is. If step 10 produced doc entries, they are true now, so write them and open the docs PR per `../grill/SKILL.md` § Close out, no work, with `Refs #<origin>` when there is one.
 
     Then when to file it:
 
-    - With an origin: in the same turn, with no question. The report is the agreement. file-issue rewrites the origin into the ticket, per `../../core/github/issue-rules.md` § Origin bug. No new issue, nothing closed.
-    - With no origin: end the turn with ``Reply `file` for a ticket.``, under the report, or under the grill's settled list when step 10 ran one. Open no issue before that reply. Any other reply: answer it, then end with that line again. On `file`, file-issue opens a new ticket.
+    - With an origin: in the same turn, with no question. The report and any `Decided:` lines are the agreement. file-issue rewrites the origin into the ticket, per `../../core/github/issue-rules.md` § Origin bug. No new issue, nothing closed.
+    - With no origin: end the turn with ``Reply `file` for a ticket.``, under the report and any `Decided:` lines, or under the grill's settled list when step 10 ran one. Open no issue before that reply. Any other reply: answer it, then end with that line again. On `file`, file-issue opens a new ticket.
 
     To file, read `../file-issue/SKILL.md` and follow it, and do not end with `Ready for /file-issue`. Its gate fails: show its gaps, or its `Captured:` line when it filed the bug through capture, and stop. The report stays in chat.
 
@@ -106,17 +106,17 @@ File nothing. With an origin: add the report to it as one comment, `gh issue com
 
 ## When grill fits
 
-Run the grill skill when any one of these holds.
+Pick the fix yourself and record each choice with its reason under `Decided`. Run the grill skill only on choices where at least one of these holds:
 
-- More than one fix, and they differ in blast radius. Fix the helper and touch three callers, or patch one line.
-- Expected is not settled. The user and the code disagree on what "right" is.
-- The fix needs a new term or a new decision, something for `CONTEXT.md` or an ADR.
+1. People would notice the difference between the options, and the code, docs, or past decisions do not settle which one is right.
+2. The choice affects who can see or change something, or could lose someone's data.
+3. The choice is hard to undo later.
 
-For perf: grill when the fix is a trade-off, like cache it or drop the join.
+Two fixes of different size are not a reason by themselves. Perf fixes follow the same three tests; only the target stays the user's.
 
-None holds: you know the fix. Skip the grill and go to step 11.
+None holds: skip the grill and go to step 11.
 
-The seed block, verbatim, filled in: `Start the grill skill. Seed: <the report>, origin <#n or none>. Open decisions: <the list>. Close out: text. Then continue at step 11.` The grill owns the interview and the doc text; step 11 files the ticket with it. You wait for `Grill done.`
+The seed block, verbatim, filled in: `Start the grill skill. Seed: <the report and any Decided lines>, origin <#n or none>. Open decisions: <only the choices that pass the test>. Close out: text. Then continue at step 11.` The grill owns the interview and its doc text; step 11 files the ticket with both yours and the grill's. You wait for `Grill done.`
 
 ## Paid or slow checks
 
@@ -134,7 +134,7 @@ Gate passes. An explorer fetches `src/orders/export.ts`, the date helper, its ca
 
 **User:** `/triage orders page is slow`
 
-Gate passes. Metric and baseline are not stated: measure the page, p95 is 1.2 s. Target is the user's: one question, default "under 300 ms". Then a timer around the handler shows the orders query runs 41 times per page, 900 of the 1200 ms. Hot spot found. The fix is a trade-off, batch the query or cache it. Report, then the seed block with open decision "batch or cache", and invoke the grill skill. After `Grill done.`, list the settled decision and end with ``Reply `file` for a ticket.`` On `file`, file-issue creates the `perf` ticket with that decision in it.
+Gate passes. Metric and baseline are not stated: measure the page, p95 is 1.2 s. Target is the user's: one question, default "under 300 ms". A timer around the handler shows the orders query runs 41 times per page, 900 of the 1200 ms. Hot spot found. Batching the query cuts p95 to 450 ms, still short of 300 ms; reaching 300 ms needs either a cache that serves stale totals or dropping the live item count from the list. Batching has no user-visible trade-off, so settle it under `Decided`; the stale-cache vs drop-count choice changes what people see and no doc settles it (test 1), so send only that choice to the grill skill. After `Grill done.`, list the settled decisions and end with ``Reply `file` for a ticket.`` On `file`, file-issue creates the `perf` ticket with both in it.
 
 **User:** `/triage login fails on my machine`
 
