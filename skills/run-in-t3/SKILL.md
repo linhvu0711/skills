@@ -68,14 +68,7 @@ A **text** is a problem or an idea with no issue, in the user's words or held by
 
    A `ship` thread names all its tickets, or one epic alone; `--on` names the base of the ticket's PR: a PR number, a PR URL, or a branch name. Pass the `--pick`, `--answer`, `--size`, and `--difficulty` of the issues the thread counts: its own, or the epic's tickets. Pass `--mode` only to a `ship` thread. Hold each JSON line: `step`, `model`, `model_from`, `effort`, `effort_from`, `reason`, `path`, `slash_command`, `message`, `thread_title`, `project`, and `fallback`. A stop on any line starts no thread of its batch.
 7. **Launch.** Follow `../../core/launch/launch-t3.md` steps 1 and 2 for every line first, then step 3 for each line, then step 4 once. A stop in steps 1 or 2 starts no thread of the batch. Hold each thread's `link`, and its note when the launch held one.
-8. **Settle.** Settle this chat when nothing is left in it. Judge by reading the chat; no fixed words. Something is left when any of these holds:
-   - No new thread started, or one the user asked for failed to start.
-   - A question or a choice still waits for the user. An optional offer the user passed over, as "want me to also...?", does not count.
-   - An issue or text in the report needs something from the user: `a task for you`, `close it`, or `cut it with /file-epic`. One the user skipped does not count.
-   - The chat has unfinished work: something the user asked for, edits this chat made and did not commit, this chat's own PR that is not merged, or a background job.
-   - The user said to keep the chat open, or you cannot tell whether anything is left.
-
-   Nothing left: `t3_thread_organize` with `action: settle` and no `threadId`, now, before the report: T3 settles this thread when the turn ends, so the report still shows. The report's last line is `Settling this chat.` Something left, or the call fails: the last line is `Kept open: <why>`, as `Kept open: PR #80 is not merged`. The threads from step 7 keep running either way.
+8. **Settle.** Follow `../../core/launch/settle-t3.md` and hold its last line for step 9.
 9. **Report.** One line per thread, then one line per issue or text with no thread, then the last line from step 8, and stop:
 
    ```

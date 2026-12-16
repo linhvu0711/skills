@@ -17,7 +17,7 @@ You have a ready issue and want the whole path done without starting each step b
   - a plan that `/make-plan` made in this chat: it skips the planning and starts at the build, and words with it are an edit to the plan;
   - neither: it plans the work this chat agreed on, with no issue. It prints a short brief (title, size, Done-when lines) and goes on. If the chat left a gap, it stops and names [grill](../grill/). The PR has no `Closes #<n>` line. A plan with no issue builds only on your machine: the cloud needs an issue, so make one with [file-issue](../file-issue/) first.
 
-Put `--review`, `--ready`, or `--merge` first to set the ship mode, as in `/ship --merge <issue>`. Add `--here` to build in this thread on its model. In T3, `/ship` first checks the model. When the Router gives the work another model or effort than the thread has, it labels the issue, starts a new thread on that model with the same `/ship` line, and ends with its link. Small work runs on Gemini Neon. It runs on Opus when Neon cannot run, or when Codex is out of quota or off in T3. It only runs when you call it.
+Put `--review`, `--ready`, or `--merge` first to set the ship mode, as in `/ship --merge <issue>`. Add `--here` to build in this thread on its model. In T3, `/ship` first checks the model. When the Router gives the work another model or effort than the thread has, it labels the issue, starts a new thread on that model with the same `/ship` line, settles the old chat if nothing else is left in it (ending with `Settling this chat.`), or keeps it open with `Kept open: <why>` when something is left or T3 cannot settle it, and ends with the new thread's link. When it stays in the current thread, it settles nothing. Small work runs on Gemini Neon. It runs on Opus when Neon cannot run, or when Codex is out of quota or off in T3. It only runs when you call it.
 
 ## What you get
 
@@ -72,7 +72,7 @@ Each fact it states carries an evidence label (Seen, Inferred, Guess, or Unknown
 - `gh` (signed in, and allowed to merge in the repo for ship mode `merge`), `git`, `jq`, and `python3`.
 - The skills it chains: [make-plan](../make-plan/), [build-and-prove](../build-and-prove/), [make-pr](../make-pr/), [ready-pr](../ready-pr/), and [build-in-cloud](../build-in-cloud/) for the cloud, and what they need. build-and-prove needs proofbox.
 - [clean-worktrees](../clean-worktrees/) for ship mode `merge`, and the shared conflict rules `../../core/git/fix-conflicts.md` for a rebase there that stops on conflicts.
-- The core files `../../core/subagents/facts.md`, `../../core/plan/plan-page.md`, `../../core/github/gh.sh`, and how `merge.sh` runs `gh`.
+- The core files `../../core/subagents/facts.md`, `../../core/plan/plan-page.md`, `../../core/github/gh.sh`, `../../core/launch/launch-t3.md`, `../../core/launch/settle-t3.md`, and how `merge.sh` runs `gh`.
 - The harness table, `../../core/subagents/harness.md`, for the todo list and the watches it runs.
 - For `review`: a browser on this machine for the plan page. With none, make-plan publishes the page as an artifact.
 - For the cloud route: a Devin or Cursor account, as [build-in-cloud](../build-in-cloud/) describes.

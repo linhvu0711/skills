@@ -6,7 +6,7 @@ make-plan runs its short path and writes the plan. Step 2 picks `ready`: `small 
 
 **User:** `/ship #88` in a T3 thread on Opus xhigh; #88 has no labels.
 
-§ Model sizes it S and rates it medium, writes `labeled #88 size/S` and the rating, and the Router gives gemini-4-neon medium. The thread differs, so it starts `#88 Export orders` on Neon with `/ship --here #88`, prints `Moved to <link> · gemini-4-neon medium · size S`, and ends. Nothing is planned in the first thread.
+§ Model sizes it S and rates it medium, writes `labeled #88 size/S` and the rating, and the Router gives gemini-4-neon medium. The thread differs, so it starts `#88 Export orders` on Neon with `/ship --here #88`, settles the old thread since nothing is left in it, prints `Moved to <link> · gemini-4-neon medium · size S` and `Settling this chat.`, and ends. Nothing is planned in the first thread.
 
 **User:** `/ship --ready https://github.com/acme/shop/issues/42` on Sonnet; the plan has three UI walks and two videos.
 
