@@ -54,7 +54,7 @@ Export button does nothing → Export button does nothing · /triage · opus hig
 Settling this chat.
 ```
 
-When nothing is left in the chat, the agent settles it in T3, so you don't have to. The chat stays open when no thread started or one failed to start, when a question, an issue, or a text in the report needs you, when the chat has unfinished work such as its own PR, or when you said to keep it open. It also stays open when the agent can't tell, or when T3 refuses to settle it. The last line then gives the reason, as in `Kept open: PR #80 is not merged`. The threads it started run on either way.
+When nothing is left in the chat, the agent settles it in T3, so you don't have to. Work that moved to the new threads does not count as left. The chat stays open when no thread started or one failed to start, when a question, an issue, or a text in the report needs you, when the chat has unfinished work such as its own PR, or when you said to keep it open. It also stays open when the agent can't tell, or when T3 refuses to settle it. The last line then gives the reason, as in `Kept open: PR #80 is not merged`. The threads it started run on either way.
 
 The thread gets the command with issue numbers, not URLs: `/ship --here #12 #14`, `/triage #42`, or `/ready-pr #80`. If `gh` in that checkout sees another repo, as a fork clone can, it gets the full URLs.
 
@@ -71,6 +71,6 @@ The script makes the repo a T3 project if it is not one yet. The agent starts ea
 ## Fits with
 
 - Asks the shared Router, `../../core/route/router.sh`, about each issue, as [ship-set](../ship-set/) does, so both skills start the same step for the same issue.
-- Builds each thread's folder and first message with the shared launcher, `../../core/launch/line.sh`, and starts it by the shared launch steps, `../../core/launch/launch-t3.md`.
+- Builds each thread's folder and first message with the shared launcher, `../../core/launch/line.sh`, starts it by the shared launch steps, `../../core/launch/launch-t3.md`, and settles the old chat by the shared rule, `../../core/launch/settle-t3.md`.
 - Guesses a step for an unlabeled issue, and for plain text, by the shared rules in `../../core/route/propose.md`, and writes your yes to the Label store with the shared label writer, `../../core/route/answer-label.sh`.
 - Often follows [file-issue](../file-issue/) or [capture](../capture/), which make the issue. Plain text needs neither.
