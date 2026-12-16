@@ -142,7 +142,7 @@ Staying: a `stop:` from kickoff or launch-t3, an issue or code that cannot be re
    READY https://github.com/acme/app/pull/43
    ```
 
-   A chat plan: no `#<n>`, as in `Shipped: [feat] Export orders as CSV · feat/export-orders-csv · …`. When ready-pr ran review-pr, the `Route:` line ends ` · review-pr: <verdict>`, as in ` · review-pr: comment`, taken from ready-pr's `Review tools:` line. A cloud route: `Route: cloud (devin, named) · session: <url>` and no worktree lines.
+   A chat plan: no `#<n>`, as in `Shipped: [feat] Export orders as CSV · feat/export-orders-csv · …`. When ready-pr's `Review tools:` line holds a `review-pr:` part (a verdict, a risky small verdict, or `skipped (<size>)`), the `Route:` line ends with that part, as ` · review-pr: comment`, ` · review-pr: comment (S, risky: session expiry, src/auth/session.ts:40)`, or ` · review-pr: skipped (M)`. A cloud route: `Route: cloud (devin, named) · session: <url>` and no worktree lines.
 
    The `Ship mode:` line sits just above the last line. It is `Ship mode: <mode> · <why>`. A mode the user typed: `Ship mode: merge (set) · <worry or none>`. A PR the re-check held back: `Ship mode: ready (was merge) · <why>`. Nothing about the ship mode goes in the PR body.
 

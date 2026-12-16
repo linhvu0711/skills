@@ -70,4 +70,4 @@ make-plan's gate fails: the question that closes it, `/grill` named. Stop. Nothi
 
 **User:** `/ship --ready https://github.com/acme/shop/issues/90`; the repo has no review tool.
 
-No review tool. ready-pr's watch on PR 91 finds none, so ready-pr runs review-pr, which finds one `🟠 should`; validate-pr-reviews judges it `fix here` with the PR's threads, the fix is committed and pushed, nothing is posted. Then ready-pr: `READY https://github.com/acme/shop/pull/91`. The report's `Route:` line ends ` · review-pr: comment`.
+No review tool. On an L PR, ready-pr's watch on PR 91 finds none, so ready-pr runs review-pr, which finds one `🟠 should`; validate-pr-reviews judges it `fix here` with the PR's threads, the fix is committed and pushed, nothing is posted. Then ready-pr: `READY https://github.com/acme/shop/pull/91`. The report's `Route:` line ends ` · review-pr: comment`. On a safe M PR with no review tool, ready-pr skips review-pr and the `Route:` line ends ` · review-pr: skipped (M)`.
