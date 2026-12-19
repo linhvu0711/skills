@@ -45,6 +45,53 @@ t_escapes_counts_ship_pr_a_later_fix_changed() {
     "$(jq -c '[.rows[] | {pr, by, subject: .fixes[0].subject, days, test}]' <<<"$out")"
 }
 
+t_escapes_leaves_out_recent_merges() {
+  # Given
+  escapes_repo a.txt "fix: correct a" 2026-12-15T00:00:00Z
+  # When
+  escapes
+  # Then
+  eq exit 0 "$code"
+  eq counts '{"left_out":1,"ship":{"escapes":0,"merged":0},"other_merged":2}' \
+    "$(jq -c '{left_out, ship, other_merged: .other.merged}' <<<"$out")"
+}
+
+t_escapes_none_when_no_pr_escaped() {
+  # Given
+  escapes_repo c.txt
+  # When
+  escapes
+  # Then
+  eq exit 0 "$code"
+  eq result '{"state":"counted","rows":[],"merged":3}' \
+    "$(jq -c '{state, rows, merged: (.ship.merged + .other.merged)}' <<<"$out")"
+}
+
+t_escapes_not_counted_with_no_fix_commits() {
+  # Given
+  escapes_repo a.txt "tidy: correct a"
+  # When
+  escapes
+  # Then
+  eq exit 0 "$code"
+  eq state no_fixes "$(jq -r .state <<<"$out")"
+}
+
+t_escapes_not_counted_when_gh_fails() {
+  # Given
+  escapes_repo
+  printf 'gh: HTTP 502\n' > "$FAKE_GH/pr-list.fail"
+  # When
+  escapes
+  # Then
+  eq exit 0 "$code"
+  eq result '{"state":"gh_failed","error":"gh: HTTP 502"}' "$(jq -c '{state, error}' <<<"$out")"
+}
+
 cases=(
   "counts a ship PR a later fix PR changed|t_escapes_counts_ship_pr_a_later_fix_changed"
+  "leaves out a PR merged in the last 7 days|t_escapes_leaves_out_recent_merges"
+  "says none when no PR escaped|t_escapes_none_when_no_pr_escaped"
+  "says not counted with no fix commits|t_escapes_not_counted_with_no_fix_commits"
+  "says not counted when gh fails|t_escapes_not_counted_when_gh_fails"
 )
