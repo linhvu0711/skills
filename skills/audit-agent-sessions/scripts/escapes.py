@@ -3,11 +3,11 @@
 
 A merged PR escaped when a later commit whose subject starts with `fix` or
 `revert` changed one of its lines, found by `git blame` on the lines the fix
-removed or changed. A fix counts against any PR merged before it except its
-own. A commit maps to its PR by the PR's commits and merge commit, or, for
-a commit a rebase merge rewrote, by GitHub's PR for it. A PR is merged by
-ship when a transcript holds ship's `MERGED <url>` line; every other PR is
-merged another way.
+removed or changed. A fix counts against any PR merged before the fix
+reached the default branch, except its own. A commit maps to its PR by the
+PR's commits and merge commit, or, for a commit a rebase merge rewrote, by
+GitHub's PR for it. A PR is merged by ship when a transcript holds ship's
+`MERGED <url>` line; every other PR is merged another way.
 
     escapes.py <owner/repo> --transcripts DIR --since D [--until D]
 
@@ -146,6 +146,14 @@ def rebased_owner(repo, oid, by_number, since):
     return next((by_number[p["number"]] for p in GITHUB.merged_prs(repo, oid) if p["number"] in by_number), None)
 
 
+def arrived(repo, fix, own):
+    """When the fix reached the default branch: its PR's merge, days after its commit at times."""
+    if "arrived" not in fix:
+        merges = [own["at"]] if own else [when(p["merged_at"]) for p in GITHUB.merged_prs(repo, fix["sha"])]
+        fix["arrived"] = max([fix["at"]] + merges)
+    return fix["arrived"]
+
+
 def count(args):
     until = dt.date.fromisoformat(args.until) if args.until else dt.date.today()
     since = dt.datetime.fromisoformat(f"{args.since}T00:00:00").astimezone()
@@ -185,7 +193,7 @@ def count(args):
             if oid not in owner:
                 owner[oid] = rebased_owner(args.repo, oid, by_number, since)
             pr = owner[oid]
-            if pr and pr is not own and pr in counted and pr["at"] < fix["at"]:
+            if pr and pr is not own and pr in counted and pr["at"] < arrived(args.repo, fix, own):
                 hits.setdefault(pr["number"], (pr, []))[1].append(fix)
     rows = []
     for number in sorted(hits):
@@ -193,7 +201,7 @@ def count(args):
         merged_day = pr["at"].astimezone(dt.timezone.utc).date()
         rows.append({"pr": number, "url": pr["url"], "title": pr["title"], "by": pr["by"],
                      "fixes": [{"sha": f["sha"][:7], "subject": f["subject"]} for f in found],
-                     "days": (found[0]["at"].astimezone(dt.timezone.utc).date() - merged_day).days,
+                     "days": (min(f["arrived"] for f in found).astimezone(dt.timezone.utc).date() - merged_day).days,
                      "test": any(added_test(f["sha"]) for f in found)})
     return report("counted", left_out=left_out, prs=counted, rows=rows)
 

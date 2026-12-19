@@ -59,6 +59,19 @@ t_escapes_maps_rebased_commits() {
   eq rows '[7]' "$(jq -c '[.rows[].pr]' <<<"$out")"
 }
 
+t_escapes_counts_fix_made_before_the_merge() {
+  # Given: c3 was written on a branch on Dec 10, a day before PR 7 merged,
+  # and reached main with PR 9 on Dec 12.
+  escapes_repo a.txt "fix: correct a" 2026-12-11T00:00:00Z
+  jq -c '[.[] | if .number == 9 then .mergedAt = "2026-12-12T00:00:00Z" else . end]' \
+    "$FAKE_GH/pr-list..json" > "$T/prs.json"; mv "$T/prs.json" "$FAKE_GH/pr-list..json"
+  # When
+  escapes
+  # Then
+  eq exit 0 "$code"
+  eq rows '[{"pr":7,"days":1}]' "$(jq -c '[.rows[] | {pr, days}]' <<<"$out")"
+}
+
 t_escapes_leaves_out_recent_merges() {
   # Given
   escapes_repo a.txt "fix: correct a" 2026-12-15T00:00:00Z
@@ -105,6 +118,7 @@ t_escapes_not_counted_when_gh_fails() {
 cases=(
   "counts a ship PR a later fix PR changed|t_escapes_counts_ship_pr_a_later_fix_changed"
   "counts a rebased PR's earlier commit|t_escapes_maps_rebased_commits"
+  "counts a fix made before the PR merged|t_escapes_counts_fix_made_before_the_merge"
   "leaves out a PR merged in the last 7 days|t_escapes_leaves_out_recent_merges"
   "says none when no PR escaped|t_escapes_none_when_no_pr_escaped"
   "says not counted with no fix commits|t_escapes_not_counted_with_no_fix_commits"
