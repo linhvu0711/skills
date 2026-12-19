@@ -12,6 +12,7 @@ only untouched PRs). A PR is touched when a transcript holds its
     github.py issues <owner/repo> <n>...
     github.py home <path>...
     github.py latest <owner/repo> <file>
+    github.py landed <owner/repo> <file> --text <line>
 
 `list` prints {"read_prs": [{"number", "url", "title", "date"}], "read_issues":
 [...], "touched": [{"kind", "number", "by"}], "skipped": [{"url", "why"}],
@@ -26,9 +27,12 @@ the path's real file (by the shared checkout resolver) and the file's path in
 it, or {"path", "unknown"} with "in no git repo" or "no GitHub remote".
 `latest` prints {"file", "text"}, the file on the repo's default branch, or
 {"file", "missing": true} when it is not there.
+`landed` prints {"file", "date", "sha"}, the oldest commit of the latest
+unbroken run of the file's commits that hold the line, or {"file", "unknown":
+<why>} when the default branch lacks the line or a gh call fails.
 A gh call that fails stops with `stop: gh could not <what>: <gh's last line>`
-on stderr and exit 1, except a PR view or a run log, whose failure is noted
-in the output.
+on stderr and exit 1, except a PR view, a run log, or a `landed` read, whose
+failure is noted in the output.
 """
 
 import argparse
@@ -271,6 +275,46 @@ def cmd_latest(args):
     print(json.dumps({"file": args.file, "text": text}))
 
 
+def file_commits(home, file):
+    """The file's commits on the default branch, newest first, page by page."""
+    page = 1
+    while True:
+        got = json.loads(GH.run("api", f"repos/{home}/commits?path={file}&per_page=100&page={page}"))
+        yield from got
+        if len(got) < 100:
+            return
+        page += 1
+
+
+def holds(home, file, sha, text):
+    try:
+        body = GH.run("api", f"repos/{home}/contents/{file}?ref={sha}", "-H", "Accept: application/vnd.github.raw")
+    except GH.GhError as e:
+        if e.status == 404:
+            return False
+        raise
+    return text in body
+
+
+def cmd_landed(args):
+    # A line removed and added again counts from its last return, so the walk
+    # goes back one commit at a time and stops at the first that lacks it.
+    found = None
+    try:
+        for c in file_commits(args.home, args.file):
+            if not holds(args.home, args.file, c["sha"], args.text):
+                break
+            found = c
+    except GH.GhError as e:
+        found, why = None, str(e)
+    else:
+        why = "text not in the file on the default branch"
+    if found is None:
+        print(json.dumps({"file": args.file, "unknown": why}))
+        return
+    print(json.dumps({"file": args.file, "date": found["commit"]["committer"]["date"][:10], "sha": found["sha"][:7]}))
+
+
 def cmd_issues(args):
     out = []
     for n in args.numbers:
@@ -303,8 +347,13 @@ def main():
     p = sub.add_parser("latest")
     p.add_argument("home")
     p.add_argument("file")
+    p = sub.add_parser("landed")
+    p.add_argument("home")
+    p.add_argument("file")
+    p.add_argument("--text", required=True)
     args = ap.parse_args()
-    {"list": cmd_list, "pr": cmd_pr, "issues": cmd_issues, "home": cmd_home, "latest": cmd_latest}[args.cmd](args)
+    {"list": cmd_list, "pr": cmd_pr, "issues": cmd_issues, "home": cmd_home, "latest": cmd_latest,
+     "landed": cmd_landed}[args.cmd](args)
 
 
 if __name__ == "__main__":

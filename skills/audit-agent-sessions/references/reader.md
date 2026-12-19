@@ -31,6 +31,7 @@ Read: <characters read> of <total characters>
 ## Moments
 1. <what went wrong, one sentence>
    Where: <file name and the turn number, timestamp, or section>
+   When: <the first day of the session, PR, or issue this moment is in, YYYY-MM-DD, as the file shows it>
    Quote: "<the exact words from the file that show it, 200 characters at most>"
    Cost: <what it took: tool calls, user turns, review rounds, CI runs, or time, as the file shows>
    Kind: <navigation | automated check | coding standards | tool economy | information access | skill problem | missed skill | other>

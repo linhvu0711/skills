@@ -150,6 +150,8 @@ def chips(card):
         tags.append(f'open #{card["open"]}')
     if card.get("did_not_hold"):
         tags.append(f'the fix did not hold #{card["did_not_hold"]}')
+    if card.get("held"):
+        tags.append(f'rule did not hold · {escape(card["held"])}')
     if card.get("home_unknown"):
         tags.append(f'home unknown ({escape(card["home_unknown"])})')
     badge = f'        <span class="rounded-full px-2 py-0.5 {CHIP[card["badge"]]}">{escape(card["badge"])}</span>'
