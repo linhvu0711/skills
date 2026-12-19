@@ -86,6 +86,25 @@ t_escapes_reads_hunks_after_a_removed_dash_line() {
   eq rows '[7,8]' "$(jq -c '[.rows[].pr]' <<<"$out")"
 }
 
+t_escapes_counts_fix_merged_in_the_window() {
+  # Given: c4 "fix: correct a" was written on Nov 20, before the window, and
+  # reached main with a merge on Dec 10, inside it, as PR 10.
+  escapes_repo c.txt "tidy: add c"
+  git checkout -q -b late-fix "$C2"
+  echo uno > a.txt; git add a.txt
+  GIT_COMMITTER_DATE=2026-11-20T00:00:00Z git commit -qm "fix: correct a"; c4="$(git rev-parse HEAD)"
+  git checkout -q -
+  GIT_COMMITTER_DATE=2026-12-10T00:00:00Z git merge -q --no-ff late-fix -m "Merge late-fix"
+  git push -q origin HEAD:main
+  jq -c --arg c4 "$c4" --arg m "$(git rev-parse HEAD)" '. + [{"number":10,"url":"https://github.com/acme/app/pull/10","title":"late fix","mergedAt":"2026-12-10T00:00:00Z","mergeCommit":{"oid":$m},"commits":[{"oid":$c4}]}]' \
+    "$FAKE_GH/pr-list..json" > "$T/prs.json"; mv "$T/prs.json" "$FAKE_GH/pr-list..json"
+  # When
+  escapes
+  # Then
+  eq exit 0 "$code"
+  eq rows '[7]' "$(jq -c '[.rows[].pr]' <<<"$out")"
+}
+
 t_escapes_leaves_out_recent_merges() {
   # Given
   escapes_repo a.txt "fix: correct a" 2026-12-15T00:00:00Z
@@ -134,6 +153,7 @@ cases=(
   "counts a rebased PR's earlier commit|t_escapes_maps_rebased_commits"
   "counts a fix made before the PR merged|t_escapes_counts_fix_made_before_the_merge"
   "reads every hunk after a removed line that starts with dashes|t_escapes_reads_hunks_after_a_removed_dash_line"
+  "counts a fix merged in the window but written before it|t_escapes_counts_fix_merged_in_the_window"
   "leaves out a PR merged in the last 7 days|t_escapes_leaves_out_recent_merges"
   "says none when no PR escaped|t_escapes_none_when_no_pr_escaped"
   "says not counted with no fix commits|t_escapes_not_counted_with_no_fix_commits"

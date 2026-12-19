@@ -17,9 +17,10 @@ changes no file in the tree.
 It prints {"state", "error", "left_out", "ship": {"escapes", "merged"},
 "other": {...}, "rows": [{"pr", "url", "title", "by", "fixes": [{"sha",
 "subject"}], "days", "test"}], "lines": [...]}. `state` is `counted`,
-`no_fixes` (no fix commit from --since on), or `gh_failed`, with `error`
-gh's last line. A PR merged in the last 7 days before --until has had no time
-to need a fix: it is left out of both rates and counted in `left_out`.
+`no_fixes` (no fix commit reached the default branch from --since on), or
+`gh_failed`, with `error` gh's last line. A PR merged in the last 7 days
+before --until has had no time to need a fix: it is left out of both rates
+and counted in `left_out`.
 `lines` is what the report shows, as it is.
 A git call that fails stops with `stop: git could not <what>: <git's last
 line>` on stderr and exit 1.
@@ -66,8 +67,13 @@ def when(stamp):
 
 
 def fix_commits(branch, since):
+    # A commit reaches the branch when its merge does, so the fixes of the window
+    # are what the branch gained since its first-parent tip at the window start,
+    # whatever their own dates; --since would read commit dates.
+    start = git("find the branch at the window start", "rev-list", "-1", "--first-parent",
+                f"--before={since} 00:00:00", branch).strip()
     # The subject alone decides: a body line that starts with "fix" is no fix.
-    log = git("list the fix commits", "log", branch, f"--since={since} 00:00:00", "--no-merges",
+    log = git("list the fix commits", "log", f"{start}..{branch}" if start else branch, "--no-merges",
               "--format=%H%x09%P%x09%cI%x09%s")
     fixes = []
     for line in reversed(log.splitlines()):
