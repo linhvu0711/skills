@@ -4,8 +4,10 @@
 A merged PR escaped when a later commit whose subject starts with `fix` or
 `revert` changed one of its lines, found by `git blame` on the lines the fix
 removed or changed. A fix counts against any PR merged before it except its
-own. A PR is merged by ship when a transcript holds ship's `MERGED <url>`
-line; every other PR is merged another way.
+own. A commit maps to its PR by the PR's commits and merge commit, or, for
+a commit a rebase merge rewrote, by GitHub's PR for it. A PR is merged by
+ship when a transcript holds ship's `MERGED <url>` line; every other PR is
+merged another way.
 
     escapes.py <owner/repo> --transcripts DIR --since D [--until D]
 
@@ -126,15 +128,32 @@ def report(state, error=None, left_out=0, prs=(), rows=()):
 
 
 def escapes(args):
-    until = dt.date.fromisoformat(args.until) if args.until else dt.date.today()
     try:
-        default = GH.run("repo", "view", args.repo, "--json", "defaultBranchRef",
-                         "-q", ".defaultBranchRef.name").strip()
-        merged = json.loads(GH.run("pr", "list", "--repo", args.repo, "--state", "merged",
-                                   "--search", f"merged:{args.since}..{until.isoformat()}", "--limit", "1000",
-                                   "--json", "number,url,title,mergedAt,mergeCommit,commits"))
+        return count(args)
     except GH.GhError as e:
         return report("gh_failed", str(e))
+
+
+def rebased_owner(repo, oid, by_number, since):
+    """The window's PR a rebase merge rewrote this commit for, or None.
+
+    A rebase merge writes new commits on the default branch, so only the last
+    is the PR's merge commit. GitHub still knows their PR; ask only for a
+    commit made in the window, since older ones belong to no PR in it.
+    """
+    if when(git(f"read {oid[:7]}", "log", "-1", "--format=%cI", oid).strip()) < since:
+        return None
+    return next((by_number[p["number"]] for p in GITHUB.merged_prs(repo, oid) if p["number"] in by_number), None)
+
+
+def count(args):
+    until = dt.date.fromisoformat(args.until) if args.until else dt.date.today()
+    since = dt.datetime.fromisoformat(f"{args.since}T00:00:00").astimezone()
+    default = GH.run("repo", "view", args.repo, "--json", "defaultBranchRef",
+                     "-q", ".defaultBranchRef.name").strip()
+    merged = json.loads(GH.run("pr", "list", "--repo", args.repo, "--state", "merged",
+                               "--search", f"merged:{args.since}..{until.isoformat()}", "--limit", "1000",
+                               "--json", "number,url,title,mergedAt,mergeCommit,commits"))
     git(f"fetch {default}", "fetch", "--quiet", "origin", default)
 
     texts = GITHUB.transcripts(args.transcripts)
@@ -156,11 +175,16 @@ def escapes(args):
     fixes = fix_commits(f"origin/{default}", args.since)
     if not fixes:
         return report("no_fixes", left_out=left_out, prs=counted)
+    by_number = {pr["number"]: pr for pr in merged}
     hits = {}
     for fix in fixes:
-        own = owner.get(fix["sha"])
+        if fix["sha"] not in owner:
+            owner[fix["sha"]] = rebased_owner(args.repo, fix["sha"], by_number, since)
+        own = owner[fix["sha"]]
         for oid in blamed(fix["sha"]):
-            pr = owner.get(oid)
+            if oid not in owner:
+                owner[oid] = rebased_owner(args.repo, oid, by_number, since)
+            pr = owner[oid]
             if pr and pr is not own and pr in counted and pr["at"] < fix["at"]:
                 hits.setdefault(pr["number"], (pr, []))[1].append(fix)
     rows = []

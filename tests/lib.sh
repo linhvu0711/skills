@@ -84,6 +84,7 @@ agent() {
 # `api repos/…/actions/runs?…` runs,
 # `api repos/…/actions/runs/…/jobs` run-jobs, `api repos/…/labels/…` label,
 # `api repos/…/stacks…` stacks, `api repos/…/commits?…` commits,
+# `api repos/…/commits/<sha>/pulls` commit-pulls,
 # `api repos/…/contents/…?ref=<ref>` contents, any other `api repos/…` repo, `pr merge`
 # pr-merge, and `pr comment` pr-comment. Each
 # route counts its calls in <route>.calls and logs their args in
@@ -96,7 +97,8 @@ agent() {
 # exists, as gh prints a hint beside its answer, and
 # `pr list … --base <b>` or `--head <b>` prints pr-list.<b, with / as _>.json,
 # or `[]` when there is none, contents prints contents.<ref>.json, so each
-# commit can hold its own file, and every other route prints <route>.<n>.json or
+# commit can hold its own file, commit-pulls prints commit-pulls.<sha>.json,
+# or `[]` when there is none, and every other route prints <route>.<n>.json or
 # <route>.json. The answer goes through `jq -r` when given -q or --jq.
 # Call n of a route whose <route>.<n>.hold or <route>.hold is a named pipe
 # reads one line from it first, after the call is logged, so a race case
@@ -146,6 +148,7 @@ case "$args" in
   " api repos/"*/issues/*/comments*) key=issue-comments ;;
   " api repos/"*/issues/*/reactions*) key=reactions ;;
   " api repos/"*/pulls/*/reviews*) key=reviews ;;
+  " api repos/"*/commits/*/pulls*) key=commit-pulls ;;
   " api repos/"*/commits\?*) key=commits ;;
   " api repos/"*/contents/*\?ref=*) key=contents ;;
   " api repos/"*) key=repo ;;
@@ -177,6 +180,10 @@ done
 if [ -f "$FAKE_GH/$key.stderr" ]; then cat "$FAKE_GH/$key.stderr" >&2; fi
 if [ "$key" = pr-list ]; then
   f="$FAKE_GH/pr-list.$(printf '%s' "$branch" | tr / _).json"
+  if [ -f "$f" ]; then answer="$(cat "$f")"; else answer='[]'; fi
+elif [ "$key" = commit-pulls ]; then
+  [[ "$args" =~ /commits/([^/ ]+)/pulls ]]
+  f="$FAKE_GH/commit-pulls.${BASH_REMATCH[1]}.json"
   if [ -f "$f" ]; then answer="$(cat "$f")"; else answer='[]'; fi
 elif [ "$key" = contents ]; then
   [[ "$args" =~ [?\&]ref=([^ \&]+) ]]

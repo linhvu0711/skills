@@ -31,6 +31,17 @@ t_landed_first_day_of_last_run() {
   eq out '{"file": "walks.md", "date": "2026-12-10", "sha": "c3c3c3c"}' "$out"
 }
 
+t_landed_day_its_pr_merged() {
+  # Given: c3 sat on a branch until its PR merged two days later.
+  walks_history
+  printf '[{"number":5,"merged_at":"2026-12-12T09:00:00Z"}]\n' > "$FAKE_GH/commit-pulls.c3c3c3c.json"
+  # When
+  landed
+  # Then
+  eq exit 0 "$code"
+  eq date 2026-12-12 "$(jq -r .date <<<"$out")"
+}
+
 t_landed_unknown_when_not_on_main() {
   # Given
   walks_history
@@ -44,5 +55,6 @@ t_landed_unknown_when_not_on_main() {
 
 cases=(
   "landed gives the first day of the line's last unbroken run|t_landed_first_day_of_last_run"
+  "landed gives the day the line's PR merged|t_landed_day_its_pr_merged"
   "landed says unknown when the line is not on main|t_landed_unknown_when_not_on_main"
 )

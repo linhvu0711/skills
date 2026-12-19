@@ -28,7 +28,8 @@ it, or {"path", "unknown"} with "in no git repo" or "no GitHub remote".
 `latest` prints {"file", "text"}, the file on the repo's default branch, or
 {"file", "missing": true} when it is not there.
 `landed` prints {"file", "date", "sha"}, the oldest commit of the latest
-unbroken run of the file's commits that hold the line, or {"file", "unknown":
+unbroken run of the file's commits that hold the line, dated the day its PR
+merged, or the commit's day when no PR brought it in; or {"file", "unknown":
 <why>} when the default branch lacks the line or a gh call fails.
 A gh call that fails stops with `stop: gh could not <what>: <gh's last line>`
 on stderr and exit 1, except a PR view, a run log, or a `landed` read, whose
@@ -286,6 +287,11 @@ def file_commits(home, file):
         page += 1
 
 
+def merged_prs(repo, sha):
+    """The merged PRs GitHub says brought the commit in, a rebased commit too."""
+    return [p for p in json.loads(GH.run("api", f"repos/{repo}/commits/{sha}/pulls")) if p.get("merged_at")]
+
+
 def holds(home, file, sha, text):
     try:
         body = GH.run("api", f"repos/{home}/contents/{file}?ref={sha}", "-H", "Accept: application/vnd.github.raw")
@@ -305,6 +311,9 @@ def cmd_landed(args):
             if not holds(args.home, args.file, c["sha"], args.text):
                 break
             found = c
+        # A commit made on a branch reaches the default branch only when its PR merges.
+        if found:
+            day = max([found["commit"]["committer"]["date"]] + [p["merged_at"] for p in merged_prs(args.home, found["sha"])])
     except GH.GhError as e:
         found, why = None, str(e)
     else:
@@ -312,7 +321,7 @@ def cmd_landed(args):
     if found is None:
         print(json.dumps({"file": args.file, "unknown": why}))
         return
-    print(json.dumps({"file": args.file, "date": found["commit"]["committer"]["date"][:10], "sha": found["sha"][:7]}))
+    print(json.dumps({"file": args.file, "date": day[:10], "sha": found["sha"][:7]}))
 
 
 def cmd_issues(args):
