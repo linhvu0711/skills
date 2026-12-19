@@ -214,6 +214,9 @@ _Avoid_: review bot, reviewer
 A review finding about security, privacy, login or permissions, money, a migration or schema, data loss, a race, or a step that breaks when run twice. The agent may fix one on its own, but it never rejects or delays one without asking.
 _Avoid_: critical finding, sensitive finding
 
+**Missed by**:
+The check that should have caught a bug before merge: a test, a lint or check script, a review rule, a walk, or a plan check. triage names it, and the fix ticket adds it.
+
 ## Credit
 
 **Upstream**:
