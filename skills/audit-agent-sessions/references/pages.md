@@ -45,6 +45,7 @@ These fields are HTML: `read`, a card's `title`, `where`, and `fix`, `top_why`, 
   - `texts`: only for a fix that changes text in a file on this machine: per file, `file`, `place`, `now`, the lines as they are, and `after`, the same lines after the fix.
   - `fix`: one sentence that names the moment it would have stopped, by item and `Where`.
 - `questions`: one per open question, with `text`, what was seen, and its `item` and `where`. None: an empty list.
+- `escapes`: what `scripts/escapes.py` printed in step 4, as it is; the page shows its `lines`. With GitHub not read, `{"lines": ["Escapes: not counted, <why>"]}`.
 - `top_why`: why the first card goes first, in one sentence.
 
 The builder draws the columns in date order, the grid, the key, the dots, the counts, the groups, the numbers, and the top pick from these keys.

@@ -390,6 +390,10 @@ _Avoid_: unknown card
 A PR that a session in scope names by number or URL. audit-agent-sessions does not read it.
 _Avoid_: covered PR
 
+**Escape**:
+A merged PR whose lines a later fix or revert commit changed. `git blame` on the fix commit's changed lines finds it.
+_Avoid_: regression, bug (too broad)
+
 **Session adapter**:
 The scripts in `core/sessions/<harness>/` that find, extract, and read the uses of one harness's sessions: the files a session read, the shell commands it ran, and the skills it ran. `core/sessions/find_all.py` runs every adapter's find in one call, and `core/sessions/read_count.py` counts the uses.
 _Avoid_: translator, parser

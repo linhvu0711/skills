@@ -20,7 +20,7 @@ pages = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(pages)
 
 
-KEYS = ["repo", "scope", "window", "counts", "read", "items", "cards", "questions", "top_why"]
+KEYS = ["repo", "scope", "window", "counts", "read", "items", "cards", "questions", "escapes", "top_why"]
 STRENGTH = {"Strong": "hit-strong", "Worth exploring": "hit-amber", "Speculative": "hit-slate",
             "One-time": "hit-one", "Tip": "hit-one"}
 
@@ -239,6 +239,16 @@ def questions(cards):
 """
 
 
+def escapes(cards):
+    lines = "".join(f"<li>{escape(line)}</li>" for line in cards["escapes"]["lines"])
+    return f"""
+  <section id="escapes" class="space-y-3">
+    <h2 class="font-serif text-2xl">Escapes</h2>
+    <ul class="list-disc pl-5 space-y-1">{lines}</ul>
+  </section>
+"""
+
+
 def top_pick(cards):
     first = next(numbered[0][1] for _, numbered in groups(cards))
     return f"""
@@ -283,7 +293,7 @@ def overview(cards):
 
 
 def page(cards, shell):
-    body = header(cards) + overview(cards) + cards_section(cards) + questions(cards) + top_pick(cards)
+    body = header(cards) + overview(cards) + cards_section(cards) + escapes(cards) + questions(cards) + top_pick(cards)
     return shell.replace("{{repo name}}", escape(cards["repo"])).replace("  <!-- REPORT -->\n", body)
 
 

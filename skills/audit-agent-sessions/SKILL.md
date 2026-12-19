@@ -43,11 +43,14 @@ Words from `CONTEXT.md` § Retro: **evidence list**, **pattern**, **one-time pro
 
    Done when every kept session has its files, or a line saying why one could not render.
 
-4. **GitHub.** Skip when the sources dropped GitHub. Find what no session in scope touched:
+4. **GitHub.** Skip when the sources dropped GitHub; then the cards file's `escapes` is `{"lines": ["Escapes: not counted, GitHub not read"]}`. Find what no session in scope touched:
 
    ```bash
    python3 scripts/github.py list <owner/repo> --transcripts <scratch> --since D [--until D]
+   python3 scripts/escapes.py <owner/repo> --transcripts <scratch> --since D [--until D]
    ```
+
+   `escapes.py` counts the escapes: merged PRs in the window whose lines a later fix or revert commit changed, split by merged by ship or another way. Run it in this repo's checkout. Hold its JSON for the cards file's `escapes` key.
 
    A window-less scope (named IDs, the current session) uses the days its sessions span. Each `skipped` entry is a PR not read, with its reason, for the report. Each `cut` entry is a list GitHub had more of than the script reads, and each `warn: PR #<n> is cut` line a PR bundle that holds only the first page of a list: name both in the report's read line as read in part. Then write each `read_prs` entry's bundle, and one bundle for all `read_issues` of each repo, into a second folder, under one folder per repo, so two repos' PR 12 stay apart:
 
@@ -90,7 +93,7 @@ Words from `CONTEXT.md` § Retro: **evidence list**, **pattern**, **one-time pro
 
    Done when every card has a home or `home unknown`, and each home was checked or named as skipped.
 
-9. **Report.** No card left, or every card dropped as already fixed: the report is the line `Nothing worth changing`, then what was read (§ Read line) with each dropped fix, and the run ends. Otherwise build the report page per `references/pages.md`, show it, print one line per card in chat, as `2. Add a check for unpushed worktrees · linhvu0711/skills · 5 times in 3 of 12 items · 9 user turns`. A fix whose text is steering, a skill, or a rule follows `../write-for-agents/SKILL.md`. Card text and the chat list use short sentences and plain words, and explain an inside name, such as a tool or a role, the first time it appears, as `file-issue (the skill that writes an issue)`. Then go straight on to step 10.
+9. **Report.** No card left, or every card dropped as already fixed: the report is the line `Nothing worth changing`, then each line of `escapes.lines`, as it is, then what was read (§ Read line) with each dropped fix, and the run ends. Otherwise build the report page per `references/pages.md`, show it, print one line per card in chat, as `2. Add a check for unpushed worktrees · linhvu0711/skills · 5 times in 3 of 12 items · 9 user turns`. A fix whose text is steering, a skill, or a rule follows `../write-for-agents/SKILL.md`. Card text and the chat list use short sentences and plain words, and explain an inside name, such as a tool or a role, the first time it appears, as `file-issue (the skill that writes an issue)`. Then go straight on to step 10.
 
 10. **Health flow.** Read `../../core/clean-codebase/health-flow.md` and follow it, with `cards.json` as the seed's cards. This skill gives it:
 
@@ -110,7 +113,7 @@ Words from `CONTEXT.md` § Retro: **evidence list**, **pattern**, **one-time pro
 `/audit-agent-sessions run <folder>`: a ship-set run. The folder holds the run's `state.json`; read `repo`, `path`, `started_at`, `set`, `removed`, and each `threads[].thread` and `threads[].path`. `set` and `removed` hold refs, `owner/repo#n`; an old run's bare number is an issue in the run's `repo`.
 
 - **Sessions.** `python3 ../../core/sessions/t3/thread_session.py <thread>...` prints the harness and session behind each thread. Find each with that harness's adapter, `find --root <folder> --since <started_at day> --id <session>`, with one `--root` for each distinct folder: the run's `path` and each `threads[].path`. An `error` row is a session not found, named in the report. The run's sessions are the scope: skip `find_all.py`, and keep its `unread` lines out.
-- **GitHub.** `scripts/github.py list <repo> --transcripts <scratch> --issues <numbers>`, once per repo in the set minus removed, with that repo's numbers; the lists join.
+- **GitHub.** `scripts/github.py list <repo> --transcripts <scratch> --issues <numbers>`, once per repo in the set minus removed, with that repo's numbers; the lists join. `scripts/escapes.py` runs once, for the run's `repo`, over the days its sessions span.
 - **No stop.** The run set the scope, so step 4 does not wait for `go`.
 
 The rest of the steps run as written.
@@ -134,11 +137,11 @@ A large `AGENTS.md` or `CLAUDE.md`, or a steering line that changes nothing, is 
 
 ## Unhappy states
 
-- **Error.** An item that cannot render or be read is listed as not read, with the reason. A T3 thread with no log is a session not found. A `stop:` line from `scripts/github.py`: read sessions only, and the report says GitHub was skipped and why. A home whose check fails: the card still shows, and `What was read` names the home and says its check was skipped.
+- **Error.** An item that cannot render or be read is listed as not read, with the reason. A T3 thread with no log is a session not found. A `stop:` line from `scripts/github.py`: read sessions only, and the report says GitHub was skipped and why; the cards file's `escapes` is `{"lines": ["Escapes: not counted, <the stop line's error>"]}`. A home whose check fails: the card still shows, and `What was read` names the home and says its check was skipped.
 - **Empty.** Nothing in scope: say what you searched (window, topic, roots or all projects, sources) and stop. Nothing passes the bar, or every card is already fixed: `Nothing worth changing`, step 9.
 - **Slow.** Many readers: after each batch of ten, one line, `read <k> of <n>`.
 - **Bad input.** A window you cannot turn into dates, a source that is no adapter folder and not `PRs` or `issues`, or a run folder with no `state.json`: say what you could not read, give one example of each form (`today`, `last 3 days`, `from 2026-10-01 to 2026-10-05`, `run <folder>`, a harness name), and stop.
-- **No permission.** `gh` not logged in or with no access to the repo: read sessions only, and the report gives `gh auth login`. A harness with data and no adapter: its `unread` line, `found <harness> sessions, cannot read them yet`.
+- **No permission.** `gh` not logged in or with no access to the repo: read sessions only, and the report gives `gh auth login`; the cards file's `escapes` is `{"lines": ["Escapes: not counted, <gh's error line>"]}`. A harness with data and no adapter: its `unread` line, `found <harness> sessions, cannot read them yet`.
 
 ## Read line
 
