@@ -27,3 +27,5 @@ These rules say which tests to write and how. A repo rule on the same topic, fro
    Why: a review that asks for more brings back the tests these rules leave out.
 12. **Fix tests.** In a bug fix, this rule wins over each rule that asks for more tests. Keep test code as small as it can be while still proving the fix. Usually that's one test, but add more when they catch a different way the bug can happen. Extend an existing test or add a table row before writing a new one. Reuse existing setup, and keep each test clean and easy to read: never cram unrelated checks into one test to save lines. Check everything else with existing tests or one-off checks, and put those results in the PR description. Before the PR opens, reread the tests the fix adds, and remove each one that would only fail when another already does.
    Why: each extra test in a fix is more to review and keep, and it catches nothing new.
+13. **Every order.** A bug where two actions race gets a test that runs them in every order, or in many random orders, not only the order that broke.
+   Why: a race breaks in an order nobody picked, so a test of one order proves little.
