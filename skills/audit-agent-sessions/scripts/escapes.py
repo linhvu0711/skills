@@ -79,13 +79,20 @@ def fix_commits(branch, since):
 
 def blamed(sha):
     """The commits that last wrote each line the fix removed or changed."""
-    owners, path = set(), None
+    owners, path, header = set(), None, False
     for line in git(f"read fix {sha[:7]}", "diff", "-U0", "--no-color", f"{sha}^", sha).splitlines():
-        if line.startswith("--- "):
+        # A removed line "-- x" shows as "--- x", so a header counts only before the file's first hunk.
+        if line.startswith("diff --git "):
+            header = True
+            continue
+        if header and line.startswith("--- "):
             path = SIZE.header_path(line[4:], "a")
             continue
         m = HUNK.match(line)
-        if not m or path is None:
+        if not m:
+            continue
+        header = False
+        if path is None:
             continue
         start, count = int(m.group(1)), int(m.group(2) or 1)
         if count == 0:
