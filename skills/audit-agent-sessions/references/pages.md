@@ -38,13 +38,14 @@ These fields are HTML: `read`, a card's `title`, `where`, and `fix`, `top_why`, 
   - `badge`: `Strong` (three or more items, or a real cost: lost work, a bad change that shipped, or many wasted turns), `Worth exploring` (two items), `Speculative` (the fix guess is the reader's, not seen in the repo), `One-time` for a one-time problem, or `Tip` for repeated manual work whose skill the user can already type (SKILL.md § Kinds of finding); a tip's `fix` names the skill and its command.
   - `kind`: the card's kind, as SKILL.md § Kinds of finding names it.
   - `home`: the home's `owner/name`, or `home_unknown` with the reason when step 8 found no home.
-  - `open`: the number of the home's open issue for it, when there is one. `did_not_hold`: the number of the closed issue whose problem came back.
+  - `open`: the number of the home's open issue for it, when there is one. `did_not_hold`: the number of the closed issue whose problem came back. `held`: when a rule did not hold, `<file>:<line> since <date> · <n> moments after`.
   - `items`: the ids of the items it came from. `times`: its moments. `cost`: the sum of its `Cost` lines, empty for a worth-sharing card.
   - `where`: one HTML line per file, the file from the setup map or `none: add one with /<skill>`, and the skill that owns it.
-  - `quotes`: one per moment, manual-steps line, or worth-sharing line, each with `text`, `item`, one of the card's `items`, and `where`. The two that show the moment best come first.
+  - `quotes`: one per moment, manual-steps line, or worth-sharing line, each with `text`, `item`, one of the card's `items`, and `where`. A moment's quote also holds `date`, its moment's `When`; a manual-steps or worth-sharing quote has none. The two that show the moment best come first.
   - `texts`: only for a fix that changes text in a file on this machine: per file, `file`, `place`, `now`, the lines as they are, and `after`, the same lines after the fix.
   - `fix`: one sentence that names the moment it would have stopped, by item and `Where`.
 - `questions`: one per open question, with `text`, what was seen, and its `item` and `where`. None: an empty list.
+- `escapes`: what `scripts/escapes.py` printed in step 4, as it is; the page shows its `lines`. With GitHub not read, `{"lines": ["Escapes: not counted, <why>"]}`.
 - `top_why`: why the first card goes first, in one sentence.
 
 The builder draws the columns in date order, the grid, the key, the dots, the counts, the groups, the numbers, and the top pick from these keys.

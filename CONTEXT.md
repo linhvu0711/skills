@@ -214,6 +214,9 @@ _Avoid_: review bot, reviewer
 A review finding about security, privacy, login or permissions, money, a migration or schema, data loss, a race, or a step that breaks when run twice. The agent may fix one on its own, but it never rejects or delays one without asking.
 _Avoid_: critical finding, sensitive finding
 
+**Missed by**:
+The check that should have caught a bug before merge: a test, a lint or check script, a review rule, a walk, or a plan check. triage names it, and the fix ticket adds it.
+
 ## Credit
 
 **Upstream**:
@@ -389,6 +392,10 @@ _Avoid_: unknown card
 **Touched PR**:
 A PR that a session in scope names by number or URL. audit-agent-sessions does not read it.
 _Avoid_: covered PR
+
+**Escape**:
+A merged PR whose lines a later fix or revert commit changed. `git blame` on the fix commit's changed lines finds it.
+_Avoid_: regression, bug (too broad)
 
 **Session adapter**:
 The scripts in `core/sessions/<harness>/` that find, extract, and read the uses of one harness's sessions: the files a session read, the shell commands it ran, and the skills it ran. `core/sessions/find_all.py` runs every adapter's find in one call, and `core/sessions/read_count.py` counts the uses.

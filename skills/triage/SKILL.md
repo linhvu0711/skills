@@ -66,7 +66,7 @@ Everything else you find first and ask second. One question per message, with yo
 
 6. **Confirm.** One probe flips the symptom both ways, per `method.md` § Confirm. The cause is the line where the mistake is made, not where the symptom shows.
 
-7. **Same mistake.** The confirmed cause is one place the mistake was made. Search for the same mistake elsewhere, per `method.md` § Same mistake. The report gets an `Also at:` line: each place found, as `file:line`, or `Also at: none found` with the search used.
+7. **Same mistake.** The confirmed cause is one place the mistake was made. Search for the same mistake elsewhere, per `method.md` § Same mistake. The report gets an `Also at:` line: each place found, as `file:line`, or `Also at: none found` with the search used. Then name the check that should have caught it before merge: a test, a lint or check script, a review rule, a walk, or a plan check, the one nearest the cause. The report gets a `Missed by:` line: that check and what it would have checked, or `Missed by: none, <why>` when no check could have caught it at a fair cost.
 
 8. **Clean up.** Per `method.md` § Clean: every debug line, throwaway file, and changed setting goes, and `git status` is what it was.
 
@@ -82,6 +82,7 @@ Everything else you find first and ask second. One question per message, with yo
    Category: <from categories.md>
    Evidence: <the probe, and what it showed>
    Also at: <file:line, one per place>, or none found, <the search used>   (blocked: no line)
+   Missed by: <the check, and what it would check>, or none, <why>   (blocked: no line)
    ```
 
    When the category is local env, show the fix command in a code block and put it on the clipboard with `../../core/copy.sh`; on any other exit than 0, say `Clipboard copy skipped.` The user runs it. You do not change their machine. The same holds for the ops fix of live env and the data fix of data: name it in the report, the user does it.
@@ -90,7 +91,7 @@ Everything else you find first and ask second. One question per message, with yo
 
 11. **File.** See first what there is to file:
 
-    - Cause found: the ticket is the Exit of the category in `references/categories.md`: its type and its work, or nothing when the exit says so. A perf hot spot is a `perf` ticket. Only the code part of an exit is filed; the user's part stays in the report. The ticket's `## Context` carries the report's `Also at:` line, each place as a permalink per `../../core/github/issue-rules.md` § Written for a stranger, and `none found` with its search word for word, plus a `Decided:` bullet for each choice triage settled on its own, with its reason. Carry the grill's settled decisions too, and every doc entry (from triage or a grill) under `## Docs to write`, per `../../core/github/issue-rules.md` § Docs to write.
+    - Cause found: the ticket is the Exit of the category in `references/categories.md`: its type and its work, or nothing when the exit says so. A perf hot spot is a `perf` ticket. Only the code part of an exit is filed; the user's part stays in the report. The ticket's `## Context` carries the report's `Also at:` line, each place as a permalink per `../../core/github/issue-rules.md` § Written for a stranger, and `none found` with its search word for word, plus a `Decided:` bullet for each choice triage settled on its own, with its reason. The ticket's Done when holds one line that adds the check the `Missed by:` line names, as an observable outcome; `Missed by: none` adds no line. Carry the grill's settled decisions too, and every doc entry (from triage or a grill) under `## Docs to write`, per `../../core/github/issue-rules.md` § Docs to write.
     - Nothing to file: say why in one line and stop. The origin, if any, stays as it is. If step 10 produced doc entries, they are true now, so write them and open the docs PR per `../grill/SKILL.md` § Close out, no work, with `Refs #<origin>` when there is one.
 
     Then when to file it:
