@@ -14,12 +14,12 @@ Can do: read and judge real code, apply a long list of rules, run long multi-ste
 Slips on: open problems with no frame, subtle bugs that need deep tracing.
 Example job: "Check this file against these 30 rules."
 
-**Tier 3: the deep thinker** (Opus, Astra medium).
+**Tier 3: the deep thinker** (Opus high, Astra medium).
 Can do: reason through unclear problems, trace causes across many files, find what is missing or wrong, check a claim hard.
 Slips on: rarely on reasoning; it costs more and takes longer.
 Example job: "Find every way this change can break a caller."
 
-**Tier 4: the best judgment** (Fable, Astra).
+**Tier 4: the best judgment** (Opus xhigh, Astra high).
 Can do: open design calls with no right answer, taste, novel problems, one view out of a lot of context.
 Slips on: nothing tier 3 does better; it costs the most.
 Example job: "Is this the right shape for code that does not exist yet?"
@@ -39,9 +39,9 @@ Example job: "Is this the right shape for code that does not exist yet?"
 ```tsv
 tier	claude	codex	antigravity
 1	claude-haiku-5-5 high	gpt-6.1-terra low	none
-2	claude-sonnet-5-5 high	gpt-6.1-terra medium	gemini-4-neon low
-3	claude-opus-5-5 high	gpt-6.3-astra medium	gemini-4-neon medium
-4	claude-fable-5-2 high	gpt-6.3-astra high	gemini-4-neon high
+2	claude-sonnet-5-6 medium	gpt-6.1-terra medium	gemini-4-neon low
+3	claude-opus-5-6 high	gpt-6.3-astra medium	gemini-4-neon medium
+4	claude-opus-5-6 xhigh	gpt-6.3-astra high	gemini-4-neon high
 ```
 
 ## Try order
