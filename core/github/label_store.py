@@ -13,7 +13,7 @@ Usage:
       store lacks; with no number, every stored issue of the repo.
   label_store.py add <owner/repo> <n> <label>... [--remove <label>]...
       Takes off each --remove name, then adds each name. A size, difficulty,
-      or priority name takes the place of the issue's name in that group.
+      type, or priority name takes the place of the issue's name in that group.
       Prints the issue as show does.
   label_store.py set <owner/repo> <n> [<label>...]
       Makes the issue's names exactly the ones given; none clears it.
@@ -63,6 +63,7 @@ NAMES = [
     "p0", "p1", "p2", "p3",
     "size/XS", "size/S", "size/M", "size/L", "size/XL", "size/XXL",
     "difficulty/easy", "difficulty/medium", "difficulty/hard",
+    "type/feat", "type/fix", "type/docs", "type/refactor", "type/perf", "type/test", "type/chore", "type/spike",
 ]
 BY_FOLD = {n.casefold(): n for n in NAMES}
 WAIT = 5
@@ -75,6 +76,8 @@ def group(name):
         return "size"
     if name.startswith("difficulty/"):
         return "difficulty"
+    if name.startswith("type/"):
+        return "type"
     if re.fullmatch(r"p[0-3]", name):
         return "priority"
     return None

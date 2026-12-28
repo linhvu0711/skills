@@ -25,10 +25,10 @@ Read `../../core/github/issue-rules.md` first. It holds the gate, types, sizes, 
 
    ```bash
    gh issue create --repo owner/repo --title "<title>" --body-file "$f" [--assignee <login>] [--type <Name>]
-   python3 ../../core/github/label_store.py set owner/repo <n> size/<X> difficulty/<level> [ready-to-build] [p<N>]
+   python3 ../../core/github/label_store.py set owner/repo <n> type/<type> size/<X> difficulty/<level> [ready-to-build] [p<N>]
    ```
 
-   `<n>` is the number at the end of the URL `gh` prints. `--assignee <login>` only when the user named someone, per the rules file § Assignee. `ready-to-build` goes on every ticket that has Steps, and on no other. A `task` is the exception: its only label is `manual`, no size label and no difficulty label. The labels go to the Label store on this computer, never on GitHub, per the rules file § Labels; a store write that fails follows that section.
+   `<n>` is the number at the end of the URL `gh` prints. `--assignee <login>` only when the user named someone, per the rules file § Assignee. `ready-to-build` goes on every ticket that has Steps, and on no other. A `task` is the exception: its only label is `manual`, no type, size, or difficulty label. The labels go to the Label store on this computer, never on GitHub, per the rules file § Labels; a store write that fails follows that section.
 
    An assignee failure: per the rules file § Assignee, Check first and Never twice. Any other failure: show the error, stop.
 
@@ -38,11 +38,11 @@ Read `../../core/github/issue-rules.md` first. It holds the gate, types, sizes, 
 
 **User:** `/file-issue` after a chat that settled how order export should work, named `src/orders/export.ts:40`, and said "p1".
 
-Title `[feat] Export orders as CSV from the orders page`. Labels `size/M`, `p1`. Body: What to build in two sentences, six Done-when boxes (four happy, one for the empty list, one for a failed export copying the toast at `ErrorToast.tsx:12`), Scope with the PDF export and "no permission" named as out, Context with the file and the glossary term `Order`. One line back with the URL.
+Title `[feat] Export orders as CSV from the orders page`. Labels `type/feat`, `size/M`, `p1`. Body: What to build in two sentences, six Done-when boxes (four happy, one for the empty list, one for a failed export copying the toast at `ErrorToast.tsx:12`), Scope with the PDF export and "no permission" named as out, Context with the file and the glossary term `Order`. One line back with the URL.
 
 **User:** `/file-issue` after a chat that found the CSV export writes dates as epoch numbers, and pinned it to `src/orders/export.ts:57` and the `formatDate` helper in `src/lib/date.ts:12`.
 
-Size XS: one file, one test. Title `[FIX] CSV export shows dates as epoch numbers`. Labels `size/XS`, `ready-to-build`. Body has Expected, Actual, Repro, two Done-when boxes, and three Steps: wrap the value at `export.ts:57` in `formatDate` like `export.ts:49` already does, add case `formats createdAt as ISO date` to `export.test.ts`, run `pnpm test export`. One line back with the URL.
+Size XS: one file, one test. Title `[FIX] CSV export shows dates as epoch numbers`. Labels `type/fix`, `size/XS`, `ready-to-build`. Body has Expected, Actual, Repro, two Done-when boxes, and three Steps: wrap the value at `export.ts:57` in `formatDate` like `export.ts:49` already does, add case `formats createdAt as ISO date` to `export.test.ts`, run `pnpm test export`. One line back with the URL.
 
 **User:** `/file-issue` after a chat that found why `[bug] Checkout button does nothing` (#42) fails in Safari.
 

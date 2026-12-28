@@ -34,7 +34,7 @@ Any one missing: stop. List the gaps in one short block, each as the question wh
 
 ## Types
 
-Nine. The type is the leading word of the title.
+Nine. A ticket's type is the first that is there: its `type/<type>` label in the Label store; the title's leading word in brackets or before a colon, as in `[fix] …` or `fix(scope): …`, when it is one of the nine, with `bug` read as `fix`; else the type this table gives its body. `type_of` in `../route/labels.sh` reads the first two for scripts.
 
 | Type | Use when |
 |---|---|
@@ -104,7 +104,7 @@ An issue's labels live in the Label store on this computer, never on GitHub. Wri
 - **Priority**: `p0`, `p1`, `p2`, or `p3`, only when the user named one in this request. Words map as in the table below. Never ask for one, never infer one.
 - **Ready to build**: `ready-to-build`, on every ticket that carries Steps (see Size). It says the Steps are final. `make-plan` reads it as "trust the Steps" and takes its short path (`../plan/plan.md` § Ready-to-build); the ticket still gets a plan before it goes to an executor. Never on a `task`, even though a task always carries Steps: the label means code steps a plan can be built from.
 - **Manual**: `manual`, on every `task` and on nothing else. It is the one label a task carries: no size, no `ready-to-build`. `make-plan` skips tickets that carry it, and lists them before planning an epic or a run.
-- **Type**: no label. The prefix carries the type. When the repo (an org repo) has issue types matching ours, pass `--type <Name>` to `gh issue create`.
+- **Type**: one, `type/<type>`, on every code ticket, since a repo's title shape may have no place for a type. Never on a `task` or an epic parent. When the repo (an org repo) has issue types matching ours, pass `--type <Name>` to `gh issue create`.
 
 | User says | Level |
 |---|---|

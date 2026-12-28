@@ -1,4 +1,4 @@
-# labels.sh: the label rule, the issue-kind rule, the allow-lists, the
+# labels.sh: the label rule, the issue-kind and type rules, the allow-lists, the
 # analysis row, and the issue reader that the Router, the label writer
 # answer-label.sh, run-in-t3's kickoff.sh, and the orchestrator's script share.
 # An issue's labels come from the Label store, ../github/label_store.py, as a
@@ -51,6 +51,18 @@ difficulty_of() {
     if grep -qxF "difficulty/$level" <<<"$labels"; then found="$level"; fi
   done
   printf '%s' "$found"
+}
+
+# type_of <issue json>: a ticket's type, the scripts' half of
+# ../github/issue-rules.md § Types: its store label type/<type>, else its
+# title's leading word, `[fix] x` or `fix(scope): x`, when type_list has it,
+# with bug read as fix, else nothing.
+type_of() {
+  jq -r --arg types "$type_list" '
+    first((.labels // [])[] | ascii_downcase | select(startswith("type/")) | ltrimstr("type/"))
+    // (.title | (capture("^\\[(?<t>[A-Za-z]+)\\]") // capture("^(?<t>[A-Za-z]+)(\\([^)]*\\))?!?:") // {t: ""}).t
+        | ascii_downcase | if . == "bug" then "fix" else . end
+        | select(IN($types | split("|")[])))' <<<"$1"
 }
 
 # read_repo <owner/repo> <fields> <n>...: the issues of one repo in one
@@ -109,6 +121,8 @@ effort_list='low|medium|high|xhigh|max'
 ship_mode_list='review|ready|merge'
 # A ticket's Difficulty, lowest first.
 difficulty_list='easy|medium|hard'
+# A ticket's types, the ones ../github/issue-rules.md § Types says when to use.
+type_list='feat|fix|docs|refactor|perf|test|chore|spike|task'
 # The steps a user may pick by name, as "triage it", over the labels.
 pick_list='triage|grill|ready-pr'
 # The steps a text, a problem or an idea with no issue, may start.

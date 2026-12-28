@@ -2455,11 +2455,11 @@ t_fs_finish_after_merge() {
 }
 
 t_fs_done_keeps_chip() {
-  # Given: #42 a fix ticket of size S, checked once; then closed, and the
-  # store without #42, as a sweep leaves it
-  fs_setup; fs_issue 42 OPEN '["size/S"]' '[]' '[]' '[]' '[fix] Export orders'; fs_start 42
+  # Given: #42 a fix ticket of size S whose title has no type word, checked
+  # once; then closed, and the store without #42, as a sweep leaves it
+  fs_setup; fs_issue 42 OPEN '["size/S","type/fix"]' '[]' '[]' '[]' 'Chat: a table keeps its header'; fs_start 42
   fs_go check acme/app
-  fs_issue 42 CLOSED '[]' '[]' '[]' '[]' '[fix] Export orders'
+  fs_issue 42 CLOSED '[]' '[]' '[]' '[]' 'Chat: a table keeps its header'
   # When
   fs_go check acme/app
   # Then
@@ -2467,12 +2467,14 @@ t_fs_done_keeps_chip() {
 }
 
 t_fs_closed_no_saved_chip() {
-  # Given: #43 a closed fix with no label and no check before; #44 a seed
-  fs_setup; fs_issue 43 CLOSED '[]' '[]' '[]' '[]' '[fix] Export orders'; fs_issue 44 OPEN '["seed"]'; fs_start 43 44
+  # Given: #43 a closed fix with no label and no check before; #44 a seed;
+  # #45 closed as #43 is, its title with no type word
+  fs_setup; fs_issue 43 CLOSED '[]' '[]' '[]' '[]' '[fix] Export orders'; fs_issue 44 OPEN '["seed"]'
+  fs_issue 45 CLOSED '[]' '[]' '[]' '[]' 'Chat: a table keeps its header'; fs_start 43 44 45
   # When
   fs_go check acme/app
   # Then
-  eq chip fix "$(fs_board -r '.issues[] | select(.number == 43) | .chip')"
+  eq chips "fix ticket" "$(fs_board -r '[.issues[] | select(.number != 44) | .chip] | join(" ")')"
 }
 
 cases=(
