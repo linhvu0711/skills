@@ -39,9 +39,9 @@ Name each issue or PR any way: a URL, `42`, `#42`, `issue 42`, `PR 80`, or words
 
    Then prune old plans: `python3 scripts/prune.py`. It deletes the files of every plan whose issues are all closed. Its result never stops the run. Chat gets its last line only when it pruned something or printed a `stray` line; name the strays.
 
-2. **Read the issue.** `gh issue view <n> --json number,title,body,comments`, then its labels from the Label store, `python3 ../../core/github/label_store.py show <owner/repo> <n>...`, for `ready-to-build` and `manual`. Read the comments too; a later comment can change a line. Carrying `ready-to-build`: the **short path**, `plan.md` § Ready-to-build. The Steps are trusted. Step 4 asks only what that section lists, step 5 runs as written, step 6 closes only the issue's `Open` lines, steps 7 to 10 run as written.
+2. **Read the issue.** `gh issue view <n> --json number,title,body,comments`, then its labels from the Label store, `python3 ../../core/github/label_store.py show <owner/repo> <n>...`, for its type, `ready-to-build`, and `manual`. Read the comments too; a later comment can change a line. Carrying `ready-to-build`: the **short path**, `plan.md` § Ready-to-build. The Steps are trusted. Step 4 asks only what that section lists, step 5 runs as written, step 6 closes only the issue's `Open` lines, steps 7 to 10 run as written.
 
-   The title's leading word is the issue's type, read through the repo's `words` map, per `plan.md` § Type variants, its opening lines. A `fix`, a `refactor`, or a `perf` also follows the part of § Type variants for its type, `plan.md` § fix, § refactor, or § perf: step 4 asks what that section adds, and steps 7 and 8 hold its rules.
+   The issue's type is read per `../../core/github/issue-rules.md` § Types: its label, else its title's type word, else its body. A `fix`, a `refactor`, or a `perf` also follows the part of § Type variants for its type, `plan.md` § fix, § refactor, or § perf: step 4 asks what that section adds, and steps 7 and 8 hold its rules.
 
    Several tickets: read the parent, when there is one, and every ticket, each with its comments, by the command above, first one first. A bare epic: list the tickets first, `gh issue view <P> --json subIssues -q '.subIssues.nodes[] | select(.state == "OPEN") | .number'`, and put them in the parent body's order (the `## Phases` tables, top to bottom). Say the list before you go on, so the user sees what the plan holds.
 
@@ -55,10 +55,10 @@ Name each issue or PR any way: a URL, `42`, `#42`, `issue 42`, `PR 80`, or words
 
    `claims.py` exits 1, or `gh api user` fails: say `Could not check who is on #<n>: <its error line>.`, ask in one line whether to go on, and wait. Yes: go on. No: remove the base copy and stop.
 
-   **Chat plan.** No issue to read: write the **brief** from the chat instead, per `../../core/github/issue-rules.md`: a `Title` (§ Title, the repo's style), a `Task` in one to three lines, the `Done when` lines (§ Done when), the `Known` and `Open` lines of § Context, and a size (§ Size). A chat plan has no Steps and takes no short path, whatever its size. The facts are only what the chat said or ran; nothing is made up to fill a line. Its slug is picked free, per `../../core/plan/plan-page.md` § Files, before step 9 writes a file. From here on, the brief stands for the issue: its `Done when` lines, `Known` lines, and `Open` lines are read as an issue's are. Print it in chat in this shape and go on, with no wait:
+   **Chat plan.** No issue to read: write the **brief** from the chat instead, per `../../core/github/issue-rules.md`: a `Title` (§ Title), a type (§ Types), a `Task` in one to three lines, the `Done when` lines (§ Done when), the `Known` and `Open` lines of § Context, and a size (§ Size). A chat plan has no Steps and takes no short path, whatever its size. The facts are only what the chat said or ran; nothing is made up to fill a line. Its slug is picked free, per `../../core/plan/plan-page.md` § Files, before step 9 writes a file. From here on, the brief stands for the issue: its `Done when` lines, `Known` lines, and `Open` lines are read as an issue's are. Print it in chat in this shape and go on, with no wait:
 
    ```
-   Brief: [feat] Export orders as CSV · size/M
+   Brief: [feat] Export orders as CSV · feat · size/M
    Task: staff can download the orders list as a CSV file
    Done when:
    - the Export menu offers CSV next to JSON

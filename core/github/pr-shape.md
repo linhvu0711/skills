@@ -7,7 +7,9 @@ Every pull request has this shape: a branch, a title, and a body.
 
 ### Title
 
-The shape of a commit summary, `type(scope): summary`, naming the whole change, as in `feat(todos): undo delete, clear done, due badges`. The summary names what the change gets a user or a caller, not how it works inside: `perf(server): cut websocket frames by 70% with gzip`, not `perf(server): negotiate permessage-deflate on the websocket`. Imperative, lower case, no period, 72 characters at most. A change that breaks a caller, a config, or a deploy puts `!` before the colon, as in `feat(cli)!: rename --out to --output`, and its body has `## Breaking changes`.
+The repo's own title shape comes first, the one your instructions name for this PR. They name none: ours, the shape of a commit summary, `type(scope): summary`, as in `feat(todos): undo delete, clear done, due badges`, imperative, lower case, no period.
+
+In any shape, the title names the whole change in 72 characters at most, and says what it gets a user or a caller, not how it works inside: `perf(server): cut websocket frames by 70% with gzip`, not `perf(server): negotiate permessage-deflate on the websocket`. A change that breaks a caller, a config, or a deploy has `## Breaking changes` in its body, and a `type(scope): summary` title, ours or the repo's, puts `!` before the colon, as in `feat(cli)!: rename --out to --output`.
 
 ### Body
 
@@ -75,7 +77,7 @@ The parts, in this order. `Summary`, `Where to look`, and `Proof` are always the
    - a choice they may question, with its reason: a decision made during the work, or a surprise that changed what the code does (the code was not what the plan or the issue said, and the change went another way).
 
    The diff already lists the files; the bullets point. A PR whose diff is one place that the Summary already names keeps only the `Risk` line.
-5. **`## Breaking changes`**: what else must happen for the change to work. Who it breaks and what they do now; a migration to run; an env var or a config to set; the order to deploy in. Undo steps only when a revert of the PR does not undo it, as with a data migration: the steps alone, since the `Risk` line already says a revert cannot undo it. This part and the `!` in the title go together: one is there exactly when the other is.
+5. **`## Breaking changes`**: what else must happen for the change to work. Who it breaks and what they do now; a migration to run; an env var or a config to set; the order to deploy in. Undo steps only when a revert of the PR does not undo it, as with a data migration: the steps alone, since the `Risk` line already says a revert cannot undo it. In a `type(scope): summary` title, this part and the `!` go together: one is there exactly when the other is.
 6. **`## Proof`**: the evidence that the change does what it says.
    - The issue or the plan has Done-when lines: one table, one row per Done-when line, in order. A fix's first row is its Repro, as in the plan's Proof table. Columns: `#`, `Behavior`, `Test`. `Behavior` is the Done-when line verbatim. `Test` is the test file's name and the case name, as `` `todos.test.ts` "adds a todo" ``, with no folder, linked to its lines at the head commit the body is written for; or the command and its output in a fenced block, run on the head commit; or the URL of the CI run on the head commit. The words `see the Actions run` with no URL are not proof. A test link is `https://github.com/<owner>/<repo>/blob/<sha>/<path>#L<a>-L<b>`: `<sha>` the full 40-character head SHA, `<a>` to `<b>` the test case's lines at that commit. A link at the branch breaks: a later commit or rebase moves the lines, and the link opens the wrong test. A body written again after a push links at the new head.
    - No Done-when lines: a list of the checks that ran on the head commit. Each item is the command, the short SHA, and the result, or a test the PR added or changed, linked. The list holds only checks that ran.
@@ -123,4 +125,4 @@ No label. The PR's size is the count script's letter for its own diff against it
 
 ### A repo's own PR template
 
-A repo with a PR template (`.github/pull_request_template.md`, or a file under `.github/PULL_REQUEST_TEMPLATE/`) keeps its structure. Each part above goes under the template heading that matches it best; a part with no match goes at the end under its own heading, except `## Demo`, which goes right after the heading that holds the Summary, or first when none does. A template heading with nothing to say is left out. A checkbox stays, ticked only when it is true. The branch, the title, and the label follow this shape as written.
+A repo with a PR template (`.github/pull_request_template.md`, or a file under `.github/PULL_REQUEST_TEMPLATE/`) keeps its structure. Each part above goes under the template heading that matches it best; a part with no match goes at the end under its own heading, except `## Demo`, which goes right after the heading that holds the Summary, or first when none does. A template heading with nothing to say is left out. A checkbox stays, ticked only when it is true. The branch and the label follow this shape as written, and the title follows § Title.

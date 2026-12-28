@@ -12,18 +12,17 @@ Write one small GitHub issue that holds a raw thing. Two kinds:
 - a **seed**: an idea. A feature, a refactor, a cleanup, anything that could be done. Nobody has decided to do it. It may be dropped.
 - a **bug**: a thing seen broken. Behaviour that is wrong today. Nobody has decided how it must behave after a fix; that is what `/file-issue` writes when it turns the bug into a `fix` ticket.
 
-Both are raw: neither is a typed ticket, and `[bug]` is not `[fix]`. The point is speed and low noise. File it and get out.
+Both are raw: neither is a typed ticket, and a bug is not a `fix`. The point is speed and low noise. File it and get out.
 
 ## Hard rules
 
-- **Seed or bug, nothing else.** The nine real types (`feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `chore`, `spike`, `task`, per `../../core/github/issue-rules.md` § Types), `improve`, and every other word mean "decided". A seed and a bug are not decided.
+- **Seed or bug, nothing else.** The nine real types (`feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `chore`, `spike`, `task`, per `../../core/github/issue-rules.md` § Types), `improve`, and every other word mean "decided". A seed and a bug are not decided. The label holds the kind; the title shows the word step 3 gives, which a repo's written rule can make another one.
 - **The kind comes from the words.** It is a bug when the text says something behaves wrong today: `bug:`, "broken", "wrong", "crashes", "fails", "shows X but should Y", a stack trace, a review finding that is true. Anything else is a seed. Not sure: seed.
 - **Priority is optional.** A priority the user stated (step 2) becomes the priority label. None stated: no priority label, no question, no guess.
 - **No diagnosis. No plan.** Do not root-cause, estimate, propose an approach, or write acceptance criteria. A cause the chat already proved by running something is a fact for Context; a cause it only suspects goes on one `Open:` line.
-- **No digging.** Use only what is already in the conversation: no code reads, no searches. The mechanical steps in `../../core/github/issue-rules.md` § Written for a stranger (the commit lookup, the GitHub check, the upload) are not digging; run them.
+- **No digging.** Use only what is already in the conversation: no code reads, no searches. The mechanical steps in `../../core/github/issue-rules.md` § Written for a stranger (the commit lookup, the GitHub check, the upload) and the title facts of step 3 are not digging; run them.
 - **Written for a stranger.** The reader has neither this chat nor this machine. Follow `../../core/github/issue-rules.md` § Written for a stranger: nothing local, no session words, code by permalink, evidence in the issue, environment when it matters, proven apart from guessed.
 - **One question at most:** "Which repo?", when it cannot be determined.
-- **Learn the repo convention once.** It is saved per repo. Do not re-read old issues on a repo that already has a saved entry.
 - **Labels:** the kind's label, `seed` or `bug`, plus `p<N>` only when the user gave a priority. They go to the Label store on this computer, never on GitHub, per `../../core/github/issue-rules.md` § Labels. Never any other label.
 - **No assignee** unless the user names someone, per `../../core/github/issue-rules.md` § Assignee. No milestone, no project board.
 - **Never edit or close existing issues.**
@@ -53,41 +52,9 @@ Read the user's words onto one level:
 
 None of these: no priority. Continue with the kind's label only.
 
-### 3. Load or learn the repo convention
+### 3. Get the title shape
 
-```bash
-CONV="../../core/github/issue_conventions.py"
-python3 "$CONV" seed-get owner/repo
-```
-
-**Hit** (exit 0, prints JSON with `prefix`): use it and go to step 4, skipping the learning command. The bug prefix is the seed prefix with the word swapped: `[seed] ` gives `[bug] `, `seed: ` gives `bug: `.
-
-The script keeps the `prefix` in capture's own store (`~/.config/capture/conventions.json`); leave the file to it.
-
-**Miss** (prints `MISS`, exit 3), or the user said `--relearn` / "relearn": learn it now, once.
-
-```bash
-python3 "$CONV" seed-forget owner/repo   # only for --relearn
-gh issue list --repo owner/repo --state all --limit 30 --json title -q '.[].title'
-```
-
-Prefix shape from the titles:
-
-| Most titles look like          | Use          |
-|--------------------------------|--------------|
-| `[BUG] …`, `[FEAT] …`          | `[seed] …`   |
-| `bug: …`, `feat(scope): …`     | `seed: …`    |
-| No clear pattern, or no issues | `[seed] …`   |
-
-The word is always `seed` (or `bug` for a bug), lowercase, like the type words in the repo. Only the wrapping follows the repo.
-
-Save it:
-
-```bash
-python3 "$CONV" seed-set owner/repo --prefix "[seed] " --sampled <number of titles seen>
-```
-
-Save only when at least 5 titles were seen. With fewer, use the defaults above for this run and save nothing, so the repo is learned again once it has real history.
+Per `../../core/github/titles.md`, for an `issue`, with the word `seed` or `bug`. Done when you know the shape and if the word shows in it.
 
 ### 4. Quick duplicate check
 
@@ -101,7 +68,7 @@ A result that is clearly the same thing: show it to the user and stop. Otherwise
 
 ### 5. Write the title and body
 
-The title is the kind's prefix plus a short noun phrase, under 70 characters, no trailing period. Examples: `[seed] Cache user avatars on the profile page`, `[bug] Nightly job skips rows with null email`. The priority goes in the label, not the title.
+The title says the thing in a short noun phrase, in the shape of step 3: `[bug] Nightly job skips rows with null email`, or `Nightly job: rows with null email are skipped` in a repo that writes `Area: what you see`. The priority goes in the label, not the title.
 
 Write the body to a temp file and pass it with `--body-file`. Keep it short, and write it for a stranger (Hard rules). A seed has three sections, a bug four. A seed:
 
@@ -180,13 +147,6 @@ printf "%s" "<url>" | bash ../../core/copy.sh
 Any other exit than 0: `Captured: <url> (clipboard copy skipped)`.
 
 Nothing else, except the `Screenshot not attached` note from step 6 when it applies. No summary of the body, no next steps.
-
-## Edge cases, handled
-
-- **Store file missing or corrupt.** The store is treated as empty; a corrupt file is moved aside to `<name>.bak-<time>` and the get returns `MISS`. Learn again.
-- **Repo renamed or moved.** `gh repo view` returns the new name, which is a miss. It gets learned under the new name. The old entry is harmless.
-- **Repo had no history when first seen.** Nothing was saved (under 5 titles), so it gets learned properly later.
-- **User wants a fresh read.** `--relearn` or the word "relearn" in the request forces step 3 to run again.
 
 ## Examples
 

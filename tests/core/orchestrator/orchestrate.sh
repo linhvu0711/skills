@@ -73,13 +73,13 @@ fs_issue() {
 }
 
 # fs_in <thread> <command> <owner/repo> <args...>: orchestrate.sh from T, inside
-# T3 Code, said in that thread, with the search root, the repo map, the
-# orchestrator home, and the issue conventions store inside T.
+# T3 Code, said in that thread, with the search root, the repo map, and
+# the orchestrator home inside T.
 fs_in() {
   local th="$1" c="$2" r="$3"
   shift 3
   cd "$T"
-  run env T3CODE_CLI_PATH="$T/bin/t3" KICKOFF_DEV_ROOT="$T/dev" KICKOFF_REPO_MAP="$T/map.tsv" GH_ISSUE_STORE="$T/conv.json" \
+  run env T3CODE_CLI_PATH="$T/bin/t3" KICKOFF_DEV_ROOT="$T/dev" KICKOFF_REPO_MAP="$T/map.tsv" \
     ORCHESTRATE_HOME="$T/orchestrate" GIT_ALLOW_PROTOCOL=file bash "$F" "$c" "$r" --thread "$th" "$@"
 }
 
@@ -169,7 +169,7 @@ t_fs_start_uses_default_home() {
   fs_setup; fs_issue 42 OPEN '["size/L","difficulty/medium"]'
   # When
   cd "$T"
-  run env -u ORCHESTRATE_HOME HOME="$T" T3CODE_CLI_PATH="$T/bin/t3" KICKOFF_DEV_ROOT="$T/dev" KICKOFF_REPO_MAP="$T/map.tsv" GH_ISSUE_STORE="$T/conv.json" \
+  run env -u ORCHESTRATE_HOME HOME="$T" T3CODE_CLI_PATH="$T/bin/t3" KICKOFF_DEV_ROOT="$T/dev" KICKOFF_REPO_MAP="$T/map.tsv" \
     GIT_ALLOW_PROTOCOL=file bash "$F" start acme/app --thread f1 --skill ship-set --name "#42" --env e1 42
   # Then
   eq runs 1 "$(ls -1 "$T/.config/ship-runs/acme-app" 2>/dev/null | wc -l | tr -d ' ')"
@@ -2455,11 +2455,11 @@ t_fs_finish_after_merge() {
 }
 
 t_fs_done_keeps_chip() {
-  # Given: #42 a fix ticket of size S, checked once; then closed, and the
-  # store without #42, as a sweep leaves it
-  fs_setup; fs_issue 42 OPEN '["size/S"]' '[]' '[]' '[]' '[fix] Export orders'; fs_start 42
+  # Given: #42 a fix ticket of size S whose title has no type word, checked
+  # once; then closed, and the store without #42, as a sweep leaves it
+  fs_setup; fs_issue 42 OPEN '["size/S","type/fix"]' '[]' '[]' '[]' 'Chat: a table keeps its header'; fs_start 42
   fs_go check acme/app
-  fs_issue 42 CLOSED '[]' '[]' '[]' '[]' '[fix] Export orders'
+  fs_issue 42 CLOSED '[]' '[]' '[]' '[]' 'Chat: a table keeps its header'
   # When
   fs_go check acme/app
   # Then
@@ -2467,12 +2467,14 @@ t_fs_done_keeps_chip() {
 }
 
 t_fs_closed_no_saved_chip() {
-  # Given: #43 a closed fix with no label and no check before; #44 a seed
-  fs_setup; fs_issue 43 CLOSED '[]' '[]' '[]' '[]' '[fix] Export orders'; fs_issue 44 OPEN '["seed"]'; fs_start 43 44
+  # Given: #43 a closed fix with no label and no check before; #44 a seed;
+  # #45 closed as #43 is, its title with no type word
+  fs_setup; fs_issue 43 CLOSED '[]' '[]' '[]' '[]' '[fix] Export orders'; fs_issue 44 OPEN '["seed"]'
+  fs_issue 45 CLOSED '[]' '[]' '[]' '[]' 'Chat: a table keeps its header'; fs_start 43 44 45
   # When
   fs_go check acme/app
   # Then
-  eq chip fix "$(fs_board -r '.issues[] | select(.number == 43) | .chip')"
+  eq chips "fix ticket" "$(fs_board -r '[.issues[] | select(.number != 44) | .chip] | join(" ")')"
 }
 
 cases=(

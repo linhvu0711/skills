@@ -56,8 +56,12 @@ _Avoid_: personal gate
 **Hook line**:
 A line at the top of a hook file that says when one harness runs it: the harness, the event, and an optional match and time limit. `scripts/link.sh` reads it.
 
+**Title shape**:
+The pattern a repo's titles follow, one for its PRs and one for its issues: from its written rule, else from the shape most of its recent titles share. A repo with neither gets ours. `core/github/titles.md` picks it.
+_Avoid_: title style, prefix convention
+
 **PR shape**:
-The title and body that every pull request opened by these skills follows. It is kept once, in `core/github/pr-shape.md`.
+The branch, title, and body that every pull request opened by these skills follows. Its title gives way to the repo's own title shape. It is kept once, in `core/github/pr-shape.md`.
 _Avoid_: PR template (that is a repo's own `.github/pull_request_template.md`)
 
 **Demo**:

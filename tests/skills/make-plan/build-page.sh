@@ -11,7 +11,7 @@ whole_plan() {
   T="$(cd "$(mktemp -d)" && pwd -P)"
   cat > "$T/plan-acme-shop-42.md" <<'EOF'
 # Plan: #42 [feat] Export orders as CSV
-Size: size/S    Date: 2026-12-01
+Size: size/S    Type: feat    Date: 2026-12-01
 
 ## Review
 Change:   the orders list exports JSON only → it exports CSV too
@@ -93,6 +93,18 @@ t_build_page_refuses_no_gates() {
   eq page no "$([ -e "$T/plan-acme-shop-42.html" ] && echo yes || echo no)"
 }
 
+t_build_page_perf_needs_block() {
+  # Given: a whole plan of a perf ticket whose title has no type word
+  whole_plan
+  sed -i.bak -e 's/^# Plan: .*/# Plan: #42 Orders: the list opens in under a second/' -e 's/Type: feat/Type: perf/' "$T/plan-acme-shop-42.md"
+  # When
+  build_page "$T/plan-acme-shop-42.md"
+  # Then
+  eq exit 1 "$code"
+  has stderr '## Perf' "$err"
+  eq page no "$([ -e "$T/plan-acme-shop-42.html" ] && echo yes || echo no)"
+}
+
 t_build_page_refuses_stack() {
   # Given: a whole plan with a Stack block above its Review
   whole_plan
@@ -149,6 +161,7 @@ EOF
 
 cases=(
   "build_page refuses a plan with no Gates|t_build_page_refuses_no_gates"
+  "a perf plan with no type word in its title needs a Perf block|t_build_page_perf_needs_block"
   "build_page refuses a plan with a Stack block|t_build_page_refuses_stack"
   "build_page builds a whole plan|t_build_page_builds_whole_plan"
   "build_page names a bad Proof row, Proved line, and grid|t_build_page_names_bad_records"

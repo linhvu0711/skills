@@ -58,7 +58,7 @@ No issue named, no build yet, and the plan of #42 is in this chat: § No issue c
 
 **User:** after a long chat that settled a CSV export for orders, with no issue: `/ship the CSV export`.
 
-No build, no plan: § No issue case 3. make-plan's chat form prints `Brief: [feat] Export orders as CSV · size/M` with its Done-when lines, the gate passes, the plan is `plan-acme-shop-chat-export-orders-csv.md`, and step 2 picks `ready` with no wait. `Route: local (2 walks)`. Branch `feat/export-orders-csv`; the PR has no `Closes` line. Report.
+No build, no plan: § No issue case 3. make-plan's chat form prints `Brief: [feat] Export orders as CSV · feat · size/M` with its Done-when lines, the gate passes, the plan is `plan-acme-shop-chat-export-orders-csv.md`, and step 2 picks `ready` with no wait. `Route: local (2 walks)`. Branch `feat/export-orders-csv`; the PR has no `Closes` line. Report.
 
 **User:** `/ship devin` after the same chat.
 

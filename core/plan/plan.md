@@ -24,7 +24,7 @@ Write every block in this order. Drop a block only when no probe ran (`Proved`),
 
 ```markdown
 # Plan: #<n> <issue title>
-Size: size/<x>    Date: YYYY-MM-DD
+Size: size/<x>    Type: <type>    Date: YYYY-MM-DD
 
 ## Review
 Change:   <before> → <after>, a few lines
@@ -195,7 +195,7 @@ In a plan of several tickets, each labelled ticket's Steps become its own slices
 
 ## Type variants
 
-The shape above proves new behavior works, as a `feat` needs. Three types need other proof: a `fix` proves the old bug is gone, a `refactor` proves nothing changed, and a `perf` proves a number moved. The type is the leading word of the issue's title, per `../github/issue-rules.md` § Types. A repo that writes another word for a type keeps it in the `words` map of `python3 ../github/issue_conventions.py get <owner/repo>`, as `bug` for `fix`; that word is read as the type it stands for. A `fix`, `refactor`, or `perf` issue adds the rules of its type below to every other rule in this file, on the full path and the short one. A Step of a `ready-to-build` issue that breaks one of these rules is a choice the issue got wrong, and ends the short path as § Ready-to-build says.
+The shape above proves new behavior works, as a `feat` needs. Three types need other proof: a `fix` proves the old bug is gone, a `refactor` proves nothing changed, and a `perf` proves a number moved. The plan's `Type:` names it, the one place a plan says it: an issue's type, read per `../github/issue-rules.md` § Types, or for a plan of several tickets the type of the change as a whole. A `fix`, `refactor`, or `perf` issue adds the rules of its type below to every other rule in this file, on the full path and the short one. A Step of a `ready-to-build` issue that breaks one of these rules is a choice the issue got wrong, and ends the short path as § Ready-to-build says.
 
 ### fix
 

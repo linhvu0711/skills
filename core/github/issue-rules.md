@@ -34,7 +34,7 @@ Any one missing: stop. List the gaps in one short block, each as the question wh
 
 ## Types
 
-Nine. The type is the leading word of the title.
+Nine. A ticket's type is the first that is there: its `type/<type>` label in the Label store; the title's leading word in brackets or before a colon, as in `[fix] …` or `fix(scope): …`, when it is one of the nine, with `bug` read as `fix`; else the type this table gives its body. `type_of` in `../route/labels.sh` reads the first two for scripts.
 
 | Type | Use when |
 |---|---|
@@ -56,11 +56,7 @@ A ticket is **pure**: all code, or all human work. Walk the Done when list and a
 
 ## Title
 
-`<prefix><noun phrase>`, under 70 characters, no trailing period.
-
-- **Style** comes from the repo convention (`style`): `bracket` gives `[feat] Export orders as CSV`, `colon` gives `feat: export orders as CSV`.
-- **Word** is the type name, unless the convention maps it (`words`, e.g. the repo writes `bug:` where we write `fix:`).
-- The epic parent uses `epic` in the type slot: `[epic] …` or `epic: …`.
+Per `titles.md`, the file next to this one, for an `issue`: the repo's own shape first, `[feat] Export orders as CSV` when it has none. Bring it the ticket's type, or `epic` for an epic parent, and a noun phrase that names what the ticket delivers.
 
 Priority and size never appear in the title. They are labels.
 
@@ -108,7 +104,7 @@ An issue's labels live in the Label store on this computer, never on GitHub. Wri
 - **Priority**: `p0`, `p1`, `p2`, or `p3`, only when the user named one in this request. Words map as in the table below. Never ask for one, never infer one.
 - **Ready to build**: `ready-to-build`, on every ticket that carries Steps (see Size). It says the Steps are final. `make-plan` reads it as "trust the Steps" and takes its short path (`../plan/plan.md` § Ready-to-build); the ticket still gets a plan before it goes to an executor. Never on a `task`, even though a task always carries Steps: the label means code steps a plan can be built from.
 - **Manual**: `manual`, on every `task` and on nothing else. It is the one label a task carries: no size, no `ready-to-build`. `make-plan` skips tickets that carry it, and lists them before planning an epic or a run.
-- **Type**: no label. The prefix carries the type. When the repo (an org repo) has issue types matching ours, pass `--type <Name>` to `gh issue create`.
+- **Type**: one, `type/<type>`, on every code ticket, since a repo's title shape may have no place for a type. Never on a `task` or an epic parent. When the repo (an org repo) has issue types matching ours, pass `--type <Name>` to `gh issue create`.
 
 | User says | Level |
 |---|---|
@@ -323,24 +319,6 @@ Reach for the code only when the chat leaves a size fact or a Context fact unkno
 ## Repo convention
 
 `owner/repo` in this file is the repo the gate's Where line found. Every `gh` command here names it with `--repo`, so a run in one checkout files into another.
-
-Load once per repo, with `issue_conventions.py`, the script next to this file:
-
-```bash
-CONV="issue_conventions.py"
-python3 "$CONV" get owner/repo
-```
-
-**Hit**: use it. **Miss**, or the user said "relearn": learn now.
-
-```bash
-gh issue list --repo owner/repo --state all --limit 30 --json title -q '.[].title'
-```
-
-- `style`: most titles look like `[bug] …` gives `bracket`; `bug: …` or `feat(scope): …` gives `colon`; no pattern gives `bracket`.
-- `words`: when the repo's titles use a different word for one of our types (`bug` for `fix`, `feature` for `feat`), record it.
-
-Save with `set` only when at least 5 titles were seen; otherwise use the defaults for this run and leave the store empty so the repo is learned later.
 
 **PR size label.** make-pr, ready-pr, and build-in-cloud first look for a size workflow on the PR's base branch, whatever the checkout is on: `git fetch --quiet origin <base>`, then `git grep -il size origin/<base> -- .github/workflows`, and read each hit with `git show <hit>`; a hit already reads `origin/<base>:<path>`. A workflow that puts size labels on PRs (`pr-size-labeler`, `size-label`, a `labeler` with size rules, or its own script) is a size workflow, and it owns the label. Its label names come from its config, mapped onto XS to XXL by name, matched case folded: `size/S`, `Size: Small`, `effort-large`, or a bare `S`; one with fewer bands has only those.
 

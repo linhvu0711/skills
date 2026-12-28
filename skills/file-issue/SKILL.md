@@ -5,7 +5,7 @@ description: "Turn the current conversation into one typed, sized GitHub issue a
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
-Read `../../core/github/issue-rules.md` first. It holds the gate, types, sizes, labels, body template, lookup rule, repo convention, duplicate check, and report. This file is the order of operations.
+Read `../../core/github/issue-rules.md` first. It holds the gate, types, sizes, labels, title rule, body template, lookup rule, duplicate check, and report. This file is the order of operations.
 
 ## Steps
 
@@ -13,7 +13,7 @@ Read `../../core/github/issue-rules.md` first. It holds the gate, types, sizes, 
    - **Raw**: nobody has decided what to build, or how a broken thing must behave after the fix: a loose idea, or a bug seen with no agreed fix. And the chat names no origin, per the rules file § Duplicates and seeds. Start the `capture` skill, with the thing in the chat's words. After its `Captured:` line, add one line, `Not a ticket yet: <the gate's first gap>.`, and stop.
    - **Decided**: anything else, such as agreed work with a missing unhappy path, or a thing whose origin issue is named. List the gaps and stop, per the rules file.
 
-2. **Repo convention.** Load it, or learn it once. Done when `style` is known.
+2. **Title shape.** Per the rules file § Title. Done when the shape is known.
 
 3. **Type and size.** Pick the type from the table. Size: the estimate line, per the rules file § Size. When a size fact is unknown, run the one lookup round, then decide. When the ticket looks XS or S, the same round also fetches the lines, the pattern to copy (the Standard's way first, per the rules file § Lookup), and the test, so Steps can be written. Work whose parts can ship on their own, each with its own goal: give the estimate line, say `file-epic` is the tool for it, and stop. Nothing is created. Focused work is one ticket at any size, XXL too, with `size/XXL`. Difficulty: per the rules file § Difficulty, from the facts this step holds. `task`: no size and no Difficulty. The lookup round goes to the platform's docs instead, per the rules file § Lookup, so Steps can be written.
 
@@ -25,10 +25,10 @@ Read `../../core/github/issue-rules.md` first. It holds the gate, types, sizes, 
 
    ```bash
    gh issue create --repo owner/repo --title "<title>" --body-file "$f" [--assignee <login>] [--type <Name>]
-   python3 ../../core/github/label_store.py set owner/repo <n> size/<X> difficulty/<level> [ready-to-build] [p<N>]
+   python3 ../../core/github/label_store.py set owner/repo <n> type/<type> size/<X> difficulty/<level> [ready-to-build] [p<N>]
    ```
 
-   `<n>` is the number at the end of the URL `gh` prints. `--assignee <login>` only when the user named someone, per the rules file § Assignee. `ready-to-build` goes on every ticket that has Steps, and on no other. A `task` is the exception: its only label is `manual`, no size label and no difficulty label. The labels go to the Label store on this computer, never on GitHub, per the rules file § Labels; a store write that fails follows that section.
+   `<n>` is the number at the end of the URL `gh` prints. `--assignee <login>` only when the user named someone, per the rules file § Assignee. `ready-to-build` goes on every ticket that has Steps, and on no other. A `task` is the exception: its only label is `manual`, no type, size, or difficulty label. The labels go to the Label store on this computer, never on GitHub, per the rules file § Labels; a store write that fails follows that section.
 
    An assignee failure: per the rules file § Assignee, Check first and Never twice. Any other failure: show the error, stop.
 
@@ -38,11 +38,11 @@ Read `../../core/github/issue-rules.md` first. It holds the gate, types, sizes, 
 
 **User:** `/file-issue` after a chat that settled how order export should work, named `src/orders/export.ts:40`, and said "p1".
 
-Title `[feat] Export orders as CSV from the orders page`. Labels `size/M`, `p1`. Body: What to build in two sentences, six Done-when boxes (four happy, one for the empty list, one for a failed export copying the toast at `ErrorToast.tsx:12`), Scope with the PDF export and "no permission" named as out, Context with the file and the glossary term `Order`. One line back with the URL.
+Title `[feat] Export orders as CSV from the orders page`. Labels `type/feat`, `size/M`, `p1`. Body: What to build in two sentences, six Done-when boxes (four happy, one for the empty list, one for a failed export copying the toast at `ErrorToast.tsx:12`), Scope with the PDF export and "no permission" named as out, Context with the file and the glossary term `Order`. One line back with the URL.
 
 **User:** `/file-issue` after a chat that found the CSV export writes dates as epoch numbers, and pinned it to `src/orders/export.ts:57` and the `formatDate` helper in `src/lib/date.ts:12`.
 
-Size XS: one file, one test. Title `[FIX] CSV export shows dates as epoch numbers`. Labels `size/XS`, `ready-to-build`. Body has Expected, Actual, Repro, two Done-when boxes, and three Steps: wrap the value at `export.ts:57` in `formatDate` like `export.ts:49` already does, add case `formats createdAt as ISO date` to `export.test.ts`, run `pnpm test export`. One line back with the URL.
+Size XS: one file, one test. Title `[FIX] CSV export shows dates as epoch numbers`. Labels `type/fix`, `size/XS`, `ready-to-build`. Body has Expected, Actual, Repro, two Done-when boxes, and three Steps: wrap the value at `export.ts:57` in `formatDate` like `export.ts:49` already does, add case `formats createdAt as ISO date` to `export.test.ts`, run `pnpm test export`. One line back with the URL.
 
 **User:** `/file-issue` after a chat that found why `[bug] Checkout button does nothing` (#42) fails in Safari.
 

@@ -282,16 +282,15 @@ errf="$(mktemp)"; obsf="$(mktemp)"; locked=(); tmps=(); trap 'rm -f "$errf" "$ob
 # its type, then ` · <size>` when it has a size label. The daily sweep drops
 # a closed issue's labels from the Label store, so at stage done the chip the
 # last check saved wins, unless it is unlabeled; with none, a done issue with
-# no label shows its type alone. A type is the title's leading word,
-# `[fix] x` or `fix(scope): x`, as issue-rules.md § Title writes it, else
+# no label shows its type alone. The type is type_of's, in labels.sh, else
 # ticket.
 chip() {
   local kind size type
   if [ "$2" = done ] && [ -n "$3" ] && [ "$3" != unlabeled ]; then echo "$3"; return; fi
   read -r kind size <<<"$(issue_kind "$1")"
   if [ "$kind" != ticket ] && { [ "$kind" != unlabeled ] || [ "$2" != done ]; }; then echo "$kind"; return; fi
-  type="$(jq -r '.title | (capture("^\\[(?<t>[A-Za-z]+)\\]") // capture("^(?<t>[A-Za-z]+)(\\([^)]*\\))?!?:") // {t: "ticket"}).t | ascii_downcase' <<<"$1")"
-  echo "$type${size:+ · $size}"
+  type="$(type_of "$1")"
+  echo "${type:-ticket}${size:+ · $size}"
 }
 
 # The ship mode the user set for issue $n, or "" when the /ship thread picks it.

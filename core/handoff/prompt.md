@@ -9,7 +9,7 @@ full, in this order. `/build-and-prove` writes the file and the session follows 
 full, in this order. `devin.sh` sends it as an attachment: Devin's prompt is the head lines (everything above the first `# ` heading) and an `ATTACHMENT:"<url>"` line, and it reads the file whole. So the head lines must stand on their own, and every heading below stays in the file.
 <!-- /devin -->
 <!-- cursor -->
-full, in this order. `cursor.sh` sends the file whole as the prompt text: there is no attachment and no pointer line. The head lines (everything above the first `# ` heading) still open the file, because the rules block reads `Repo`, `Base branch`, and `Size workflow` by name.
+full, in this order. `cursor.sh` sends the file whole as the prompt text: there is no attachment and no pointer line. The head lines (everything above the first `# ` heading) still open the file, because the rules block reads `Repo`, `Base branch`, `Size workflow`, `PR title`, and `Bug title` by name.
 <!-- /cursor -->
 
 ## Skeleton
@@ -27,8 +27,10 @@ Proof folder: ~/.agents/artifacts/proof/acme-shop-42
 <!-- /local -->
 <!-- cloud -->
 Size workflow: none
+PR title: type(scope): summary
+Bug title: [bug] noun phrase
 <!-- /cloud -->
-Issue: #42 <title> (<url>) · size M
+Issue: #42 <title> (<url>) · type feat · size M
 
 # Task
 <What to build, verbatim from the issue. For a fix: Expected, Actual, Repro.>
@@ -90,10 +92,14 @@ The headings are fixed. The rules block refers to them by name.
 
 `Size workflow` names the PR size labels of the repo's own size workflow, as `{{caller}}` read them, `XS <name> · … · XXL <name>` for the bands it has, or `none` when the repo has no size workflow. The executor puts no size label on a PR and creates none. With a size workflow, the PR's size is that workflow's label once its run on the last push is done; with none, it is the count script's letter (§ Size in the rules). `size M` after the issue line is the issue's size letter, `size none` when the issue has no size. The executor uses these only to say when the diff lands on another size than the forecast.
 
+## Titles
+
+`PR title` and `Bug title` give the shape of the PR's title and of the title of a bug issue the executor files, as `{{caller}}` picked them for this repo. A shape that is the repo's own ends with one of the repo's titles, as in `PR title: Area: what you see, as in "Chat: a table keeps its header"`.
+
 <!-- /cloud -->
 ## Several tickets
 
-A plan with a `Tickets:` line builds several tickets as one PR. `Issue:` is the plan's head issue, an epic or the first ticket, with the plan's `Size` letter. Under it a `Tickets:` line names each ticket as `#<n> <title> (<url>)`, joined by ` · `. `# Task` and `# Done when` hold one `## #<n> <title>` part per ticket, in `Tickets` order, with that ticket's What to build or Done-when list verbatim; the Done-when lines are numbered across every ticket, to match the Proof rows. Every other block appears once, as for one ticket.
+A plan with a `Tickets:` line builds several tickets as one PR. `Issue:` is the plan's head issue, an epic or the first ticket, with the plan's `Type` and `Size` letter. Under it a `Tickets:` line names each ticket as `#<n> <title> (<url>)`, joined by ` · `. `# Task` and `# Done when` hold one `## #<n> <title>` part per ticket, in `Tickets` order, with that ticket's What to build or Done-when list verbatim; the Done-when lines are numbered across every ticket, to match the Proof rows. Every other block appears once, as for one ticket.
 
 ## Follow-up
 

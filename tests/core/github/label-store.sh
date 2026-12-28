@@ -71,11 +71,11 @@ t_lst_read_only_repo() {
 
 t_lst_add_swaps_group() {
   # Given
-  fake_gh; echo '[]' > "$FAKE_GH/repo.json"; lst_go add acme/app 12 bug p1 size/S
+  fake_gh; echo '[]' > "$FAKE_GH/repo.json"; lst_go add acme/app 12 bug p1 size/S type/fix
   # When
-  lst_go add acme/app 12 size/M p2 ready-to-build
+  lst_go add acme/app 12 size/M p2 ready-to-build type/perf
   # Then
-  eq stdout '{"12":["bug","p2","ready-to-build","size/M"]}' "$out"
+  eq stdout '{"12":["bug","p2","ready-to-build","size/M","type/perf"]}' "$out"
 }
 
 t_lst_add_twice() {
