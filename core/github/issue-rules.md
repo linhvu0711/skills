@@ -56,11 +56,7 @@ A ticket is **pure**: all code, or all human work. Walk the Done when list and a
 
 ## Title
 
-`<prefix><noun phrase>`, under 70 characters, no trailing period.
-
-- **Style** comes from the repo convention (`style`): `bracket` gives `[feat] Export orders as CSV`, `colon` gives `feat: export orders as CSV`.
-- **Word** is the type name, unless the convention maps it (`words`, e.g. the repo writes `bug:` where we write `fix:`).
-- The epic parent uses `epic` in the type slot: `[epic] …` or `epic: …`.
+Per `titles.md`, the file next to this one, for an `issue`: the repo's own shape first, `[feat] Export orders as CSV` when it has none. Bring it the ticket's type, or `epic` for an epic parent, and a noun phrase that names what the ticket delivers.
 
 Priority and size never appear in the title. They are labels.
 
@@ -323,24 +319,6 @@ Reach for the code only when the chat leaves a size fact or a Context fact unkno
 ## Repo convention
 
 `owner/repo` in this file is the repo the gate's Where line found. Every `gh` command here names it with `--repo`, so a run in one checkout files into another.
-
-Load once per repo, with `issue_conventions.py`, the script next to this file:
-
-```bash
-CONV="issue_conventions.py"
-python3 "$CONV" get owner/repo
-```
-
-**Hit**: use it. **Miss**, or the user said "relearn": learn now.
-
-```bash
-gh issue list --repo owner/repo --state all --limit 30 --json title -q '.[].title'
-```
-
-- `style`: most titles look like `[bug] …` gives `bracket`; `bug: …` or `feat(scope): …` gives `colon`; no pattern gives `bracket`.
-- `words`: when the repo's titles use a different word for one of our types (`bug` for `fix`, `feature` for `feat`), record it.
-
-Save with `set` only when at least 5 titles were seen; otherwise use the defaults for this run and leave the store empty so the repo is learned later.
 
 **PR size label.** make-pr, ready-pr, and build-in-cloud first look for a size workflow on the PR's base branch, whatever the checkout is on: `git fetch --quiet origin <base>`, then `git grep -il size origin/<base> -- .github/workflows`, and read each hit with `git show <hit>`; a hit already reads `origin/<base>:<path>`. A workflow that puts size labels on PRs (`pr-size-labeler`, `size-label`, a `labeler` with size rules, or its own script) is a size workflow, and it owns the label. Its label names come from its config, mapped onto XS to XXL by name, matched case folded: `size/S`, `Size: Small`, `effort-large`, or a bare `S`; one with fewer bands has only those.
 

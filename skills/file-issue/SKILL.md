@@ -5,7 +5,7 @@ description: "Turn the current conversation into one typed, sized GitHub issue a
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
-Read `../../core/github/issue-rules.md` first. It holds the gate, types, sizes, labels, body template, lookup rule, repo convention, duplicate check, and report. This file is the order of operations.
+Read `../../core/github/issue-rules.md` first. It holds the gate, types, sizes, labels, title rule, body template, lookup rule, duplicate check, and report. This file is the order of operations.
 
 ## Steps
 
@@ -13,7 +13,7 @@ Read `../../core/github/issue-rules.md` first. It holds the gate, types, sizes, 
    - **Raw**: nobody has decided what to build, or how a broken thing must behave after the fix: a loose idea, or a bug seen with no agreed fix. And the chat names no origin, per the rules file § Duplicates and seeds. Start the `capture` skill, with the thing in the chat's words. After its `Captured:` line, add one line, `Not a ticket yet: <the gate's first gap>.`, and stop.
    - **Decided**: anything else, such as agreed work with a missing unhappy path, or a thing whose origin issue is named. List the gaps and stop, per the rules file.
 
-2. **Repo convention.** Load it, or learn it once. Done when `style` is known.
+2. **Title shape.** Per the rules file § Title. Done when the shape is known.
 
 3. **Type and size.** Pick the type from the table. Size: the estimate line, per the rules file § Size. When a size fact is unknown, run the one lookup round, then decide. When the ticket looks XS or S, the same round also fetches the lines, the pattern to copy (the Standard's way first, per the rules file § Lookup), and the test, so Steps can be written. Work whose parts can ship on their own, each with its own goal: give the estimate line, say `file-epic` is the tool for it, and stop. Nothing is created. Focused work is one ticket at any size, XXL too, with `size/XXL`. Difficulty: per the rules file § Difficulty, from the facts this step holds. `task`: no size and no Difficulty. The lookup round goes to the platform's docs instead, per the rules file § Lookup, so Steps can be written.
 
