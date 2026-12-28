@@ -25,4 +25,4 @@ The first of three that holds:
 - **The shape has a place for a type**, as `fix: …` or `[Bug] …`: the word goes there, in the repo's word for it and its letter case, as `bug` where the repo writes `[bug]` for our `fix`. The repo has no word for it: ours. A written rule that lists the words it allows: the nearest one on the list, as `feat` for a `seed`.
 - **It has none**, as `Area: what you see` or a plain sentence: the title shows no word. The label holds it.
 - **It has an area or a scope**: one the repo's titles use; none fits: the part of the product the title is about, named as the repo names it. A shape that makes it optional: only when one clearly fits.
-- **The rest** says what the caller brought, worded as the repo words it: its mood, its capital letters, its end mark. An issue title is under 70 characters with no trailing period, unless the repo's shape says otherwise.
+- **The rest** says what the caller brought, worded as the repo words it: its mood, its capital letters, its end mark. An issue title is under 70 characters and a PR title 72 at most, with no trailing period, unless the repo's shape says otherwise.
