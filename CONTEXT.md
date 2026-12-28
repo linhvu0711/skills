@@ -61,7 +61,7 @@ The pattern a repo's titles follow, one for its PRs and one for its issues: from
 _Avoid_: title style, prefix convention
 
 **PR shape**:
-The title and body that every pull request opened by these skills follows. It is kept once, in `core/github/pr-shape.md`.
+The branch, title, and body that every pull request opened by these skills follows. Its title gives way to the repo's own title shape. It is kept once, in `core/github/pr-shape.md`.
 _Avoid_: PR template (that is a repo's own `.github/pull_request_template.md`)
 
 **Demo**:
