@@ -73,13 +73,13 @@ fs_issue() {
 }
 
 # fs_in <thread> <command> <owner/repo> <args...>: orchestrate.sh from T, inside
-# T3 Code, said in that thread, with the search root, the repo map, the
-# orchestrator home, and the issue conventions store inside T.
+# T3 Code, said in that thread, with the search root, the repo map, and
+# the orchestrator home inside T.
 fs_in() {
   local th="$1" c="$2" r="$3"
   shift 3
   cd "$T"
-  run env T3CODE_CLI_PATH="$T/bin/t3" KICKOFF_DEV_ROOT="$T/dev" KICKOFF_REPO_MAP="$T/map.tsv" GH_ISSUE_STORE="$T/conv.json" \
+  run env T3CODE_CLI_PATH="$T/bin/t3" KICKOFF_DEV_ROOT="$T/dev" KICKOFF_REPO_MAP="$T/map.tsv" \
     ORCHESTRATE_HOME="$T/orchestrate" GIT_ALLOW_PROTOCOL=file bash "$F" "$c" "$r" --thread "$th" "$@"
 }
 
@@ -169,7 +169,7 @@ t_fs_start_uses_default_home() {
   fs_setup; fs_issue 42 OPEN '["size/L","difficulty/medium"]'
   # When
   cd "$T"
-  run env -u ORCHESTRATE_HOME HOME="$T" T3CODE_CLI_PATH="$T/bin/t3" KICKOFF_DEV_ROOT="$T/dev" KICKOFF_REPO_MAP="$T/map.tsv" GH_ISSUE_STORE="$T/conv.json" \
+  run env -u ORCHESTRATE_HOME HOME="$T" T3CODE_CLI_PATH="$T/bin/t3" KICKOFF_DEV_ROOT="$T/dev" KICKOFF_REPO_MAP="$T/map.tsv" \
     GIT_ALLOW_PROTOCOL=file bash "$F" start acme/app --thread f1 --skill ship-set --name "#42" --env e1 42
   # Then
   eq runs 1 "$(ls -1 "$T/.config/ship-runs/acme-app" 2>/dev/null | wc -l | tr -d ' ')"

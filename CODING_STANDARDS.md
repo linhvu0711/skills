@@ -82,7 +82,7 @@ This file is the Standard: the rules for how code is written in this repo. Read 
 
 ## Config and secrets
 
-- Config comes from env vars named UPPER_SNAKE with a prefix, as `GH_ISSUE_STORE`, and per-user state lives under `~/.config/<skill>/`.
+- Config comes from env vars named UPPER_SNAKE with a prefix, as `GH_LABEL_STORE`, and per-user state lives under `~/.config/<skill>/`.
 - A credential is read from an env var at run time and never sits in a tracked file (twelve-factor-config, owasp-secrets).
 - `gh` gets its token from its own login, never from a script.
 
