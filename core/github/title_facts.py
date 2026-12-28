@@ -13,6 +13,7 @@ Usage:
               semantic PR config, and the workflows. Each as
               {"path", "line", "text"}: the text is that line and the 20
               after it, with a later line about titles among them joined to it.
+              A commitlint or semantic PR config is one rule, whole.
       titles  the newest titles of merged PRs, or of issues, up to 30, newest
               first, a bot's left out. Empty when people wrote fewer than 5 of
               the newest 100, too few to show a shape.
@@ -37,8 +38,10 @@ _spec.loader.exec_module(GH)
 NAMED_FOLDERS = ["", ".github", "docs"]
 WORKFLOWS = ".github/workflows"
 FOLDERS = [*NAMED_FOLDERS, WORKFLOWS, ".github/ISSUE_TEMPLATE", ".github/PULL_REQUEST_TEMPLATE"]
+# The config of a title check. Its lines need not say title, as `types: [feat]`.
+CONFIG_FILE = re.compile(r".*commitlint.*|semantic\.ya?ml", re.I)
 RULE_FILE = re.compile(r"(agents|claude|coding_standards|contributing|pull_request_template|issue_template)\.\w+"
-                       r"|.*commitlint.*|semantic\.ya?ml", re.I)
+                       rf"|{CONFIG_FILE.pattern}", re.I)
 CHECK = r"commitlint|conventional.commit|semantic.(pull|pr\b)"
 ABOUT = re.compile(rf"\btitles?\b|{CHECK}", re.I)
 # A workflow names titles of its own too, such as a release's.
@@ -65,7 +68,10 @@ def rule_paths(got):
 
 
 def rules_in(path, text):
-    about = ABOUT_IN_WORKFLOW if os.path.dirname(path) == WORKFLOWS else ABOUT
+    folder, name = os.path.split(path)
+    if folder in NAMED_FOLDERS and CONFIG_FILE.fullmatch(name):
+        return [{"path": path, "line": 1, "text": text.rstrip("\n")}]
+    about = ABOUT_IN_WORKFLOW if folder == WORKFLOWS else ABOUT
     lines = text.splitlines()
     rules, end = [], 0
     for i, line in enumerate(lines):

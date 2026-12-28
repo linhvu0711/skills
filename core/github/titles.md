@@ -10,7 +10,7 @@ PRs and issues are picked apart, each from its own facts: a repo can have one sh
 python3 title_facts.py <owner/repo> pr|issue
 ```
 
-The script sits next to this file. `<owner/repo>` is the repo the title goes to. It prints one JSON object: `rules`, the lines about titles in the files that can hold a title rule, each with the lines after it, and `titles`, the newest titles people wrote. It takes 2 to 4 seconds; run it once per kind and run, for a repo you know too, since its rule can be new. `stop:` on stderr: show it, stop.
+The script sits next to this file. `<owner/repo>` is the repo the title goes to. It prints one JSON object: `rules`, the lines about titles in the files that can hold a title rule, each with the lines after it, and the whole config of a title check; and `titles`, the newest titles people wrote. It takes 2 to 4 seconds; run it once per kind and run, for a repo you know too, since its rule can be new. `stop:` on stderr: show it, stop.
 
 ## 2. Pick
 

@@ -17,19 +17,21 @@ tf_repo() {
 }
 
 t_tf_rule_lines() {
-  # Given: a rule in AGENTS.md, a PR title check in CI, a release workflow
-  # that names a title of its own, and six titles by people
+  # Given: a rule in AGENTS.md, a title check's config with no line that says
+  # title, a PR title check in CI, a release workflow that names a title of its
+  # own, and six titles by people
   fake_gh
-  tf_repo '{"d0": ["AGENTS.md", "README.md"], "d3": ["pr-title.yml", "release.yml"]}' \
+  tf_repo '{"d0": ["AGENTS.md", "README.md"], "d1": ["semantic.yml"], "d3": ["pr-title.yml", "release.yml"]}' \
     '[["one","User"],["two","User"],["three","User"],["four","User"],["five","User"],["six","User"]]'
   jq -n '{data: {repository: {
     f0: {text: "# Agents\nAvoid `fix:` prefixes in PR titles.\n"},
-    f1: {text: "uses: amannn/action-semantic-pull-request@v6\ntypes: feat\n"},
-    f2: {text: "title: Release v1\n"}}}}' > "$FAKE_GH/graphql.2.json"
+    f1: {text: "titleOnly: true\ntypes: [feature]\n"},
+    f2: {text: "uses: amannn/action-semantic-pull-request@v6\ntypes: feat\n"},
+    f3: {text: "title: Release v1\n"}}}}' > "$FAKE_GH/graphql.2.json"
   # When
   title_facts acme/shop pr
   # Then
-  eq rules '[["AGENTS.md",2,"Avoid `fix:` prefixes in PR titles."],[".github/workflows/pr-title.yml",1,"types: feat"]]' \
+  eq rules '[["AGENTS.md",2,"Avoid `fix:` prefixes in PR titles."],[".github/semantic.yml",1,"types: [feature]"],[".github/workflows/pr-title.yml",1,"types: feat"]]' \
     "$(jq -c '[.rules[] | [.path, .line, (.text | split("\n") | last)]]' <<<"$out")"
 }
 
