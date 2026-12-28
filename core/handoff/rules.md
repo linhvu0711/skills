@@ -48,7 +48,7 @@ A repo with e2e tests, ones that start the app and drive it in a browser (a Play
 ## Branch names
 
 <!-- cloud -->
-Each branch has the shape under § The pull request, Branch, with the issue number under `Issue`.
+Each branch has the shape under § The pull request, Branch, with the type and the issue number under `Issue`.
 <!-- /cloud -->
 <!-- cursor -->
 Make the branch yourself, `git checkout -b <name> <base>`, before the first commit; the branch the workspace opened on is not the one. The word `cursor` never appears in a branch name, in any case or spelling.

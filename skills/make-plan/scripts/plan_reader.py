@@ -325,15 +325,14 @@ def read(path):
         lines = f.read().splitlines()
     named = blocks(lines)
     top = dict(named)
-    head = key_values(top["head"], ["Size", "Date", "Tickets"])
+    head = key_values(top["head"], ["Size", "Type", "Date", "Tickets"])
     h1 = next((re.match(r"# Plan: (?:#(\d+) )?(.*)", l) for l in top["head"] if l.startswith("# Plan: ")), None)
     got = reviews(named)
     good_proved, bad_proved = proved(list_items(top.get("Proved", [])))
     good_proof, bad_proof = proof_rows(r for r in table_rows(top.get("Proof", [])) if r and r[0].isdigit())
-    kind = re.match(r"\[([^]]+)\]", h1.group(2)) if h1 else None
     return {
         "title": h1.group(2) if h1 else "",
-        "kind": kind.group(1) if kind else None,
+        "kind": head.get("type", ""),
         "number": int(h1.group(1)) if h1 and h1.group(1) else None,
         "size": head.get("size", ""),
         "date": head.get("date", ""),
@@ -660,6 +659,8 @@ def problems(plan):
         yield "head: no `Date: YYYY-MM-DD` line under `# Plan:`"
     if not re.fullmatch(r"size/(XS|S|M|L|XL|XXL)", plan["size"]):
         yield "head: no `Size: size/<x>` line"
+    if not plan["kind"]:
+        yield "head: no `Type: <type>` line"
     yield from review_problems(plan)
     yield from map_problems(plan["maps"])
     yield from record_problems(plan)
@@ -680,7 +681,7 @@ def problems(plan):
         if not plan["gates"].get(key.lower()):
             yield f"gates: no `{key}:` line"
     if plan["kind"] == "perf" and plan["perf"] is None:
-        yield "perf: a `[perf]` plan with no `## Perf` block"
+        yield "perf: a `Type: perf` plan with no `## Perf` block"
     if plan["perf"] is not None:
         for key in PERF:
             if not plan["perf"].get(key.lower()):

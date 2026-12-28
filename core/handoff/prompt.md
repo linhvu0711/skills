@@ -30,7 +30,7 @@ Size workflow: none
 PR title: type(scope): summary
 Bug title: [bug] noun phrase
 <!-- /cloud -->
-Issue: #42 <title> (<url>) · size M
+Issue: #42 <title> (<url>) · type feat · size M
 
 # Task
 <What to build, verbatim from the issue. For a fix: Expected, Actual, Repro.>
@@ -99,7 +99,7 @@ The headings are fixed. The rules block refers to them by name.
 <!-- /cloud -->
 ## Several tickets
 
-A plan with a `Tickets:` line builds several tickets as one PR. `Issue:` is the plan's head issue, an epic or the first ticket, with the plan's `Size` letter. Under it a `Tickets:` line names each ticket as `#<n> <title> (<url>)`, joined by ` · `. `# Task` and `# Done when` hold one `## #<n> <title>` part per ticket, in `Tickets` order, with that ticket's What to build or Done-when list verbatim; the Done-when lines are numbered across every ticket, to match the Proof rows. Every other block appears once, as for one ticket.
+A plan with a `Tickets:` line builds several tickets as one PR. `Issue:` is the plan's head issue, an epic or the first ticket, with the plan's `Type` and `Size` letter. Under it a `Tickets:` line names each ticket as `#<n> <title> (<url>)`, joined by ` · `. `# Task` and `# Done when` hold one `## #<n> <title>` part per ticket, in `Tickets` order, with that ticket's What to build or Done-when list verbatim; the Done-when lines are numbered across every ticket, to match the Proof rows. Every other block appears once, as for one ticket.
 
 ## Follow-up
 

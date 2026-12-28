@@ -55,10 +55,10 @@ Name each issue or PR any way: a URL, `42`, `#42`, `issue 42`, `PR 80`, or words
 
    `claims.py` exits 1, or `gh api user` fails: say `Could not check who is on #<n>: <its error line>.`, ask in one line whether to go on, and wait. Yes: go on. No: remove the base copy and stop.
 
-   **Chat plan.** No issue to read: write the **brief** from the chat instead, per `../../core/github/issue-rules.md`: a `Title` (§ Title, the repo's style), a `Task` in one to three lines, the `Done when` lines (§ Done when), the `Known` and `Open` lines of § Context, and a size (§ Size). A chat plan has no Steps and takes no short path, whatever its size. The facts are only what the chat said or ran; nothing is made up to fill a line. Its slug is picked free, per `../../core/plan/plan-page.md` § Files, before step 9 writes a file. From here on, the brief stands for the issue: its `Done when` lines, `Known` lines, and `Open` lines are read as an issue's are. Print it in chat in this shape and go on, with no wait:
+   **Chat plan.** No issue to read: write the **brief** from the chat instead, per `../../core/github/issue-rules.md`: a `Title` (§ Title), a type (§ Types), a `Task` in one to three lines, the `Done when` lines (§ Done when), the `Known` and `Open` lines of § Context, and a size (§ Size). A chat plan has no Steps and takes no short path, whatever its size. The facts are only what the chat said or ran; nothing is made up to fill a line. Its slug is picked free, per `../../core/plan/plan-page.md` § Files, before step 9 writes a file. From here on, the brief stands for the issue: its `Done when` lines, `Known` lines, and `Open` lines are read as an issue's are. Print it in chat in this shape and go on, with no wait:
 
    ```
-   Brief: [feat] Export orders as CSV · size/M
+   Brief: [feat] Export orders as CSV · feat · size/M
    Task: staff can download the orders list as a CSV file
    Done when:
    - the Export menu offers CSV next to JSON

@@ -75,11 +75,9 @@ def page_video(v):
 
 def page_data(plan):
     number, facts, parts = plan["number"] or 0, plan["facts"], plan["review"]
-    issue = {"size": plan["size"]}
+    issue = {"size": plan["size"], "kind": plan["kind"]}
     if number:
         issue = {"number": number, "url": f"https://github.com/{facts.get('repo', '')}/issues/{number}", **issue}
-    if plan["kind"]:
-        issue["kind"] = plan["kind"]
     proof = [{k: r[k] for k in ("line", "test", "walk", "video", "artifact")} for r in plan["proof"]]
     gates = plan["gates"]
     data = {"title": plan["title"], "issue": issue, "date": plan["date"], "review": page_review(parts),

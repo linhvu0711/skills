@@ -76,7 +76,7 @@ Each step now reads only the section of the plan guide it needs, named by its he
 The page builder checks the plan before it writes the page:
 
 - A plan with a problem gets no page. The builder names each problem line, writes nothing, and leaves an existing page in place. The agent writes only the Markdown, never `DATA`.
-- A `[perf]` plan needs a `## Perf` block with all four lines. The block shows on the Overview tab under the facts.
+- A plan says its type on its head line, as `Type: feat`, since its title may hold no type word. A `Type: perf` plan needs a `## Perf` block with all four lines. The block shows on the Overview tab under the facts.
 - A plan with no issue ends with a `## Brief` block that holds a `Task:` line and a `Done when:` list, since the build prompt quotes them. A `## Plan check` block may follow it and leaves the page as it was.
 - A long dash or a curly quote outside backticks is refused, with its line.
 - A walk's `--viewport-size` is at most 1432x795 on linux and 1200x580 on macOS, the biggest page each Sandbox shows whole, so the video shows all of it. Linux plans use 1432x795 for laptop and 390x664 for phone. Mac plans use 1200x580 and 390x580.
