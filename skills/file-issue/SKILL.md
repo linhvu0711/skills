@@ -42,7 +42,7 @@ Title `[feat] Export orders as CSV from the orders page`. Labels `type/feat`, `s
 
 **User:** `/file-issue` after a chat that found the CSV export writes dates as epoch numbers, and pinned it to `src/orders/export.ts:57` and the `formatDate` helper in `src/lib/date.ts:12`.
 
-Size XS: one file, one test. Title `[FIX] CSV export shows dates as epoch numbers`. Labels `type/fix`, `size/XS`, `ready-to-build`. Body has Expected, Actual, Repro, two Done-when boxes, and three Steps: wrap the value at `export.ts:57` in `formatDate` like `export.ts:49` already does, add case `formats createdAt as ISO date` to `export.test.ts`, run `pnpm test export`. One line back with the URL.
+Size XS: one file, one test. Title `[FIX] CSV export shows dates as epoch numbers`. Labels `type/fix`, `size/XS`, `ready-to-build`. Body has Expected, Actual, Repro, two Done-when boxes, and three Steps: wrap the value at `export.ts:57` in `formatDate` like `export.ts:49` already does, add case `formats createdAt as ISO date` to `export.test.ts`, run `pnpm test export`. The proof is a new case here because a fixed bug that comes back costs something and no other test catches it; the two Done-when boxes say nothing about it. One line back with the URL.
 
 **User:** `/file-issue` after a chat that found why `[bug] Checkout button does nothing` (#42) fails in Safari.
 
