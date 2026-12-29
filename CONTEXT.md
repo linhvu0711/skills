@@ -99,7 +99,7 @@ _Avoid_: refactor (too broad), restructure
 ## Plans
 
 **Review view**:
-The first view of the plan page, made for a person who approves the plan: the change, the approach, the blast radius, the choices, the risks, how we know it works, and the scope. The slices, tests, and walks under it are for the executor.
+The first view of the plan page, made for a person who approves the plan: the change, the approach, the blast radius, the choices, the risks, how we know it works, the new tests with the harm each guards against, and the scope. The slices, tests, and walks under it are for the executor.
 _Avoid_: summary, overview
 
 **Change map**:
@@ -155,7 +155,7 @@ The machine the session runs on, where the worktree lives and the Builder edits.
 _Avoid_: Mac, laptop, host
 
 **Coding**:
-The part of `/build-and-prove` where the Builder writes the plan's slices, one at a time: a test that fails, the code that makes it pass, one commit. It runs on the local machine.
+The part of `/build-and-prove` where the Builder writes the plan's slices, one at a time: its new tests first, when it has any, then the code that makes them pass, one commit. It runs on the local machine.
 _Avoid_: the build (that word also names the Build command)
 
 **Build command**:
@@ -219,7 +219,7 @@ A review finding about security, privacy, login or permissions, money, a migrati
 _Avoid_: critical finding, sensitive finding
 
 **Missed by**:
-The check that should have caught a bug before merge: a test, a lint or check script, a review rule, a walk, or a plan check. triage names it, and the fix ticket adds it.
+The check that should have caught a bug before merge: a test, a lint or check script, a review rule, a walk, or a plan check. triage names it, and the fix ticket adds it, unless it is a test: the plan picks those.
 
 ## Credit
 

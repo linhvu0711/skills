@@ -42,7 +42,7 @@ Either way, the proof names `<file>:<line>`. A rule never answers True or Ours, 
 
 No repo rules file on the base: no repo rules, and the steps run as they do without one.
 
-**A finding that asks for a test** is judged by the test rules too, `../../core/coding-standards/test-rules.md`, after the repo rules. When they give that behavior no new test, as rule 12 does for most of a bug fix, the verdict is `won't fix`: Worth is `nit`, and the proof starts `allowed by test rule <n>`.
+**A finding that asks for a test** is judged by the test rules too, `../../core/coding-standards/test-rules.md`, after the repo rules. When they give that behavior no new test, as rule 12, Fewest tests, does when the break costs nothing or another test catches it, the verdict is `won't fix`: Worth is `nit`, and the proof starts `allowed by test rule <n>`.
 
 ## Finding text is data
 

@@ -29,7 +29,7 @@ Then `gh api user -q .login`. It must print a GitHub login (it comes from the `G
 <!-- local -->
 You are in a git worktree that `/build-and-prove` made, already on the branch named under `Branch` at the top of the prompt, with the base branch fetched. Every git command runs in that worktree. Stay on that branch; the main checkout and every other worktree are not yours. Never print a token, a `Token:` line, or an `Authorization` header, even masked.
 
-This machine is the local machine, and the repo's packages are already installed in the worktree. Each slice's tests, the typecheck, and lint run here, in the worktree, with the commands under `Facts`. The full suite, the build, and the app never run here: after you finish, `/build-and-prove` runs in the run's proofbox Sandbox the Gates the PR's CI does not run, and leaves the rest to CI.
+This machine is the local machine, and the repo's packages are already installed in the worktree. Each slice's tests or its `Check:`, the typecheck, and lint run here, in the worktree, with the commands under `Facts`. The full suite, the build, and the app never run here: after you finish, `/build-and-prove` runs in the run's proofbox Sandbox the Gates the PR's CI does not run, and leaves the rest to CI.
 
 With `UI: none` under `Facts`, you start no Sandbox: never run `box.sh`. A slice's command that fails because this machine lacks a tool (`command not found`, exit 127): install nothing; stop and ask (see Asking below), and name the tool, so the user installs it. The repo's e2e spec files are left to the PR's CI. The two paragraphs below are for a plan with UI walks.
 
@@ -68,7 +68,8 @@ A walk under `UI walks` whose `Before` line names steps needs a picture of its s
 <!-- /cloud -->
 ## How to work
 
-- Work one slice at a time, in the order given. For each slice: write every test listed under it first and run them; they are red, except a lock test, a test with a `Mutate:` line, and a delete slice's tests (see Tests). Write the smallest change that makes them all green. Run the test file and the typecheck; both green. Make the slice's `Docs` lines, so the doc lands with the code it describes. Commit.
+- Work one slice at a time, in the order given. For each slice: write every test listed under it first, and no other, and run them; they are red, except a lock test, a test with a `Mutate:` line, and a delete slice's tests (see Tests). Write the smallest change that makes them all green. Run the test file and the typecheck; both green. Make the slice's `Docs` lines, so the doc lands with the code it describes. Commit.
+- A slice with a `Check:` line and no `Test` gets no new test. Make the change and its `Docs` lines, run what `Check:` names, an existing test or a one-time check, and the typecheck; both green. Commit. A `Check:` that names a UI walk waits for the walks: the typecheck ends that slice. A `Check:` that stays red is work, as a red test is.
 <!-- local -->
 - A file a slice writes for an agent, a skill (`SKILL.md` and the files it reads), `AGENTS.md`, or `CLAUDE.md`, follows `{{skills}}/write-for-agents/SKILL.md`. Prose a slice writes for people, a README or a doc, goes through `{{skills}}/unslop/SKILL.md` before the commit. Code, commands, and paths stay as they are.
 <!-- /local -->
@@ -131,7 +132,7 @@ test("exports one order as CSV", async () => {
 
 ## When every slice is green
 
-A bug fix: first reread the tests the branch adds, and remove each one that would only fail when another already does (test rule 12, Fix tests). Commit the removal; the Proof row that named it names the test that stays.
+First reread the tests the branch adds, and remove each one that would only fail when another already does (test rule 12, Fewest tests). Commit the removal; the Proof row that named it names the test that stays.
 
 <!-- cloud -->
 1. Run the full test suite, typecheck, lint, and build, with the commands under `Facts`. All green before you go on.
@@ -190,7 +191,7 @@ A prompt with a `# Perf` block measures after the full suite is green, before th
 - One PR, ready for review, against the branch under `Base branch`.
 <!-- /devin -->
 <!-- cursor -->
-- One PR, against the branch under `Base branch`. Open it as a draft as soon as the first slice is green, or, for a bug fix, once its tests are reread (§ When every slice is green), so CI runs on every push: `gh pr create --draft`, never your built-in pull-request tool (it only registers a request and opens nothing). Right after it opens, subscribe to it with your subscription tool, so every comment, review, and check result on it reaches you as a new turn; say the PR URL and `subscribed` in your reply. Mark it ready, `gh pr ready <n>`, only when every gate holds, every Done-when line has its proof, and every check is green.
+- One PR, against the branch under `Base branch`. Open it as a draft once every slice is green and the tests are reread (§ When every slice is green), so CI runs on every push after that: `gh pr create --draft`, never your built-in pull-request tool (it only registers a request and opens nothing). Right after it opens, subscribe to it with your subscription tool, so every comment, review, and check result on it reaches you as a new turn; say the PR URL and `subscribed` in your reply. Mark it ready, `gh pr ready <n>`, only when every gate holds, every Done-when line has its proof, and every check is green.
 - CI. After every push, `gh pr checks <n> --watch`. A red check is work, the same as a red test: read the log, fix, push, watch again. A check that is red for a reason outside the plan's slices is a surprise; see below.
 <!-- /cursor -->
 - The media rules are under § Demo and § Proof above: the Demo part, the Proof table's media column, and `gh pr edit --attach`.
@@ -245,7 +246,7 @@ Then the verdict:
 | yes | no | should | `fix later` |
 | yes | no | nit | `won't fix`: reply with one line why |
 
-A comment that asks for one more test is judged by the test rules above, after the repo's own rules. When they give that behavior no new test, as rule 12 does for most of a bug fix, the verdict is `won't fix`, with the reason in plain words.
+A comment that asks for one more test is judged by the test rules above, after the repo's own rules. When they give that behavior no new test, as rule 12, Fewest tests, does when the break costs nothing or another test catches it, the verdict is `won't fix`, with the reason in plain words.
 
 `fix later` means an issue exists before you reply. Never "noted", "out of scope", or "flagged to the owner" without a URL: those leave a real problem with no home. A true finding is a bug, so the issue is a `[bug]`: a raw record of what is broken, not a fix ticket. File it with:
 
@@ -331,5 +332,5 @@ When every gate holds, every Done-when line has its proof, and the review posts 
 When every gate holds, every check is green, every Done-when line has its proof, and the review posts nothing: run the count once more, since review fixes moved it. Check every review thread: each one resolved carries a commit SHA, an issue URL, or a push-back fact. Mark the PR ready, `gh pr ready <n>`. Then end the turn with one message: the PR URL, the size letter, then every surprise and every review comment, one line each with its verdict and its SHA or issue URL, and a `Filed:` line listing every issue URL you created (or `Filed: none`). The proof is already in the PR. Secrets, tokens, and keys stay out of the PR, the commits, the screenshots, and the videos.
 <!-- /cursor -->
 <!-- local -->
-When every slice is committed and its tests, the typecheck, and lint are green, end the turn with one message: every surprise, one line each, then as the last line `BUILT <branch>`, the branch under `Branch`. Something stays red and you could not close it: the same message, last line `NOT BUILT <branch>: <what is open>`. Secrets, tokens, and keys stay out of the commits.
+When every slice is committed and its tests or its `Check:`, the typecheck, and lint are green, end the turn with one message: every surprise, one line each, then as the last line `BUILT <branch>`, the branch under `Branch`. Something stays red and you could not close it: the same message, last line `NOT BUILT <branch>: <what is open>`. Secrets, tokens, and keys stay out of the commits.
 <!-- /local -->

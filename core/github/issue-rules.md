@@ -52,7 +52,7 @@ Security work is `fix` or `feat`. Design or UX work is `spike` until a behaviour
 
 A `task` needs a person's login or hands. The complete-task skill drives it, and the person does only their own steps: a password, a passkey or 2FA check, a payment, a system permission pop-up, moving a secret. Setup an agent can run from a CLI with a token (`railway init`, `wrangler r2 bucket create`) is a `chore` that lands as a script. One task per platform and account: Railway and Cloudflare R2 are two tasks, two logins, two owners.
 
-A ticket is **pure**: all code, or all human work. Walk the Done when list and ask of each line: can an agent tick it from the repo, with no login of the user's? A line that needs a person's login, a platform page, or a real account (set a variable, paste a secret, cut over DNS, log in as the user and prove it live) leaves the code ticket and becomes its own `task`. Human work the code needs first is a task that blocks the code ticket. Human work that comes after the code lands is a task blocked by the code ticket. The code ticket's Done when then ends on what an agent can prove alone: tests green, a local build, an image that starts, a doc that names the variables.
+A ticket is **pure**: all code, or all human work. Walk the Done when list and ask of each line: can an agent tick it from the repo, with no login of the user's? A line that needs a person's login, a platform page, or a real account (set a variable, paste a secret, cut over DNS, log in as the user and prove it live) leaves the code ticket and becomes its own `task`. Human work the code needs first is a task that blocks the code ticket. Human work that comes after the code lands is a task blocked by the code ticket. The code ticket's Done when then ends on what an agent can prove alone: a command that passes, a local build, an image that starts, a doc that names the variables.
 
 ## Title
 
@@ -142,7 +142,7 @@ see at the end. Two to six sentences.
 (XS and S when the steps can be written. See the Steps rules below.)
 1. In `path/to/file:42`, <one concrete change>. Copy the shape of `path/to/other:17`.
 2. …
-N. Add or update `path/to/test.ts`, case `<name>`. Run `<command>`; it passes.
+N. Prove it: run `<command>`; it <prints or passes what>. (Or a new case; see the Steps rules below.)
 
 ## Scope
 **In:** the behaviour above and only that.
@@ -237,6 +237,10 @@ Steps are always written. They come from the platform's docs, fetched in the one
 
 `Lead time:` is what `file-epic` reads to place the task: a wait of days puts the task in the first phase, whatever phase needs it.
 
+### Done when and tests
+
+The list holds every case, happy and unhappy, and says nothing about tests: no line asks for one, and no line is marked as needing one. The plan picks the new tests for the whole PR once it has read the code, per `../plan/plan.md` § New tests, and proves every other line with an existing test or a one-time check. The one exception is a `test` ticket, whose outcome is the tests.
+
 ### Unhappy paths (feat and fix)
 
 A Done when list written by reflex holds only the happy path. The worker then guesses what the user sees when things go wrong. So for every `feat` and `fix`, walk five states before the list is done:
@@ -286,16 +290,16 @@ One line, one fact, one proof: "Refunds on ACH come back `status: pending`, not 
 
 Three to seven numbered steps a worker can follow cold, in order, each from a line seen in the chat or the lookup (see Size). A `task` has its own Steps rules under Task body.
 
-- Each step names one file and line, one concrete change, and, when it is not obvious, how to see it worked.
+- Each step but the last names one file and line, one concrete change, and, when it is not obvious, how to see it worked.
 - At least one step points at an existing pattern to copy: "like `statsController.js:40`", a line that follows the Standard's way for the job when it names one, per § Lookup. Never describe a shape the code already shows.
-- The last step is the test: the file, the case name, the command that runs it.
+- The last step says how to prove the change: a command and what it shows, or an existing test and the command that runs it. It is a new case (the file, the case name, the command) only when `../coding-standards/test-rules.md` gives the change one, per rule 12, Fewest tests.
 - Concrete words only. Name the route, the field, the label text, the enum values. "Nicer", "cleaner", "handle errors properly" are not steps.
 
 Bad:
 
 ```
 1. Add a user stats endpoint.
-2. Make sure it is tested.
+2. Make sure it works.
 ```
 
 Good:
@@ -305,16 +309,15 @@ Good:
 2. In `src/api/statsController.ts`, add `userStats()` shaped like
    `orderStats()` at line 40: return `{ count, avgSignupAgeDays }` from the
    `users` table.
-3. Add case `returns user count and average signup age` to
-   `src/api/statsController.test.ts`. Run `pnpm test statsController`; it
-   passes.
+3. Prove it: run `pnpm dev`, then `curl -s localhost:3000/users/stats`; it
+   prints `count` and `avgSignupAgeDays`, both numbers.
 ```
 
-The good one names the route, the response shape, the data source, the file to copy, and the test. The bad one leaves all of that to the worker. That is a planning ticket wearing an XS label.
+The good one names the route, the response shape, the data source, the file to copy, and the proof. The bad one leaves all of that to the worker. That is a planning ticket wearing an XS label.
 
 ## Lookup
 
-Reach for the code only when the chat leaves a size fact or a Context fact unknown. One round, read-only. Start explorers per `../subagents/facts.md` § Skill agents, with the brief inline. Ask for exactly the missing facts: the seam, the files, the tests that cover them, and the file count per package whenever the work may touch more than one (a wide refactor, a `feat` that spans server and web). For `feat` and `fix`, also ask what the repo's Standard, `CODING_STANDARDS.md` and the `docs/standards/` files it links to, says for errors, empty states, loading, bad input, and no permission, and how the repo already shows them near this place, with file and line, so the unhappy-path lines can copy it. When the ticket looks XS or S, add to the brief: the exact lines that change, the pattern to copy (the way the Standard names for the job when it names one, else the nearest existing pattern, with any way the Standard marks `Old way:` named as such), and the test file and command that cover the place. Steps are written from those, and only from those. For a `task`, the round is one reader whose brief asks for the web, against the platform's own docs: the page for each step, the fields and values, the review or approval wait, and the check that proves the result works. The round is done when every fact you listed came back or came back as "not found". No second round.
+Reach for the code only when the chat leaves a size fact or a Context fact unknown. One round, read-only. Start explorers per `../subagents/facts.md` § Skill agents, with the brief inline. Ask for exactly the missing facts: the seam, the files, the tests that cover them, and the file count per package whenever the work may touch more than one (a wide refactor, a `feat` that spans server and web). For `feat` and `fix`, also ask what the repo's Standard, `CODING_STANDARDS.md` and the `docs/standards/` files it links to, says for errors, empty states, loading, bad input, and no permission, and how the repo already shows them near this place, with file and line, so the unhappy-path lines can copy it. When the ticket looks XS or S, add to the brief: the exact lines that change, the pattern to copy (the way the Standard names for the job when it names one, else the nearest existing pattern, with any way the Standard marks `Old way:` named as such), and the command, or the test file and its command, that shows the place works. Steps are written from those, and only from those. For a `task`, the round is one reader whose brief asks for the web, against the platform's own docs: the page for each step, the fields and values, the review or approval wait, and the check that proves the result works. The round is done when every fact you listed came back or came back as "not found". No second round.
 
 ## Repo convention
 
