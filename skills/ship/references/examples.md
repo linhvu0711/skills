@@ -28,6 +28,10 @@ The base copy is removed. `Stopped: nothing built. Plan: ~/.agents/artifacts/pla
 
 The user typed the mode: `merge`, the go-ahead. Plan, `Route: local (no UI)`, build, PR 61, ready. `READY https://github.com/acme/shop/pull/61` at `9e18c16`. `merge.sh acme/shop 61 --sha 9e18c16…` prints `MERGED https://github.com/acme/shop/pull/61 merge 4f2a1b0`. `prune-worktrees.sh` prints `removed ~/development/worktrees/acme/shop/fix-57-export-date-iso (96M), branch fix/57-export-date-iso deleted (-D)`. Report, with `Ship mode: merge (set) · none` above the `MERGED` line.
 
+**User:** `/ship --merge #57` in a T3 thread on the main checkout.
+
+As above, but at 5.3 the chat says `Plan: <path> · ship mode merge (set) · next: 5.4 Setup files`, and the thread moves; the turn ends. T3 starts the next turn in the new worktree, and the run goes on at 5.4. After the merge `prune-worktrees.sh` prints `kept <WT> (96M): this session is in it`, and the report has `Worktree stays: this thread is in it. The next /clean-worktrees from another chat removes it.`
+
 **User:** `/ship https://github.com/acme/shop/issues/80`; the plan names a small text change and no risk.
 
 Step 2 picks `merge`: `copy change in one file, no risk in the plan`. Typing `/ship` is the go-ahead. Build, PR 81, `READY`. Before the merge the agent reads `gh pr diff 81`: the build also changed a shared helper that six screens call. That is riskier than the plan said, and a pick can only move to the safer mode. No merge. Report: `Ship mode: ready (was merge) · the build changed a shared helper six screens call`, then `READY https://github.com/acme/shop/pull/81`. The merge is the user's.

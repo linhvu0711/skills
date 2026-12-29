@@ -351,8 +351,12 @@ _Avoid_: workaround, tech debt, smell
 A worktree that is clean, whose PR is merged on GitHub (or whose branch is in the default branch), whose branch tip is the PR's last commit, and that no live process has as its working folder. `clean-worktrees` removes it and its branch without asking. Any other worktree waits for the user.
 _Avoid_: stale, old, abandoned
 
+**Thread worktree**:
+The one worktree a T3 thread is tied to, which T3's side panel shows. A thread moves into it just before its first write, and later work in the thread switches the branch there.
+_Avoid_: attached worktree, panel worktree
+
 **Checkout resolver**:
-The core module that finds, for an `owner/repo` and a branch, the main checkout, the worktree, and the default branch. It also finds the main checkout alone, lists a repo's worktrees, and names the GitHub repo of a checkout.
+The core module that finds, for an `owner/repo` and a branch, the main checkout, the worktree, and the default branch. It can also switch a worktree it is given to the branch. It also finds the main checkout alone, lists a repo's worktrees, and names the GitHub repo of a checkout.
 _Avoid_: repo finder, repo lookup
 
 ## Retro

@@ -235,6 +235,60 @@ t_ck_holder_none() {
   eq stdout "" "$out"
 }
 
+# ck_in: app with the clean worktree $T/w/one on feat/1-a, which --in switches.
+ck_in() {
+  ck_setup; ck acme/app "$T/dev/app"
+  git -C "$T/dev/app" worktree add -q -b feat/1-a "$T/w/one" main
+}
+
+# ck_push <branch>: one more commit, `newer`, on <branch> of the bare repo, from
+# a second clone, so the main checkout has not fetched it.
+ck_push() {
+  git clone -q "$T/remotes/acme/app.git" "$T/other"
+  git -C "$T/other" -c user.email=t@example.invalid -c user.name=t commit -q --allow-empty -m newer
+  git -C "$T/other" push -q origin "HEAD:$1"
+}
+
+t_ck_in_new_branch() {
+  # Given: a clean worktree on feat/1-a, and origin's main one commit ahead of the one here
+  ck_in; ck_push main
+  # When
+  resolve acme/app feat/2-b --base main --in "$T/w/one"
+  # Then
+  eq stdout "MAIN=$T/dev/app WORKTREE=$T/w/one BRANCH=feat/2-b DEFAULT=main STATE=switched FROM=base:main" "$out"
+  eq head "feat/2-b|newer" "$(git -C "$T/w/one" branch --show-current)|$(git -C "$T/w/one" log -1 --format=%s)"
+}
+
+t_ck_in_stops_dirty() {
+  # Given: a worktree on feat/1-a with a new file
+  ck_in; printf 'a\n' > "$T/w/one/a.txt"
+  # When
+  resolve acme/app feat/2-b --base main --in "$T/w/one"
+  # Then
+  eq exit 1 "$code"
+  has stderr a.txt "$err"
+  eq branch feat/1-a "$(git -C "$T/w/one" branch --show-current)"
+}
+
+t_ck_in_origin_branch() {
+  # Given: a clean worktree, and feat/3-c only on origin
+  ck_in; ck_push feat/3-c
+  # When
+  resolve acme/app feat/3-c --in "$T/w/one"
+  # Then
+  eq upstream origin/feat/3-c "$(git -C "$T/w/one" rev-parse --abbrev-ref '@{upstream}')"
+}
+
+t_ck_in_local_branch() {
+  # Given: a clean worktree, and feat/4-d here with no worktree
+  ck_in; git -C "$T/dev/app" branch feat/4-d main
+  # When
+  resolve acme/app feat/4-d --in "$T/w/one"; first="${out##* DEFAULT=main }"
+  resolve acme/app feat/4-d --in "$T/w/one"
+  # Then
+  eq runs "STATE=switched FROM=local|STATE=reused FROM=existing" "$first|${out##* DEFAULT=main }"
+}
+
 cases=(
   "keeps a link the worktree has at a listed path|t_ck_keeps_worktree_link"
   "copies a listed git-ignored file into a new worktree|t_ck_copies_listed"
@@ -249,6 +303,10 @@ cases=(
   "finds a checkout whose origin is an alias rewritten to GitHub|t_ck_alias_origin"
   "worktrees lists each worktree with its branch, lock, and gone state|t_ck_worktrees_lists_all"
   "worktrees lists a bare repo first, as git does|t_ck_worktrees_bare_first"
+  "--in switches a worktree to a new branch from the fresh base|t_ck_in_new_branch"
+  "--in stops on a dirty worktree and switches nothing|t_ck_in_stops_dirty"
+  "--in tracks a branch only origin has|t_ck_in_origin_branch"
+  "--in switches to a branch that is here|t_ck_in_local_branch"
   "holder names the worktree on a branch|t_ck_holder_names_worktree"
   "holder names nothing for a free branch|t_ck_holder_none"
   "main finds the one checkout by search|t_ck_main_by_search"

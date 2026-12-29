@@ -2,10 +2,11 @@
 # checkout.sh: find a repo's main checkout, make or reuse a worktree for a
 # branch, name a checkout's GitHub repo (`checkout.sh slug <dir>`), print the
 # folder that holds a repo's worktrees (`checkout.sh folder <owner/repo>`), list
-# every worktree folder under the root (`checkout.sh root-worktrees`), and
-# name the worktree that holds a branch (`checkout.sh holder <dir> <branch>`).
+# every worktree folder under the root (`checkout.sh root-worktrees`), name the
+# worktree that holds a branch (`checkout.sh holder <dir> <branch>`), and name
+# where a branch is (`checkout.sh branch-at <dir> <branch>`).
 #
-#   checkout.sh <owner/repo> <branch> [--base <ref>]
+#   checkout.sh <owner/repo> <branch> [--base <ref>] [--in <worktree>]
 #
 # The main checkout is the one the repo map names
 # (${KICKOFF_REPO_MAP:-$HOME/.config/kickoff/repos.tsv}, `owner/repo<TAB>path`),
@@ -14,15 +15,19 @@
 # the map is added to it; a stale map line is dropped.
 #
 # A new worktree goes to the repo's folder (the `folder` form), /<branch>,
-# with every `/` in the branch written as `-`. Shared by /ship, /ready-pr,
-# /run-in-t3, restack.sh, prune-worktrees.sh, orchestrate.sh,
-# and audit-agent-sessions's github.py.
+# with every `/` in the branch written as `-`. Shared by /build-and-prove,
+# /grill, and /ready-pr through worktree.md, /run-in-t3, restack.sh,
+# prune-worktrees.sh, orchestrate.sh, and audit-agent-sessions's github.py.
 #
 # - A worktree of the repo is on the branch, clean, in this shape or the
 #   older <root>/<repo>/<branch>: reused.
 # - The branch exists locally: the worktree checks it out.
 # - It exists only on origin: fetched and tracked.
 # - It exists nowhere: made from --base (fetched from origin first).
+# - --in names a worktree of the repo, such as the one a T3 thread is tied to:
+#   a branch no worktree holds is checked out there, by the same three rules,
+#   and no worktree is made. Uncommitted changes in it stop the script, and
+#   nothing is switched.
 #
 # A worktree it makes or reuses gets each file of the main checkout that the
 # main checkout's .worktreeinclude lists and git ignores, such as .dev.vars,
@@ -41,7 +46,7 @@
 # fail, it stops and says how to set origin/HEAD.
 #
 # Exit 0: one line,
-# `MAIN=<dir> WORKTREE=<dir> BRANCH=<b> DEFAULT=<b> STATE=<created|reused> FROM=<what>`.
+# `MAIN=<dir> WORKTREE=<dir> BRANCH=<b> DEFAULT=<b> STATE=<created|reused|switched> FROM=<what>`.
 # Exit 1: `stop: <why>` on stderr. Nothing is half done.
 # Exit 3: no checkout of <owner/repo> on this machine, `stop: <why>` on
 # stderr. The main form below exits 3 the same way.
@@ -84,6 +89,10 @@
 # Names the worktree of the repo <dir> is in that has <branch> checked out,
 # from the `worktrees` lines. Exit 0: its path, one line, or nothing when no
 # worktree holds the branch.
+#
+#   checkout.sh branch-at <dir> <branch>
+#
+# Names where <branch> is: `local`, `origin`, or `nowhere`, one line.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -115,6 +124,22 @@ worktrees() {
         path="" ;;
     esac
   done < <(printf '%s\n\n' "$listed")
+}
+
+# held_by <worktrees lines> <branch>: the path of the worktree that has the
+# branch checked out, or nothing.
+held_by() {
+  local b w
+  while read -r b _ _ w; do
+    if [ "$b" = "BRANCH=$2" ]; then printf '%s\n' "${w#WORKTREE=}"; break; fi
+  done <<<"$1"
+}
+# branch_at <dir> <branch>: where the branch is, as the `branch-at` form says.
+branch_at() {
+  if git -C "$1" show-ref --verify --quiet "refs/heads/$2"; then echo local
+  elif git -C "$1" ls-remote --exit-code --heads origin "$2" >/dev/null 2>&1; then echo origin
+  else echo nowhere
+  fi
 }
 
 # worktree_root: the folder every worktree of every repo goes under.
@@ -236,10 +261,10 @@ case "${1:-}" in
   holder)
     [ $# -eq 3 ] && [ -n "$2" ] && [ -n "$3" ] || die_usage "usage: checkout.sh holder <dir> <branch>"
     listed="$(worktrees "$2")" || exit 1
-    while read -r b _ _ w; do
-      if [ "$b" = "BRANCH=$3" ]; then printf '%s\n' "${w#WORKTREE=}"; break; fi
-    done <<<"$listed"
-    exit 0 ;;
+    held_by "$listed" "$3"; exit 0 ;;
+  branch-at)
+    [ $# -eq 3 ] && [ -n "$2" ] && [ -n "$3" ] || die_usage "usage: checkout.sh branch-at <dir> <branch>"
+    branch_at "$2" "$3"; exit 0 ;;
   root-worktrees)
     [ $# -eq 1 ] || die_usage "usage: checkout.sh root-worktrees"
     root_worktrees; exit 0 ;;
@@ -252,11 +277,12 @@ case "${1:-}" in
     printf 'FROM=%s MAIN=%s\n' "$main_from" "$main"; exit 0 ;;
 esac
 
-usage="usage: checkout.sh <owner/repo> <branch> [--base <ref>]"
-slug=""; branch=""; base=""
+usage="usage: checkout.sh <owner/repo> <branch> [--base <ref>] [--in <worktree>]"
+slug=""; branch=""; base=""; into=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --base) [ -n "${2:-}" ] || die_usage "$usage" "--base needs a ref"; base="$2"; shift 2 ;;
+    --in) [ -n "${2:-}" ] || die_usage "$usage" "--in needs a worktree"; into="$2"; shift 2 ;;
     -*) die_usage "$usage" "unknown flag $1" ;;
     *) if [ -z "$slug" ]; then slug="$1"; elif [ -z "$branch" ]; then branch="$1"; else die_usage "$usage" "unexpected argument: $1"; fi; shift ;;
   esac
@@ -342,47 +368,62 @@ copy_included() {
   names "could not copy, skipped: " ${failed[@]+"${failed[@]}"}
 }
 
+# stop_dirty <worktree>: stop, with the files named, on uncommitted changes.
+stop_dirty() {
+  local dirty
+  dirty="$(git -C "$1" status --porcelain)"
+  [ -z "$dirty" ] || die "dirty worktree at $1:"$'\n'"$dirty"
+}
+
 # A worktree on the branch already, in either folder shape: reused. The main
 # checkout, which `worktrees` lists first, is never one.
 listed="$(worktrees "$main")"
-first=""; where=""
-while read -r b _ _ w; do
-  [ -n "$first" ] || first="${w#WORKTREE=}"
-  if [ "$b" = "BRANCH=$branch" ]; then where="${w#WORKTREE=}"; break; fi
-done <<<"$listed"
+where="$(held_by "$listed" "$branch")"
 if [ -n "$where" ]; then
-  [ "$where" != "$first" ] || die "branch $branch is already checked out at $where"
-  dirty="$(git -C "$where" status --porcelain)"
-  [ -z "$dirty" ] || die "dirty worktree at $where:"$'\n'"$dirty"
+  first="${listed%%$'\n'*}"
+  [ "$where" != "${first#* WORKTREE=}" ] || die "branch $branch is already checked out at $where"
+  stop_dirty "$where"
   copy_included "$where"
   done_line "$where" reused existing
   exit 0
 fi
 
-if [ -e "$dir" ]; then
+if [ -n "$into" ]; then
+  [ -f "$into/.git" ] && [ "$(common_dir "$into")" = "$(common_dir "$main")" ] || die "$into is not a worktree of $main"
+  stop_dirty "$into"
+elif [ -e "$dir" ]; then
   [ -f "$dir/.git" ] || die "$dir exists and is not a worktree"
   owner="$(common_dir "$dir")" || die "$dir is a worktree whose repo is gone"
   [ "$owner" = "$(common_dir "$main")" ] || die "$dir is a worktree of ${owner%/.git}, not $main"
   die "$dir is on '$(git -C "$dir" branch --show-current 2>/dev/null || true)', not '$branch'"
 fi
 
-from=""
-if git -C "$main" show-ref --verify --quiet "refs/heads/$branch"; then
-  from="local"
-elif git -C "$main" ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
-  from="origin"
-else
+from="$(branch_at "$main" "$branch")"
+if [ "$from" = nowhere ]; then
   [ -n "$base" ] || die "branch $branch exists nowhere and no --base was given"
   from="base:$base"
+fi
+case "$from" in
+  origin) git -C "$main" fetch --quiet origin "$branch" ;;
+  base:*) git -C "$main" fetch --quiet origin "$base" || die "could not fetch origin/$base" ;;
+esac
+
+if [ -n "$into" ]; then
+  case "$from" in
+    local)  git -C "$into" switch --quiet "$branch" ;;
+    origin) git -C "$into" switch --quiet --track -c "$branch" "origin/$branch" ;;
+    base:*) git -C "$into" switch --quiet -c "$branch" "origin/$base" ;;
+  esac
+  copy_included "$into"
+  done_line "$into" switched "$from"
+  exit 0
 fi
 
 mkdir -p "$(dirname "$dir")"
 case "$from" in
   local)  git -C "$main" worktree add --quiet "$dir" "$branch" ;;
-  origin) git -C "$main" fetch --quiet origin "$branch"
-          git -C "$main" worktree add --quiet --track -b "$branch" "$dir" "origin/$branch" ;;
-  base:*) git -C "$main" fetch --quiet origin "$base" || die "could not fetch origin/$base"
-          git -C "$main" worktree add --quiet -b "$branch" "$dir" "origin/$base" ;;
+  origin) git -C "$main" worktree add --quiet --track -b "$branch" "$dir" "origin/$branch" ;;
+  base:*) git -C "$main" worktree add --quiet -b "$branch" "$dir" "origin/$base" ;;
 esac
 copy_included "$dir"
 done_line "$dir" created "$from"

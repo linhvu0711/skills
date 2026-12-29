@@ -185,6 +185,27 @@ t_restack_moves_nothing_on_a_bare_branch() {
   eq stdout "RESTACK=moved 0" "$out"
 }
 
+t_restack_leaves_switched_worktree() {
+  # Given: a worktree on feat/b that switches to feat/new once origin has the moved feat/b
+  stack
+  git worktree add -q "$T/bwt" feat/b
+  b="$(git rev-parse feat/b)"
+  cat > "$T/origin.git/hooks/post-receive" <<EOF
+#!/usr/bin/env bash
+unset \$(git rev-parse --local-env-vars)
+while read -r _ _ ref; do
+  if [ "\$ref" = refs/heads/feat/b ]; then git -C "$T/bwt" switch -qc feat/new; fi
+done
+EOF
+  chmod +x "$T/origin.git/hooks/post-receive"
+  # When
+  run bash "$restack" o/r "$R" feat/a "$A_OLD"
+  # Then
+  eq exit 0 "$code"
+  eq "the worktree" "feat/new $b" "$(git -C "$T/bwt" branch --show-current) $(git -C "$T/bwt" rev-parse HEAD)"
+  eq "local feat/b" "$(git rev-parse origin/feat/b)" "$(git rev-parse feat/b)"
+}
+
 cases=(
   "restack moves children bottom first|t_restack_moves_children_bottom_first"
   "restack moves an all-owned stack|t_restack_moves_all_owned_stack"
@@ -194,6 +215,7 @@ cases=(
   "restack stops on a clash|t_restack_stops_on_clash"
   "restack skips an unpushed branch|t_restack_skips_unpushed_branch"
   "restack skips a dirty worktree|t_restack_skips_dirty_worktree"
+  "restack leaves a worktree that switched away while it pushed|t_restack_leaves_switched_worktree"
   "restack skips a child with merge commits|t_restack_skips_merge_commits"
   "restack stops past 100 PRs on a branch|t_restack_stops_past_100_prs"
   "restack moves nothing when no PR is on the branch|t_restack_moves_nothing_on_a_bare_branch"
