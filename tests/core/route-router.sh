@@ -65,7 +65,7 @@ t_rr_bug() {
   # When
   rr_go '["bug","size/S"]'
   # Then
-  has stdout '"stage":"bug","step":"triage","stop":false,"model":"opus","model_from":"default","effort":"high"' "$out"
+  has stdout '"stage":"bug","step":"triage","stop":false,"model":"opus","model_from":"default","effort":"medium"' "$out"
   has stdout '"reason":"bug"' "$out"
 }
 
@@ -96,7 +96,7 @@ t_rr_ship_efforts() {
     lines="$lines${lines:+ · }$(jq -r '"\(.step) \(.model) \(.effort) \(.fallback.effort // "none")"' <<<"$out")"
   done
   # Then
-  eq lines "ship gemini-4-neon medium medium · ship gemini-4-neon medium high · ship opus xhigh none · ship opus medium none · ship gemini-4-neon high xhigh" "$lines"
+  eq lines "ship gemini-4-neon medium medium · ship gemini-4-neon medium medium · ship opus high none · ship opus medium none · ship gemini-4-neon high high" "$lines"
 }
 
 t_rr_ready_to_build() {
@@ -165,7 +165,7 @@ t_rr_pick_beats_label() {
   # When
   rr_go '["size/S"]' -- --pick triage
   # Then
-  has stdout '"stage":"picked","step":"triage","stop":false,"model":"opus","model_from":"default","effort":"high"' "$out"
+  has stdout '"stage":"picked","step":"triage","stop":false,"model":"opus","model_from":"default","effort":"medium"' "$out"
   has stdout '"reason":"you picked /triage"' "$out"
 }
 

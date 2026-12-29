@@ -132,10 +132,8 @@ size_list='XS|S|M|L|XL|XXL'
 # The words a proposal and an answer name a step by.
 route_list='grill|triage|ship|ready-pr|task|close|cut'
 
-# The analysis row: the model the Router gives every step, and the effort it
-# gives /grill and /triage.
+# The analysis row: the model the Router gives every step.
 analysis_model=opus
-analysis_effort=high
 
 # The ship row: a /ship of a small size runs on this model, and falls back
 # to the analysis model.

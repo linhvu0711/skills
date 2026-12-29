@@ -182,7 +182,7 @@ t_fs_ticket_starts_ship() {
   fs_go check acme/app
   # Then
   eq exit 0 "$code"
-  has stdout '"command":"ship","mode":"","model":"opus","model_from":"default","effort":"high","effort_from":"default"' "$out"
+  has stdout '"command":"ship","mode":"","model":"opus","model_from":"default","effort":"medium","effort_from":"default"' "$out"
   has stdout '"message":"$ship --here #42"' "$out"
   has stdout '"thread_title":"#42 Export orders"' "$out"
   lacks stdout '"runtime_mode"' "$out"
@@ -1458,7 +1458,7 @@ t_fs_label_wins_proposal_size() {
   fs_go check acme/app
   # Then
   eq exit 0 "$code"
-  has stdout '"model":"opus","model_from":"default","effort":"high","effort_from":"default","reason":"size L"' "$out"
+  has stdout '"model":"opus","model_from":"default","effort":"medium","effort_from":"default","reason":"size L"' "$out"
 }
 
 t_fs_grill_answer_starts() {

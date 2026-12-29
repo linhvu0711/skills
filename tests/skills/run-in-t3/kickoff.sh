@@ -109,7 +109,7 @@ t_kt_route_steps() {
   kt_go route acme/app 42 43 44
   # Then
   eq exit 0 "$code"
-  eq stdout '{"number":42,"title":"Login fails","parent":null,"stage":"bug","step":"triage","stop":false,"model":"opus","model_from":"default","effort":"high","effort_from":"default","reason":"bug","pr":null}
+  eq stdout '{"number":42,"title":"Login fails","parent":null,"stage":"bug","step":"triage","stop":false,"model":"opus","model_from":"default","effort":"medium","effort_from":"default","reason":"bug","pr":null}
 {"number":43,"title":"Fix export","parent":null,"stage":"pr","step":"ready-pr","stop":false,"model":"opus","model_from":"default","effort":"medium","effort_from":"default","reason":"open PR https://github.com/acme/app/pull/80","pr":"https://github.com/acme/app/pull/80"}
 {"number":44,"title":"Export orders","parent":null,"stage":"ticket","step":"ship","stop":false,"model":"gemini-4-neon","model_from":"default","effort":"medium","effort_from":"default","reason":"size S","pr":null,"fallback":{"model":"opus","effort":"medium"},"size":"S"}' "$out"
 }
@@ -121,7 +121,7 @@ t_kt_bug_thread() {
   kt_go thread acme/app triage 42
   # Then
   eq exit 0 "$code"
-  eq stdout "$(kt_thread triage opus high null bug "\$triage #42" "#42 Login fails" found)" "$out"
+  eq stdout "$(kt_thread triage opus medium null bug "\$triage #42" "#42 Login fails" found)" "$out"
 }
 
 t_kt_pr_thread() {
@@ -184,7 +184,7 @@ t_kt_grouped_level() {
   # When
   kt_go thread acme/app --difficulty 12=hard ship 12 14
   # Then
-  eq stdout "$(kt_thread ship gemini-4-neon high '{"model":"opus","effort":"xhigh"}' "size M of 2 tickets" "\$ship --here #70 #12 #14" "#12 #14 Add CSV" found)" "$out"
+  eq stdout "$(kt_thread ship gemini-4-neon high '{"model":"opus","effort":"high"}' "size M of 2 tickets" "\$ship --here #70 #12 #14" "#12 #14 Add CSV" found)" "$out"
 }
 
 t_kt_grouped_total_l() {
@@ -194,7 +194,7 @@ t_kt_grouped_total_l() {
   # When
   kt_go thread acme/app ship 12 14
   # Then
-  eq stdout "$(kt_thread ship opus high null "size L of 2 tickets" "\$ship --here #70 #12 #14" "#12 #14 Add CSV" found)" "$out"
+  eq stdout "$(kt_thread ship opus medium null "size L of 2 tickets" "\$ship --here #70 #12 #14" "#12 #14 Add CSV" found)" "$out"
 }
 
 t_kt_whole_epic() {
@@ -345,7 +345,7 @@ t_kt_pick_thread() {
   kt_go thread acme/app --pick 44=triage triage 44
   # Then
   eq exit 0 "$code"
-  eq stdout "$(kt_thread triage opus high null "you picked /triage" "\$triage #44" "#44 Export orders" found)" "$out"
+  eq stdout "$(kt_thread triage opus medium null "you picked /triage" "\$triage #44" "#44 Export orders" found)" "$out"
 }
 
 # kt_store <n>: issue <n>'s labels in the store, as show prints them.
@@ -418,7 +418,7 @@ t_kt_text_thread() {
   kt_text acme/app
   # Then
   eq exit 0 "$code"
-  eq stdout "$(kt_thread triage opus high null "answer triage" "\$triage $text" "Export button does nothing" found)" "$out"
+  eq stdout "$(kt_thread triage opus medium null "answer triage" "\$triage $text" "Export button does nothing" found)" "$out"
 }
 
 t_kt_text_ship_model() {
@@ -434,7 +434,7 @@ t_kt_text_ship_model() {
 "
   done
   # Then
-  eq lines "\$ship --here Add a CSV export.|gemini-4-neon|high|xhigh
+  eq lines "\$ship --here Add a CSV export.|gemini-4-neon|high|high
 \$ship --here Add a CSV export.|sonnet|low|none
 " "$lines"
 }
@@ -453,7 +453,7 @@ cases=(
   "route gives each issue its step|t_kt_route_steps"
   "a grouped thread takes the highest level|t_kt_grouped_level"
   "a grouped thread of total size L runs on Opus|t_kt_grouped_total_l"
-  "a bug thread is triage at high|t_kt_bug_thread"
+  "a bug thread is triage at medium|t_kt_bug_thread"
   "a PR thread names the PR|t_kt_pr_thread"
   "a size S thread is ship at medium|t_kt_ship_thread"
   "tickets of one epic go as a run|t_kt_run_of_epic"

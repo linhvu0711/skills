@@ -1073,7 +1073,7 @@ rate_issue() {
 # rated <issue> --unknowns ... --stakes ..., or <issue> --failed <why>: the
 # orchestrator's rating of a ticket a check listed in rate. It saves the
 # rating, so the next check starts the ticket at its level, and writes it to
-# the issue (rate_issue). A failed rating saves why: the ticket starts on high
+# the issue (rate_issue). A failed rating saves why: the ticket starts on medium
 # and is not rated again.
 cmd_rated() {
   local rusage="usage: orchestrate.sh rated <owner/repo> --thread <thread-id> <issue> --unknowns low|high <why> --stakes low|high <why> | --failed <why>"

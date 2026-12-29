@@ -106,19 +106,14 @@ prs="$(jq -r '(.closedByPullRequestsReferences.nodes // [])[] | select(.state ==
 pr_count="$(jq '[(.closedByPullRequestsReferences.nodes // [])[] | select(.state == "OPEN")] | length' <<<"$issue")"
 
 # effort_of <step>: the effort row for a step. A ship's comes from the
-# ticket's Difficulty, high when it has none.
+# ticket's Difficulty, medium when it has none, on either ship model.
 effort_of() {
   case "$1" in
     ship)
-      case "$level" in easy) echo medium ;; hard) echo xhigh ;; *) echo high ;; esac ;;
-    triage|grill) echo "$analysis_effort" ;;
-    ready-pr|complete-task) echo medium ;;
+      case "$level" in hard) echo high ;; *) echo medium ;; esac ;;
+    grill) echo high ;;
+    triage|ready-pr|complete-task) echo medium ;;
   esac
-}
-
-# small_effort: the effort of the ship row's model.
-small_effort() {
-  case "$level" in hard) echo high ;; *) echo medium ;; esac
 }
 
 # out <stage> <step> <reason> [stop] [pr]: the line, with the model and
@@ -134,7 +129,6 @@ out() {
     elif [ "$2" = ship ] && one_of "$small_ship_sizes" "$ship_size"; then
       fb_model="$model"; fb_effort="$effort"
       model="$small_ship_model"
-      [ -n "$set_effort" ] || effort="$(small_effort)"
     fi
   fi
   if [ "$1" = ticket ] && [ "$2" = ship ] && [ -n "$label_size" ] && [ -z "$level" ] && [ -z "$set_effort" ]; then rate=true; fi

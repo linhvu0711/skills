@@ -119,15 +119,15 @@ The thread starts as above. The chat's own PR is unfinished work, so do not sett
 
 **User:** `/run-in-t3 12 and 14 together, 15 alone`; #12 is `size/S` and `difficulty/easy`, #14 `size/M` and `difficulty/medium`, #15 `bug`.
 
-`route` gives #12 and #14 `ship`, #15 `triage`. The words group the two tickets and give #15 its own thread: `thread acme/shop ship 12 14` gives `message` `$ship --here #12 #14`, model `gemini-4-neon`, effort `medium`, fallback `opus` at `high`, reason `size M of 2 tickets`; `thread acme/shop triage 15` gives `$triage #15` at `high`. With no words after `12 14 15`, ask first: two steps.
+`route` gives #12 and #14 `ship`, #15 `triage`. The words group the two tickets and give #15 its own thread: `thread acme/shop ship 12 14` gives `message` `$ship --here #12 #14`, model `gemini-4-neon`, effort `medium`, fallback `opus` at `medium`, reason `size M of 2 tickets`; `thread acme/shop triage 15` gives `$triage #15` at `medium`. With no words after `12 14 15`, ask first: two steps.
 
 **User:** `/run-in-t3 44, triage it`; #44 is `size/S`.
 
-`route acme/shop --pick 44=triage 44` gives step `triage`, effort `high`, reason `you picked /triage`. `thread acme/shop --pick 44=triage triage 44` gives `$triage #44`. With no pick, the size label gives `/ship`.
+`route acme/shop --pick 44=triage 44` gives step `triage`, effort `medium`, reason `you picked /triage`. `thread acme/shop --pick 44=triage triage 44` gives `$triage #44`. With no pick, the size label gives `/ship`.
 
 **User:** `/run-in-t3 16`; #16 has no label, and its body says the export button does nothing.
 
-`route` gives stage `unlabeled`. The body names something broken today, so the guess is `triage`. `route acme/shop --answer 16=triage 16` gives effort `high`. Post `Proposals. …` and `#16 Export button · /triage · opus high · broken today · "clicking Export does nothing"`, and wait. The user says `all yes`: `kickoff.sh label acme/shop 16 triage` writes `bug` to the Label store and prints `labeled #16 bug`, and `route` now gives step `triage` from the label.
+`route` gives stage `unlabeled`. The body names something broken today, so the guess is `triage`. `route acme/shop --answer 16=triage 16` gives effort `medium`. Post `Proposals. …` and `#16 Export button · /triage · opus medium · broken today · "clicking Export does nothing"`, and wait. The user says `all yes`: `kickoff.sh label acme/shop 16 triage` writes `bug` to the Label store and prints `labeled #16 bug`, and `route` now gives step `triage` from the label.
 
 **User:** `/run-in-t3 42 with sonnet xhigh`, in a session about acme/shop.
 
@@ -147,7 +147,7 @@ Run only `kickoff.sh route`, which writes nothing, and answer from its line: the
 
 **User:** `/run-in-t3 the export button does nothing when I click it`, in a session about acme/shop that has not looked at it yet.
 
-No issue and no skill named; something is broken today, so the guess is `triage`. Write the user's sentence to the file, with no facts block. `kickoff.sh text acme/shop --title "Export button does nothing" triage <file>` gives `message` `$triage the export button does nothing when I click it`, model `opus`, effort `high`. Launch, and say `Export button does nothing → [Export button does nothing](t3-thread://v1/…) · /triage · opus high (default) · my guess: broken today`, then `Settling this chat.` Stop.
+No issue and no skill named; something is broken today, so the guess is `triage`. Write the user's sentence to the file, with no facts block. `kickoff.sh text acme/shop --title "Export button does nothing" triage <file>` gives `message` `$triage the export button does nothing when I click it`, model `opus`, effort `medium`. Launch, and say `Export button does nothing → [Export button does nothing](t3-thread://v1/…) · /triage · opus high (default) · my guess: broken today`, then `Settling this chat.` Stop.
 
 **User:** `/run-in-t3 triage that bug, and ship 3388`; this chat saw `pnpm test export` fail, and #3388 is `size/S` and `difficulty/easy`.
 
