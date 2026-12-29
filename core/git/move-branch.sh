@@ -10,7 +10,8 @@
 # before the merge base of <fork-point> and the branch: <fork-point> is the
 # old tip of the branch it sat on. It pushes with `--force-with-lease`
 # against the branch's old tip, and a local branch of that name follows:
-# `branch -f`, or `reset --keep` in the clean worktree that holds it.
+# `branch -f`, or `reset --keep` in the clean worktree that holds it when the
+# push is done.
 #
 # Prints one line:
 #   MOVED <pr-url> <old>..<new> onto <base>             (exit 0)
@@ -77,6 +78,9 @@ if ! err="$(git -C "$pwt" push -q --force-with-lease="refs/heads/$branch:$old" o
   stop "SKIP $url: push refused: $(printf '%s\n' "$err" | tail -1)"
 fi
 drop_tmp
+# Asked again: a T3 thread can switch its worktree to another branch while the
+# rebase and the push run, and the reset would move that branch.
+hold="$(bash "$here/checkout.sh" holder "$wt" "$branch")"
 if [ -n "$hold" ]; then git -C "$hold" reset -q --keep "$new"
 elif g show-ref -q --verify "refs/heads/$branch"; then g branch -f "$branch" "$new" >/dev/null
 fi

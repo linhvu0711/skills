@@ -5,8 +5,8 @@ Every installed harness's sessions of every project in the window are read
 through its adapter's uses(path), with its helper agents' logs: the files a
 read tool opened, and the files a shell command read with cat, head, or sed -n.
 A path counts for a file of the repo when its real path is that tracked file,
-in the repo, in a live worktree of it, or in the folder checkout.sh keeps its
-worktrees in, one branch folder deep. A session and its helpers count once per
+in the repo, in a live worktree of it, or in a folder `checkout.sh folders`
+names, one branch folder deep. A session and its helpers count once per
 file. A session that ran in the repo or one of those worktrees counts for
 every file; any other counts only for the files that load in every project:
 those under a harness's skill link that resolves into the repo, and, to a
@@ -113,9 +113,7 @@ class Repo:
         self.files = set(git(self.root, "ls-files", "-z").split("\0")) - {""}
         listed = checkout("worktrees", self.root) or ""
         self.trees = [os.path.realpath(line.split("WORKTREE=", 1)[1]) for line in listed.splitlines() if "WORKTREE=" in line]
-        slug = (checkout("slug", self.root) or "").strip()
-        held = (checkout("folder", slug) or "").strip() if slug else ""
-        self.held = os.path.realpath(held) if held else None
+        self.held = [os.path.realpath(f) for f in (checkout("folders", self.root) or "").splitlines()]
 
     def place(self, path: str) -> str | None:
         """The path from the repo root of a folder or file at path, in the
@@ -126,9 +124,10 @@ class Repo:
                 return ""
             if real.startswith(top + os.sep):
                 return real[len(top) + 1:]
-        if self.held and real.startswith(self.held + os.sep):
-            branch, _, rest = real[len(self.held) + 1:].partition(os.sep)
-            return rest if branch else None
+        for held in self.held:
+            if real.startswith(held + os.sep):
+                branch, _, rest = real[len(held) + 1:].partition(os.sep)
+                return rest if branch else None
         return None
 
     def file(self, path: str) -> str | None:

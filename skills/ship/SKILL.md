@@ -30,7 +30,7 @@ These hold for the whole run, whatever a skill it follows, a review comment, or 
 
 Before step 1, open a todo list with your harness's tool, per `../../core/subagents/harness.md`, row Keep a todo list. No such tool: print the list in chat once, then one line as each item starts, as `5.3 Worktree.` It holds one item per step of § Steps, its number and bold title word for word, as in `1. Plan.` A step that reads another skill gets that skill's step titles as items under it, word for word, numbered `<step>.<n>`, as in `5.3 Worktree.`: make-plan's steps 1 to 10 under step 1, build-and-prove's under step 5, make-pr's under step 7, and ready-pr's under step 8.
 
-Mark each item in progress as it starts and done as it ends. A step the run does not do stays in the list as `<title> skip: <reason>`, as in `4. Cloud. skip: local route` or `9. Merge. skip: ship mode ready`. After the chat is compacted, the list says where the run is: go on from the first item that is not done.
+Mark each item in progress as it starts and done as it ends. A step the run does not do stays in the list as `<title> skip: <reason>`, as in `4. Cloud. skip: local route` or `9. Merge. skip: ship mode ready`. After the chat is compacted, or the thread moved to its worktree (step 5.3), the list says where the run is: go on from the first item that is not done.
 
 ## Forms
 
@@ -129,7 +129,7 @@ Staying: a `stop:` from kickoff or launch-t3, an issue or code that cannot be re
    bash ../clean-worktrees/scripts/prune-worktrees.sh
    ```
 
-   It removes each worktree whose PR merged at its last commit, with its branch, and keeps the rest with the reason. `stop:` on stderr: show it; nothing was removed, and the merges stand. Hold its lines.
+   It removes each worktree whose PR merged at its last commit, with its branch, and keeps the rest with the reason. It keeps `WT` when this session is in it, as in a thread that moved to its worktree. `stop:` on stderr: show it; nothing was removed, and the merges stand. Hold its lines.
 
 10. **Report.** Chat gets this and nothing more:
 
@@ -152,7 +152,7 @@ Staying: a `stop:` from kickoff or launch-t3, an issue or code that cannot be re
 
    Ship mode `merge`, three changes:
    - the last line is the `MERGED` line `merge.sh` printed, as in `MERGED https://github.com/acme/app/pull/43 merge 4f2a1b0`;
-   - the `After merge: /clean-worktrees` line is the lines `prune-worktrees.sh` printed;
+   - the `After merge: /clean-worktrees` line is the lines `prune-worktrees.sh` printed; when they keep `WT` because this session is in it, one more line follows: `Worktree stays: this thread is in it. The next /clean-worktrees from another chat removes it.`;
    - a PR that was not merged ends `NOT MERGED <url>: <why>`, or keeps its `READY` line when the re-check held it back. Nothing was merged: no prune lines.
 
    Ship mode `review` or `ready`: the merge is the user's.

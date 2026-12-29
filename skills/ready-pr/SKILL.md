@@ -21,18 +21,12 @@ You own one PR until it is ready. The reviewers are the review tools on the PR, 
 1. **Resolve.**
 
    ```bash
-   gh pr view <arg> --json url,number,state,isCrossRepository,baseRefName,headRefName,headRefOid
+   gh pr view <arg> --json url,number,title,state,isCrossRepository,baseRefName,headRefName,headRefOid
    ```
 
-   No arg: the current branch's PR; add `--repo owner/repo` when the argument is a number and you are not in the repo. `state` is not `OPEN`: say so, stop. `isCrossRepository` is true: say `fork PRs are not mine`, stop. `me` is `gh api user -q .login`. Done when you hold `REPO` (the `owner/repo` in the URL), `NUMBER`, `URL`, `BASE` (`baseRefName`), `HEAD` (`headRefName`), `SHA` (`headRefOid`), and `me`.
+   No arg: the current branch's PR; add `--repo owner/repo` when the argument is a number and you are not in the repo. `state` is not `OPEN`: say so, stop. `isCrossRepository` is true: say `fork PRs are not mine`, stop. `me` is `gh api user -q .login`. Done when you hold `REPO` (the `owner/repo` in the URL), `NUMBER`, `URL`, `TITLE`, `BASE` (`baseRefName`), `HEAD` (`headRefName`), `SHA` (`headRefOid`), and `me`.
 
-2. **Checkout.** In a checkout already on `HEAD` with a clean tree: `WT` is that directory. Otherwise, the checkout resolver finds the main checkout and makes or reuses the worktree:
-
-   ```bash
-   bash ../../core/git/checkout.sh <REPO> <HEAD>
-   ```
-
-   `stop:` on stderr: show it, stop. A `worktreeinclude:` line names the git-ignored files the repo's `.worktreeinclude` copied into the worktree, or skipped; show it and go on. `WT` is its `WORKTREE=`. Done when `git -C "$WT" status --porcelain` is empty and `git -C "$WT" rev-parse HEAD` is `SHA`; behind it, `git -C "$WT" pull --ff-only` first. Then `git -C "$WT" fetch origin <BASE>` and the size, as step 5 does after a push: a PR a caller rebased or retargeted before this run gets its count here.
+2. **Checkout.** A caller's `WT`, or a checkout already on `HEAD` with a clean tree: `WT` is that directory. Otherwise follow `../../core/git/worktree.md` with `<REPO>`, `<HEAD>`, and `<BASE>`. Its `stop:` is yours: show it, stop. It gives `WT`, or it starts a new thread for this PR and ends the run here. Then `git -C "$WT" fetch origin <HEAD>` and `git -C "$WT" branch --set-upstream-to origin/<HEAD>`, so each later pull and push goes to the PR's branch: a branch that was here before may follow none, or the base. Done when `git -C "$WT" status --porcelain` is empty and `git -C "$WT" rev-parse HEAD` is `SHA`; behind it, `git -C "$WT" pull --ff-only` first. Then `git -C "$WT" fetch origin <BASE>` and the size, as step 5 does after a push: a PR a caller rebased or retargeted before this run gets its count here.
 
 3. **Watch.** Round `r` starts here, `r` from 1. A new round starts with no CI group and no early return held; a return to step 3 in the same round, on the same `SHA`, keeps them, and a line for a check or a thread that already has its helper or its judge starts no new one.
 
@@ -148,7 +142,7 @@ The PR is open, not a fork, head `d6221e2`. Tree clean on the branch, so `WT` is
 
 **User:** `/ready-pr https://github.com/acme/shop/pull/61` in a chat with no checkout.
 
-The checkout resolver finds the main checkout and tracks `origin/fix/57-export-date-iso` into `~/development/worktrees/acme/shop/fix-57-export-date-iso`. Then as above.
+The checkout resolver finds the main checkout and tracks `origin/fix/57-export-date-iso` into `~/development/worktrees/acme/shop/fix-57-export-date-iso`. In T3 the thread moves to a worktree on that branch first. Then as above.
 
 **Round 3** finds a thread whose fix means a new column on `users`.
 

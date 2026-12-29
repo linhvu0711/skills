@@ -93,13 +93,13 @@ kt_go() {
   run env -u T3CODE_CLI_PATH PATH="$path" "$t3" KICKOFF_DEV_ROOT="$T/dev" KICKOFF_REPO_MAP="$T/map.tsv" bash "$K" "$@"
 }
 
-# kt_thread <step> <model> <effort> <fallback-json> <reason> <message> <title> <project>:
-# the thread line for the checkout at $T/dev/app.
+# kt_thread <step> <model> <effort> <fallback-json> <reason> <message> <title> <project> [worktree]:
+# the thread line for the checkout at $T/dev/app, its worktree null with none.
 kt_thread() {
   jq -cn --arg step "$1" --arg model "$2" --arg effort "$3" --argjson fallback "$4" --arg reason "$5" --arg message "$6" \
-    --arg title "$7" --arg project "$8" --arg path "$T/dev/app" \
+    --arg title "$7" --arg project "$8" --arg path "$T/dev/app" --arg worktree "${9:-}" \
     '{step: $step, model: $model, model_from: "default", effort: $effort, effort_from: "default", reason: $reason,
-      path: $path, slash_command: "/\($step)", message: $message, thread_title: $title, project: $project, fallback: $fallback}'
+      path: $path, worktree: (if $worktree == "" then null else $worktree end), slash_command: "/\($step)", message: $message, thread_title: $title, project: $project, fallback: $fallback}'
 }
 
 t_kt_route_steps() {
@@ -125,13 +125,15 @@ t_kt_bug_thread() {
 }
 
 t_kt_pr_thread() {
-  # Given: #43 with open PR #80
+  # Given: #43 with open PR #80 on feat/43-a, which a worktree holds
   kt_setup found
+  printf '{"headRefName":"feat/43-a","isCrossRepository":false}\n' > "$FAKE_GH/pr-view.json"
+  git -C "$T/dev/app" worktree add -q -b feat/43-a "$T/w"
   # When
   kt_go thread acme/app ready-pr 43
   # Then
   eq exit 0 "$code"
-  eq stdout "$(kt_thread ready-pr opus medium null "open PR https://github.com/acme/app/pull/80" "\$ready-pr #80" "#43 Fix export" found)" "$out"
+  eq stdout "$(kt_thread ready-pr opus medium null "open PR https://github.com/acme/app/pull/80" "\$ready-pr #80" "#43 Fix export" found "$T/w")" "$out"
 }
 
 t_kt_ship_thread() {

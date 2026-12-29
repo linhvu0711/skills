@@ -24,7 +24,7 @@ A worktree is **safe to prune** when it is clean, its PR is merged on GitHub, it
    bash scripts/prune-worktrees.sh
    ```
 
-   `/clean-worktrees all`: add `all`. It also goes through every repo with a worktree under `${WORKTREES_ROOT:-~/development/worktrees}`, in `<owner>/<repo>/<branch>` folders or the older `<repo>/<branch>`.
+   `/clean-worktrees all`: add `all`. It also goes through every repo with a worktree under `${WORKTREES_ROOT:-~/development/worktrees}`, in `<owner>/<repo>/<branch>` folders or the older `<repo>/<branch>`, and under T3 Code's own worktree folder.
 
 2. Exit 0: reply with its stdout, verbatim, and nothing more.
 

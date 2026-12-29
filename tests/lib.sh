@@ -10,8 +10,10 @@ while IFS= read -r v; do unset "$v"; done < <(git rev-parse --local-env-vars)
 # harness path follow, so a commit or checkout with the hooks on writes there
 # and never into the real home. The runner calls it for each case, since cases
 # run at the same time. The one T3 folder keeps link.sh's no-folder line quiet.
+# T3CODE_HOME, set inside T3 Code, would name the real T3 folder.
 fake_home() {
   HOME="$(mktemp -d)"; mkdir -p "$HOME/.t3/userdata/providers/antigravity/p1"; export HOME
+  unset T3CODE_HOME
 }
 
 # The repo's scripts/ folder, which repo copies into each case's repo. A
