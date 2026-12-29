@@ -16,7 +16,7 @@ import re
 
 FACTS = "Repo Base Test Typecheck Lint Build Run UI Open Screen Platform Standards".split()
 PERF = ["Metric", "Command", "Before", "Pass rule"]
-PART = re.compile(r"(Change|Approach|Blast radius|Choices|Risks|Works when|In|Out):\s*(.*)$")
+PART = re.compile(r"(Change|Approach|Blast radius|Choices|Risks|Works when|New tests|In|Out):\s*(.*)$")
 BLAST = ["Touches", "Dependency", "Schema", "API", "Config", "CI"]
 CHANGES = {"new", "changed", "removed", "same"}
 FILE_CHANGES = {"new", "edited", "deleted", "moved"}
@@ -30,7 +30,8 @@ RECORD = {
     "video": re.compile(rf"Video \d+, (Setup of walk (\d+)), shows walks? (\d+(?:{JOIN}\d+)*)"),
 }
 KINDS = {"part", "store", "outside"}
-NEEDS = ["Change", "Approach", "Blast radius", "Choices", "Risks", "Works when", "In", "Out"]
+NEEDS = ["Change", "Approach", "Blast radius", "Choices", "Risks", "Works when", "New tests", "In", "Out"]
+NEW_TEST = re.compile(r'`([^`]+)` "(.*?)": (.*\S)')
 PROVED = re.compile(r"P\d+ (.*): (.*), (\d{4}-\d{2}-\d{2})\. Used by (.+)\.$")
 # The longest text that fits a map box or a flow label in shell.html.
 NAME_MAX, JOB_MAX, LABEL_MAX = 20, 30, 20
@@ -146,6 +147,11 @@ def works(line):
     return {"line": line, "text": re.sub(r"^#\d+\s+", "", line)}
 
 
+def new_test(line):
+    m = NEW_TEST.fullmatch(line)
+    return {"line": line, "file": m and m.group(1), "name": m and m.group(2), "harm": m and m.group(3)}
+
+
 def review_part(name, raw):
     """One Review part as its parts: text lines, the Blast radius keys, or a list of cut lines."""
     if name == "Blast radius":
@@ -153,7 +159,7 @@ def review_part(name, raw):
         if "Touches" in keys:
             keys["Touches"] = keys["Touches"].split(", ") if keys["Touches"] else []
         return keys
-    cut = {"Choices": choice, "Risks": risk, "Works when": works}.get(name)
+    cut = {"Choices": choice, "Risks": risk, "Works when": works, "New tests": new_test}.get(name)
     return [cut(x) for x in listed(raw)] if cut else raw["text"]
 
 
@@ -233,7 +239,7 @@ def records(lines, kind):
             n = int(re.match(r"\w+ (\d+)", t).group(1))
             if kind == "slice":
                 current = {"n": n, "seam": m.group(3), "proves": proves(m.group(1) or ""),
-                           "reuses": [], "change": [], "docs": [], "tests": []}
+                           "reuses": [], "change": [], "docs": [], "check": [], "tests": []}
                 if m.group(2):
                     current["deletes"] = True
             elif kind == "walk":
@@ -251,10 +257,10 @@ def records(lines, kind):
         elif kind == "video" and (m := re.match(r"\d+\.\s*(.*)", t)):
             current["steps"].append(m.group(1))
             last = (current["steps"], len(current["steps"]) - 1)
-        elif (m := re.match(r"(Reuses|Change|Docs|Given|When|Then|Red|Mutate|Setup|Where|Steps|See|Must not|Before|Shows):\s*(.*)", t)):
+        elif (m := re.match(r"(Reuses|Change|Docs|Check|Given|When|Then|Red|Mutate|Setup|Where|Steps|See|Must not|Before|Shows):\s*(.*)", t)):
             key, value = m.group(1).lower(), m.group(2)
             target = current["tests"][-1] if key in ("given", "when", "then", "red", "mutate") and current.get("tests") else current
-            if key in ("reuses", "change", "docs", "steps"):
+            if key in ("reuses", "change", "docs", "check", "steps"):
                 target[key].append(value)
                 last = (target[key], len(target[key]) - 1)
             else:
@@ -415,6 +421,27 @@ def review_problems(plan):
         for j, x in enumerate(got, 1):
             if not x.startswith(f"#{j} "):
                 yield f"review: `Works when` line {j} must start `#{j} `"
+
+
+def new_test_problems(plan):
+    listed = plan["review"].get("New tests")
+    if listed is None:
+        return
+    bad = [t["line"] for t in listed if not t["file"]]
+    for line in bad:
+        yield f'review: a `New tests` line is not `` `<file>` "<case>": <harm> ``: {line[:60]}'
+    # A slice heading or a list line the reader could not read is named once; the match would only repeat it.
+    if bad or any(block == "Slices" for block, _ in plan["unread"]):
+        return
+    named = {(t["file"], t["name"]) for t in listed}
+    # A delete slice's tests are old ones, or a search.
+    built = {(t["file"], t["name"]): s["n"] for s in plan["slices"] if not s.get("deletes") for t in s["tests"]}
+    for file, name in built:
+        if (file, name) not in named:
+            yield f'review: `New tests` lacks `{file}` "{name}", which slice {built[file, name]} adds'
+    for t in listed:
+        if (t["file"], t["name"]) not in built:
+            yield f'review: `New tests` lists `{t["file"]}` "{t["name"]}", which no slice adds'
 
 
 def file_problems(plan):
@@ -662,6 +689,7 @@ def problems(plan):
     if not plan["kind"]:
         yield "head: no `Type: <type>` line"
     yield from review_problems(plan)
+    yield from new_test_problems(plan)
     yield from map_problems(plan["maps"])
     yield from record_problems(plan)
     for k, s in enumerate(plan["slices"], 1):

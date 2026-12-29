@@ -248,7 +248,7 @@ const DATA = {};
     panels.append(panel('review', 'Review', 'What changes, how, and what it touches: the plan in the words you need to approve it. The tabs after this one are for the executor.', reviewView()));
     panels.append(panel('overview', 'Overview', d.summary || 'What the plan does, in a few lines.', overviewView()));
     panels.append(panel('proof', 'Proof', 'One row per Done-when line, and the artifact that shows it holds.', proofView()));
-    panels.append(panel('slices', 'Slices', 'One change and its tests. Slice 1 is the tracer bullet: thinnest path end to end. Each next slice widens it.', slicesView()));
+    panels.append(panel('slices', 'Slices', 'One change and its proof. Slice 1 is the tracer bullet: thinnest path end to end. Each next slice widens it.', slicesView()));
     panels.append(panel('walks', 'UI walks', 'Scripted passes through the running app, by hand.', walksView()));
     panels.append(panel('videos', 'Videos', 'One recording per Setup. Every walk is in exactly one video.', videosView()));
     panels.append(panel('gates', 'Gates', 'What green means for a slice and for the whole task.', gatesView()));
@@ -298,8 +298,12 @@ const DATA = {};
       ? el('ul', { class: 'rv-list' }, r.works.map((w, j) => el('li', {},
         el('button', { class: 'ref', title: 'open this Proof row', onclick: () => show('proof') }, `#${j + 1}`), R(w))))
       : empty('Missing.'));
+    const newTests = part('New tests', (r.newTests || []).length
+      ? el('ul', { class: 'rv-list' }, r.newTests.map((t) => el('li', {},
+        el('span', {}, R(`${code(t.file)} "${t.name}"`), ' ', el('span', { class: 'why', html: rich('Guards against: ' + t.harm) })))))
+      : el('p', { class: 'empty' }, 'No new test. Existing tests and one-time checks prove every line.'));
     return el('div', {}, head, el('div', { class: 'rv' },
-      part('The change', text(r.change)), part('Approach', text(r.approach)), blast, part('Files', filesView()), choices, risks, works, scope));
+      part('The change', text(r.change)), part('Approach', text(r.approach)), blast, part('Files', filesView()), choices, risks, works, newTests, scope));
   }
 
   // Files: the plan's File changes as a shallow tree, each file with its mark, note, and slices.
@@ -463,7 +467,8 @@ const DATA = {};
     return el('div', {}, d.slices.map((s, i) => {
       const changes = el('dl', { class: 'kv' }, (s.reuses || []).map((c) => [el('dt', {}, 'Reuses'), el('dd', {}, R(c))]),
         (s.change || []).map((c) => [el('dt', {}, 'Change'), el('dd', {}, R(c))]),
-        (s.docs || []).map((c) => [el('dt', {}, 'Docs'), el('dd', {}, R(c))]));
+        (s.docs || []).map((c) => [el('dt', {}, 'Docs'), el('dd', {}, R(c))]),
+        (s.check || []).map((c) => [el('dt', {}, 'Check'), el('dd', {}, R(c))]));
       const tests = (s.tests || []).map((t, j) => el('div', { class: 'test' },
         el('div', { class: 'name' }, el('span', { class: 'ref' }, `S${i + 1}.T${j + 1}`), ' ', R(`${code(t.file)} "${t.name}"`)),
         el('div', { class: 'gwt' },

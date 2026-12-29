@@ -29,6 +29,9 @@ Risks:
   - none
 Works when:
   - #1 the export writes CSV
+New tests:
+  - `export.test.ts` "writes csv": a shop sends out
+    a broken file
 In:  the CSV export
 Out: none
 
@@ -159,10 +162,24 @@ EOF
   eq page no "$([ -e "$T/plan-acme-shop-42.html" ] && echo yes || echo no)"
 }
 
+t_build_page_refuses_tests_mismatch() {
+  # Given: a whole plan whose New tests list names `writes tsv`, while slice 1 holds `writes csv`
+  whole_plan
+  sed -i.bak '/^New tests:$/,/^In:/s/"writes csv"/"writes tsv"/' "$T/plan-acme-shop-42.md"
+  # When
+  build_page "$T/plan-acme-shop-42.md"
+  # Then
+  eq exit 1 "$code"
+  has stderr 'writes csv' "$err"
+  has stderr 'writes tsv' "$err"
+  eq page no "$([ -e "$T/plan-acme-shop-42.html" ] && echo yes || echo no)"
+}
+
 cases=(
   "build_page refuses a plan with no Gates|t_build_page_refuses_no_gates"
   "a perf plan with no type word in its title needs a Perf block|t_build_page_perf_needs_block"
   "build_page refuses a plan with a Stack block|t_build_page_refuses_stack"
   "build_page builds a whole plan|t_build_page_builds_whole_plan"
   "build_page names a bad Proof row, Proved line, and grid|t_build_page_names_bad_records"
+  "build_page refuses a New tests list its slices do not match|t_build_page_refuses_tests_mismatch"
 )

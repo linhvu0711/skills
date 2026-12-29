@@ -36,6 +36,7 @@ def page_review(parts):
     rv["risks"] = [{"belief": r["belief"], "ifWrong": r["ifWrong"], "proved": r["proved"]} for r in parts.get("Risks", [])]
     rv["choices"] = [{"ref": c["ref"], "text": c["text"]} for c in parts.get("Choices", [])]
     rv["works"] = [w["text"] for w in parts.get("Works when", [])]
+    rv["newTests"] = [{"file": t["file"], "name": t["name"], "harm": t["harm"]} for t in parts.get("New tests", [])]
     return rv
 
 
@@ -59,7 +60,7 @@ def pick(record, keys):
 
 def page_slice(s):
     tests = [pick(t, ("file", "name", "given", "when", "then", "red", "mutate")) for t in s["tests"]]
-    return {**pick(s, ("seam", "proves", "reuses", "change", "docs", "deletes")), "tests": tests}
+    return {**pick(s, ("seam", "proves", "reuses", "change", "docs", "check", "deletes")), "tests": tests}
 
 
 def page_walk(w):

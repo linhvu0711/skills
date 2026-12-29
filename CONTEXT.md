@@ -99,7 +99,7 @@ _Avoid_: refactor (too broad), restructure
 ## Plans
 
 **Review view**:
-The first view of the plan page, made for a person who approves the plan: the change, the approach, the blast radius, the choices, the risks, how we know it works, and the scope. The slices, tests, and walks under it are for the executor.
+The first view of the plan page, made for a person who approves the plan: the change, the approach, the blast radius, the choices, the risks, how we know it works, the new tests with the harm each guards against, and the scope. The slices, tests, and walks under it are for the executor.
 _Avoid_: summary, overview
 
 **Change map**:
