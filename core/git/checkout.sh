@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # checkout.sh: find a repo's main checkout, make or reuse a worktree for a
 # branch, name a checkout's GitHub repo (`checkout.sh slug <dir>`), print the
-# folder that holds a repo's worktrees (`checkout.sh folder <owner/repo>`), list
-# every worktree folder under the root (`checkout.sh root-worktrees`), name the
+# folders that can hold a repo's worktrees (`checkout.sh folders <dir>`), list
+# every worktree folder under the roots (`checkout.sh root-worktrees`), name the
 # worktree that holds a branch (`checkout.sh holder <dir> <branch>`), and name
 # where a branch is (`checkout.sh branch-at <dir> <branch>`).
 #
@@ -14,13 +14,13 @@
 # of it under ${KICKOFF_DEV_ROOT:-$HOME/development}. A checkout found without
 # the map is added to it; a stale map line is dropped.
 #
-# A new worktree goes to the repo's folder (the `folder` form), /<branch>,
-# with every `/` in the branch written as `-`. Shared by /build-and-prove,
-# /grill, and /ready-pr through worktree.md, /run-in-t3, restack.sh,
+# A new worktree goes to
+# ${WORKTREES_ROOT:-$HOME/development/worktrees}/<owner>/<repo>/<branch>, with
+# every `/` in the branch written as `-`. Shared by /build-and-prove, /grill,
+# and /ready-pr through worktree.md, /run-in-t3, restack.sh,
 # prune-worktrees.sh, orchestrate.sh, and audit-agent-sessions's github.py.
 #
-# - A worktree of the repo is on the branch, clean, in this shape or the
-#   older <root>/<repo>/<branch>: reused.
+# - A worktree of the repo is on the branch, clean, in any folder: reused.
 # - The branch exists locally: the worktree checks it out.
 # - It exists only on origin: fetched and tracked.
 # - It exists nowhere: made from --base (fetched from origin first).
@@ -71,16 +71,22 @@
 # a detached HEAD and on the bare repo; PRUNABLE=1 is a worktree whose folder is gone. The path
 # comes last, so `read` keeps a space in it.
 #
-#   checkout.sh folder <owner/repo>
+#   checkout.sh folders <dir>
 #
-# Prints the folder that holds the repo's worktrees,
-# ${WORKTREES_ROOT:-$HOME/development/worktrees}/<owner>/<repo>, one line,
-# whether it is on disk or not.
+# Prints each folder that can hold the worktrees of the repo <dir> is in, one
+# per line, whether it is on disk or not:
+# ${WORKTREES_ROOT:-$HOME/development/worktrees}/<owner>/<repo>, when the repo
+# has a GitHub origin, then <T3's worktree folder>/<the main checkout's folder
+# name>, for T3 Code's folder and each one its Worktree location setting names
+# or named before. Two repos whose main checkouts have one folder name share
+# T3's folder.
 #
 #   checkout.sh root-worktrees
 #
-# Lists each worktree folder under the root, one path per line, in either
-# shape: <root>/<owner>/<repo>/<branch>, or the older <root>/<repo>/<branch>.
+# Lists each worktree folder under the root and under each of T3 Code's
+# worktree folders, one path per line, in either shape:
+# <root>/<owner>/<repo>/<branch>, or <root>/<repo>/<branch>, the older one,
+# which is also T3's.
 # A folder counts when it holds a .git file. No root on disk: nothing, exit 0.
 # prune-worktrees.sh's `all` reads it.
 #
@@ -126,6 +132,12 @@ worktrees() {
   done < <(printf '%s\n\n' "$listed")
 }
 
+# main_of <worktrees lines>: the path of the main checkout, which git lists first.
+main_of() {
+  local first
+  IFS= read -r first <<<"$1"
+  printf '%s\n' "${first#* WORKTREE=}"
+}
 # held_by <worktrees lines> <branch>: the path of the worktree that has the
 # branch checked out, or nothing.
 held_by() {
@@ -150,19 +162,44 @@ worktree_root() {
 repo_folder() {
   printf '%s/%s' "$(worktree_root)" "$1"
 }
-# root_worktrees: each folder under the root that holds a .git file, in
-# either shape: <root>/<repo>/<branch>, the older one, is never looked inside;
-# any other folder two down holds <root>/<owner>/<repo>/<branch> worktrees.
+# t3_roots: each folder T3 Code keeps worktrees in, one per line: its own, then
+# the one its Worktree location setting names and the ones it named before.
+t3_roots() {
+  local home="${T3CODE_HOME:-$HOME/.t3}" d
+  printf '%s/worktrees\n' "$home"
+  [ -f "$home/userdata/settings.json" ] || return 0
+  if ! command -v jq >/dev/null; then
+    printf "warn: jq is not installed; the worktree folders T3 Code's settings name are not read\n" >&2
+    return 0
+  fi
+  while IFS= read -r d; do
+    case "$d" in "~"|"~/"*) d="$HOME${d#\~}" ;; esac
+    while [ "$d" != "${d%/}" ]; do d="${d%/}"; done
+    case "$d" in /*) printf '%s\n' "$d" ;; esac
+  done < <(jq -r '.worktreesDirectory, .previousWorktreesDirectories[]? | strings' "$home/userdata/settings.json")
+}
+# root_worktrees: each folder under a root that holds a .git file, in either
+# shape: <root>/<repo>/<branch> is never looked inside; any other folder two
+# down holds <root>/<owner>/<repo>/<branch> worktrees.
 root_worktrees() {
   local d e root
-  root="$(worktree_root)"
-  for d in "$root"/*/*; do
-    if [ -f "$d/.git" ]; then printf '%s\n' "$d"; continue; fi
-    [ -d "$d" ] || continue
-    for e in "$d"/*; do
-      if [ -f "$e/.git" ]; then printf '%s\n' "$e"; fi
+  while IFS= read -r root; do
+    for d in "$root"/*/*; do
+      if [ -f "$d/.git" ]; then printf '%s\n' "$d"; continue; fi
+      [ -d "$d" ] || continue
+      for e in "$d"/*; do
+        if [ -f "$e/.git" ]; then printf '%s\n' "$e"; fi
+      done
     done
-  done
+  done < <({ worktree_root; echo; t3_roots; } | awk '!seen[$0]++')
+}
+# folders <dir>: the lines of the `folders` form.
+folders() {
+  local listed slug name root
+  listed="$(worktrees "$1")" || exit 1
+  slug="$(origin_slug "$1")"; name="$(basename "$(main_of "$listed")")"
+  if [ -n "$slug" ]; then printf '%s\n' "$(repo_folder "$slug")"; fi
+  while IFS= read -r root; do printf '%s/%s\n' "$root" "$name"; done < <(t3_roots | awk '!seen[$0]++')
 }
 
 map="${KICKOFF_REPO_MAP:-$HOME/.config/kickoff/repos.tsv}"
@@ -268,9 +305,9 @@ case "${1:-}" in
   root-worktrees)
     [ $# -eq 1 ] || die_usage "usage: checkout.sh root-worktrees"
     root_worktrees; exit 0 ;;
-  folder)
-    [ $# -eq 2 ] && [[ "$2" =~ ^[^/]+/[^/]+$ ]] || die_usage "usage: checkout.sh folder <owner/repo>"
-    printf '%s\n' "$(repo_folder "$2")"; exit 0 ;;
+  folders)
+    [ $# -eq 2 ] && [ -n "$2" ] || die_usage "usage: checkout.sh folders <dir>"
+    folders "$2"; exit 0 ;;
   main)
     [ $# -eq 2 ] && [[ "$2" =~ ^[^/]+/[^/]+$ ]] || die_usage "usage: checkout.sh main <owner/repo>"
     find_main "$2"
@@ -375,13 +412,12 @@ stop_dirty() {
   [ -z "$dirty" ] || die "dirty worktree at $1:"$'\n'"$dirty"
 }
 
-# A worktree on the branch already, in either folder shape: reused. The main
+# A worktree on the branch already, in any folder: reused. The main
 # checkout, which `worktrees` lists first, is never one.
 listed="$(worktrees "$main")"
 where="$(held_by "$listed" "$branch")"
 if [ -n "$where" ]; then
-  first="${listed%%$'\n'*}"
-  [ "$where" != "${first#* WORKTREE=}" ] || die "branch $branch is already checked out at $where"
+  [ "$where" != "$(main_of "$listed")" ] || die "branch $branch is already checked out at $where"
   stop_dirty "$where"
   copy_included "$where"
   done_line "$where" reused existing

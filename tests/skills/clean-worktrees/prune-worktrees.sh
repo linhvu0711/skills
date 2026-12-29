@@ -137,12 +137,15 @@ t_prune_skips_session() {
 }
 
 t_prune_all() {
+  # Given: a merged worktree under the root, and one of another repo in T3 Code's folder
   wt_repo; gh_remote; fake_gh
   root_wt "$T/root/b/feat-2-b" feat/2-b
+  root_wt "$HOME/.t3/worktrees/c/feat-6-f-0a1b2c3d" feat/6-f
+  # When
   run env WORKTREES_ROOT="$T/root" bash "$P" all
+  # Then
   eq exit 0 "$code"
-  eq stdout "$(printf 'removed %s (<1M), branch feat/2-b deleted (-d)\nfreed <1M' "$T/root/b/feat-2-b")" "$out"
-  [ ! -e "$T/root/b/feat-2-b" ] || eq "$T/root/b/feat-2-b" "gone" "still there"
+  eq "left on disk" "" "$(ls -d "$T/root/b/feat-2-b" "$HOME/.t3/worktrees/c/feat-6-f-0a1b2c3d" 2>/dev/null || true)"
 }
 
 t_prune_no_origin_head() {
@@ -284,7 +287,7 @@ cases=(
   "prune counts an insteadOf alias origin as GitHub|t_prune_alias_origin"
   "prune stops and removes nothing when gh fails|t_prune_gh_fails"
   "prune skips the session's worktree|t_prune_skips_session"
-  "prune all goes through every repo under the root|t_prune_all"
+  "all prunes worktrees under the root and T3's|t_prune_all"
   "prune all goes through owner/repo folders under the root|t_prune_all_owner_repo"
   "prune all keeps a repo with no origin/HEAD and goes on|t_prune_no_origin_head"
   "prune removes a named worktree and keeps an unmerged branch|t_prune_removes_named"

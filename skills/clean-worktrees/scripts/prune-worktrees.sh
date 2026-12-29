@@ -7,7 +7,8 @@
 #
 # It reads every worktree of the repo the current folder is in, wherever the
 # worktree is on disk. `all` adds every repo that has a worktree the checkout
-# resolver lists under the worktree root (`checkout.sh root-worktrees`). The main checkout is never touched and never
+# resolver lists under the worktree roots, ours and T3 Code's
+# (`checkout.sh root-worktrees`). The main checkout is never touched and never
 # printed. Every worktree is judged first, then the
 # safe ones are removed.
 #

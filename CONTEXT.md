@@ -356,7 +356,7 @@ The one worktree a T3 thread is tied to, which T3's side panel shows. A thread m
 _Avoid_: attached worktree, panel worktree
 
 **Checkout resolver**:
-The core module that finds, for an `owner/repo` and a branch, the main checkout, the worktree, and the default branch. It can also switch a worktree it is given to the branch. It also finds the main checkout alone, lists a repo's worktrees, and names the GitHub repo of a checkout.
+The core module that finds, for an `owner/repo` and a branch, the main checkout, the worktree, and the default branch. It can also switch a worktree it is given to the branch. It also finds the main checkout alone, lists a repo's worktrees and the folders that hold them, T3 Code's too, and names the GitHub repo of a checkout.
 _Avoid_: repo finder, repo lookup
 
 ## Retro

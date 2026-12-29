@@ -80,12 +80,12 @@ t_rc_paths() {
   # Given
   repo; export WORKTREES_ROOT="$T/wts"; git remote add origin https://github.com/acme/shop.git
   mkdir -p docs skills/demo/references
-  for f in b c d e f g h i; do printf '%s\n' "$f" > "docs/$f.md"; done
+  for f in b c d e f g h i j; do printf '%s\n' "$f" > "docs/$f.md"; done
   printf 'Demo.\n' > skills/demo/SKILL.md; printf 'R.\n' > skills/demo/references/r.md
   git add docs skills; git commit -qm docs; git worktree add -q "$T/wt" -b wt
   mkdir -p "$HOME/.claude/skills"; ln -s "$R/skills/demo" "$HOME/.claude/skills/demo"
   local p="$HOME/.claude/projects/-repo"
-  rc_claude "$p/s1.jsonl" "$R" "$HOME/.claude/skills/demo/references/r.md" "$T/wt/docs/b.md" "$R/docs/c.md" "$T/wts/acme/shop/feat-x/docs/f.md"
+  rc_claude "$p/s1.jsonl" "$R" "$HOME/.claude/skills/demo/references/r.md" "$T/wt/docs/b.md" "$R/docs/c.md" "$T/wts/acme/shop/feat-x/docs/f.md" "$HOME/.t3/worktrees/repo/feat-y-0a1b2c3d/docs/j.md"
   rc_claude "$p/s1/subagents/agent-1.jsonl" "$R" "$R/docs/c.md" "$R/docs/g.md"
   rc_claude "$p/s3.jsonl" "$T/wt" "$T/wt/docs/h.md"
   jq -nc --arg cwd "$T/wt" '{type: "assistant", cwd: $cwd, message: {role: "assistant", content: [{type: "tool_use", name: "Bash", input: {command: "cat ~/.claude/skills/demo/SKILL.md"}}]}}' >> "$p/s3.jsonl"
@@ -94,7 +94,7 @@ t_rc_paths() {
   # When
   run python3 "$RC" --root "$R"
   # Then
-  eq reads '["docs/b.md 1","docs/c.md 1","docs/d.md 1","docs/e.md 1","docs/f.md 1","docs/g.md 1","docs/h.md 1","skills/demo/SKILL.md 1","skills/demo/references/r.md 1"]' "$(printf '%s' "$out" | jq -c '[.files[] | select(.reads > 0) | "\(.path) \(.reads)"]')"
+  eq reads '["docs/b.md 1","docs/c.md 1","docs/d.md 1","docs/e.md 1","docs/f.md 1","docs/g.md 1","docs/h.md 1","docs/j.md 1","skills/demo/SKILL.md 1","skills/demo/references/r.md 1"]' "$(printf '%s' "$out" | jq -c '[.files[] | select(.reads > 0) | "\(.path) \(.reads)"]')"
 }
 
 t_rc_skill_runs() {

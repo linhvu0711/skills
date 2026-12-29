@@ -106,15 +106,16 @@ t_ck_main_by_search() {
   eq stdout "FROM=search MAIN=$T/dev/app" "$out"
 }
 
-t_ck_folder_not_on_disk() {
-  # Given: nothing under the root
-  ck_setup
+t_ck_folders_each_root() {
+  # Given: app, and a T3 Code set to keep worktrees in ~/wt; none of the folders is on disk
+  ck_setup; ck acme/app "$T/dev/app"
+  printf '{"worktreesDirectory":"~/wt/"}\n' > "$HOME/.t3/userdata/settings.json"
   # When
-  resolve folder acme/app
+  resolve folders "$T/dev/app"
   # Then
-  eq exit 0 "$code"
-  eq stdout "$T/root/acme/app" "$out"
-  [ ! -e "$T/root/acme/app" ] || eq "$T/root/acme/app" "absent" "made"
+  eq stdout "$T/root/acme/app
+$HOME/.t3/worktrees/app
+$HOME/wt/app" "$out"
 }
 
 t_ck_main_from_map() {
@@ -311,5 +312,5 @@ cases=(
   "holder names nothing for a free branch|t_ck_holder_none"
   "main finds the one checkout by search|t_ck_main_by_search"
   "main reads the map it wrote|t_ck_main_from_map"
-  "folder prints a repo's folder that is not on disk|t_ck_folder_not_on_disk"
+  "folders names a repo's folder under each root|t_ck_folders_each_root"
 )

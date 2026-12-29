@@ -41,10 +41,10 @@ The answer comes from the record, never from what the code looks like it might b
 
    Read the paragraph around each hit.
 
-4. **Sessions.** `<top>` is the main checkout: the folder that holds the path `git rev-parse --path-format=absolute --git-common-dir` prints. `<wt>` is the folder `bash ../../core/git/checkout.sh folder <owner>/<repo>` prints, with `<owner>/<repo>` from `bash ../../core/git/checkout.sh slug <top>`: the build of a merged PR often ran in a worktree there that is gone now. `<words>` are the file name without its extension and the symbol. Find every tool's sessions there in one call:
+4. **Sessions.** `<top>` is the main checkout: the folder that holds the path `git rev-parse --path-format=absolute --git-common-dir` prints. Each `<wt>` is a folder `bash ../../core/git/checkout.sh folders <top>` prints, one per line: the build of a merged PR often ran in a worktree there that is gone now. `<words>` are the file name without its extension and the symbol. Find every tool's sessions there in one call:
 
    ```bash
-   python3 ../../core/sessions/find_all.py --root <top> --root <wt> --query "<words>"
+   python3 ../../core/sessions/find_all.py --root <top> --root <wt> [--root <wt>...] --query "<words>"
    ```
 
    From its `sessions` rows, drop a row with `unreadable`, a row whose `current` is true, or one whose `first_prompt` starts with `/explain-why` or `$explain-why`, then keep the first 3 of each tool, in the order `find_all.py` gives; `<tool>` is the row's `harness`. Render each one kept with `python3 ../../core/sessions/<tool>/adapter.py extract <path> --summary > <out>`. `<out>` is `<scratch>/why-<id8>.md`, where `<scratch>` is the scratch folder that `../../core/subagents/harness.md` names for your harness. Run `grep -n -i` on each `<out>` for the words and read the lines around each hit.
