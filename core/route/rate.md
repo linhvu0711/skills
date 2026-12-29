@@ -14,4 +14,4 @@ Start one `explorer` per ticket, per `../subagents/facts.md` § Skill agents, al
 
 Answer each question `low` or `high` by § Difficulty's rule, from the signs the helper found, each with a why of a few words. The level follows from the two answers.
 
-A helper that fails, refuses, or is not back after about two minutes: the ticket is not rated, with that reason. Its thread starts on high.
+A helper that fails, refuses, or is not back after about two minutes: the ticket is not rated, with that reason. Its thread starts on medium.

@@ -31,7 +31,7 @@
 # under it, else as a set in the order given, and one epic named alone is
 # the whole epic. One issue named alone that is closed stops the run. A
 # ship thread skips a ticket that is a task, waits, or is done, as /ship's
-# plan lists tasks itself. The thread's model and effort are the Router's for the ticket of the highest Opus effort, at the total size of the tickets. --on <pr-n|pr-url|branch> names the base of one
+# plan lists tasks itself. The thread's model and effort are the Router's for the ticket of the highest effort, at the total size of the tickets. --on <pr-n|pr-url|branch> names the base of one
 # ticket's PR: that PR's branch, and the PR must be open, or that branch.
 # text: the same line for work with no issue: the file holds the problem or
 # the idea, and the title names the thread. <step> is ship, triage, or grill,
@@ -292,8 +292,7 @@ for n in "${counted[@]}"; do
   k=$((k+1))
   parents+=("$(jq -r '.parent // "none"' <<<"$r")")
   sizes+=("$(jq -r '.size // ""' <<<"$r")")
-  # The Opus effort ranks the work: a small ticket's own effort is Neon's.
-  e="$(rank "$(jq -r '.fallback.effort // .effort' <<<"$r")")" || exit 1
+  e="$(rank "$(jq -r .effort <<<"$r")")" || exit 1
   if [ -z "$top" ] || [ "$e" -gt "$top_rank" ]; then top="$r"; top_issue="$i"; top_rank="$e"; fi
 done
 [ "$k" -gt 0 ] || die "#${nums[0]} has no open ticket for /ship"

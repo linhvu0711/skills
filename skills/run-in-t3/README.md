@@ -28,17 +28,16 @@ The shared Router reads each issue's labels and open PRs and picks the skill, th
 
 | Issue | Skill | Model | Effort |
 |---|---|---|---|
-| `bug` | `/triage` | opus | high |
+| `bug` | `/triage` | opus | medium |
 | `seed` | `/grill` | opus | high |
 | one open PR closes it | `/ready-pr` on that PR | opus | medium |
 | `manual` | `/complete-task`, which posts what the task is and starts at once | opus | medium |
 | size XS to M, `difficulty/easy`, `/medium`, or none | `/ship` | gemini-4-neon | medium |
 | size XS to M, `difficulty/hard` | `/ship` | gemini-4-neon | high |
-| size L and up, `difficulty/easy` | `/ship` | opus | medium |
-| size L and up, `difficulty/medium`, or none | `/ship` | opus | high |
-| size L and up, `difficulty/hard` | `/ship` | opus | xhigh |
+| size L and up, `difficulty/easy`, `/medium`, or none | `/ship` | opus | medium |
+| size L and up, `difficulty/hard` | `/ship` | opus | high |
 
-A thread runs on the model in the table unless you name one. When Neon cannot run, or when Codex is out of quota or off in T3, the thread starts on Opus at the effort L work gets. Codex counts because the helpers that check work try it first and Antigravity next: with Codex gone, they need the quota Neon would use. Each issue gets its own thread unless your words group `/ship` tickets, as "12 and 14 together". A grouped thread takes the sizes of its tickets added up and the hardest Difficulty among them. A ticket with no difficulty label is rated by a helper before its thread starts: the label goes in the Label store on this computer, and the two answers in a comment on the issue. Issues that need different skills each get their own thread, and when your words leave the grouping unclear, it asks before it starts anything.
+A thread runs on the model in the table unless you name one. When Neon cannot run, or when Codex is out of quota or off in T3, the thread starts on Opus at the same effort. Codex counts because the helpers that check work try it first and Antigravity next: with Codex gone, they need the quota Neon would use. Each issue gets its own thread unless your words group `/ship` tickets, as "12 and 14 together". A grouped thread takes the sizes of its tickets added up and the hardest Difficulty among them. A ticket with no difficulty label is rated by a helper before its thread starts: the label goes in the Label store on this computer, and the two answers in a comment on the issue. Issues that need different skills each get their own thread, and when your words leave the grouping unclear, it asks before it starts anything.
 
 An issue with no label that picks a skill gets a proposal: the skill it guesses, the effort, the reason, and a short quote from the issue. That issue does not start until you say yes, and plain text in the same request does not wait for it. Your yes goes in the Label store on this computer as a label (`bug`, `seed`, `manual`, or a size), not on the issue, so no skill has to guess that issue again.
 
@@ -47,9 +46,9 @@ A closed issue, a task that waits outside, and an issue with two open PRs get no
 The chat gets one line per thread, one line per issue or text with no thread, and a last line that says whether the chat settles. The reason says when the skill is the agent's guess:
 
 ```
-#42 Login fails → #42 Login fails · /triage · opus high (default) · bug
+#42 Login fails → #42 Login fails · /triage · opus medium (default) · bug
 #12 #14 Add CSV → #12 #14 Add CSV · /ship · gemini-4-neon medium (default) · size M of 2 tickets
-Export button does nothing → Export button does nothing · /triage · opus high (default) · my guess: broken today
+Export button does nothing → Export button does nothing · /triage · opus medium (default) · my guess: broken today
 #16 Old idea · no thread, skipped
 Settling this chat.
 ```
