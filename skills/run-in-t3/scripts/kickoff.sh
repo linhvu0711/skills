@@ -24,9 +24,9 @@
 # no step. parent is null for a parent in another repo. It writes nothing.
 #
 # thread: the line one thread starts from: step, model, model_from, effort,
-# effort_from, reason, path, slash_command, message, thread_title, project
-# (`found` or `added`), and fallback, the Router's. The Router must give
-# every issue <step>.
+# effort_from, reason, path, worktree, slash_command, message, thread_title,
+# project (`found` or `added`), and fallback, the Router's. The Router must
+# give every issue <step>.
 # Only ship takes several issues: tickets that share one parent go as a run
 # under it, else as a set in the order given, and one epic named alone is
 # the whole epic. One issue named alone that is closed stops the run. A
@@ -207,8 +207,7 @@ thread_line() {
   project="$(bash "$core/launch/project.sh" "$(jq -r .path <<<"$launch")")" || exit
   jq -cn --argjson r "$1" --argjson l "$launch" --arg title "$2" --arg project "$project" \
     '{step: $r.step, model: $r.model, model_from: $r.model_from, effort: $r.effort, effort_from: $r.effort_from,
-      reason: $r.reason, path: $l.path, slash_command: $l.slash_command, message: $l.message,
-      thread_title: $title, project: $project, fallback: $r.fallback}'
+      reason: $r.reason} + ($l | del(.command, .mode)) + {thread_title: $title, project: $project, fallback: $r.fallback}'
 }
 
 if [ "$cmd" = text ]; then

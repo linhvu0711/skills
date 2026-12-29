@@ -20,7 +20,7 @@ Take the first case that holds:
 
 1. **Another repo.** `projectWorkspaceRoot` is not `MAIN`: § Plain. `<why>` is `this thread's project is another repo`.
 2. **This thread's worktree has the branch.** `HELD` is `worktreePath`: `bash checkout.sh <owner/repo> <branch>`.
-3. **Another folder has the branch.** `HELD` is any other path. § Plain, and `<why>` is `<branch> already has a worktree`.
+3. **Another folder has the branch.** `HELD` is any other path. `/ready-pr` run on its own, in a chat that has not worked in that folder: § New thread. Else § Plain, and `<why>` is `<branch> already has a worktree`.
 4. **This thread has a worktree.** `attached` is true: `bash checkout.sh <owner/repo> <branch> --base <base> --in <worktreePath>`. It switches the branch there. Uncommitted changes stop it, and nothing is switched. Then call `t3_worktree_status` once more, so the panel reads the new branch.
 5. **This thread has none.** § Move.
 
@@ -37,3 +37,11 @@ In T3, say `T3 panel stays on <shown>: <why>`, with `<shown>` the `branch` the s
 3. **Note.** The move ends this turn, and T3 starts the next one in the new folder by itself. Some harnesses go on from T3's record of the chat, which can leave parts out. So write in chat where the run is: the command as the user typed it, the plan's path, the ship mode, the step you are in and the next one, and each value a later step needs that no file holds, such as a doc text not written yet.
 4. **Move.** The last call of the turn is `t3_worktree_handoff` with `branch: <name>`, `baseRef: <base>`, `startFromOrigin: true`, and `runSetupScript: false`, since the caller installs what it needs. An error: § Plain, in this turn, and `<why>` is T3's message in a few words.
 5. **Next turn.** Do § Pick again: it is case 2 now, or case 4 after a `-move` name. After a `-move` name, delete that branch too, `git -C <MAIN> branch -D <branch>-move`: it holds no commit of yours. Then go on from the note, in the same turn.
+
+## New thread
+
+T3 ties a thread to a worktree that is already there only when it starts the thread.
+
+1. `bash checkout.sh <owner/repo> <branch>`. Its `stop:`, as on uncommitted changes, ends the run before a thread starts.
+2. Follow `../launch/launch-t3.md` steps 1 to 3 with this line: `path` is `MAIN`, `worktree` is `HELD`, `thread_title` is `#<n> <the PR's title>`, and `message` is `$ready-pr <the PR's URL>`, with the options the command had, as ` --leave-above`. It has no `model` and no `fallback`. A `stop:` there, or an error: § Plain, and `<why>` is its reason.
+3. Follow `../launch/settle-t3.md`. Say `Moved to <link> · <branch> has a worktree there`, then that file's last line, and end the run.

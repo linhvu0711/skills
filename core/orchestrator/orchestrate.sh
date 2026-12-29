@@ -759,10 +759,9 @@ observe() {
     fi
     if [ -n "$line" ]; then
       item="$(jq -cn --argjson l "$line" --argjson x "$route" --argjson j "$j" --arg st "$st" --arg r "$r" --arg label "$(label_of "$r")" \
-        '{ref: $r, stage: $st, label: $label, number: $j.number, title: $j.title, command: $l.command, mode: $l.mode,
-          model: $x.model, model_from: $x.model_from, effort: $x.effort, effort_from: $x.effort_from, reason: $x.reason,
-          pr: $x.pr, path: $l.path, slash_command: $l.slash_command, message: $l.message,
-          thread_title: "#\($j.number) \($j.title)", fallback: $x.fallback}')"
+        '{ref: $r, stage: $st, label: $label, number: $j.number, title: $j.title} + ($l | {command, mode})
+         + {model: $x.model, model_from: $x.model_from, effort: $x.effort, effort_from: $x.effort_from, reason: $x.reason, pr: $x.pr}
+         + ($l | del(.command, .mode)) + {thread_title: "#\($j.number) \($j.title)", fallback: $x.fallback}')"
       starts="$(jq -c --argjson i "$item" '. + [$i]' <<<"$starts")"
       claims="$(jq -c --arg r "$r" --arg st "$st" --argjson l "$item" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
         '. + [{ref: $r, repo: ($r | split("#")[0]), path: $l.path, stage: $st, thread: null, link: null, status: "pending", why: null,

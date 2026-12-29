@@ -18,7 +18,9 @@
 # --text starts work that has no issue: the file holds the problem or the
 # idea, which is the target word for word. Its step is ship, triage, or grill.
 #
-# Exit 0: one JSON line: path, command, mode, slash_command, message.
+# Exit 0: one JSON line: path, worktree, command, mode, slash_command, message.
+# worktree is null, or, for ready-pr, the folder of the worktree that holds the
+# PR's branch, when that is not the main checkout.
 # slash_command is the step as a report names it, with its ship mode or
 # --ready, as `/ship --merge`; message is the same words with `$`, T3 Code's
 # mark for a skill, in place of `/`, then ` --here` for ship, a space, and
@@ -108,6 +110,23 @@ done
 found="$(bash "$here/../git/checkout.sh" main "$slug")" || exit
 path="${found#* MAIN=}"
 
+# pr_worktree: the folder of the worktree that holds the PR's branch. Nothing
+# when only the main checkout holds it, when gh cannot read the PR, and for a
+# fork's PR, whose branch can share its name with one here.
+pr_worktree() {
+  local head held
+  gh_out pr view "$pr_url" --json headRefName,isCrossRepository || return 0
+  head="$(jq -r 'select(.isCrossRepository | not) | .headRefName' <<<"$out")"
+  [ -n "$head" ] || return 0
+  held="$(bash "$here/../git/checkout.sh" holder "$path" "$head")"
+  # The main checkout's .git is a folder.
+  if [ -f "$held/.git" ]; then printf '%s' "$held"; fi
+}
+
+pr_here=""; worktree=""
+if [ -n "$pr_url" ] && [ "$(lower "${pr_url%/pull/*}")" = "$(lower "https://github.com/$slug")" ]; then pr_here=1; fi
+if [ "$step" = ready-pr ] && [ -n "$pr_here" ]; then worktree="$(pr_worktree)"; fi
+
 if [ -n "$text" ]; then
   target="$text"
 else
@@ -123,7 +142,7 @@ else
   if [ "$(lower "$here_repo")" = "$(lower "$slug")" ]; then
     if [ -n "$pr_url" ]; then
       # A PR in another repo keeps its URL: a bare number would name a PR here.
-      [ "$(lower "${pr_url%/pull/*}")" != "$(lower "https://github.com/$slug")" ] || target="#$(basename "$pr_url")"
+      [ -z "$pr_here" ] || target="#$(basename "$pr_url")"
     else
       target="#$number$num_rest"
     fi
@@ -132,7 +151,7 @@ fi
 
 [ -z "$place" ] || target="$target --place '$place'"
 
-jq -cn --arg path "$path" --arg command "$step" --arg mode "$mode" --arg target "$target" \
+jq -cn --arg path "$path" --arg worktree "$worktree" --arg command "$step" --arg mode "$mode" --arg target "$target" \
   '($command + (if $mode != "" then " --\($mode)" else "" end)) as $words
    | (if $command == "ship" then "\($words) --here" else $words end) as $head
-   | {path: $path, command: $command, mode: $mode, slash_command: "/\($words)", message: "$\($head) \($target)"}'
+   | {path: $path, worktree: (if $worktree == "" then null else $worktree end), command: $command, mode: $mode, slash_command: "/\($words)", message: "$\($head) \($target)"}'

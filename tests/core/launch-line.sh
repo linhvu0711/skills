@@ -32,17 +32,19 @@ t_ll_ship_mode() {
   ll_run https://github.com/acme/app/issues/42 ship --mode merge
   # Then
   eq exit 0 "$code"
-  eq stdout "{\"path\":\"$T/repo\",\"command\":\"ship\",\"mode\":\"merge\",\"slash_command\":\"/ship --merge\",\"message\":\"\$ship --merge --here #42\"}" "$out"
+  eq stdout "{\"path\":\"$T/repo\",\"worktree\":null,\"command\":\"ship\",\"mode\":\"merge\",\"slash_command\":\"/ship --merge\",\"message\":\"\$ship --merge --here #42\"}" "$out"
 }
 
 t_ll_ready_pr() {
-  # Given: a checkout of acme/app; gh names acme/app
+  # Given: a checkout of acme/app; PR 80 is on feat/42-a, which a worktree holds
   ll_setup; ll_clone
+  printf '{"headRefName":"feat/42-a","isCrossRepository":false}\n' > "$FAKE_GH/pr-view.json"
+  git -C "$R" worktree add -q -b feat/42-a "$T/w one"
   # When
   ll_run https://github.com/acme/app/issues/42 ready-pr --pr https://github.com/acme/app/pull/80
   # Then
   eq exit 0 "$code"
-  has stdout '"message":"$ready-pr #80"' "$out"
+  eq "message and worktree" "\$ready-pr #80|$T/w one" "$(jq -r '"\(.message)|\(.worktree)"' <<<"$out")"
 }
 
 t_ll_complete_task() {
@@ -71,7 +73,7 @@ t_ll_ship_run() {
   ll_run https://github.com/acme/app/issues/70 ship '#12' '#14'
   # Then
   eq exit 0 "$code"
-  eq stdout "{\"path\":\"$T/repo\",\"command\":\"ship\",\"mode\":\"\",\"slash_command\":\"/ship\",\"message\":\"\$ship --here #70 #12 #14\"}" "$out"
+  eq stdout "{\"path\":\"$T/repo\",\"worktree\":null,\"command\":\"ship\",\"mode\":\"\",\"slash_command\":\"/ship\",\"message\":\"\$ship --here #70 #12 #14\"}" "$out"
 }
 
 t_ll_ship_on() {
@@ -81,7 +83,7 @@ t_ll_ship_on() {
   ll_run https://github.com/acme/app/issues/42 ship on https://github.com/acme/app/pull/80
   # Then
   eq exit 0 "$code"
-  eq stdout "{\"path\":\"$T/repo\",\"command\":\"ship\",\"mode\":\"\",\"slash_command\":\"/ship\",\"message\":\"\$ship --here #42 on #80\"}" "$out"
+  eq stdout "{\"path\":\"$T/repo\",\"worktree\":null,\"command\":\"ship\",\"mode\":\"\",\"slash_command\":\"/ship\",\"message\":\"\$ship --here #42 on #80\"}" "$out"
 }
 
 t_ll_ship_on_branch() {
@@ -91,7 +93,7 @@ t_ll_ship_on_branch() {
   ll_run https://github.com/acme/app/issues/42 ship on feat/teams
   # Then
   eq exit 0 "$code"
-  eq stdout "$(jq -cn --arg path "$T/repo" '{path: $path, command: "ship", mode: "", slash_command: "/ship", message: "$ship --here #42 on feat/teams"}')" "$out"
+  eq stdout "$(jq -cn --arg path "$T/repo" '{path: $path, worktree: null, command: "ship", mode: "", slash_command: "/ship", message: "$ship --here #42 on feat/teams"}')" "$out"
 }
 
 t_ll_ship_place() {
@@ -110,7 +112,7 @@ cases=(
   "ship on a branch names the branch|t_ll_ship_on_branch"
   "ship line carries the place command|t_ll_ship_place"
   "ship with a mode names the issue by number|t_ll_ship_mode"
-  "ready-pr names the PR|t_ll_ready_pr"
+  "ready-pr names the PR and the worktree on its branch|t_ll_ready_pr"
   "complete-task starts at once|t_ll_complete_task"
   "complete-task in ready mode waits for go|t_ll_complete_task_ready"
 )
