@@ -12,7 +12,7 @@ Each shell command names its folder, since one shell call's folder may not carry
 
 ## Sandbox
 
-Coding runs on the local machine: each slice's red and green test, typecheck, and lint, in the worktree, with the repo's packages installed there.
+Coding runs on the local machine: each slice's new tests, red then green, or its `Check:`, typecheck, and lint, in the worktree, with the repo's packages installed there.
 
 **No UI, a Sandbox only for the Gates.** A plan with `UI: none` starts a Sandbox only when a Gate the PR's CI does not run is left for it, and runs only those Gates there (ADR 0079). Steps 2, 4, and 6 run then, from step 8, per `references/checks.md`, and step 11 runs when they did. Its perf measure runs on the local machine. The rest of this section is for a plan with UI walks, except `box.sh up`, `gates`, and `down` and the Sandbox fault, which hold for any Sandbox.
 
@@ -84,7 +84,7 @@ Mark each item in progress as it starts and done as it ends. A step the run does
 
    Assemble the prompt per `bash ../../core/handoff/render.sh local prompt`: the head lines with `Branch`, `Worktree`, and `Proof folder` (`PROOF`), the issue's `Task` and `Done when` verbatim, and for `TICKETS` each ticket's, per the prompt rules § Several tickets (a chat plan: its `## Brief` block's), the plan's blocks, and the rules block from `render.sh local rules` pasted whole, unchanged, once. No `UI walks`, no `Videos`. On a follow-up, one line under `# Slices` first: `Slices 1 to <k> are committed; start at slice <k+1>.` (§ Follow-up). Check: every Proof row, every `file:line`, zero placeholders. Write it to `$HOME/.agents/artifacts/plan/prompt-<slug>.md`. Say `Prompt: <path> (<n> lines)`.
 
-   You build. Read the prompt file and follow it whole as its builder, in `$WT`: slices in order, tests first, each slice's test, typecheck, and lint on the local machine, in `$WT`, and its e2e spec files in the Sandbox, one commit per slice. A slice test in the Sandbox that stops on a tool `not found` is a Sandbox fault (§ Sandbox): fix it and run the test again. With `UI: none`, Coding starts no Sandbox, as the prompt's rules say: the e2e spec files are left to the PR's CI, and a slice test whose tool the local machine lacks stops and asks the user to install it. Say `Build: slice <k> of <n>` as each slice is committed. Its § Surprises are yours: stop and ask the user where it says stop and ask. It ends at `BUILT <branch>`.
+   You build. Read the prompt file and follow it whole as its builder, in `$WT`: slices in order, the slice's new tests first when it lists any, each slice's tests or `Check:`, typecheck, and lint on the local machine, in `$WT`, and its e2e spec files in the Sandbox, one commit per slice. A slice test in the Sandbox that stops on a tool `not found` is a Sandbox fault (§ Sandbox): fix it and run the test again. With `UI: none`, Coding starts no Sandbox, as the prompt's rules say: the e2e spec files are left to the PR's CI, and a slice test whose tool the local machine lacks stops and asks the user to install it. Say `Build: slice <k> of <n>` as each slice is committed. Its § Surprises are yours: stop and ask the user where it says stop and ask. It ends at `BUILT <branch>`.
 
 6. **Sandbox up.** `UI: none`: mark it `6. Sandbox up. skip: no UI; step 8 runs it if a Gate needs the Sandbox` and go to step 7. Else after Coding:
 
