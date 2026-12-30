@@ -81,7 +81,7 @@ Name each issue or PR any way: a URL, `42`, `#42`, `issue 42`, `PR 80`, or words
    - the active ADRs about the work, apart from the repo rules, read per `../../core/adr/adrs.md` § Reading the active ADRs, with the `## Docs to write` entries of other open issues in the area, which count as active ADRs: each as its line, the decision and its reason;
    - the parts around each seam the work touches, for the Change map: each part's job in the repo's words (`CONTEXT.md`, then the code), who asks whom, what data moves between them, which app or package holds each, and the files behind each part;
    - each Open line in the issue's Context, as its own ask;
-   - the docs for each library the work leans on, in a reader brief that asks for the web;
+   - the docs for each library the work leans on, in a reader brief that asks for the web; its source per `../../core/subagents/facts.md` § Library source;
    - the docs that describe what each Done-when line changes: `README`, `docs/**`, guides, `CHANGELOG`, ADRs, API docs, `--help` text, `.env.example`, and the rules files above. The plan updates each one in the slice that makes it stale, per `plan.md` § Slices. Each entry under the issue's `## Docs to write` is such a doc, its text given.
 
    Known lines in the issue's Context are facts in hand, proved by a run. Take them as read. Ask for nothing a Known line settles. A seam that an earlier slice creates is not in the repo yet: point at the file that slice adds.

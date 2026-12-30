@@ -43,6 +43,7 @@ A `perf` ticket's body now carries a `Baseline:` line (the number, its median, s
 
 - Calls [grill](../grill/) when a fix choice is yours.
 - Calls [file-issue](../file-issue/) to file the ticket when you say `file`, or to rewrite the bug issue into it at once.
+- Starts [read-source](../read-source/) when a library's docs leave open what its code does.
 - Started by [run-in-t3](../run-in-t3/), from a bug issue or from plain text.
 - Suggested by [grill](../grill/) for bugs and slow things, and by [file-issue](../file-issue/), [file-epic](../file-epic/), and [make-plan](../make-plan/) when a `fix` ticket has no known cause.
 
