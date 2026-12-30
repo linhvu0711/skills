@@ -10,7 +10,7 @@ One question about one library, answered from its code and tests at one version.
 ## Steps
 
 1. **Version.** Settle it before you read any code. The project uses the library when a manifest or a lockfile names it, also as a dependency of a dependency.
-   - **Used.** The `version` in the installed package's own `package.json`, found from the folder of the code the question is about, since two folders of one repo can hold two versions. Not installed: the version the lockfile pins. An exact version in the manifest counts; a range such as `^4.11.1` does not. None of these gives one: § No source, with `the installed version is unknown`.
+   - **Used.** The version of the installed package, from its own metadata: `package.json` in `node_modules`, or the `<lib>-<version>.dist-info` folder in the project's Python environment. Find it from the folder of the code the question is about, since two folders of one repo can hold two versions. Not installed: the version the lockfile pins. An exact version in the manifest counts; a range such as `^4.11.1` does not. None of these gives one: § No source, with `the installed version is unknown`.
    - **Not used yet.** The version the plan or the user names. None named: `npm view <lib> dist-tags.latest`. A `-` in it, as in `5.0.0-rc.1`, marks a test version: take the highest one with no `-` from `npm view <lib> versions --json`. A library from another registry takes the latest stable version there: `.info.version` of `https://pypi.org/pypi/<lib>/json`, or `.crate.max_stable_version` of `https://crates.io/api/v1/crates/<lib>`.
 
    Done when you hold one exact version and where it came from.
