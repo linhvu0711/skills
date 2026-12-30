@@ -75,7 +75,7 @@ A **text** is a problem or an idea with no issue, in the user's words or held by
    <thread_title> → <link> · <slash_command> · <model> <effort> (<effort_from>) · <reason>
    #<n> <title> · no thread, <why>
    <title> · no thread, <why>
-   Settling this chat. | Kept open: <why>
+   Archiving this chat. | Settling this chat. | Kept open: <why>
    ```
 
    `<link>` is the thread's `link` from step 7, as it is. `<model>` and `<effort>` are the ones the thread started on, the fallback's when launch-t3 took it. For a text, `<reason>` is yours in place of the line's: `you named it`, or `my guess: <why, in a few words>`, and a `/ship` adds `, size <size>`. A line whose launch held a note ends ` · <note>`. Each command now talks to the user in its own thread. Do not watch it, read its plan, or run `/build-in-cloud` from here.
@@ -111,7 +111,7 @@ One thread per text.
 
 **User:** `/run-in-t3 https://github.com/acme/shop/issues/42`, in a T3 chat; #42 is `size/S` and `difficulty/easy`.
 
-`kickoff.sh route acme/shop 42` gives step `ship`, model `gemini-4-neon`, effort `medium`, and fallback `opus` at `medium`. `kickoff.sh thread acme/shop ship 42` gives `message` `$ship --here #42`. T3's model list holds `gemini-4-neon` under Antigravity, with effort option `thought_level`, and the project with that `workspaceRoot` is found. One thread launch, and its first turn still runs after the wait. Nothing is left in the chat, so settle it. Say `#42 Export orders as CSV → [#42 Export orders as CSV](t3-thread://v1/…) · /ship · gemini-4-neon medium (default) · size S`, then `Settling this chat.` Stop.
+`kickoff.sh route acme/shop 42` gives step `ship`, model `gemini-4-neon`, effort `medium`, and fallback `opus` at `medium`. `kickoff.sh thread acme/shop ship 42` gives `message` `$ship --here #42`. T3's model list holds `gemini-4-neon` under Antigravity, with effort option `thought_level`, and the project with that `workspaceRoot` is found. One thread launch, and its first turn still runs after the wait. Nothing is left and the chat held only the command, so archive it. Say `#42 Export orders as CSV → [#42 Export orders as CSV](t3-thread://v1/…) · /ship · gemini-4-neon medium (default) · size S`, then `Archiving this chat.` Stop.
 
 **User:** `/run-in-t3 42`, in a T3 chat that opened PR #80, which is not merged yet.
 
@@ -147,7 +147,7 @@ Run only `kickoff.sh route`, which writes nothing, and answer from its line: the
 
 **User:** `/run-in-t3 the export button does nothing when I click it`, in a session about acme/shop that has not looked at it yet.
 
-No issue and no skill named; something is broken today, so the guess is `triage`. Write the user's sentence to the file, with no facts block. `kickoff.sh text acme/shop --title "Export button does nothing" triage <file>` gives `message` `$triage the export button does nothing when I click it`, model `opus`, effort `medium`. Launch, and say `Export button does nothing → [Export button does nothing](t3-thread://v1/…) · /triage · opus high (default) · my guess: broken today`, then `Settling this chat.` Stop.
+No issue and no skill named; something is broken today, so the guess is `triage`. Write the user's sentence to the file, with no facts block. `kickoff.sh text acme/shop --title "Export button does nothing" triage <file>` gives `message` `$triage the export button does nothing when I click it`, model `opus`, effort `medium`. Launch, and say `Export button does nothing → [Export button does nothing](t3-thread://v1/…) · /triage · opus high (default) · my guess: broken today`, then `Archiving this chat.` Stop.
 
 **User:** `/run-in-t3 triage that bug, and ship 3388`; this chat saw `pnpm test export` fail, and #3388 is `size/S` and `difficulty/easy`.
 
@@ -155,7 +155,7 @@ One text and one issue, and no question: one batch. The file says what fails and
 
 **User:** `/run-in-t3 do the CSV change we agreed on`, after a chat that settled it with no issue.
 
-It passes the readiness gate, so the guess is `ship`. The file holds what the chat agreed on, with each done line. The code it touches gives `S: about 20 lines, 2 files` and `easy`: `kickoff.sh text acme/shop --title "Export orders as CSV" --size S --difficulty easy ship <file>` gives `gemini-4-neon` at `medium`, with fallback `opus` at `medium`. The reason is `my guess: decided, size S`.
+It passes the readiness gate, so the guess is `ship`. The file holds what the chat agreed on, with each done line. The code it touches gives `S: about 20 lines, 2 files` and `easy`: `kickoff.sh text acme/shop --title "Export orders as CSV" --size S --difficulty easy ship <file>` gives `gemini-4-neon` at `medium`, with fallback `opus` at `medium`. The reason is `my guess: decided, size S`. Nothing is left after the talk, so the report ends `Settling this chat.`.
 
 **User:** `/run-in-t3 something is off`
 
