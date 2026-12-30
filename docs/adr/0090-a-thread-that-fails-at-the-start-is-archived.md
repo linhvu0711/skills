@@ -1,5 +1,5 @@
 ---
-status: amends ADR-0086
+status: amends ADR-0086; amended by ADR-0093
 ---
 
 # A thread that fails at the start is archived
