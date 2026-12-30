@@ -155,6 +155,7 @@ Solid line: starts the next skill by itself. Long dashes: you run the next skill
 | [unslop](skills/unslop/) | Edits prose so it stops sounding like an AI wrote it. |
 | [write-for-agents](skills/write-for-agents/) | A reference for writing documents agents read: skills, `AGENTS.md`, `CLAUDE.md`. |
 | [embed-source](skills/embed-source/) | Puts a library's full source next to your repo, at the version you install, so agents read real code. |
+| [read-source](skills/read-source/) | Answers one question about how a library behaves from its code and tests, at the version your project uses, and leaves your repo unchanged. |
 | [use-mac](skills/use-mac/) | Works in the desktop apps on your Mac in the background: opens, reads, clicks, and types across apps, and proves each step. |
 | [teach](skills/teach/) | Teaches you a topic over many sessions in a folder of its own: asks why you want it, finds sources, and writes short lessons with practice. |
 | [sync-harnesses](skills/sync-harnesses/) | Checks that every harness on this machine has the skills, subagents, hooks, and rules, remakes missing links, and reports the rest. |
@@ -188,6 +189,7 @@ Optional, only for the skills that name them:
 - Cursor: [build-in-cloud](skills/build-in-cloud/).
 - macOS and `agent-desktop`: [use-mac](skills/use-mac/) and [complete-task](skills/complete-task/).
 - Xcode's iOS simulator and AXe: [use-mac](skills/use-mac/), to check a web page on an iPhone.
+- `opensrc`, from [this fork](https://github.com/linhvu0711/opensrc): [read-source](skills/read-source/), to fetch a library's source.
 - The `impeccable` skill: [create-prototype](skills/create-prototype/) and [create-diagram](skills/create-diagram/), to match your design system.
 - A tool with screens and flows from real apps, such as the Mobbin MCP: [create-prototype](skills/create-prototype/), for references.
 

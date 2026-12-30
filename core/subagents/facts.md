@@ -66,7 +66,16 @@ A subagent's file names its tier, 1 to 4, and its checker line, yes or no. `mode
 ## Two kinds of fact
 
 - **Repo facts** live in the repo's checkout: the working directory, or the folder the skill names (make-plan reads a copy of the base). Readers fetch them.
-- **Outside facts** live in library docs, specs, and upstream source. Readers fetch these too, when the brief asks for the web. When a decision will rest on one, `../../skills/grill/references/research.md` says how to write it down.
+- **Outside facts** live in library docs, specs, and upstream source. Readers fetch these too, when the brief asks for the web; a library's source follows § Library source. When a decision will rest on one, `../../skills/grill/references/research.md` says how to write it down.
+
+## Library source
+
+Docs come first. Read a library's source only when both hold:
+
+- the docs are silent, unclear, or contradict what you see;
+- the answer changes the work.
+
+Then the main agent starts the `read-source` skill, which reads the code and tests at the version the project uses. Reading cannot settle it: run a probe.
 
 ## A fact that arrives late
 

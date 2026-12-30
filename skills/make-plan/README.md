@@ -104,6 +104,7 @@ The page builder checks the plan before it writes the page:
 - Sends a failed gate to [grill](../grill/) or [triage](../triage/).
 - Its plan goes to [build-and-prove](../build-and-prove/), which builds it on your machine with proofbox, or to [build-in-cloud](../build-in-cloud/), which sends it to Devin or Cursor. [ship](../ship/) picks one.
 - [ship](../ship/) runs it as its first step: with its page and a wait in ship mode `review`, with no wait in `ready` or `merge`.
+- Starts [read-source](../read-source/) when a library's docs leave open a fact the plan needs.
 - Reads [write-for-agents](../write-for-agents/) and [unslop](../unslop/) before it writes the plan's doc text.
 
 ## Credits
