@@ -20,14 +20,14 @@ Seen: src/utils/stream.ts:90-95 abort() sets `aborted` and runs each listener, o
 
 It looks in `repos/<lib>` first, when that copy is at your version, then in `node_modules`, and then fetches the source with `opensrc` into `~/.opensrc`. It never deletes old copies there. It runs none of the fetched code.
 
-For a library your project does not use yet, it reads the version your plan names, or else npm's latest stable one, and says which.
+For a library your project does not use yet, it reads the version your plan names, or else the latest stable one in the library's own registry (npm, PyPI, or crates.io), and says which.
 
 Sometimes it cannot read the source: your version is unknown, `opensrc` is missing, the fetch fails, or the source is private or not in the repo. It then says `Source not read:` with the reason, and answers from the docs and tests. It does not read another version instead.
 
 ## Needs
 
 - `opensrc`, from [this fork](https://github.com/linhvu0711/opensrc), to fetch source. The one on npm can return the wrong version, so the skill does not use it. When yours is missing, the skill shows the install command and leaves the install to you.
-- `npm`, to look up the version of a library you do not use yet.
+- `npm`, to look up the version of an npm library you do not use yet.
 - `git`, to look for a tag with another name when a fetch fails.
 - The explorer, per the core's [facts.md](../../core/subagents/facts.md), for long reading.
 
