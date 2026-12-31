@@ -1,5 +1,5 @@
 ---
-status: amends ADR-0082, ADR-0013; amended by ADR-0089, ADR-0090
+status: amends ADR-0082, ADR-0013; amended by ADR-0089, ADR-0090, ADR-0094
 ---
 
 # Small ship work runs on Neon

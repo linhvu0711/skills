@@ -1,5 +1,5 @@
 ---
-status: amends ADR-0086
+status: amends ADR-0086; amended by ADR-0094
 ---
 
 # Small ship work spares Neon when Codex is out
