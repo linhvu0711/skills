@@ -5,13 +5,15 @@ disable-model-invocation: true
 argument-hint: "[feature or page]"
 ---
 
+Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
+
 # create-prototype
 
-One interactive HTML page: the agreed feature, page, or revamp at final fidelity, inside the app's real shell, every in-scope control working, plus a floating **state panel** that flips each component through its states. The user reviews it and asks for changes until satisfied. Every change updates the same file and the same local URL.
+One interactive HTML page: the agreed feature, page, or revamp at final fidelity, inside the app's real shell, every in-scope control working, plus a floating **state panel** that flips each component through its states. The user reviews it and asks for changes until satisfied. Every change updates the same file.
 
 ## 1. Scope contract
 
-Read the conversation, create `${CODEX_HOME:-$HOME/.codex}/artifacts/prototype/<slug>/`, and write `scope.md` there: the screens, components, and actions, with the states of each (loaded, loading, empty, error, disabled, invalid, submitting), plus the global ones the app has (toast, theme, role). Each line is one thing the user can click or see. "Billing page" is an intent; "plan card with an Upgrade button that opens a confirm dialog" is a line. Done when every line is concrete. A conversation that gives only an intent: stop, list what is missing, and name `/grill` as the way to settle it. Generated files stay outside the repository unless the user asks for a repository path.
+Read the conversation, create `$HOME/.agents/artifacts/prototype/<slug>/`, and write `scope.md` there: the screens, components, and actions, with the states of each (loaded, loading, empty, error, disabled, invalid, submitting), plus the global ones the app has (toast, theme, role). Each line is one thing the user can click or see. "Billing page" is an intent; "plan card with an Upgrade button that opens a confirm dialog" is a line. Done when every line is concrete. A conversation that gives only an intent: stop, list what is missing, and name `/grill` as the way to settle it. Generated files stay outside the repository unless the user asks for a repository path.
 
 ## 2. Visual truth
 
@@ -31,23 +33,23 @@ Write the findings to `tokens.md` next to `scope.md`. The references shape only 
 
 ## 3. Build
 
-Use `impeccable` for the visual implementation when it is installed, then write one file at `${CODEX_HOME:-$HOME/.codex}/artifacts/prototype/<slug>/<slug>.html`. That path holds for the life of the prototype, so follow-up changes update the same page.
+Use `impeccable` for the visual implementation when it is installed, then write one file at `$HOME/.agents/artifacts/prototype/<slug>/<slug>.html`. That path holds for the life of the prototype, so follow-up changes update the same page.
 
 - The real shell wraps the feature. Shell areas outside the scope are present with real labels and stay static.
 - Every scope line works: a dropdown opens and the choice changes what shows; tabs switch; a form validates in the app's error style; a dialog opens, closes, and closes on Esc; a toast appears and dismisses; the right nav item is active; hover, focus, and disabled are styled.
 - Data looks real: domain names, plausible numbers, the app's date and currency format.
 - A multi-screen flow is one page with in-page screens, switched by the app's own navigation.
-- State panel: inline `state-panel.js` (next to this file) in a `<script>` and init it with one row per scope line that has more than one state, plus the global rows. Rendering reads from the panel state. An in-app action that changes a state calls `StatePanel.set`, so the panel stays true.
+- State panel: inline `assets/state-panel.js` in a `<script>` and init it with one row per scope line that has more than one state, plus the global rows. Rendering reads from the panel state. An in-app action that changes a state calls `StatePanel.set`, so the panel stays true.
 - The HTML is self-contained: local CSS, JavaScript, and SVG inline; a remote CDN only when it is needed and safe for the user's environment.
 
 ## 4. Verify
 
-Serve the prototype folder on `127.0.0.1` (`python3 -m http.server 8765 --bind 127.0.0.1`) and check the page in a hidden browser, one the user does not see; `file://` is not the review path. Port 8765 taken: pick another free port and leave the running process alone. Check it per `../../core/subagents/harness.md`, row Check a page in a hidden browser, with session `prototype-<slug>`, from the prototype folder. That browser is the agent's, not the user's: once the checks below pass, also open the page in the user's own browser, `open "<url>"` on macOS or `xdg-open "<url>"` on Linux, and again after every rebuild. Walk `scope.md` line by line: a fresh `snapshot` for the element refs before each click, since a re-render changes them, then `click <ref>` on it, flip its panel row through every option, and read `console` after each. `screenshot --filename <path>` for desktop; when the app is responsive, `resize 375 812` and a second screenshot for mobile. Fix everything in one batch, then confirm in at most one more round. Done when every scope line and every panel option has run with zero console errors. playwright-cli's `open` fails, or no browser tool: walk `scope.md` against the HTML by reading it, one render branch per panel row.
+Serve the page: step 1 of `../../core/page/open.md`, with the prototype folder and `<slug>.html`. Check that URL in a hidden browser, one the user does not see, per `../../core/subagents/harness.md`, row Check a page in a hidden browser, with session `prototype-<slug>`, from the prototype folder.
+
+Walk `scope.md` line by line: a fresh `snapshot` for the element refs before each click, since a re-render changes them, then `click <ref>` on it, flip its panel row through every option, and read `console` after each. `screenshot --filename <path>` for desktop; when the app is responsive, `resize 375 812` and a second screenshot for mobile. Fix everything in one batch, then confirm in at most one more round. Done when every scope line and every panel option has run with zero console errors. playwright-cli's `open` fails, or no browser tool: walk `scope.md` against the HTML by reading it, one render branch per panel row.
 
 ## 5. Deliver and iterate
 
-Open `http://127.0.0.1:<port>/<slug>.html` in the browser and leave the finished page up for the user. Copy the local URL to the clipboard with `../../core/copy.sh`; on any other exit than 0, say `Clipboard copy skipped.` Reply with the local URL, the HTML file path, `scope.md` as a checklist, which data is fake, what is out of scope, and that the backtick key hides the panel.
+Follow `../../core/page/open.md` whole: it serves the page and opens it in the user's own browser, or publishes it on a headless host. Copy the link it gives with `../../core/copy.sh`; on any other exit than 0, say `Clipboard copy skipped.` Reply with the link, the HTML file path, `scope.md` as a checklist, which data is fake, what is out of scope, and that the backtick key hides the panel.
 
-On each change request, edit the same file, re-verify only the changed lines, reload the same local URL, and copy it again with `copy.sh`. A later session continues from the same file path.
-
-**Headless host** (`command -v open xdg-open` finds neither): there is no browser to leave the page in. Skip the local URL. Publish the page with the `to-artifact` skill and reply with the artifact link in place of the URL. A change request republishes to the same artifact. Publish fails: say why, give the HTML file path, stop.
+On each change request, edit the same file, re-verify only the changed lines, and deliver it again the same way. A later session continues from the same file path.

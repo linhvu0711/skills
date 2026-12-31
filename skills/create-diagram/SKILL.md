@@ -34,17 +34,15 @@ Done when no two nodes share a cell and every edge crosses at most one other edg
 
 ## 4. Build
 
-1. Create `${CODEX_HOME:-$HOME/.codex}/artifacts/diagram/` when needed, and copy `assets/shell.html` there as `diagram-<slug>.html`. Generated files stay outside the repository unless the user asks for a repository path.
+1. Create `$HOME/.agents/artifacts/diagram/` when needed, and copy `assets/shell.html` there as `diagram-<slug>.html`. Generated files stay outside the repository unless the user asks for a repository path.
 2. Replace `const DATA = {};` with the object. Schema and a worked example: `references/page.md`.
 3. Fill `title` (a product name), `question`, `scope` (repo · branch · commit · date), 2 to 4 `guide` lines, and `findings`: what the code showed that the user should know, such as cycles, dead paths, writes that bypass the machine, plan gaps.
 4. Check the page: `python3 scripts/check_data.py <page>`. Each problem line on stderr names a node, edge, group, participant, step, frame, or note to fix in `DATA`; fix it and run again until it prints `ok:`.
 5. When the project has a design system (tokens, a theme file, `AGENTS.md` or `CLAUDE.md`), move the shell's `:root` tokens onto it; otherwise the shell stays as it is. Reach for `impeccable` only to adapt the visual design, and only when it is installed.
-6. Serve the artifact folder on `127.0.0.1` and check the page in a hidden browser, one the user does not see, per `../../core/subagents/harness.md`, row Check a page in a hidden browser, with session `diagram-<slug>`, from the artifact folder; `file://` is not the review path. `snapshot` and `screenshot --filename <path>` show the page. Look once, and fix what the rendered page shows. That browser is the agent's, not the user's, so then open the finished page in the user's own browser: `open "<url>"` on macOS, `xdg-open "<url>"` on Linux, and again after every rebuild. playwright-cli's `open` fails, or no browser tool: check the `DATA` object against the node list by reading, then `open` the page.
+6. Serve the page: step 1 of `../../core/page/open.md`, with the artifact folder and `diagram-<slug>.html`. Check that URL in a hidden browser, one the user does not see, per `../../core/subagents/harness.md`, row Check a page in a hidden browser, with session `diagram-<slug>`, from the artifact folder. `snapshot` and `screenshot --filename <path>` show the page. Look once, and fix what the rendered page shows. playwright-cli's `open` fails, or no browser tool: check the `DATA` object against the node list by reading.
 
 Done when the page shows every node in the fact list, with its path in the panel.
 
 ## 5. Deliver and reply
 
-Open `http://127.0.0.1:<port>/diagram-<slug>.html` in the browser and keep the local server running for follow-up changes. Port 8765 taken: pick another free port and leave the running process alone. Reply with the local URL, the HTML file path, the frame line, the guide lines, and the findings; the page carries the rest.
-
-**Headless host** (`command -v open xdg-open` finds neither): there is no browser to leave the page in. Skip the local URL. Publish the page with the `to-artifact` skill and reply with the artifact link in place of the URL. A change request republishes to the same artifact. Publish fails: say why, give the HTML file path, stop.
+Follow `../../core/page/open.md` whole: it serves the page and opens it in the user's own browser, or publishes it on a headless host. Do it again after every change to the page. Reply with the link it gives, the HTML file path, the frame line, the guide lines, and the findings; the page carries the rest.
