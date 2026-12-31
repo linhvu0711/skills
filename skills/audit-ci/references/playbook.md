@@ -39,7 +39,7 @@ Look for every kind below. A kind becomes a find only when this repo's own files
 ### Honesty
 
 - `continue-on-error: true`, `|| true`, `set +e` around a check, or a step that swallows its exit code.
-- Retries: a retry action, a test runner's retry flag, a wider timeout added after a failure.
+- Retries: a retry action, a test runner's retry flag in a workflow step, a wider timeout added to a job after a failure. A `sleep` or a retry in a test file is audit-coding-standards' find, by the test rules.
 - Skipped tests: a test filter in a CI file, as `-k 'not slow'` or `--testPathIgnorePatterns` in a workflow step. A `.skip`, `xit`, or `@skip` in a test file is audit-coding-standards' find, by the test rules.
 - A required check that no job reports, or a job no rule requires. A job the merge check waits for counts as required.
 - **Merge check**: one job that needs every other PR job in its workflow file, and that the branch requires in their place, so jobs can split, skip, or change names with no change to the rules. `needs` reaches no job in another file, so each file with PR jobs keeps its own required check. Look for it only when the branch requires checks and a PR job is a matrix or can skip. None there: propose one. One there: it runs with `if: always()`, since GitHub counts a skipped required job as passed; its `needs` lists every other PR job in its workflow file; and it passes a skipped job only when the skip list said to skip it. A part that is missing is a find.

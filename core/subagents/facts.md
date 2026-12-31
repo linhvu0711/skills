@@ -31,7 +31,7 @@ One agent, one small job: a handful of files (about ten or fewer), one grep grou
 
 ### Reader and runner
 
-Two helper jobs, each with its own file: the explorer, `../../agents/explorer.md`, fetches facts, and the runner, `../../agents/runner.md`, runs a command and judges it. Skill text that names `Explore` or a reader means the explorer, and `Runner` means the runner: start `explorer` or `runner` per § Skill agents, in place of the agent the older name points to. Each job's lines are the body of its file; § Skill agents says how to start each and when a brief pastes them. The explorer has no network, so a brief that needs an issue or a PR pastes its text. A brief that needs the web says so in plain words, as in `Use the web: the csv-stringify docs.`
+Two helper jobs, each with its own file: the explorer, `../../agents/explorer.md`, also called a reader, fetches facts, and the runner, `../../agents/runner.md`, runs a command and judges it. Each job's lines are the body of its file; § Skill agents says how to start each and when a brief pastes them. The explorer has no network, so a brief that needs an issue or a PR pastes its text. A brief that needs the web says so in plain words, as in `Use the web: the csv-stringify docs.`
 
 The runner installs nothing, so before its brief goes out, the lead puts every package the command needs in the folder the brief names: a checkout with its packages installed and built needs nothing more; a temp folder gets them linked or installed by the lead. A command that installs as it runs, such as a scaffold, a component add, or a bisect that installs at each commit, is not a runner's job: the lead runs it.
 

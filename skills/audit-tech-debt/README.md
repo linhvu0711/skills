@@ -33,6 +33,6 @@ When it finds nothing, the page says so, and the skill asks nothing and files no
 - Calls [grill](../grill/), [file-epic](../file-epic/), and [file-issue](../file-issue/). A rule goes in through the Standard's shared step, as in [audit-coding-standards](../audit-coding-standards/).
 - [ship](../ship/) can fix a ticket it filed later: `/ship #42`.
 - Two ways to do one job go to [audit-coding-standards](../audit-coding-standards/); the same code twice stays here.
-- A wait or a retry in a test or CI goes to [audit-ci](../audit-ci/).
+- A wait or a retry in a test goes to [audit-coding-standards](../audit-coding-standards/), and one in a CI workflow to [audit-ci](../audit-ci/).
 - Shares its history script with [explain-why](../explain-why/).
 - A module that only passes calls on goes to [audit-architecture](../audit-architecture/).
