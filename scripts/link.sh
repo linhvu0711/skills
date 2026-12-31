@@ -59,7 +59,7 @@
 # ~/.claude/CLAUDE.md imports rules/shared.md and
 # rules/claude.md, ~/.gemini/GEMINI.md
 # includes rules/shared.md, and ~/.codex/AGENTS.md
-# holds a copy of rules/shared.md and rules/codex.md, since Codex cannot
+# holds a copy of rules/shared.md, since Codex cannot
 # include a file. Each loads rules/<harness>.md only when it exists. Each
 # starts with the mark. A file without the mark that holds text stays as it
 # is, with a skip: line. --codex-rules writes the Codex rules file alone, by
