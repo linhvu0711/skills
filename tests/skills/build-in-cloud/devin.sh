@@ -8,6 +8,14 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 # folder and only the keys a case gives.
 devin() { run env -u DEVIN_USER_ID HOME="$T/home" DEVIN_API_URL=https://devin.test DEVIN_ORG_ID=org1 DEVIN_API_KEY=k bash "$here/../../../skills/build-in-cloud/scripts/adapters/devin.sh" "$@"; }
 
+# session <json>, messages <json> [.after-<cursor>]: the answers for the session
+# devin-abc and a page of its messages. waiting: a session that waits for the
+# user, with PR #5. which_file: a page whose last message asks.
+session() { printf '%s\n' "$1" > "$FAKE_CURL/GET_v3_organizations_org1_sessions_devin-abc.json"; }
+messages() { printf '%s\n' "$1" > "$FAKE_CURL/GET_v3_organizations_org1_sessions_devin-abc_messages${2:-}.json"; }
+waiting='{"session_id":"devin-abc","status":"running","status_detail":"waiting_for_user","pull_requests":[{"pr_url":"https://github.com/o/r/pull/5"}],"url":"https://app.devin.ai/sessions/abc"}'
+which_file='{"items":[{"source":"user","message":"Go"},{"source":"devin","message":"Which file?"}],"has_next_page":false}'
+
 t_devin_start() {
   fake_curl
   printf '{"attachment_id":"att-1","name":"p.md","url":"https://att.test/p.md"}\n' > "$FAKE_CURL/POST_v3_organizations_org1_attachments.json"
@@ -21,10 +29,8 @@ t_devin_start() {
 
 t_devin_poll() {
   fake_curl
-  printf '{"session_id":"devin-abc","status":"running","status_detail":"waiting_for_user","pull_requests":[{"pr_url":"https://github.com/o/r/pull/5"}],"url":"https://app.devin.ai/sessions/abc"}\n' \
-    > "$FAKE_CURL/GET_v3_organizations_org1_sessions_devin-abc.json"
-  printf '{"items":[{"source":"user","message":"Go"},{"source":"devin","message":"Which file?"}],"has_next_page":false}\n' \
-    > "$FAKE_CURL/GET_v3_organizations_org1_sessions_devin-abc_messages.json"
+  session "$waiting"
+  messages "$which_file"
   devin poll abc
   eq exit 0 "$code"
   eq stdout "blocked	blocked|Which file?	https://github.com/o/r/pull/5	https://app.devin.ai/sessions/abc	Which file?" "$out"
@@ -33,10 +39,8 @@ t_devin_poll() {
 t_devin_poll_no_prs_field() {
   # Given: the session of t_devin_poll, with no pull_requests field
   fake_curl
-  printf '{"session_id":"devin-abc","status":"running","status_detail":"waiting_for_user","url":"https://app.devin.ai/sessions/abc"}\n' \
-    > "$FAKE_CURL/GET_v3_organizations_org1_sessions_devin-abc.json"
-  printf '{"items":[{"source":"user","message":"Go"},{"source":"devin","message":"Which file?"}],"has_next_page":false}\n' \
-    > "$FAKE_CURL/GET_v3_organizations_org1_sessions_devin-abc_messages.json"
+  session '{"session_id":"devin-abc","status":"running","status_detail":"waiting_for_user","url":"https://app.devin.ai/sessions/abc"}'
+  messages "$which_file"
   # When
   devin poll abc
   # Then
@@ -47,10 +51,8 @@ t_devin_poll_no_prs_field() {
 t_devin_poll_no_url() {
   # Given: the session of t_devin_poll, with no url field
   fake_curl
-  printf '{"session_id":"devin-abc","status":"running","status_detail":"waiting_for_user","pull_requests":[{"pr_url":"https://github.com/o/r/pull/5"}]}\n' \
-    > "$FAKE_CURL/GET_v3_organizations_org1_sessions_devin-abc.json"
-  printf '{"items":[{"source":"user","message":"Go"},{"source":"devin","message":"Which file?"}],"has_next_page":false}\n' \
-    > "$FAKE_CURL/GET_v3_organizations_org1_sessions_devin-abc_messages.json"
+  session '{"session_id":"devin-abc","status":"running","status_detail":"waiting_for_user","pull_requests":[{"pr_url":"https://github.com/o/r/pull/5"}]}'
+  messages "$which_file"
   # When
   devin poll abc
   # Then
@@ -60,9 +62,8 @@ t_devin_poll_no_url() {
 
 t_devin_poll_every_pr() {
   fake_curl
-  printf '{"session_id":"devin-abc","status":"running","status_detail":"working","pull_requests":[{"pr_url":"https://github.com/o/r/pull/5"},{"pr_url":"https://github.com/o/r/pull/6"}],"url":"https://app.devin.ai/sessions/abc"}\n' \
-    > "$FAKE_CURL/GET_v3_organizations_org1_sessions_devin-abc.json"
-  printf '{"items":[],"has_next_page":false}\n' > "$FAKE_CURL/GET_v3_organizations_org1_sessions_devin-abc_messages.json"
+  session '{"session_id":"devin-abc","status":"running","status_detail":"working","pull_requests":[{"pr_url":"https://github.com/o/r/pull/5"},{"pr_url":"https://github.com/o/r/pull/6"}],"url":"https://app.devin.ai/sessions/abc"}'
+  messages '{"items":[],"has_next_page":false}'
   devin poll abc
   eq exit 0 "$code"
   eq stdout "working	working|-	https://github.com/o/r/pull/5,https://github.com/o/r/pull/6	https://app.devin.ai/sessions/abc	-" "$out"
@@ -118,12 +119,9 @@ t_devin_facts_no_cursor() {
 t_devin_poll_pages() {
   # Given: a session whose messages span two pages
   fake_curl
-  printf '{"session_id":"devin-abc","status":"running","status_detail":"waiting_for_user","pull_requests":[{"pr_url":"https://github.com/o/r/pull/5"}],"url":"https://app.devin.ai/sessions/abc"}\n' \
-    > "$FAKE_CURL/GET_v3_organizations_org1_sessions_devin-abc.json"
-  printf '{"items":[{"source":"devin","message":"First"}],"has_next_page":true,"end_cursor":"c2"}\n' \
-    > "$FAKE_CURL/GET_v3_organizations_org1_sessions_devin-abc_messages.json"
-  printf '{"items":[{"source":"devin","message":"Second"},{"source":"user","message":"ok"}],"has_next_page":false}\n' \
-    > "$FAKE_CURL/GET_v3_organizations_org1_sessions_devin-abc_messages.after-c2.json"
+  session "$waiting"
+  messages '{"items":[{"source":"devin","message":"First"}],"has_next_page":true,"end_cursor":"c2"}'
+  messages '{"items":[{"source":"devin","message":"Second"},{"source":"user","message":"ok"}],"has_next_page":false}' .after-c2
   # When
   devin poll abc
   # Then
@@ -135,8 +133,7 @@ t_devin_poll_whole_message() {
   # Given: a Devin message of 700 a's, a newline, then Done
   fake_curl
   long="$(printf 'a%.0s' $(seq 700))"
-  printf '{"session_id":"devin-abc","status":"running","status_detail":"waiting_for_user","pull_requests":[],"url":"https://app.devin.ai/sessions/abc"}\n' \
-    > "$FAKE_CURL/GET_v3_organizations_org1_sessions_devin-abc.json"
+  session '{"session_id":"devin-abc","status":"running","status_detail":"waiting_for_user","pull_requests":[],"url":"https://app.devin.ai/sessions/abc"}'
   jq -nc --arg m "$long"$'\n'"Done" '{items: [{source: "devin", message: $m}], has_next_page: false}' \
     > "$FAKE_CURL/GET_v3_organizations_org1_sessions_devin-abc_messages.json"
   # When
@@ -150,8 +147,7 @@ t_devin_poll_whole_message() {
 t_devin_poll_messages_fail() {
   # Given: the session reads fine, and its messages page answers 500
   fake_curl
-  printf '{"session_id":"devin-abc","status":"running","status_detail":"waiting_for_user","pull_requests":[{"pr_url":"https://github.com/o/r/pull/5"}],"url":"https://app.devin.ai/sessions/abc"}\n' \
-    > "$FAKE_CURL/GET_v3_organizations_org1_sessions_devin-abc.json"
+  session "$waiting"
   printf '{"detail":"messages are down"}\n' > "$FAKE_CURL/GET_v3_organizations_org1_sessions_devin-abc_messages.json"
   printf 500 > "$FAKE_CURL/GET_v3_organizations_org1_sessions_devin-abc_messages.code"
   # When

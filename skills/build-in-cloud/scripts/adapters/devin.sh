@@ -33,8 +33,8 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 . "$here/../../../../core/die.sh"
 . "$here/../api.sh"
+. "$here/../common.sh"
 scratch="$(mktemp -d)"; trap 'rm -rf "$scratch"' EXIT
-usage_text() { awk 'NR > 1 && !/^#/ { exit } NR > 1 { sub(/^# ?/, ""); print }' "$0"; }
 
 key() {
   local k="${DEVIN_API_KEY:-}"
@@ -161,7 +161,7 @@ cmd_start() {
   url=$(upload "$file")
   user="${DEVIN_USER_ID:-}"
   body=$(pointer "$file" brief "$url" | jq -Rs \
-    --arg t "${title:0:100}" --arg u "$url" --arg p "$platform" --arg m "$mode" --arg as "$user" '
+    --arg t "${title:0:100}" --arg p "$platform" --arg m "$mode" --arg as "$user" '
     {prompt: ., title: $t, tags: ["build-in-cloud"]}
     + (if $p  != "" then {platform: $p} else {} end)
     + (if $m  != "" then {devin_mode: $m} else {} end)

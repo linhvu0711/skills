@@ -5,16 +5,27 @@
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
 # cursor <args>: run the Cursor adapter on the fake curl, with HOME in the
-# temp folder.
-cursor() { run env HOME="$T/home" CURSOR_API_URL=https://cursor.test CURSOR_API_KEY=k bash "$here/../../../skills/build-in-cloud/scripts/adapters/cursor.sh" "$@"; }
+# temp folder and the key k, or $key.
+cursor() { run env HOME="$T/home" CURSOR_API_URL=https://cursor.test CURSOR_API_KEY="${key:-k}" bash "$here/../../../skills/build-in-cloud/scripts/adapters/cursor.sh" "$@"; }
 
 agent_bc1='{"id":"bc-1","status":"RUNNING","latestRunId":"run-2","url":"https://cursor.com/agents/bc-1"}'
 
+# bc1 <json>, run2 <json>: the answers for agent bc-1 and its run-2.
+bc1() { printf '%s\n' "$1" > "$FAKE_CURL/GET_v1_agents_bc-1.json"; }
+run2() { printf '%s\n' "$1" > "$FAKE_CURL/GET_v1_agents_bc-1_runs_run-2.json"; }
+run_pr9='{"id":"run-2","status":"FINISHED","result":"Opened the PR","git":{"branches":[{"prUrl":"https://github.com/o/r/pull/9"}]}}'
+
+# starts <json>: a brief p.md, the repo o/r on Cursor, and the answer to the
+# call that makes the agent.
+starts() {
+  printf '{"items":[{"url":"https://github.com/o/r"}]}\n' > "$FAKE_CURL/GET_v1_repositories.json"
+  printf '%s\n' "$1" > "$FAKE_CURL/POST_v1_agents.json"
+  printf '# Brief\n' > p.md
+}
+
 t_cursor_start() {
   fake_curl
-  printf '{"items":[{"url":"https://github.com/o/r"}]}\n' > "$FAKE_CURL/GET_v1_repositories.json"
-  printf '{"agent":{"id":"bc-1","url":"https://cursor.com/agents/bc-1"}}\n' > "$FAKE_CURL/POST_v1_agents.json"
-  printf '# Brief\n' > p.md
+  starts '{"agent":{"id":"bc-1","url":"https://cursor.com/agents/bc-1"}}'
   cursor start p.md --repo o/r --title "#12 Export"
   eq exit 0 "$code"
   eq stdout "bc-1	https://cursor.com/agents/bc-1" "$out"
@@ -22,9 +33,8 @@ t_cursor_start() {
 
 t_cursor_poll() {
   fake_curl
-  printf '%s\n' "$agent_bc1" > "$FAKE_CURL/GET_v1_agents_bc-1.json"
-  printf '{"id":"run-2","status":"FINISHED","result":"Opened the PR","git":{"branches":[{"prUrl":"https://github.com/o/r/pull/9"}]}}\n' \
-    > "$FAKE_CURL/GET_v1_agents_bc-1_runs_run-2.json"
+  bc1 "$agent_bc1"
+  run2 "$run_pr9"
   cursor poll bc-1
   eq exit 0 "$code"
   eq stdout "finished	run-2|FINISHED	https://github.com/o/r/pull/9	https://cursor.com/agents/bc-1	Opened the PR" "$out"
@@ -33,9 +43,8 @@ t_cursor_poll() {
 t_cursor_poll_no_url() {
   # Given: the agent of t_cursor_poll, with no url field
   fake_curl
-  printf '{"id":"bc-1","status":"RUNNING","latestRunId":"run-2"}\n' > "$FAKE_CURL/GET_v1_agents_bc-1.json"
-  printf '{"id":"run-2","status":"FINISHED","result":"Opened the PR","git":{"branches":[{"prUrl":"https://github.com/o/r/pull/9"}]}}\n' \
-    > "$FAKE_CURL/GET_v1_agents_bc-1_runs_run-2.json"
+  bc1 '{"id":"bc-1","status":"RUNNING","latestRunId":"run-2"}'
+  run2 "$run_pr9"
   # When
   cursor poll bc-1
   # Then
@@ -46,9 +55,7 @@ t_cursor_poll_no_url() {
 t_cursor_start_no_url() {
   # Given: the start of t_cursor_start, with no agent.url in the answer
   fake_curl
-  printf '{"items":[{"url":"https://github.com/o/r"}]}\n' > "$FAKE_CURL/GET_v1_repositories.json"
-  printf '{"agent":{"id":"bc-1"}}\n' > "$FAKE_CURL/POST_v1_agents.json"
-  printf '# Brief\n' > p.md
+  starts '{"agent":{"id":"bc-1"}}'
   # When
   cursor start p.md --repo o/r --title "#12 Export"
   # Then
@@ -59,8 +66,8 @@ t_cursor_start_no_url() {
 t_cursor_poll_gh_fails() {
   # Given
   fake_curl; fake_gh
-  printf '%s\n' "$agent_bc1" > "$FAKE_CURL/GET_v1_agents_bc-1.json"
-  printf '{"id":"run-2","status":"FINISHED","result":"Done"}\n' > "$FAKE_CURL/GET_v1_agents_bc-1_runs_run-2.json"
+  bc1 "$agent_bc1"
+  run2 '{"id":"run-2","status":"FINISHED","result":"Done"}'
   printf 'To get started with GitHub CLI, please run:  gh auth login\n' > "$FAKE_GH/pr-list.fail"
   # When
   cursor poll bc-1 --issue https://github.com/o/r/issues/12
@@ -104,15 +111,13 @@ EOF
 }
 
 # cursor_mac <args>: cursor with the fake mac.sh and a crsr_ key.
-cursor_mac() { run env HOME="$T/home" CURSOR_API_URL=https://cursor.test CURSOR_API_KEY=crsr_k bash "$here/../../../skills/build-in-cloud/scripts/adapters/cursor.sh" "$@"; }
+cursor_mac() { key=crsr_k cursor "$@"; }
 
 macs() { cat "$T/home/.config/build-in-cloud/cursor-macs.tsv"; }
 
 t_cursor_start_macos() {
   fake_curl; fake_mac
-  printf '{"items":[{"url":"https://github.com/o/r"}]}\n' > "$FAKE_CURL/GET_v1_repositories.json"
-  printf '{"agent":{"id":"bc-1","url":"https://cursor.com/agents/bc-1"}}\n' > "$FAKE_CURL/POST_v1_agents.json"
-  printf '# Brief\n' > p.md
+  starts '{"agent":{"id":"bc-1","url":"https://cursor.com/agents/bc-1"}}'
   cursor_mac start p.md --repo o/r --base dev --platform macos
   eq exit 0 "$code"
   eq stdout "bc-1	https://cursor.com/agents/bc-1" "$out"
@@ -126,8 +131,8 @@ t_cursor_poll_leaves_mac() {
   fake_curl; fake_mac
   mkdir -p "$T/home/.config/build-in-cloud"
   printf 'bc-1\tho-1\twid-1\thttps://github.com/o/r\tmain\tmac-1\n' > "$T/home/.config/build-in-cloud/cursor-macs.tsv"
-  printf '%s\n' "$agent_bc1" > "$FAKE_CURL/GET_v1_agents_bc-1.json"
-  printf '{"id":"run-2","status":"FINISHED","result":"Done"}\n' > "$FAKE_CURL/GET_v1_agents_bc-1_runs_run-2.json"
+  bc1 "$agent_bc1"
+  run2 '{"id":"run-2","status":"FINISHED","result":"Done"}'
   # When
   cursor_mac poll bc-1
   # Then
@@ -140,7 +145,7 @@ t_cursor_poll_leaves_mac() {
 t_cursor_release_check_fails() {
   # Given: the run cannot be read
   fake_curl; fake_mac
-  printf '%s\n' "$agent_bc1" > "$FAKE_CURL/GET_v1_agents_bc-1.json"
+  bc1 "$agent_bc1"
   printf '{"detail":"bad gateway"}\n' > "$FAKE_CURL/GET_v1_agents_bc-1_runs_run-2.json"
   printf 502 > "$FAKE_CURL/GET_v1_agents_bc-1_runs_run-2.code"
   # When
@@ -155,8 +160,8 @@ t_cursor_release_check_fails() {
 t_cursor_release() {
   # Given
   fake_curl; fake_mac
-  printf '%s\n' "$agent_bc1" > "$FAKE_CURL/GET_v1_agents_bc-1.json"
-  printf '{"id":"run-2","status":"FINISHED","result":"Done"}\n' > "$FAKE_CURL/GET_v1_agents_bc-1_runs_run-2.json"
+  bc1 "$agent_bc1"
+  run2 '{"id":"run-2","status":"FINISHED","result":"Done"}'
   # When
   cursor_mac release bc-1
   # Then

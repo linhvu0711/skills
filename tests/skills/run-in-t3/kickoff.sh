@@ -104,6 +104,12 @@ kt_thread() {
       path: $path, worktree: (if $worktree == "" then null else $worktree end), slash_command: "/\($step)", message: $message, thread_title: $title, project: $project, fallback: $fallback}'
 }
 
+# kt_ship44 <project>: the thread line of #44, a size S ticket.
+kt_ship44() { kt_thread ship gemini-4-neon medium '{"model":"claude-opus-5-5","effort":"high"}' "size S" "\$ship --here #44" "#44 Export orders" "$1"; }
+
+# message_title "<message>|<title>": checks both on the thread line.
+message_title() { eq "message and title" "$1" "$(jq -r '[.message, .thread_title] | join("|")' <<<"$out")"; }
+
 t_kt_route_steps() {
   # Given: #42 a bug, #43 with open PR #80, #44 size S
   kt_setup found
@@ -145,7 +151,7 @@ t_kt_ship_thread() {
   kt_go thread acme/app ship 44
   # Then
   eq exit 0 "$code"
-  eq stdout "$(kt_thread ship gemini-4-neon medium '{"model":"claude-opus-5-5","effort":"high"}' "size S" "\$ship --here #44" "#44 Export orders" found)" "$out"
+  eq stdout "$(kt_ship44 found)" "$out"
 }
 
 t_kt_adds_project_once() {
@@ -156,8 +162,8 @@ t_kt_adds_project_once() {
   kt_go thread acme/app ship 44
   # Then
   eq "project add calls" "project add $T/dev/app" "$(grep '^project add' "$T/t3.log")"
-  eq "run 1" "$(kt_thread ship gemini-4-neon medium '{"model":"claude-opus-5-5","effort":"high"}' "size S" "\$ship --here #44" "#44 Export orders" added)" "$first"
-  eq "run 2" "$(kt_thread ship gemini-4-neon medium '{"model":"claude-opus-5-5","effort":"high"}' "size S" "\$ship --here #44" "#44 Export orders" found)" "$out"
+  eq "run 1" "$(kt_ship44 added)" "$first"
+  eq "run 2" "$(kt_ship44 found)" "$out"
 }
 
 t_kt_t3_off_path() {
@@ -168,7 +174,7 @@ t_kt_t3_off_path() {
   kt_go off-path thread acme/app ship 44
   # Then
   eq exit 0 "$code"
-  eq stdout "$(kt_thread ship gemini-4-neon medium '{"model":"claude-opus-5-5","effort":"high"}' "size S" "\$ship --here #44" "#44 Export orders" added)" "$out"
+  eq stdout "$(kt_ship44 added)" "$out"
 }
 
 t_kt_run_of_epic() {
@@ -241,7 +247,7 @@ t_kt_thread_closed_epic() {
   kt_go thread acme/app ship 71
   # Then
   eq exit 1 "$code"
-  eq "last stderr line" "stop: #71 is closed" "$(printf '%s\n' "$err" | tail -1)"
+  eq "last stderr line" "stop: #71 is closed" "$(last_err)"
   eq stdout "" "$out"
 }
 
@@ -265,7 +271,7 @@ t_kt_thread_other_repo_child() {
   kt_go thread acme/app ship 72
   # Then
   eq exit 1 "$code"
-  eq "last stderr line" "stop: #72 has tickets in other repos: name its tickets in acme/app" "$(printf '%s\n' "$err" | tail -1)"
+  eq "last stderr line" "stop: #72 has tickets in other repos: name its tickets in acme/app" "$(last_err)"
 }
 
 t_kt_repo_case() {
@@ -296,7 +302,7 @@ t_kt_stack_on_open_pr() {
   kt_go thread acme/app --on 80 ship 44
   # Then
   eq exit 0 "$code"
-  eq line "\$ship --here #44 on #80|#44 on #80 Export orders" "$(jq -r '[.message, .thread_title] | join("|")' <<<"$out")"
+  message_title "\$ship --here #44 on #80|#44 on #80 Export orders"
 }
 
 t_kt_stack_on_merged_pr() {
@@ -307,7 +313,7 @@ t_kt_stack_on_merged_pr() {
   kt_go thread acme/app --on 80 ship 44
   # Then
   eq exit 1 "$code"
-  eq "last stderr line" "stop: PR #80 is merged, not open: nothing to stack on" "$(printf '%s\n' "$err" | tail -1)"
+  eq "last stderr line" "stop: PR #80 is merged, not open: nothing to stack on" "$(last_err)"
   eq stdout "" "$out"
 }
 
@@ -319,7 +325,7 @@ t_kt_stack_pr_unreadable() {
   kt_go thread acme/app --on 999 ship 44
   # Then
   eq exit 2 "$code"
-  eq "last stderr line" "stop: gh could not read PR #999 in acme/app: no pull requests found" "$(printf '%s\n' "$err" | tail -1)"
+  eq "last stderr line" "stop: gh could not read PR #999 in acme/app: no pull requests found" "$(last_err)"
 }
 
 t_kt_on_pr_url() {
@@ -330,7 +336,7 @@ t_kt_on_pr_url() {
   kt_go thread acme/app --on https://github.com/acme/app/pull/80 ship 44
   # Then
   eq exit 0 "$code"
-  eq line "\$ship --here #44 on #80|#44 on #80 Export orders" "$(jq -r '[.message, .thread_title] | join("|")' <<<"$out")"
+  message_title "\$ship --here #44 on #80|#44 on #80 Export orders"
 }
 
 t_kt_on_branch() {
@@ -340,7 +346,7 @@ t_kt_on_branch() {
   kt_go thread acme/app --on feat/teams ship 44
   # Then
   eq exit 0 "$code"
-  eq line "\$ship --here #44 on feat/teams|#44 on feat/teams Export orders" "$(jq -r '[.message, .thread_title] | join("|")' <<<"$out")"
+  message_title "\$ship --here #44 on feat/teams|#44 on feat/teams Export orders"
 }
 
 t_kt_pick_thread() {
@@ -374,6 +380,20 @@ t_kt_rate_writes() {
   # Then
   eq "rating and store" '{"level":"medium","lines":["labeled #16 difficulty/medium"]}|{"16":["difficulty/medium"]}' \
     "$out|$(kt_store 16)"
+}
+
+t_kt_rate_no_model() {
+  # Given: the call that writes #16's rating, with a flag that picks a model
+  kt_setup found
+  : > "$FAKE_GH/issue-comment.json"
+  local flag
+  for flag in --model --effort; do
+    # When
+    kt_go rate acme/app 16 "$flag" high --unknowns low "one file" --stakes high "a saved file format"
+    # Then
+    eq "$flag exit, stop, store" "64|stop: $flag needs a value, with route, thread, or text|{\"16\":[]}" \
+      "$code|$(grep -m1 '^stop:' <<<"$err")|$(kt_store 16)"
+  done
 }
 
 t_kt_label_size() {
@@ -451,14 +471,14 @@ t_kt_text_no_checkout() {
   kt_text acme/lib
   # Then
   eq "exit and stdout" "3|" "$code|$out"
-  eq "last stderr line" "stop: no checkout of acme/lib under $T/dev. Clone it, or add a line to $T/map.tsv: acme/lib<TAB>/path" "$(printf '%s\n' "$err" | tail -1)"
+  eq "last stderr line" "stop: no checkout of acme/lib under $T/dev. Clone it, or add a line to $T/map.tsv: acme/lib<TAB>/path" "$(last_err)"
 }
 
 cases=(
   "route gives each issue its step|t_kt_route_steps"
   "a grouped thread takes the highest level|t_kt_grouped_level"
   "a grouped thread of total size L takes the hardest tier|t_kt_grouped_total_l"
-  "a bug thread is triage at medium|t_kt_bug_thread"
+  "a bug thread is triage at high|t_kt_bug_thread"
   "a PR thread names the PR|t_kt_pr_thread"
   "a size S thread is ship at medium|t_kt_ship_thread"
   "tickets of one epic go as a run|t_kt_run_of_epic"
@@ -478,6 +498,7 @@ cases=(
   "a picked step beats the size label|t_kt_pick_thread"
   "a yes writes its label through the writer|t_kt_label_writes"
   "rate writes the rating through the writer|t_kt_rate_writes"
+  "rate takes no model and no effort|t_kt_rate_no_model"
   "a ship yes writes its size label|t_kt_label_size"
   "a bad value stops once with the Router's message|t_kt_bad_value"
   "a size with no ship answer stops at the Router|t_kt_size_alone"

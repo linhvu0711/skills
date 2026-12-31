@@ -17,7 +17,6 @@
 # follows: `branch -f`, or `reset --keep` in the clean worktree that holds it.
 # One line per PR: `MOVED <url> <old>..<new> onto <base>`, full SHAs, or the stop and its reason:
 #   SKIP <url>: fork PR, not mine
-#   SKIP <url>: <base> was not moved
 #   SKIP <url>: cannot fetch <head>
 #   SKIP <url>: <head> has <n> commit(s) not on origin
 #   SKIP <url>: worktree <path> has uncommitted changes
@@ -83,7 +82,7 @@ old_of() {
 move_one() {
   local parent_old tips
   [ "$fork" = "fork=false" ] || { result="SKIP $url: fork PR, not mine"; return 1; }
-  parent_old="$(old_of "$base")" || { result="SKIP $url: $base was not moved"; return 1; }
+  parent_old="$(old_of "$base")"
   result="$(bash "$core/git/move-branch.sh" "$wt" "$head" "$base" "$parent_old" "$url")" || return 1
   # The old tip, from the MOVED line: a PR stacked on this one finds its
   # fork point from it.

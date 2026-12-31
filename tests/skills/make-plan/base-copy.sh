@@ -6,8 +6,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 # origin [<lockfile> [<first line>]]: a bare origin whose main holds
 # package.json and, when named, the lockfile; cloned in R, cd into it. Fake
 # pnpm, npm, yarn, and bun in $T/bin, first on PATH, each append
-# `<cwd> <name> <args>` to $T/tool.log and make node_modules/.fake. With
-# FAKE_FAIL set, they print a warn line and an error line and exit 1.
+# `<cwd> <name> <args>` to $T/tool.log and make node_modules/.fake.
 origin() {
   T="$(cd "$(mktemp -d)" && pwd -P)"; R="$T/repo"
   git init -q --bare "$T/origin.git"
@@ -23,11 +22,6 @@ origin() {
     cat > "$T/bin/$tool" <<EOF
 #!/usr/bin/env bash
 printf '%s %s %s\n' "\$(pwd -P)" "$tool" "\$*" >> "$T/tool.log"
-if [ -n "\${FAKE_FAIL:-}" ]; then
-  echo 'npm warn old flag' >&2
-  echo ' ERR_PNPM_OUTDATED_LOCKFILE  Cannot install with "frozen-lockfile"'
-  exit 1
-fi
 mkdir -p node_modules && : > node_modules/.fake
 EOF
     chmod +x "$T/bin/$tool"

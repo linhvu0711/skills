@@ -13,9 +13,9 @@ First it runs the repo's [link.sh](../../scripts/link.sh), which makes every mis
 Then one line per harness. On a machine where all is well:
 
 ```
-claude       skills 41/41 · subagents 11/11 · hooks 6/6 · rules 1/1
-codex        skills 41/41 · subagents 11/11 · hooks 7/7 · rules 1/1
-antigravity  skills 41/41 · hooks 6/6 · rules 2/2
+claude       skills 36/36 · subagents 19/19 · hooks 5/5 · rules 1/1
+codex        skills 36/36 · subagents 19/19 · hooks 6/6 · rules 1/1
+antigravity  skills 36/36 · hooks 5/5 · rules 2/2
 ```
 
 Each count is what the harness has out of what it should have:

@@ -50,7 +50,7 @@ LEDGER="${HOME}/.config/build-in-cloud/handoff.tsv"
 DEFAULT_EXECUTOR=devin
 
 . "$here/../../../core/die.sh"
-usage_text() { awk 'NR > 1 && !/^#/ { exit } NR > 1 { sub(/^# ?/, ""); print }' "$0"; }
+. "$here/common.sh"
 
 # executor NAME -> NAME, or dies naming the executors the adapter files give,
 # the default first
@@ -158,7 +158,7 @@ cmd_watch() {
     esac
   done
   [[ -n "$interval" ]] || interval=$(adapter "$e" interval)
-  local prev_key="" seen=" " last_link="$id" line st key prs link msg p arr errf relf fails=0 w freed="" why
+  local prev_key="" seen=" " last_link="$id" line st key prs link msg p arr errf relf fails=0 freed="" why
   errf=$(mktemp); relf=$(mktemp); trap "rm -f '$errf' '$relf'" EXIT
   while :; do
     if ! line=$(poll_session "$e" "$id" "$issue" 2>"$errf"); then
@@ -170,9 +170,7 @@ cmd_watch() {
         # out after the run ended. The release keeps a Mac whose run goes on.
         if [[ -z "${key:-}" || "$key" != "$freed" ]]; then
           adapter "$e" release "$id" >/dev/null 2>"$relf" || true
-          while IFS= read -r w; do
-            if [[ -n "$w" ]]; then echo "[$(date +%H:%M)] $w"; fi
-          done <"$relf"
+          stamp <"$relf"
         fi
         # A wrong command line prints its usage after the stop: line.
         why="$(sed -n 's/^stop: //p' "$errf" | tail -1)"
@@ -183,9 +181,7 @@ cmd_watch() {
       fails=0
       # A poll that works can still warn, as of a Mac it could not give back;
       # the chat reads only this output, so the warning goes there.
-      while IFS= read -r w; do
-        if [[ -n "$w" ]]; then echo "[$(date +%H:%M)] $w"; fi
-      done <"$errf"
+      stamp <"$errf"
       IFS=$'\t' read -r st key prs link msg <<<"$line"
       last_link="$link"
       # A run that ended gives back what the session holds before any line
@@ -196,9 +192,7 @@ cmd_watch() {
         finished|error|cancelled|expired)
           if [[ "$key" != "$freed" ]]; then
             if adapter "$e" release "$id" >/dev/null 2>"$relf"; then freed="$key"; fi
-            while IFS= read -r w; do
-              if [[ -n "$w" ]]; then echo "[$(date +%H:%M)] $w"; fi
-            done <"$relf"
+            stamp <"$relf"
           fi
           ;;
       esac
@@ -207,7 +201,7 @@ cmd_watch() {
         for p in "${arr[@]}"; do
           case "$seen" in
             *" $p "*) ;;
-            *) echo "[$(date +%H:%M)] pr $p"; seen="$seen$p "; (( once )) && exit 0 ;;
+            *) stamp <<<"pr $p"; seen="$seen$p "; (( once )) && exit 0 ;;
           esac
         done
       fi
@@ -217,7 +211,7 @@ cmd_watch() {
         case "$st" in
           blocked|finished|error|cancelled|expired|suspended*)
             # The watch line stays short; status prints the whole message.
-            echo "[$(date +%H:%M)] $st $link :: ${msg:0:600}"
+            stamp <<<"$st $link :: ${msg:0:600}"
             (( once )) && exit 0
             ;;
         esac

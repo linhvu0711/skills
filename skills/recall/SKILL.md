@@ -1,12 +1,12 @@
 ---
 name: recall
-description: "Rebuild where you left off on a topic: the recent Claude Code, Codex, and Antigravity sessions on it, one brief of what is done, open, and decided, the live state of each PR, and one next step. Use when the user asks where they left off on a topic."
+description: "Rebuild where you left off on a topic: the recent Claude Code, Codex, and Antigravity sessions on it, one brief of what is done, open, and decided, the live state of each PR, and one next step."
 disable-model-invocation: true
 ---
 
-# recall: rebuild where you left off on a topic
-
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
+
+# recall: rebuild where you left off on a topic
 
 The user comes back to a topic after some days. This skill finds the sessions of this project on that topic, from Claude Code, Codex, and Antigravity, and merges what they did into one brief. It reads; it writes nothing and starts no work.
 

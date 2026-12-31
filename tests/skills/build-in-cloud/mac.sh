@@ -8,12 +8,23 @@ mac() { run env HOME="$T/home" CURSOR_API_KEY=crsr_k bash "$here/../../../skills
 setup="$here/../../../skills/build-in-cloud/scripts/mac-setup.sh"
 
 # macs: the row file mac.sh keeps. row_with <mac>: writes the one row of bc-1
-# on ho-1, its Mac <mac>.
+# on ho-1, its Mac <mac>. row_is <mac>: checks that the file holds that row.
 macs() { cat "$T/home/.config/build-in-cloud/cursor-macs.tsv"; }
 row_with() {
   mkdir -p "$T/home/.config/build-in-cloud"
   printf 'bc-1\tho-1\t%s\thttps://github.com/o/r\tmain\t%s\n' "$wid" "$1" > "$T/home/.config/build-in-cloud/cursor-macs.tsv"
 }
+
+row_is() { eq row "bc-1	ho-1	$wid	https://github.com/o/r	main	$1" "$(macs)"; }
+
+# on_mac1: the fake nsc, with bc-1 on mac-1. worker_up: the fake nsc, whose
+# new Mac answers the setup (call 3) with the worker ID.
+on_mac1() { fake_nsc; row_with mac-1; }
+worker_up() { fake_nsc; echo "$wid" > "$FAKE_NSC/3.out"; }
+
+# call <n>: the nth nsc call. nsc_calls <n>: how many there were.
+call() { sed -n "$1p" "$FAKE_NSC/calls"; }
+nsc_calls() { eq "nsc calls" "$1" "$(cat "$FAKE_NSC/calls" 2>/dev/null | wc -l | tr -d ' ')"; }
 
 # The line mac.sh prints when it cannot destroy mac-1.
 not_given_back="stop: could not destroy mac-1 (Failed: timeout). It still runs and costs money until you destroy it by hand: nsc destroy mac-1 --force"
@@ -21,50 +32,46 @@ not_given_back="stop: could not destroy mac-1 (Failed: timeout). It still runs a
 wid=0f0e0d0c-0b0a-4908-8706-050403020100
 
 t_mac_rent_starts_worker() {
-  fake_nsc
-  echo "$wid" > "$FAKE_NSC/3.out"
+  worker_up
   mac rent ho-1 https://github.com/o/r main -- printf 'bc-1\tu\n'
   eq exit 0 "$code"
   eq stdout "bc-1	u" "$out"
-  has "create" "--duration 4h" "$(sed -n 1p "$FAKE_NSC/calls")"
+  has "create" "--duration 4h" "$(call 1)"
   has "keys go by stdin" "export GH_TOKEN=gho_secret" "$(cat "$FAKE_NSC/stdin.2")"
   has "keys go by stdin" "export CURSOR_API_KEY=crsr_k" "$(cat "$FAKE_NSC/stdin.2")"
   eq "setup sent" "$(cat "$setup")" "$(cat "$FAKE_NSC/stdin.3")"
-  has "setup args" "bash -s -- ho-1 https://github.com/o/r main 127.0.0.1:47199" "$(sed -n 3p "$FAKE_NSC/calls")"
-  lacks "no worker ID on rent" "$wid" "$(sed -n 3p "$FAKE_NSC/calls")"
+  has "setup args" "bash -s -- ho-1 https://github.com/o/r main 127.0.0.1:47199" "$(call 3)"
+  lacks "no worker ID on rent" "$wid" "$(call 3)"
   lacks "nsc commands" gho_secret "$(cat "$FAKE_NSC/calls")"
   lacks "nsc commands" crsr_k "$(cat "$FAKE_NSC/calls")"
 }
 
 t_mac_renew_keeps_worker_id() {
-  fake_nsc
-  echo "$wid" > "$FAKE_NSC/3.out"
+  worker_up
   row_with -
   mac renew bc-1 -- true
   eq exit 0 "$code"
-  has "the ID" "bash -s -- ho-1 https://github.com/o/r main 127.0.0.1:47199 $wid" "$(sed -n 3p "$FAKE_NSC/calls")"
+  has "the ID" "bash -s -- ho-1 https://github.com/o/r main 127.0.0.1:47199 $wid" "$(call 3)"
 }
 
 t_mac_return_deletes_keys() {
-  fake_nsc
-  row_with mac-1
+  on_mac1
   mac return bc-1 -- true
   eq exit 0 "$code"
   eq stdout "bc-1: destroyed mac-1" "$out"
-  has "keys removed" "rm -f ~/.ho-env" "$(sed -n 1p "$FAKE_NSC/calls")"
-  eq destroy "destroy mac-1 --force" "$(sed -n 2p "$FAKE_NSC/calls")"
+  has "keys removed" "rm -f ~/.ho-env" "$(call 1)"
+  eq destroy "destroy mac-1 --force" "$(call 2)"
 }
 
 t_mac_rent() {
   # Given
-  fake_nsc
-  echo "$wid" > "$FAKE_NSC/3.out"
+  worker_up
   # When
   mac rent ho-1 https://github.com/o/r main -- printf 'bc-1\thttps://cursor.com/agents/bc-1\n'
   # Then
   eq exit 0 "$code"
   eq stdout "bc-1	https://cursor.com/agents/bc-1" "$out"
-  eq row "bc-1	ho-1	$wid	https://github.com/o/r	main	mac-1" "$(macs)"
+  row_is mac-1
 }
 
 t_mac_renew_no_row() {
@@ -75,74 +82,69 @@ t_mac_renew_no_row() {
   # Then
   eq exit 0 "$code"
   eq stdout "sent same" "$out"
-  [ ! -f "$FAKE_NSC/calls" ] || eq "nsc calls" "" "$(cat "$FAKE_NSC/calls")"
+  nsc_calls 0
 }
 
 t_mac_renew_alive() {
   # Given: the Mac's worker runs
-  fake_nsc
-  row_with mac-1
+  on_mac1
   echo alive > "$FAKE_NSC/1.out"
   # When
   mac renew bc-1 -- sh -c 'echo "sent ${MAC_NEW_BASE:-same}"'
   # Then
   eq exit 0 "$code"
   eq stdout "sent same" "$out"
-  eq "nsc calls" 1 "$(wc -l < "$FAKE_NSC/calls" | tr -d ' ')"
-  has "health check" "http://127.0.0.1:47199/healthz" "$(sed -n 1p "$FAKE_NSC/calls")"
-  eq row "bc-1	ho-1	$wid	https://github.com/o/r	main	mac-1" "$(macs)"
+  nsc_calls 1
+  has "health check" "http://127.0.0.1:47199/healthz" "$(call 1)"
+  row_is mac-1
 }
 
 t_mac_renew_check_fails() {
   # Given: the ssh to the Mac times out
-  fake_nsc
-  row_with mac-1
+  on_mac1
   echo 'ssh: connect to host mac-1 port 22: Operation timed out' > "$FAKE_NSC/1.out"
   echo 255 > "$FAKE_NSC/1.exit"
   # When
   mac renew bc-1 -- sh -c 'echo sent'
   # Then
   eq exit 1 "$code"
-  eq "nsc calls" 1 "$(wc -l < "$FAKE_NSC/calls" | tr -d ' ')"
+  nsc_calls 1
   has stderr "stop: could not check the worker on mac-1 (ssh: connect to host mac-1 port 22: Operation timed out)" "$err"
-  eq row "bc-1	ho-1	$wid	https://github.com/o/r	main	mac-1" "$(macs)"
+  row_is mac-1
 }
 
 t_mac_renew_new_mac() {
   # Given: no Mac up
-  fake_nsc
-  echo "$wid" > "$FAKE_NSC/3.out"
+  worker_up
   row_with -
   # When
   mac renew bc-1 -- sh -c 'echo "sent ${MAC_NEW_BASE:-same}"'
   # Then
   eq exit 0 "$code"
   eq stdout "sent main" "$out"
-  eq row "bc-1	ho-1	$wid	https://github.com/o/r	main	mac-1" "$(macs)"
+  row_is mac-1
 }
 
 t_mac_return() {
   # Given
-  fake_nsc
-  row_with mac-1
+  on_mac1
   # When
   mac return bc-1 -- true
   # Then
   eq exit 0 "$code"
   eq stdout "bc-1: destroyed mac-1" "$out"
-  eq row "bc-1	ho-1	$wid	https://github.com/o/r	main	-" "$(macs)"
+  row_is -
   # When: again
   mac return bc-1 -- true
   # Then
   eq "second exit" 0 "$code"
   eq "second stdout" "bc-1: no Mac" "$out"
-  eq "nsc calls" 2 "$(wc -l < "$FAKE_NSC/calls" | tr -d ' ')"
+  nsc_calls 2
 }
 
 t_mac_return_check_fails() {
   # Given: the run check cannot read the run (exit 2)
-  fake_nsc
-  row_with mac-1
+  on_mac1
   # When
   mac return bc-1 -- sh -c 'echo "stop: HTTP 502 on GET /agents/bc-1/runs/run-2" >&2; exit 2'
   # Then
@@ -150,28 +152,26 @@ t_mac_return_check_fails() {
   eq stdout "" "$out"
   eq stderr "stop: HTTP 502 on GET /agents/bc-1/runs/run-2
 stop: could not check the run of bc-1, so mac-1 is kept" "$err"
-  [ ! -f "$FAKE_NSC/calls" ] || eq "nsc calls" "" "$(cat "$FAKE_NSC/calls")"
-  eq row "bc-1	ho-1	$wid	https://github.com/o/r	main	mac-1" "$(macs)"
+  nsc_calls 0
+  row_is mac-1
 }
 
 t_mac_return_keeps_newer_mac() {
   # Given: the run check is where a renew names mac-2 in the row
-  fake_nsc
-  row_with mac-1
+  on_mac1
   printf "printf 'bc-1\\\\tho-1\\\\t%s\\\\thttps://github.com/o/r\\\\tmain\\\\tmac-2\\\\n' > \"%s\"\n" \
     "$wid" "$T/home/.config/build-in-cloud/cursor-macs.tsv" > "$T/renewed"
   # When
   mac return bc-1 -- bash "$T/renewed"
   # Then
   eq exit 0 "$code"
-  eq destroy "destroy mac-1 --force" "$(sed -n 2p "$FAKE_NSC/calls")"
-  eq row "bc-1	ho-1	$wid	https://github.com/o/r	main	mac-2" "$(macs)"
+  eq destroy "destroy mac-1 --force" "$(call 2)"
+  row_is mac-2
 }
 
 t_mac_return_keeps_row() {
   # Given: the destroy (call 2) fails
-  fake_nsc
-  row_with mac-1
+  on_mac1
   echo 1 > "$FAKE_NSC/2.exit"
   printf 'Failed: timeout\n' > "$FAKE_NSC/2.out"
   # When
@@ -180,7 +180,7 @@ t_mac_return_keeps_row() {
   eq exit 1 "$code"
   eq stdout "" "$out"
   eq stderr "$not_given_back" "$err"
-  eq row "bc-1	ho-1	$wid	https://github.com/o/r	main	mac-1" "$(macs)"
+  row_is mac-1
 }
 
 cases=(

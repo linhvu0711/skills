@@ -52,6 +52,9 @@ run() {
   out="$(cat "$T/out")"; err="$(cat "$T/err")"
 }
 
+# last_err: the last line of the run's stderr, where a stop says why.
+last_err() { printf '%s\n' "$err" | tail -n 1; }
+
 eq() { [ "$2" = "$3" ] || { printf '%s: expected [%s], got [%s]\n' "$1" "$2" "$3" >&2; exit 1; }; }
 has() { case "$3" in *"$2"*) ;; *) printf '%s: [%s] not in [%s]\n' "$1" "$2" "$3" >&2; exit 1 ;; esac; }
 lacks() { case "$3" in *"$2"*) printf '%s: [%s] in [%s]\n' "$1" "$2" "$3" >&2; exit 1 ;; esac; }

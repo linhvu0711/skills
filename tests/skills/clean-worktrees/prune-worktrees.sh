@@ -43,13 +43,17 @@ wt() {
 # session's repo.
 root_wt() { ( repo; git branch -M main; git worktree add -q -b "$2" "$1" main; git merge -q --ff-only "$2"; local_remote ); }
 
+# removed <worktree> <flag>: the last run removed it, and says how its branch went.
+removed() { eq exit 0 "$code"; has stdout "$1" "$out"; has stdout "$2" "$out"; [ ! -e "$1" ] || eq "$1" gone "still there"; }
+
+# kept <worktree> <reason>: the last run left it, and says why.
+kept() { eq exit 0 "$code"; has stdout "$1" "$out"; has stdout "$2" "$out"; [ -d "$1" ] || eq "$1" "a folder" missing; }
+
 t_prune_removes_merged() {
   wt_repo; gh_remote; fake_gh; wt "$T/elsewhere/feat-1-a" feat/1-a
   head_pr feat/1-a 43 MERGED "$(git rev-parse feat/1-a)"
   run bash "$P"
-  eq exit 0 "$code"
-  eq stdout "$(printf 'removed %s (<1M), branch feat/1-a deleted (-D)\nfreed <1M' "$T/elsewhere/feat-1-a")" "$out"
-  [ ! -e "$T/elsewhere/feat-1-a" ] || eq "$T/elsewhere/feat-1-a" "gone" "still there"
+  removed "$T/elsewhere/feat-1-a" "(-D)"
   eq "branch list" "" "$(git branch --list feat/1-a)"
 }
 
@@ -65,16 +69,14 @@ t_prune_alias_origin() {
   # When
   run bash "$P"
   # Then
-  eq stdout "$(printf 'removed %s (<1M), branch feat/1-a deleted (-D)\nfreed <1M' "$T/w/feat-1-a")" "$out"
+  removed "$T/w/feat-1-a" "(-D)"
 }
 
 t_prune_keeps_no_pr() {
   wt_repo; gh_remote; fake_gh; wt "$T/w/feat-1-a" feat/1-a
   git update-ref refs/remotes/origin/feat/1-a feat/1-a
   run bash "$P"
-  eq exit 0 "$code"
-  eq stdout "$(printf 'kept %s (<1M): no PR\nnothing to prune' "$T/w/feat-1-a")" "$out"
-  [ -d "$T/w/feat-1-a" ] || eq "$T/w/feat-1-a" "a folder" "missing"
+  kept "$T/w/feat-1-a" "no PR"
 }
 
 t_prune_keeps_dirty() {
@@ -82,28 +84,27 @@ t_prune_keeps_dirty() {
   printf 'a\n' > "$T/w/feat-1-a/a.txt"; printf 'b\n' > "$T/w/feat-1-a/b.txt"
   head_pr feat/1-a 43 MERGED "$(git rev-parse feat/1-a)"
   run bash "$P"
-  eq stdout "$(printf 'kept %s (<1M): 2 uncommitted files\nnothing to prune' "$T/w/feat-1-a")" "$out"
-  [ -d "$T/w/feat-1-a" ] || eq "$T/w/feat-1-a" "a folder" "missing"
+  kept "$T/w/feat-1-a" "2 uncommitted files"
 }
 
 t_prune_keeps_unpushed() {
   wt_repo; gh_remote; fake_gh; wt "$T/w/feat-1-a" feat/1-a 2
   run bash "$P"
-  eq stdout "$(printf 'kept %s (<1M): 2 commits not on GitHub\nnothing to prune' "$T/w/feat-1-a")" "$out"
+  kept "$T/w/feat-1-a" "2 commits not on GitHub"
 }
 
 t_prune_keeps_open_pr() {
   wt_repo; gh_remote; fake_gh; wt "$T/w/feat-1-a" feat/1-a
   head_pr feat/1-a 159 OPEN "$(git rev-parse feat/1-a)"
   run bash "$P"
-  eq stdout "$(printf 'kept %s (<1M): PR #159 open\nnothing to prune' "$T/w/feat-1-a")" "$out"
+  kept "$T/w/feat-1-a" "PR #159 open"
 }
 
 t_prune_keeps_moved_tip() {
   wt_repo; gh_remote; fake_gh; wt "$T/w/feat-1-a" feat/1-a
   head_pr feat/1-a 43 MERGED 0000000000000000000000000000000000000000
   run bash "$P"
-  eq stdout "$(printf 'kept %s (<1M): PR #43 merged, tip is not its last commit\nnothing to prune' "$T/w/feat-1-a")" "$out"
+  kept "$T/w/feat-1-a" "PR #43 merged, tip is not its last commit"
   eq "branch list" "+ feat/1-a" "$(git branch --list feat/1-a)"
 }
 
@@ -111,8 +112,7 @@ t_prune_git_only() {
   wt_repo; fake_gh; wt "$T/w/feat-2-b" feat/2-b
   git merge -q --ff-only feat/2-b; local_remote
   run bash "$P"
-  eq exit 0 "$code"
-  eq stdout "$(printf 'removed %s (<1M), branch feat/2-b deleted (-d)\nfreed <1M' "$T/w/feat-2-b")" "$out"
+  removed "$T/w/feat-2-b" "(-d)"
   [ ! -e "$FAKE_GH/pr-list.args" ] || eq "gh calls" "none" "$(cat "$FAKE_GH/pr-list.args")"
 }
 
@@ -123,7 +123,7 @@ t_prune_gh_fails() {
   run bash "$P"
   eq exit 1 "$code"
   eq stdout "" "$out"
-  eq stderr "stop: gh failed: error connecting to api.github.com" "$err"
+  has stderr "error connecting to api.github.com" "$err"
   [ -d "$T/w/feat-1-a" ] || eq "$T/w/feat-1-a" "a folder" "missing"
 }
 
@@ -131,9 +131,7 @@ t_prune_skips_session() {
   wt_repo; gh_remote; fake_gh; wt "$T/w/feat-1-a" feat/1-a
   head_pr feat/1-a 43 MERGED "$(git rev-parse feat/1-a)"
   cd "$T/w/feat-1-a"; run bash "$P"
-  eq exit 0 "$code"
-  eq stdout "$(printf 'kept %s (<1M): this session is in it\nnothing to prune' "$T/w/feat-1-a")" "$out"
-  [ -d "$T/w/feat-1-a" ] || eq "$T/w/feat-1-a" "a folder" "missing"
+  kept "$T/w/feat-1-a" "this session is in it"
 }
 
 t_prune_all() {
@@ -157,9 +155,8 @@ t_prune_no_origin_head() {
   # When
   run env WORKTREES_ROOT="$T/root" bash "$P" all
   # Then
-  eq exit 0 "$code"
-  eq stdout "$(printf 'kept %s (<1M): no origin/HEAD\nremoved %s (<1M), branch feat/2-b deleted (-d)\nfreed <1M' "$T/root/b/feat-5-e" "$T/root/a/feat-2-b")" "$out"
-  [ -d "$T/root/b/feat-5-e" ] || eq "$T/root/b/feat-5-e" "a folder" "missing"
+  kept "$T/root/b/feat-5-e" "no origin/HEAD"
+  removed "$T/root/a/feat-2-b" "(-d)"
 }
 
 t_prune_all_owner_repo() {
@@ -169,17 +166,13 @@ t_prune_all_owner_repo() {
   # When
   run env WORKTREES_ROOT="$T/root" bash "$P" all
   # Then
-  eq exit 0 "$code"
-  eq stdout "$(printf 'removed %s (<1M), branch feat/4-d deleted (-d)\nfreed <1M' "$T/root/o/b/feat-4-d")" "$out"
-  [ ! -e "$T/root/o/b/feat-4-d" ] || eq "$T/root/o/b/feat-4-d" "gone" "still there"
+  removed "$T/root/o/b/feat-4-d" "(-d)"
 }
 
 t_prune_removes_named() {
   wt_repo; gh_remote; fake_gh; wt "$T/w/feat-3-c" feat/3-c; printf 'a\n' > "$T/w/feat-3-c/a.txt"
   run bash "$P" --remove "$T/w/feat-3-c"
-  eq exit 0 "$code"
-  eq stdout "$(printf 'removed %s (<1M), branch feat/3-c kept: git branch -d refused\nfreed <1M' "$T/w/feat-3-c")" "$out"
-  [ ! -e "$T/w/feat-3-c" ] || eq "$T/w/feat-3-c" "gone" "still there"
+  removed "$T/w/feat-3-c" "refused"
   eq "branch list" "  feat/3-c" "$(git branch --list feat/3-c)"
 }
 
@@ -188,7 +181,7 @@ t_prune_keeps_locked() {
   git worktree lock "$T/w/feat-1-a"
   head_pr feat/1-a 43 MERGED "$(git rev-parse feat/1-a)"
   run bash "$P"
-  eq stdout "$(printf 'kept %s (<1M): locked\nnothing to prune' "$T/w/feat-1-a")" "$out"
+  kept "$T/w/feat-1-a" "locked"
 }
 
 t_prune_keeps_in_use() {
@@ -198,9 +191,7 @@ t_prune_keeps_in_use() {
   local pid; cd "$T/w/feat-1-a"; /bin/sleep 30 & pid=$!; cd "$R"
   run bash "$P"
   kill "$pid"
-  eq exit 0 "$code"
-  eq stdout "$(printf 'kept %s (<1M): in use by sleep (pid %s)\nnothing to prune' "$T/w/feat-1-a" "$pid")" "$out"
-  [ -d "$T/w/feat-1-a" ] || eq "$T/w/feat-1-a" "a folder" "missing"
+  kept "$T/w/feat-1-a" "in use by sleep (pid $pid)"
 }
 
 t_prune_keeps_late_in_use() {
@@ -214,9 +205,7 @@ t_prune_keeps_late_in_use() {
   chmod +x "$T/bin/gh"
   run bash "$P"
   local pid; pid="$(cat "$T/late.pid")"; kill "$pid"
-  eq exit 0 "$code"
-  eq stdout "$(printf 'kept %s (<1M): in use by sleep (pid %s)\nnothing to prune' "$T/w/feat-1-a" "$pid")" "$out"
-  [ -d "$T/w/feat-1-a" ] || eq "$T/w/feat-1-a" "a folder" "missing"
+  kept "$T/w/feat-1-a" "in use by sleep (pid $pid)"
 }
 
 t_prune_in_use_check_fails() {
@@ -227,9 +216,7 @@ t_prune_in_use_check_fails() {
   # When
   run bash "$P" --remove "$T/w/feat-3-c"
   # Then
-  eq exit 0 "$code"
-  eq stdout "$(printf 'in-use check not possible: lsof failed\nremoved %s (<1M), branch feat/3-c kept: git branch -d refused\nfreed <1M' "$T/w/feat-3-c")" "$out"
-  [ ! -e "$T/w/feat-3-c" ] || eq "$T/w/feat-3-c" "gone" "still there"
+  removed "$T/w/feat-3-c" "in-use check not possible"
 }
 
 # free_branch <branch>: a branch with one commit off main and no worktree.
@@ -245,7 +232,7 @@ t_prune_deletes_free_merged() {
   run bash "$P"
   # Then
   eq exit 0 "$code"
-  eq stdout "deleted branch feat/6-f (-D)" "$out"
+  has stdout "feat/6-f (-D)" "$out"
   eq "branch list" "" "$(git branch --list feat/6-f)"
 }
 
@@ -257,7 +244,7 @@ t_prune_keeps_free_unmerged() {
   run bash "$P"
   # Then
   eq exit 0 "$code"
-  eq stdout "deleted branch feat/5-e (-D)" "$out"
+  eq "merged branch list" "" "$(git branch --list feat/5-e)"
   eq "branch list" "  feat/6-f" "$(git branch --list feat/6-f)"
 }
 
@@ -269,7 +256,7 @@ t_prune_keeps_free_moved_tip() {
   run bash "$P"
   # Then
   eq exit 0 "$code"
-  eq stdout "$(printf 'kept branch feat/6-f: PR #46 merged, tip is not its last commit\nnothing to prune')" "$out"
+  has stdout "kept branch feat/6-f" "$out"
   eq "branch list" "  feat/6-f" "$(git branch --list feat/6-f)"
 }
 

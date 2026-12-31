@@ -16,7 +16,9 @@ Nothing beyond Claude Code or Codex. No tools, no other skills.
 
 ## Fits with
 
-No other skill in this repo calls it. The wording passes on the skills here follow its rules.
+- [make-plan](../make-plan/) reads it before it writes doc text for an agent.
+- The builders of [build-and-prove](../build-and-prove/) and [build-in-cloud](../build-in-cloud/) follow it when they write a skill or an agent file.
+- [audit-agent-sessions](../audit-agent-sessions/) follows it for a fix that is a skill, a rule, or steering text.
 
 ## Credits
 

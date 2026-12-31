@@ -73,11 +73,11 @@ The run lives in `~/.config/ship-runs/<owner>-<repo>/<start time>/state.json`, o
 - `gh` (signed in), `git`, and `jq`.
 - `python3`, for [serve.sh](../../core/page/serve.sh), which serves the board on 127.0.0.1.
 - A main checkout the shared checkout resolver can find, as for [run-in-t3](../run-in-t3/).
-- The [grill](../grill/), [triage](../triage/), [ship](../ship/), [ready-pr](../ready-pr/), and [clean-worktrees](../clean-worktrees/) skills, installed for Claude Code.
+- The [grill](../grill/), [triage](../triage/), [ship](../ship/), [ready-pr](../ready-pr/), [complete-task](../complete-task/), and [clean-worktrees](../clean-worktrees/) skills, installed for the harness of the orchestrator's chat.
 
 ## Fits with
 
 - Starts each thread through the core: the Router, `../../core/route/router.sh`, picks the skill and effort, the launcher, `../../core/launch/line.sh`, gives the folder and first message, and the launch steps, `../../core/launch/launch-t3.md`, start the thread in the permission mode of this chat. Run it from a chat in full access, so the threads' helpers in Antigravity run without asking you at each command.
 - Writes your yes to a proposal as the issue's label in the Label store through the shared label writer, `../../core/route/answer-label.sh`, which [run-in-t3](../run-in-t3/) uses too.
-- Its threads run [grill](../grill/), [triage](../triage/), [ship](../ship/), and [ready-pr](../ready-pr/). A `/ship` thread merges only in ship mode `merge`: one you set, or one its agent picked from the plan, per [ADR 0014](../../docs/adr/0014-the-agent-picks-the-ship-mode.md).
+- Its threads run [grill](../grill/), [triage](../triage/), [ship](../ship/), [ready-pr](../ready-pr/), and [complete-task](../complete-task/). A `/ship` thread merges only in ship mode `merge`: one you set, or one its agent picked from the plan, per [ADR 0014](../../docs/adr/0014-the-agent-picks-the-ship-mode.md).
 - [capture](../capture/) makes the seeds and bugs it starts from; [file-epic](../file-epic/) makes the epics.

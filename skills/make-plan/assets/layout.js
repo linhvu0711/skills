@@ -29,7 +29,7 @@ const PlanLayout = (() => {
       const text = name.toUpperCase();
       const box = { x1: x1 + 8, y1: y1 + 4, x2: x1 + 16 + textWidth(text, '650 12px') + text.length * 0.48, y2: y1 + 26 };
       walls.push(box);
-      groups.push({ name, x1, y1, x2, y2, title: { text, x: x1 + 12, y: y1 + 19, box } });
+      groups.push({ x1, y1, x2, y2, title: { text, x: x1 + 12, y: y1 + 19 } });
     }
     const clip = (q, tx, ty) => {
       const dx = tx - q.cx, dy = ty - q.cy;
@@ -122,7 +122,6 @@ const PlanLayout = (() => {
     const placed = [], drawn = [];
     for (const f of flows) {
       const a = pos[f.from], b = pos[f.to];
-      const c = f.change;
       const len = Math.hypot(b.cx - a.cx, b.cy - a.cy) || 1, mx = (a.cx + b.cx) / 2, my = (a.cy + b.cy) / 2;
       const curved = (off) => curve(a, b, mx - (b.cy - a.cy) / len * off, my + (b.cx - a.cx) / len * off);
       // A flow takes the gentlest curve that clears every wall; when none
@@ -131,7 +130,7 @@ const PlanLayout = (() => {
       const path = tries.find(([, n]) => !n)?.[0] || laneRoute(f, a, b) || tries.reduce((p, q) => (q[1] < p[1] ? q : p))[0];
       // The label sits on its flow at the spot nearest the middle that covers no box, title, or other
       // label: on one line where one fits, else on two.
-      const t = (SIGN[c] || '') + f.label;
+      const t = (SIGN[f.change] || '') + f.label;
       let spot, least = Infinity;
       search: for (const lines of layouts(t)) {
         const tw = Math.max(...lines.map((l) => textWidth(l, '12px'))) + 10, th = lines.length * 14 + 6;
@@ -143,7 +142,7 @@ const PlanLayout = (() => {
         }
       }
       placed.push(spot.box);
-      drawn.push({ ...f, change: c, d: path.d, label: spot });
+      drawn.push({ ...f, d: path.d, label: spot });
     }
     return {
       width: W, height: H, groups, flows: drawn,

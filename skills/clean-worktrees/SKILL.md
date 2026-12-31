@@ -1,12 +1,12 @@
 ---
 name: clean-worktrees
-description: "Remove the git worktrees that are safe to prune (clean, PR merged at its last commit) with their branches, and list every other worktree with the reason it stays. Use when the user types /clean-worktrees in Claude Code or $clean-worktrees in Codex, or says 'prune worktrees', 'clean up worktrees', 'remove merged worktrees'. /ship's last line names it after a merge, and /ship in ship mode merge runs it after its own."
+description: "Remove the git worktrees that are safe to prune (clean, PR merged at its last commit) with their branches, and list every other worktree with the reason it stays."
 disable-model-invocation: true
 ---
 
-# clean-worktrees
-
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
+
+# clean-worktrees
 
 A worktree is **safe to prune** when it is clean, its PR is merged on GitHub, its branch tip is the PR's last commit, and no live process, such as a terminal pane's shell, has its working folder in it. A local branch that no worktree holds is safe to delete by the same test, and the script deletes it too; the default branch and any checked-out branch stay. The script removes those and their branches without asking, and lists every other worktree with the reason it stays. The user decides about the rest. A worktree in use stays as `in use by <command> (pid <n>)`, even under `--remove`.
 

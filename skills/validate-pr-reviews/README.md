@@ -18,9 +18,6 @@ After you say go, it makes the fixes, files each `fix later` as an issue, posts 
 
 Findings that one change fixes share a group, such as a red check and the comment that names its cause, and each group gets one commit. A caller that watches the PR, such as [ready-pr](../ready-pr/), can also hand over the cause of each red CI check as a finding, and the judge answers it got early for a thread that came in while the checks still ran. A red check's finding is never put off without you, since it blocks the merge.
 
-Each fact it states now carries an evidence label (Seen, Inferred, Guess, or Unknown), and it tries to see a fact itself, by safe reads, searches, and runs, before it calls it a guess, per the shared `facts.md`.
-
-
 A caller such as ready-pr can hand over a text review file, such as review-pr's report, beside the PR. Its findings are judged in the same run as the PR's comments, so one message holds every question.
 
 ## Needs
@@ -28,7 +25,7 @@ A caller such as ready-pr can hand over a text review file, such as review-pr's 
 - `git` and `gh`, signed in (it reads review comments with `gh api` and resolves threads with `gh api graphql`).
 - An agent that can start subagents: one `finding-judge` per group of files, in `agents/`, started per `../../core/subagents/facts.md` § Skill agents on the try list its tier gives for your harness. The harness table, `../../core/subagents/harness.md`, says how your harness starts it. [link.sh](../../scripts/link.sh) installs it into Claude Code and Codex.
 - The [capture](../capture/) skill for the `fix later` issues.
-- The core files `../../core/subagents/facts.md`, `../../core/coding-standards/repo-rules.md`, which says which files hold the repo rules, and `../../core/coding-standards/standard.md`, which says which lines of the Standard are rules.
+- The core files `../../core/review/verdicts.md`, the verdict table and the list of risky findings, `../../core/subagents/facts.md`, `../../core/coding-standards/repo-rules.md`, which says which files hold the repo rules, and `../../core/coding-standards/standard.md`, which says which lines of the Standard are rules.
 
 ## Fits with
 

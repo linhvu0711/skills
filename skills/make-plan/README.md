@@ -65,13 +65,7 @@ A `perf` ticket's plan gets a Perf block (Metric, Command, Before, and a Pass ru
 
 A `ready-to-build` ticket takes a short path: its Steps are trusted and only the gaps are read. It still runs the reuse search and looks for dead code, and a delete slice goes before the Steps. It also reads the data the Steps touch, and a Step that breaks the data shape, rerun, or one-writer rules sends the ticket down the full path. A Step that adds a module or a seam still meets the rules above; one that fails them sends the ticket down the full path. A Step that writes new code for a job your repo already does sends it down the full path too, and so does a Step that patches a part whose design does not fit. So does a Step whose pattern breaks a rule of the repo's Standard, such as a way it marks `Old way:`, as when the ticket was written before the Standard changed.
 
-Each fact it states now carries an evidence label (Seen, Inferred, Guess, or Unknown), and it tries to see a fact itself, by safe reads, searches, and runs, before it calls it a guess, per the shared `facts.md`.
-
-The plan reader now cuts every plan line into its parts and owns every line shape, limit, and error message. The builder only renders the page from those parts, so each limit lives in one place.
-
-A `perf` ticket's body now carries a `Baseline:` line (the number, its median, spread, run count, command, and machine) and a `Target:` line, so the number reaches the plan and the PR.
-
-Each step now reads only the section of the plan guide it needs, named by its heading, so a run no longer loads the whole 39 KB guide at the start. The probe and executor guides are short and still read whole, at the step that uses them.
+The plan reader owns every line shape, limit, and error message, and the builder only renders the page.
 
 The page builder checks the plan before it writes the page:
 
@@ -85,7 +79,6 @@ The page builder checks the plan before it writes the page:
 - A walk `Setup` is `none` or a seed or fixture command in backticks, so the walker never clicks in its test data.
 - A slice or a walk can prove several lines, joined by commas, `and`, or both, as in `#1, #2, and #3`. A video shows one walk, as in `shows walk 9`, or several, as in `shows walks 1, 3`. A quoted file location in the map stays whole, even when its path holds a comma.
 - Only the first slice may be headed `Slice 1, deletes dead code: <area>`, with the number 1. It proves no line, the page marks it so, and its Read this first note names slice 2 as where the build starts.
-- A plan that still holds a `## Stack` block, from when several tickets made a stack of PRs, gets one line that says to plan the work again.
 
 ## Needs
 

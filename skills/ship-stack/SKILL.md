@@ -1,6 +1,6 @@
 ---
 name: ship-stack
-description: "Run a set of GitHub issues of one repo (a list, an epic, or a rule such as assigned to me) from one T3 Code thread into one stack of PRs, each ready to merge, merging none. Each ticket's /ship thread builds at once and takes its place on the stack when its proof is done; the orchestrator judges each new issue in or out, runs one catch-up pass at the end, and reports how to merge the stack. Also takes /ship-stack check, /ship-stack resume, finish, and the commands of a live run. Use when the user types /ship-stack with issues, an epic, or a rule."
+description: "Run a set of GitHub issues of one repo (a list, an epic, or a rule such as assigned to me) from one T3 Code thread into one stack of PRs, each ready to merge, merging none. Each ticket's /ship thread builds at once and takes its place on the stack when its proof is done; the orchestrator judges each new issue in or out, runs one catch-up pass at the end, and reports how to merge the stack. Also takes /ship-stack check, /ship-stack resume, finish, and the commands of a live run."
 disable-model-invocation: true
 ---
 
@@ -12,7 +12,7 @@ The Run ends as one Stack: one line of PRs, each on the PR below it, the bottom 
 
 ## Never
 
-The orchestrator starts threads, judges new issues, and runs the Catch-up pass. It builds nothing and merges nothing: the merge is the user's, of the whole Stack at once. Each thread it starts is the user's from its first turn, as in run.md, but for a thread with a fallback whose first turn fails at once, which it archives and starts again on that fallback, per `../../core/launch/launch-t3.md` step 4, and gets one kind of message: the watcher's `$ready-pr --here <url> --leave-above`, for a Layer that clashes or whose last run is red. Its GitHub writes are the script's: the Place push, the Catch-up moves, the stack link, and the repair comment; and run.md's labels for answered Proposals, and the epic close of § Finish.
+run.md § Never. The merge is the user's, of the whole Stack at once. The watcher's message is `$ready-pr --here <url> --leave-above`, for a Layer that clashes or whose last run is red. The script also writes to GitHub: the Place push, the Catch-up moves, the stack link, and the repair comment.
 
 ## Start
 
@@ -52,27 +52,26 @@ orchestrate.sh catch-up <owner/repo> --thread <lead>
 
 ## Done
 
-A check printed `"done": true`: every Layer is ready to merge, and none is behind.
+A check printed `"done": true`: every Layer is ready to merge, and none is behind. The watcher ends by itself, and run.md § Snooze keeps this thread in view.
 
-1. Keep this thread at the top of the user's list, per run.md § Snooze: unsnooze it, and never settle it. The watcher ends by itself.
-2. Post the report from the line's `stack`, Layers bottom first:
+Post the report from the line's `stack`, Layers bottom first:
 
-   ```
-   Stack, bottom first:
-   1. <label> <title> · <pr>[ · repairs <repairs>]
-   Left out: <label> · <why>, ...      (or: Left out: none)
-   GitHub stack: #<link.number>        (or: GitHub stack: not linked · <link.why>)
-   Merge: <how>
-   ```
+```
+Stack, bottom first:
+1. <label> <title> · <pr>[ · repairs <repairs>]
+Left out: <label> · <why>, ...      (or: Left out: none)
+GitHub stack: #<link.number>        (or: GitHub stack: not linked · <link.why>)
+Merge: <how>
+```
 
-   `<how>`: with a GitHub stack, merge the top PR on GitHub, which merges the Stack in one go. Without one, `gh pr merge` each PR bottom up, the bottom one first. Then say `finish` here.
+`<how>`: with a GitHub stack, merge the top PR on GitHub, which merges the Stack in one go. Without one, `gh pr merge` each PR bottom up, the bottom one first. Then say `finish` here.
 
 ## Finish
 
 `finish`, said after the user merged the Stack:
 
 1. `orchestrate.sh finish <owner/repo> --thread <lead>`. Post its lines as they are. Only `open <url>` lines: the Stack is not merged yet, nothing changed; stop.
-2. Else its lines are close-epics' and sync's, as ship-set § Done steps 3 and 4 say. From each folder in the done line's `paths`, run `bash ../clean-worktrees/scripts/prune-worktrees.sh` and post its lines as they are.
+2. Else its lines are those of run.md § Close steps 1 and 2. Then run step 3 there.
 
 ## Commands
 

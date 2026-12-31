@@ -156,6 +156,10 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
 scratch="$(mktemp -d)"; tmps=(); trap 'rm -rf "$scratch" ${tmps[@]+"${tmps[@]}"}' EXIT
 
+# beside <file>: set `t` to a temp file next to <file>, to write whole and then
+# move into place.
+beside() { t="$(mktemp "$(dirname "$1")/.$(basename "$1").XXXXXX")"; tmps+=("$t"); }
+
 idle() { [ "$1" = macos ] && echo 10m || echo 30m; }
 
 walk_log=/tmp/walk-browser.log
@@ -192,7 +196,7 @@ create() {
 # mid-write leaves the old file whole.
 save() {
   local t
-  t="$(mktemp "$dir/.box.env.XXXXXX")"; tmps+=("$t")
+  beside "$dir/box.env"
   printf 'BOX_ID=%s\nBOX_OS=%s\nBOX_WORK=%s\nBOX_SETUP=%s\nBOX_ENV=%s\nBOX_REMADE=%s\nBOX_SIZE=%s\nBOX_TREE=%s\n' \
     "$BOX_ID" "$BOX_OS" "$BOX_WORK" "$BOX_SETUP" "$BOX_ENV" "$BOX_REMADE" "$BOX_SIZE" "$BOX_TREE" > "$t"
   mv "$t" "$dir/box.env"
@@ -310,6 +314,12 @@ group_stop() {
   bare sh -c '[ -e "$1" ] || exit 0; g=$(cat "$1") || exit 1; k() { e=$(kill "$1" -"$g" 2>&1) || case "$e" in *"No such process"*) ;; *) printf "%s\n" "$e" >&2; exit 1 ;; esac; }; k -TERM; i=0; while kill -0 -"$g" 2>/dev/null && [ $i -lt "$2" ]; do i=$((i+1)); sleep 1; done; kill -0 -"$g" 2>/dev/null || exit 0; k -KILL' sh "$1" "$2"
 }
 
+# gone_ok: a gone Sandbox has no app to stop, so say it and exit 0.
+gone_ok() {
+  [ -n "$gone" ] || return 0
+  printf '%s; nothing to stop\n' "$gone" >&2; exit 0
+}
+
 case "$verb" in
   up)
     [ $# -eq 4 ] || die_usage "$usage"
@@ -376,11 +386,11 @@ case "$verb" in
     [ $# -eq 0 ] || die_usage "$usage"
     load
     group_stop /tmp/app.pid 30
-    if [ -n "$gone" ]; then printf '%s; nothing to stop\n' "$gone" >&2; exit 0; fi
+    gone_ok
     [ "$rc" -eq 0 ] || die "${why:-could not stop the app}"
     [ -n "$url" ] || exit 0
     bare sh -c 'for i in $(seq 30); do curl -s -o /dev/null "$1"; [ $? -eq 7 ] && exit 0; sleep 1; done; exit 1' sh "$url"
-    if [ -n "$gone" ]; then printf '%s; nothing to stop\n' "$gone" >&2; exit 0; fi
+    gone_ok
     [ "$rc" -eq 0 ] || die "$url still answers after the app stopped"
     ;;
   open)
@@ -403,7 +413,7 @@ case "$verb" in
     [ -z "$gone" ] || exit "$rc"
     stopped="$rc"; stop_why="$why"
     if [ -n "$out" ]; then
-      t="$(mktemp "$(dirname "$out")/.$(basename "$out").XXXXXX")"; tmps+=("$t")
+      beside "$out"
       pb "$t" keep exec "$BOX_ID" -- cat "$walk_log"
       if [ -n "$gone" ]; then
         [ -z "$said" ] || printf '%s\n' "$said" >&2
@@ -482,7 +492,7 @@ case "$verb" in
     [ "${1:-}" = "--" ] || die_usage "$usage"
     shift
     if [ -n "$no_saved" ] || [ ${#on_local[@]} -ge 1 ] || [ ${#not_run[@]} -ge 1 ]; then
-      t="$(mktemp "$dir/.box-gates.txt.XXXXXX")"; tmps+=("$t")
+      beside "$dir/box-gates.txt"
       for cmd in ${on_local[@]+"${on_local[@]}"}; do printf 'on-local\t%s\n' "$cmd"; done > "$t"
       i=0; while [ "$i" -lt ${#not_run[@]} ]; do printf 'not-run\t%s\t%s\n' "${not_run[$i]}" "${not_run[$((i + 1))]}"; i=$((i + 2)); done >> "$t"
       mv "$t" "$dir/box-gates.txt"
@@ -524,14 +534,19 @@ case "$verb" in
     tmpd="${TMPDIR:-/tmp}"; logs="$(mktemp -d "${tmpd%/}/box-gates.XXXXXX")"
     sha="$(git -C "$work" rev-parse --short HEAD)"
     # checks.txt is moved into place whole, so a stop leaves the old one.
-    tmp="$(mktemp "$dir/.checks.txt.XXXXXX")"; tmps+=("$tmp")
-    : > "$tmp"
-    n=0; red=0
+    beside "$dir/checks.txt"; tmp="$t"
+    n=0; red=0; i=0
 
-    # gate <command> <local|sandbox>: run it there, write its line, and name
-    # it on stderr when it is red.
+    # gate <command> <local|sandbox>: leave it to CI when covered[i] names a
+    # workflow, else run it there and name it on stderr when it is red. Write
+    # its line and move i on.
     gate() {
-      local cmd="$1" where last miss log
+      local cmd="$1" where last miss log ci="${covered[$i]:-}"
+      i=$((i + 1))
+      if [ -n "$ci" ]; then
+        printf '%s · %s · not run: CI runs it (%s)\n' "$cmd" "$sha" "$ci" >> "$tmp"
+        return 0
+      fi
       n=$((n + 1)); log="$logs/$n.log"
       if [ "$2" = sandbox ]; then
         where="sandbox"; in_box "" "$log" sh -c "$cmd"
@@ -552,23 +567,8 @@ case "$verb" in
       fi
     }
 
-    i=0
-    for cmd in "$@"; do
-      i=$((i + 1))
-      if [ -n "${covered[$((i - 1))]:-}" ]; then
-        printf '%s · %s · not run: CI runs it (%s)\n' "$cmd" "$sha" "${covered[$((i - 1))]}" >> "$tmp"
-      else
-        gate "$cmd" sandbox
-      fi
-    done
-    for cmd in ${on_local[@]+"${on_local[@]}"}; do
-      i=$((i + 1))
-      if [ -n "${covered[$((i - 1))]:-}" ]; then
-        printf '%s · %s · not run: CI runs it (%s)\n' "$cmd" "$sha" "${covered[$((i - 1))]}" >> "$tmp"
-      else
-        gate "$cmd" local
-      fi
-    done
+    for cmd in "$@"; do gate "$cmd" sandbox; done
+    for cmd in ${on_local[@]+"${on_local[@]}"}; do gate "$cmd" local; done
     set -- ${not_run[@]+"${not_run[@]}"}
     while [ $# -ge 2 ]; do
       printf '%s · %s · not run: %s\n' "$1" "$sha" "$2" >> "$tmp"; shift 2
@@ -585,7 +585,7 @@ case "$verb" in
     [ ! -f "$dir/box-perf.txt" ] || old="$(cat "$dir/box-perf.txt")"
     # checks.txt goes first, and drops the new line too, so a run again after a
     # stop between the two writes ends in the same file.
-    t="$(mktemp "$dir/.checks.txt.XXXXXX")"; tmps+=("$t")
+    beside "$dir/checks.txt"
     if [ -f "$dir/checks.txt" ]; then
       while IFS= read -r l; do
         [ "$l" = "$old" ] || [ "$l" = "$new" ] || printf '%s\n' "$l"
@@ -593,7 +593,7 @@ case "$verb" in
     fi
     printf '%s\n' "$new" >> "$t"
     mv "$t" "$dir/checks.txt"
-    t="$(mktemp "$dir/.box-perf.txt.XXXXXX")"; tmps+=("$t")
+    beside "$dir/box-perf.txt"
     printf '%s\n' "$new" > "$t"
     mv "$t" "$dir/box-perf.txt"
     ;;

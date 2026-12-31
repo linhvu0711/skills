@@ -1,12 +1,12 @@
 ---
 name: sync-harnesses
-description: "Check that Claude Code, Codex, and Antigravity on this machine have the repo's skills and hooks, the owner's rules, and, in Claude Code and Codex, the repo's subagents; remake missing links with the repo's link.sh and report the rest. Use when the user types /sync-harnesses in Claude Code or $sync-harnesses in Codex, or says 'sync harnesses', 'check my harnesses'."
+description: "Check that Claude Code, Codex, and Antigravity on this machine have the repo's skills and hooks, the owner's rules, and, in Claude Code and Codex, the repo's subagents; remake missing links with the repo's link.sh and report the rest."
 disable-model-invocation: true
 ---
 
-# sync-harnesses
-
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
+
+# sync-harnesses
 
 The script fixes what a link can fix and reports the rest. Its lines are the reply.
 

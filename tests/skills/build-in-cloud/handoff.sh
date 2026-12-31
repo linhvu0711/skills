@@ -43,6 +43,28 @@ row_devin12="2026-10-01T10:00:00Z	devin	devin-a	https://app.devin.ai/sessions/a	
 row_cursor12="2026-10-02T10:00:00Z	cursor	bc-1	https://cursor.com/agents/bc-1	$issue12	#12 Export"
 row_devin_abc="2026-10-03T10:00:00Z	devin	devin-abc	https://app.devin.ai/sessions/abc	-	#13 Watch"
 
+# on_ledger <row>...: the fake adapters, with those rows in the ledger.
+on_ledger() { fake_adapters; printf '%s\n' "$@" > "$(ledger)"; }
+
+# polls <adapter>[.<n>] <state> <key> <pr> <message>: what the fake adapter's
+# poll prints, on call n or on each call with no fixture of its own.
+polls() {
+  local link=https://app.devin.ai/sessions/abc f="$FAKE_AD/${1%%.*}.poll"
+  case "$1" in cursor*) link=https://cursor.com/agents/bc-1 ;; esac
+  case "$1" in *.*) f="$f.${1#*.}" ;; esac
+  printf '%s\t%s\t%s\t%s\t%s\n' "$2" "$3" "$4" "$link" "$5" > "$f.out"
+}
+
+# real_cursor <issue>: the fake curl under the real cursor adapter, with agent bc-1 on
+# run-2 and its row for <issue>, or -, in the ledger. cursor_status: its status.
+real_cursor() {
+  fake_curl
+  mkdir -p "$T/home/.config/build-in-cloud"
+  printf '%s\n' "${row_cursor12/$issue12/$1}" > "$T/home/.config/build-in-cloud/handoff.tsv"
+  printf '{"id":"bc-1","status":"RUNNING","latestRunId":"run-2","url":"https://cursor.com/agents/bc-1"}\n' > "$FAKE_CURL/GET_v1_agents_bc-1.json"
+}
+cursor_status() { run env HOME="$T/home" CURSOR_API_URL=https://cursor.test CURSOR_API_KEY=k bash "$here/../../../skills/build-in-cloud/scripts/handoff.sh" status bc-1; }
+
 t_start_records_row() {
   fake_adapters
   printf 'devin-abc\thttps://app.devin.ai/sessions/abc\n' > "$FAKE_AD/devin.start.out"
@@ -62,33 +84,29 @@ t_start_passes_options() {
 }
 
 t_route_follows_ledger() {
-  fake_adapters
-  printf '%s\n%s\n' "$row_devin12" "$row_cursor12" > "$(ledger)"
+  on_ledger "$row_devin12" "$row_cursor12"
   handoff route "$issue12"
   eq exit 0 "$code"
   eq stdout "follow cursor bc-1 https://cursor.com/agents/bc-1" "$out"
 }
 
 t_route_follows_named() {
-  fake_adapters
-  printf '%s\n%s\n' "$row_devin12" "$row_cursor12" > "$(ledger)"
+  on_ledger "$row_devin12" "$row_cursor12"
   handoff route "$issue12" devin
   eq exit 0 "$code"
   eq stdout "follow devin devin-a https://app.devin.ai/sessions/a" "$out"
 }
 
 t_route_new_issue_devin() {
-  fake_adapters
-  printf '%s\n%s\n' "$row_devin12" "$row_cursor12" > "$(ledger)"
+  on_ledger "$row_devin12" "$row_cursor12"
   handoff route https://github.com/o/r/issues/13
   eq exit 0 "$code"
   eq stdout "start devin" "$out"
 }
 
 t_status_through_adapter() {
-  fake_adapters
-  printf '%s\n' "$row_cursor12" > "$(ledger)"
-  printf 'blocked\trun-1|FINISHED\thttps://github.com/o/r/pull/5\thttps://cursor.com/agents/bc-1\tWhich file?\n' > "$FAKE_AD/cursor.poll.out"
+  on_ledger "$row_cursor12"
+  polls cursor blocked 'run-1|FINISHED' https://github.com/o/r/pull/5 'Which file?'
   handoff status bc-1
   eq exit 0 "$code"
   eq stdout "state: blocked
@@ -100,15 +118,12 @@ message: Which file?" "$out"
 t_status_whole_message() {
   # Given: the real cursor adapter on the fake curl, its run's result 700 a's,
   # a newline, then Done
-  fake_curl
-  mkdir -p "$T/home/.config/build-in-cloud"
-  printf '2026-10-02T10:00:00Z\tcursor\tbc-1\thttps://cursor.com/agents/bc-1\t-\t#12 Export\n' > "$T/home/.config/build-in-cloud/handoff.tsv"
+  real_cursor -
   long="$(printf 'a%.0s' $(seq 700))"
-  printf '{"id":"bc-1","status":"RUNNING","latestRunId":"run-2","url":"https://cursor.com/agents/bc-1"}\n' > "$FAKE_CURL/GET_v1_agents_bc-1.json"
   jq -nc --arg m "$long"$'\n'"Done" '{id: "run-2", status: "FINISHED", result: $m, git: {branches: [{prUrl: "https://github.com/o/r/pull/9"}]}}' \
     > "$FAKE_CURL/GET_v1_agents_bc-1_runs_run-2.json"
   # When
-  run env HOME="$T/home" CURSOR_API_URL=https://cursor.test CURSOR_API_KEY=k bash "$here/../../../skills/build-in-cloud/scripts/handoff.sh" status bc-1
+  cursor_status
   # Then
   eq exit 0 "$code"
   eq "line 4" "message: $long Done" "$(printf '%s\n' "$out" | sed -n 4p)"
@@ -117,14 +132,11 @@ t_status_whole_message() {
 t_status_cursor_pr_from_gh() {
   # Given: a Cursor run that knows no PR, and a PR on GitHub whose head
   # names the session's issue
-  fake_curl; fake_gh
-  mkdir -p "$T/home/.config/build-in-cloud"
-  printf '%s\n' "$row_cursor12" > "$T/home/.config/build-in-cloud/handoff.tsv"
-  printf '{"id":"bc-1","status":"RUNNING","latestRunId":"run-2","url":"https://cursor.com/agents/bc-1"}\n' > "$FAKE_CURL/GET_v1_agents_bc-1.json"
+  real_cursor "$issue12"; fake_gh
   printf '{"id":"run-2","status":"FINISHED","result":"Done"}\n' > "$FAKE_CURL/GET_v1_agents_bc-1_runs_run-2.json"
   printf '[{"url":"https://github.com/o/r/pull/9","headRefName":"feat/12-export"}]\n' > "$FAKE_GH/pr-list..json"
   # When
-  run env HOME="$T/home" CURSOR_API_URL=https://cursor.test CURSOR_API_KEY=k bash "$here/../../../skills/build-in-cloud/scripts/handoff.sh" status bc-1
+  cursor_status
   # Then
   eq exit 0 "$code"
   eq stdout "state: finished
@@ -135,10 +147,9 @@ message: Done" "$out"
 
 t_watch_cuts_message() {
   # Given: a finished session whose message is 700 a's
-  fake_adapters
-  printf '%s\n' "$row_devin_abc" > "$(ledger)"
+  on_ledger "$row_devin_abc"
   long="$(printf 'a%.0s' $(seq 700))"
-  printf 'finished\tfinished|x\t-\thttps://app.devin.ai/sessions/abc\t%s\n' "$long" > "$FAKE_AD/devin.poll.out"
+  polls devin finished 'finished|x' - "$long"
   # When
   handoff watch devin-abc --interval 0
   # Then
@@ -147,8 +158,7 @@ t_watch_cuts_message() {
 }
 
 t_say_through_adapter() {
-  fake_adapters
-  printf '%s\n' "$row_devin_abc" > "$(ledger)"
+  on_ledger "$row_devin_abc"
   printf 'sent to devin-abc\n' > "$FAKE_AD/devin.say.out"
   printf '# Changed\n' > note.md
   handoff say devin-abc note.md
@@ -160,11 +170,10 @@ t_say_through_adapter() {
 unstamped() { printf '%s\n' "$out" | sed 's/^\[[0-9:]*\] //'; }
 
 t_watch_events() {
-  fake_adapters
-  printf '%s\n' "$row_devin_abc" > "$(ledger)"
-  printf 'working\tworking|-\t-\thttps://app.devin.ai/sessions/abc\t-\n' > "$FAKE_AD/devin.poll.1.out"
-  printf 'blocked\tblocked|Which file?\t-\thttps://app.devin.ai/sessions/abc\tWhich file?\n' > "$FAKE_AD/devin.poll.2.out"
-  printf 'finished\tfinished|Done\thttps://github.com/o/r/pull/5\thttps://app.devin.ai/sessions/abc\tDone\n' > "$FAKE_AD/devin.poll.3.out"
+  on_ledger "$row_devin_abc"
+  polls devin.1 working 'working|-' - -
+  polls devin.2 blocked 'blocked|Which file?' - 'Which file?'
+  polls devin.3 finished 'finished|Done' https://github.com/o/r/pull/5 Done
   handoff watch devin-abc --interval 0
   eq exit 0 "$code"
   eq stdout "blocked https://app.devin.ai/sessions/abc :: Which file?
@@ -173,38 +182,34 @@ finished https://app.devin.ai/sessions/abc :: Done" "$(unstamped)"
 }
 
 t_watch_once_on_pr() {
-  fake_adapters
-  printf '%s\n' "$row_devin_abc" > "$(ledger)"
-  printf 'working\tworking|-\thttps://github.com/o/r/pull/5\thttps://app.devin.ai/sessions/abc\t-\n' > "$FAKE_AD/devin.poll.out"
+  on_ledger "$row_devin_abc"
+  polls devin working 'working|-' https://github.com/o/r/pull/5 -
   handoff watch devin-abc --interval 0 --once
   eq exit 0 "$code"
   eq stdout "pr https://github.com/o/r/pull/5" "$(unstamped)"
 }
 
 t_watch_survives_a_failed_poll() {
-  fake_adapters
-  printf '%s\n' "$row_devin_abc" > "$(ledger)"
+  on_ledger "$row_devin_abc"
   printf 'stop: HTTP 502 on GET /sessions/devin-abc\n' > "$FAKE_AD/devin.poll.1.fail"
-  printf 'finished\tfinished|Done\t-\thttps://app.devin.ai/sessions/abc\tDone\n' > "$FAKE_AD/devin.poll.2.out"
+  polls devin.2 finished 'finished|Done' - Done
   handoff watch devin-abc --interval 0
   eq exit 0 "$code"
   eq stdout "finished https://app.devin.ai/sessions/abc :: Done" "$(unstamped)"
 }
 
 t_watch_stops_on_failing_polls() {
-  fake_adapters
-  printf '%s\n' "$row_devin_abc" > "$(ledger)"
+  on_ledger "$row_devin_abc"
   printf 'stop: HTTP 401 on GET /sessions/devin-abc: bad key\n' > "$FAKE_AD/devin.poll.fail"
   handoff watch devin-abc --interval 0
   eq exit 1 "$code"
   lacks stdout "poll failed" "$out"
-  eq "stderr last line" "stop: poll failed devin-abc :: HTTP 401 on GET /sessions/devin-abc: bad key" "$(printf '%s\n' "$err" | tail -n 1)"
+  eq "stderr last line" "stop: poll failed devin-abc :: HTTP 401 on GET /sessions/devin-abc: bad key" "$(last_err)"
 }
 
 t_watch_releases_before_it_stops() {
   # Given: the poll fails each time, as when gh is signed out
-  fake_adapters
-  printf '%s\n' "$row_cursor12" > "$(ledger)"
+  on_ledger "$row_cursor12"
   printf 'stop: gh failed: gh auth login\n' > "$FAKE_AD/cursor.poll.fail"
   # When
   handoff watch bc-1 --interval 0
@@ -228,8 +233,7 @@ t_new_adapter_file() {
 
 t_release_through_adapter() {
   # Given
-  fake_adapters
-  printf '%s\n%s\n' "$row_devin12" "$row_cursor12" > "$(ledger)"
+  on_ledger "$row_devin12" "$row_cursor12"
   printf 'bc-1: destroyed mac-1\n' > "$FAKE_AD/cursor.release.out"
   # When
   handoff release bc-1
@@ -242,10 +246,9 @@ t_release_through_adapter() {
 t_watch_releases_once() {
   # Given: the run ends on poll 2 and stays ended on poll 3; polls 4 to 6
   # fail, the one way a --follow watch ends
-  fake_adapters
-  printf '%s\n' "$row_cursor12" > "$(ledger)"
-  printf 'working\trun-2|RUNNING\t-\thttps://cursor.com/agents/bc-1\t-\n' > "$FAKE_AD/cursor.poll.1.out"
-  printf 'finished\trun-2|FINISHED\t-\thttps://cursor.com/agents/bc-1\tDone\n' > "$FAKE_AD/cursor.poll.out"
+  on_ledger "$row_cursor12"
+  polls cursor.1 working 'run-2|RUNNING' - -
+  polls cursor finished 'run-2|FINISHED' - Done
   for n in 4 5 6; do printf 'HTTP 502\n' > "$FAKE_AD/cursor.poll.$n.fail"; done
   printf 'bc-1: destroyed mac-1\n' > "$FAKE_AD/cursor.release.out"
   # When
@@ -259,10 +262,9 @@ t_watch_releases_once() {
 
 t_watch_once_releases_before_pr() {
   # Given: the poll that ends the run also brings the first PR
-  fake_adapters
-  printf '%s\n' "$row_cursor12" > "$(ledger)"
-  printf 'working\trun-2|RUNNING\t-\thttps://cursor.com/agents/bc-1\t-\n' > "$FAKE_AD/cursor.poll.1.out"
-  printf 'finished\trun-2|FINISHED\thttps://github.com/o/r/pull/9\thttps://cursor.com/agents/bc-1\tDone\n' > "$FAKE_AD/cursor.poll.out"
+  on_ledger "$row_cursor12"
+  polls cursor.1 working 'run-2|RUNNING' - -
+  polls cursor finished 'run-2|FINISHED' https://github.com/o/r/pull/9 Done
   printf 'bc-1: destroyed mac-1\n' > "$FAKE_AD/cursor.release.out"
   # When
   handoff watch bc-1 --interval 0 --once
@@ -274,9 +276,8 @@ t_watch_once_releases_before_pr() {
 
 t_status_never_releases() {
   # Given
-  fake_adapters
-  printf '%s\n' "$row_cursor12" > "$(ledger)"
-  printf 'finished\trun-2|FINISHED\t-\thttps://cursor.com/agents/bc-1\tDone\n' > "$FAKE_AD/cursor.poll.out"
+  on_ledger "$row_cursor12"
+  polls cursor finished 'run-2|FINISHED' - Done
   # When
   handoff status bc-1
   # Then

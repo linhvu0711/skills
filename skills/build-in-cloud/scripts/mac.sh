@@ -44,7 +44,7 @@
 # agent, worker, worker ID, repo, base, and Mac (`-` when none), sit in
 # ~/.config/build-in-cloud/cursor-macs.tsv; only mac.sh writes them.
 # Why: see docs/adr/0063-a-rented-mac-takes-the-old-cursor-workers-id.md
-# A wrong command line: `stop: <why>` when there is one, then the usage on
+# A wrong command line: `stop: <why>` when there is one, then this header on
 # stderr, exit 64. The command's own exit code passes through.
 set -euo pipefail
 
@@ -54,8 +54,8 @@ MACS="$HOME/.config/build-in-cloud/cursor-macs.tsv"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 . "$here/../../../core/die.sh"
 . "$here/../../../core/github/gh.sh"
+. "$here/common.sh"
 scratch="$(mktemp -d)"; tmps=(); trap 'rm -rf "$scratch" ${tmps[@]+"${tmps[@]}"}' EXIT
-usage_text() { awk 'NR > 1 && !/^#/ { exit } NR > 1 { sub(/^# ?/, ""); print }' "$0"; }
 
 # need_tools -> dies when a tool a Mac step needs is missing. Only a step that
 # touches a Mac runs it, so an agent with no Mac needs no nsc.
@@ -117,9 +117,7 @@ cmd_up() {
   [[ "$worker" =~ ^[A-Za-z0-9-]+$ ]] || die_usage "$usage" "worker name: letters, digits, and - only"
   [[ -z "$wid" || "$wid" =~ ^[0-9a-f-]{36}$ ]] || die_usage "$usage" "worker id: a UUID"
   need_tools
-  local dir cid id key token out err
-  key="${CURSOR_API_KEY:-}"
-  [[ -n "$key" ]] || die "CURSOR_API_KEY is not set"
+  local dir cid id token out err
   gh_out auth token || die "gh is not signed in ($err): run gh auth login"; token="$out"
   dir=$(mktemp -d "$scratch/create.XXXXXX"); cid="$dir/cid"
   nsc create </dev/null --machine_type mac/silicon:6x14 \
@@ -130,7 +128,7 @@ cmd_up() {
   id=$(cat "$cid")
   [[ -n "$id" ]] || die "nsc create printed no instance id"
   # From here on, a failure must not leave a rented Mac behind.
-  { printf 'export CURSOR_API_KEY=%q\n' "$key"; printf 'export GH_TOKEN=%q\n' "$token"; } \
+  { printf 'export CURSOR_API_KEY=%q\n' "$CURSOR_API_KEY"; printf 'export GH_TOKEN=%q\n' "$token"; } \
     | remote_in "$id" 'umask 077; cat > ~/.ho-env' >/dev/null \
     || { cmd_down "$id" >/dev/null || true; die "could not send the keys to $id"; }
   wid=$(remote_in "$id" "bash -s -- $(printf '%q ' "$worker" "$repo" "$base" "$MAC_MGMT_ADDR" ${wid:+"$wid"})" <"$here/mac-setup.sh") \

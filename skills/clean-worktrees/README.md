@@ -4,7 +4,7 @@ Removes the git worktrees whose PRs are merged, with their branches, deletes mer
 
 ## Use it when
 
-A PR merged and its worktree is still on disk. Type `/clean-worktrees` in the repo (`$clean-worktrees` in Codex). `/clean-worktrees all` also goes through every repo with a worktree under `${WORKTREES_ROOT:-~/development/worktrees}`, in `<owner>/<repo>/<branch>` folders or the older `<repo>/<branch>`, and under T3 Code's own worktree folder. [ship](../ship/) names it in its last line, `After merge: /clean-worktrees`. It only runs when you call it.
+A PR merged and its worktree is still on disk. Type `/clean-worktrees` in the repo (`$clean-worktrees` in Codex). `/clean-worktrees all` also goes through every repo with a worktree under `${WORKTREES_ROOT:-~/development/worktrees}`, in `<owner>/<repo>/<branch>` folders or the older `<repo>/<branch>`, and under T3 Code's own worktree folder. The skill only runs when you call it.
 
 ## What you get
 
@@ -28,9 +28,8 @@ To remove a kept worktree, name it: "remove X". Its uncommitted files go with it
 
 ## Fits with
 
-- [ship](../ship/) ends with `After merge: /clean-worktrees` for the worktree it built in, and runs it after its merges in ship mode `merge`.
+- [ship](../ship/) ends with `After merge: /clean-worktrees` for the worktree it built in, and runs its script after its merges in ship mode `merge`. [ship-set](../ship-set/) and [ship-stack](../ship-stack/) run the script once their issues are merged.
 - It removes what `../../core/git/checkout.sh` or T3 Code makes for [ship](../ship/) and [ready-pr](../ready-pr/), and reads each repo's worktree list and GitHub repo through it, so an origin set through a git `insteadOf` alias, such as `gh:acme/app`, counts as GitHub.
-- Nothing calls this skill; you run it.
 
 ## Credits
 

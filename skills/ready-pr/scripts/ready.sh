@@ -161,14 +161,14 @@ add_clock() {
 states='def st: (.state // .conclusion // .status // "UNKNOWN") | ascii_upcase;
   def red: ["FAILURE","ERROR","TIMED_OUT","CANCELLED","ACTION_REQUIRED","STARTUP_FAILURE"];
   def green: ["SUCCESS","NEUTRAL","SKIPPED"];
-  def ids: .detailsUrl // "" | capture("/actions/runs/(?<r>[0-9]+)/job/(?<j>[0-9]+)") | [(.r | tonumber), (.j | tonumber)];
-  def from_workflow: .__typename == "CheckRun" and (.workflowName // "") != "" and ([ids] | length > 0);
-  def file($m): ids[0] | tostring | $m[.] // "run \(.)";
+  def run_id: .detailsUrl // "" | capture("/actions/runs/(?<r>[0-9]+)/job/[0-9]+") | .r | tonumber;
+  def from_workflow: .__typename == "CheckRun" and (.workflowName // "") != "" and ([run_id] | length > 0);
+  def file($m): run_id | tostring | $m[.] // "run \(.)";
   def latest($m): (map(select(from_workflow)) | group_by([.workflowName, .name, file($m)])
-    | map((map(ids[0]) | max) as $r | map(select(ids[0] == $r))) | add // [])
+    | map((map(run_id) | max) as $r | map(select(run_id == $r))) | add // [])
     + map(select(from_workflow | not));
   def clash: [.statusCheckRollup[]? | select(from_workflow)] | group_by([.workflowName, .name])
-    | any(.[]; map(ids[0]) | unique | length > 1);'
+    | any(.[]; map(run_id) | unique | length > 1);'
 
 # pr_facts: sets facts, one KEY=value per line, read only through get. Keys:
 # URL STATE DRAFT SHA MERGEABLE MERGE_STATE REVIEW_DECISION CHECKS_RED
@@ -242,7 +242,7 @@ get() { awk -F= -v k="$1" '$1==k {sub(/^[^=]*=/, ""); print; exit}' <<<"$facts";
 open_threads() {
   local q all page after
   # shellcheck disable=SC2016 # the $ names are GraphQL variables
-  q='query($o:String!,$r:String!,$n:Int!,$after:String){repository(owner:$o,name:$r){pullRequest(number:$n){reviewThreads(first:100,after:$after){pageInfo{hasNextPage endCursor}nodes{id isResolved path line opener:comments(first:1){nodes{body}}latest:comments(last:1){nodes{author{login}body}}}}}}}'
+  q='query($o:String!,$r:String!,$n:Int!,$after:String){repository(owner:$o,name:$r){pullRequest(number:$n){reviewThreads(first:100,after:$after){pageInfo{hasNextPage endCursor}nodes{id isResolved path line opener:comments(first:1){nodes{body}}latest:comments(last:1){nodes{author{login}}}}}}}}'
   all='[]'; after=""
   while :; do
     gh_out api graphql -f query="$q" -F o="$owner" -F r="$name" -F n="$num" ${after:+-F after="$after"} -q '.data.repository.pullRequest.reviewThreads' || return 1
