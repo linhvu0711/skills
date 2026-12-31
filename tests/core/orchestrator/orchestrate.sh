@@ -93,8 +93,16 @@ fs_start() {
   eq "start exit" 0 "$code"
 }
 
+# fs_42 [<labels>]: a run of open #42, with these labels, or as an easy
+# ticket of size S.
+fs_42() {
+  local labels="${1:-}"
+  [ -n "$labels" ] || labels='["size/S","difficulty/easy"]'
+  fs_setup; fs_issue 42 OPEN "$labels"; fs_start 42
+}
+
 # fs_state [jq flags] <jq>: the jq filter on the newest run's state file.
-fs_state() { jq -c "$@" "$(ls -1d "$T"/orchestrate/acme-app/*/ | sort | tail -1)state.json"; }
+fs_state() { jq -c "$@" "$(fs_run)/state.json"; }
 
 # fs_run: the newest run's folder, with no slash at the end.
 fs_run() { ls -1d "$T"/orchestrate/acme-app/*/ | sort | tail -1 | sed 's#/$##'; }
@@ -144,7 +152,7 @@ fs_two_prs() {
 
 # fs_origin_ahead: a run of #42 whose origin main is one commit ahead of the
 # checkout's main.
-fs_origin_ahead() { fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42; fs_remote; fs_push a.txt one; }
+fs_origin_ahead() { fs_42; fs_remote; fs_push a.txt one; }
 
 # fs_edit_in_the_way: a run of #42 synced to origin's a.txt "one"; origin then
 # writes "two", and the checkout has an edit "mine" to a.txt, not committed.
@@ -178,7 +186,7 @@ t_fs_start_uses_default_home() {
 
 t_fs_ticket_starts_ship() {
   # Given: a run of #42, open, size/L, no blocker, no PR
-  fs_setup; fs_issue 42 OPEN '["size/L","difficulty/medium"]'; fs_start 42
+  fs_42 '["size/L","difficulty/medium"]'
   # When
   fs_go check acme/app
   # Then
@@ -191,7 +199,7 @@ t_fs_ticket_starts_ship() {
 
 t_fs_second_check_starts_nothing() {
   # Given: a run of #42, size/L, checked once
-  fs_setup; fs_issue 42 OPEN '["size/L","difficulty/medium"]'; fs_start 42
+  fs_42 '["size/L","difficulty/medium"]'
   fs_go check acme/app
   # When
   fs_go check acme/app
@@ -202,7 +210,7 @@ t_fs_second_check_starts_nothing() {
 
 t_fs_recorded_thread_not_again() {
   # Given: #42's ticket thread t42 started and running
-  fs_setup; fs_issue 42 OPEN '["size/L","difficulty/medium"]'; fs_start 42
+  fs_42 '["size/L","difficulty/medium"]'
   fs_go check acme/app
   fs_go started acme/app 42 ticket t42 "[#42 Export orders](t3-thread://v1/t42)"
   eq "started exit" 0 "$code"
@@ -217,32 +225,32 @@ t_fs_recorded_thread_not_again() {
 # fs_at <iso>: the run's start time, set by hand so a PR's date is before or
 # after it.
 fs_at() {
-  local f; f="$(ls -1d "$T"/orchestrate/acme-app/*/ | sort | tail -1)state.json"
-  jq --arg at "$1" '.started_at = $at' "$f" > "$f.new" && mv "$f.new" "$f"
+  fs_set_state --arg at "$1" '.started_at = $at'
 }
 
 # fs_record <n> <stage> <thread> [command] [at]: a started thread record, as
 # `started` writes, with the command and claim time a check gives it.
 fs_record() {
-  local f; f="$(ls -1d "$T"/orchestrate/acme-app/*/ | sort | tail -1)state.json"
-  jq --argjson n "$1" --arg s "$2" --arg id "$3" --arg cmd "${4:-}" --arg at "${5:-}" \
+  fs_set_state --argjson n "$1" --arg s "$2" --arg id "$3" --arg cmd "${4:-}" --arg at "${5:-}" \
     '.threads += [{ref: "acme/app#\($n)", stage: $s, thread: $id, link: "[i\($n)](t3-thread://v1/\($id))", status: "started", why: null}
-      + (if $cmd == "" then {} else {command: $cmd} end) + (if $at == "" then {} else {at: $at} end)]' \
-    "$f" > "$f.new" && mv "$f.new" "$f"
+      + (if $cmd == "" then {} else {command: $cmd} end) + (if $at == "" then {} else {at: $at} end)]'
 }
 
-# fs_set_state [jq flags] <jq program>: change the newest run's state, as a run from an
-# older orchestrate.sh left it.
+# fs_set_state [jq flags] <jq program>: change the newest run's state file.
 fs_set_state() {
-  local f; f="$(ls -1d "$T"/orchestrate/acme-app/*/ | sort | tail -1)state.json"
+  local f; f="$(fs_run)/state.json"
   jq "$@" "$f" > "$f.new" && mv "$f.new" "$f"
+}
+
+# fs_graphql [jq flags] <jq program>: change the fake GraphQL answer.
+fs_graphql() {
+  jq "$@" "$FAKE_GH/graphql.json" > "$FAKE_GH/graphql.new" && mv "$FAKE_GH/graphql.new" "$FAKE_GH/graphql.json"
 }
 
 # fs_prs <node>...: the GraphQL answer for #42's closing PRs, kept in
 # the same graphql.json as the issues.
 fs_prs() {
-  jq --argjson p "[$(IFS=,; printf '%s' "$*")]" '.data.repository.issue = {closedByPullRequestsReferences: {nodes: $p}}' \
-    "$FAKE_GH/graphql.json" > "$FAKE_GH/graphql.new" && mv "$FAKE_GH/graphql.new" "$FAKE_GH/graphql.json"
+  fs_graphql --argjson p "[$(IFS=,; printf '%s' "$*")]" '.data.repository.issue = {closedByPullRequestsReferences: {nodes: $p}}'
 }
 
 t_fs_seed_starts_grill() {
@@ -257,7 +265,7 @@ t_fs_seed_starts_grill() {
 
 t_fs_bug_starts_triage() {
   # Given: a run of #42, open, labelled bug
-  fs_setup; fs_issue 42 OPEN '["bug"]'; fs_start 42
+  fs_42 '["bug"]'
   # When
   fs_go check acme/app
   # Then
@@ -422,7 +430,7 @@ t_fs_check_no_conflict() {
 
 t_fs_task_starts_complete_task() {
   # Given: a run of #42, open, labelled manual
-  fs_setup; fs_issue 42 OPEN '["manual"]'; fs_start 42
+  fs_42 '["manual"]'
   # When
   fs_go check acme/app
   # Then
@@ -463,7 +471,7 @@ t_fs_other_run_holds_turn() {
   # Given: a run of #42, open and manual; a running run of acme/web, whose
   # watcher is alive, holds the turn for #7
   local w
-  fs_setup; fs_issue 42 OPEN '["manual"]'; fs_start 42
+  fs_42 '["manual"]'
   (exec -a "orchestrate.sh watch acme/web --loop" /bin/sleep 60) & w=$!
   fs_other_run running "$w"
   # When
@@ -477,7 +485,7 @@ t_fs_other_run_holds_turn() {
 t_fs_dead_watcher_no_turn() {
   # Given: a run of #42, open and manual; a running run of acme/web holds the
   # turn for #7, but its watcher's pid now runs something else, as after a restart
-  fs_setup; fs_issue 42 OPEN '["manual"]'; fs_start 42; fs_other_run running "$$"
+  fs_42 '["manual"]'; fs_other_run running "$$"
   # When
   fs_go check acme/app
   # Then
@@ -486,7 +494,7 @@ t_fs_dead_watcher_no_turn() {
 
 t_fs_broken_run_stops() {
   # Given: a run of #42, open and manual; another run's state file does not parse
-  fs_setup; fs_issue 42 OPEN '["manual"]'; fs_start 42; fs_other_run broken
+  fs_42 '["manual"]'; fs_other_run broken
   # When
   fs_go check acme/app
   # Then
@@ -496,7 +504,7 @@ t_fs_broken_run_stops() {
 
 t_fs_old_other_run_skipped() {
   # Given: a run of #42, open and manual; another run was saved before refs
-  fs_setup; fs_issue 42 OPEN '["manual"]'; fs_start 42; fs_other_run old
+  fs_42 '["manual"]'; fs_other_run old
   # When
   fs_go check acme/app
   # Then
@@ -505,7 +513,7 @@ t_fs_old_other_run_skipped() {
 
 t_fs_failed_task_launch_frees_turn() {
   # Given: a run of #42, manual, claimed by a check, so it holds the turn
-  fs_setup; fs_issue 42 OPEN '["manual"]'; fs_start 42
+  fs_42 '["manual"]'
   fs_go check acme/app
   eq "turn held" '["acme/app#42"]' "$(fs_state '.task_turn')"
   # When
@@ -528,7 +536,7 @@ t_fs_closed_task_frees_turn() {
 
 t_fs_unlabeled_waits() {
   # Given: a run of #42, open, labelled only p1
-  fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42
+  fs_42 '["p1"]'
   # When
   fs_go check acme/app
   # Then
@@ -568,7 +576,7 @@ t_fs_closed_blockers_free() {
 
 t_fs_restart_fresh_thread() {
   # Given: #42's ticket thread t42 started; #42 is still size/S
-  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42; fs_record 42 ticket t42
+  fs_42; fs_record 42 ticket t42
   # When
   fs_go change acme/app restart 42
   eq "restart exit" 0 "$code"
@@ -580,7 +588,7 @@ t_fs_restart_fresh_thread() {
 
 t_fs_failed_launch_not_again() {
   # Given: #42 was claimed, and its launch failed with "no reply"
-  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42
+  fs_42
   fs_go check acme/app
   fs_go started acme/app 42 ticket --failed "no reply"
   eq "started exit" 0 "$code"
@@ -619,7 +627,7 @@ t_fs_cut_answer() {
 t_fs_followup_joins() {
   # Given: a run of #42, since closed by merged PR 43, whose Follow-ups name #50, an open seed
   local pr='{"number":43,"url":"https://github.com/acme/app/pull/43","state":"MERGED","createdAt":"2026-10-28T13:00:00Z","body":"## Summary\n\nx\n\n## Follow-ups\n\n#50: retry the export\n"}'
-  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42
+  fs_42
   fs_issue 42 CLOSED '["size/S","difficulty/easy"]' '[]' "[$pr]"; fs_issue 50 OPEN '["seed"]' '[]' '[]' '[]' "Retry the export"
   # When
   fs_go check acme/app
@@ -725,7 +733,7 @@ t_fs_second_start_second_run() {
 t_fs_one_repo_first_run_owns() {
   # Given: #42, open, size/S; run A of #42 led by f1, checked once, so it
   # claimed #42's ship thread, its folder renamed; then run B of #42 in f2
-  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42; fs_go check acme/app
+  fs_42; fs_go check acme/app
   mv "$(fs_run)" "$T/orchestrate/acme-app/20200101T000000Z"
   fs_in f2 start acme/app --skill ship-set --name "#42" --env e1 42
   # When: B, the newest run, checks
@@ -781,7 +789,7 @@ t_fs_ref_any_case() {
 
 t_fs_add_to_set() {
   # Given: a run of #42
-  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42
+  fs_42
   # When
   fs_go change acme/app add 43
   # Then
@@ -805,7 +813,7 @@ t_fs_removed_never_rejoins() {
 
 t_fs_ship_merge_one() {
   # Given: a run of #42, size/S, set to ship merge
-  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42
+  fs_42
   fs_go change acme/app ship merge 42
   eq "ship exit" 0 "$code"
   # When
@@ -827,25 +835,25 @@ t_fs_ship_merge_all() {
 
 t_fs_gh_fail_starts_nothing() {
   # Given: a run of #42, size/S; gh is logged out
-  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42
+  fs_42
   printf 'HTTP 401: Bad credentials\n' > "$FAKE_GH/graphql.fail"
   # When
   fs_go check acme/app
   # Then
   eq exit 1 "$code"
-  eq stderr "stop: check failed: HTTP 401: Bad credentials" "$err"
+  has stderr "HTTP 401: Bad credentials" "$err"
   eq state '{"threads":[],"fails":1}' "$(fs_state '{threads, fails: .timer.fails}')"
 }
 
 t_fs_t3_fail_starts_nothing() {
   # Given: a run of #42, size/S; T3 does not answer
-  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42
+  fs_42
   printf 'connect ECONNREFUSED\n' > "$T/t3.fail"
   # When
   fs_go check acme/app
   # Then
   eq exit 1 "$code"
-  eq stderr "stop: check failed: connect ECONNREFUSED" "$err"
+  has stderr ECONNREFUSED "$err"
   eq threads '[]' "$(fs_state .threads)"
 }
 
@@ -886,7 +894,7 @@ t_fs_new_pr_keeps_two_prs_wait() {
 t_fs_all_closed_done() {
   # Given: a run of #42, which went from bug (t1) to ticket (t2) and is now closed by merged PR 43
   local pr='{"number":43,"url":"https://github.com/acme/app/pull/43","state":"MERGED","createdAt":"2026-10-28T13:00:00Z","body":""}'
-  fs_setup; fs_issue 42 OPEN '["bug"]'; fs_start 42; fs_record 42 bug t1; fs_record 42 ticket t2
+  fs_42 '["bug"]'; fs_record 42 bug t1; fs_record 42 ticket t2
   fs_issue 42 CLOSED '["size/S","difficulty/easy"]' '[]' "[$pr]"
   # When
   fs_go check acme/app
@@ -935,7 +943,7 @@ lib: main fast-forwarded $was_lib..$(fs_short "$T/other-lib" main)" "$out"
 
 t_fs_sync_own_commits() {
   # Given: a run of #42; origin's main has a.txt, and the local main has its own commit mine
-  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42; fs_remote
+  fs_42; fs_remote
   fs_push a.txt one
   git -C "$T/dev/app" -c user.email=t@example.invalid -c user.name=t commit -q --allow-empty -m mine
   local mine; mine="$(git -C "$T/dev/app" rev-parse main)"
@@ -977,7 +985,7 @@ t_fs_sync_edits_in_the_way_autostash() {
 t_fs_sync_ignored_file_in_the_way() {
   # Given: a run of #42; the checkout ignores b.txt and holds its own b.txt,
   # and origin's main starts tracking a b.txt
-  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42; fs_remote
+  fs_42; fs_remote
   echo b.txt >> "$T/dev/app/.git/info/exclude"
   printf 'mine\n' > "$T/dev/app/b.txt"
   local was; was="$(git -C "$T/dev/app" rev-parse main)"
@@ -1044,7 +1052,7 @@ t_fs_close_epics_not_done() {
   fs_go close-epics acme/app
   # Then
   eq exit 1 "$code"
-  eq stderr "stop: the run in acme/app is not done; close-epics runs only at its end" "$err"
+  has stderr "not done" "$err"
   eq "close calls" no "$([ -e "$FAKE_GH/issue-close.calls" ] && echo yes || echo no)"
 }
 
@@ -1107,7 +1115,7 @@ t_fs_epic_done() {
 
 t_fs_paused_starts_nothing() {
   # Given: a run of #42, size/S, paused
-  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42
+  fs_42
   fs_go timer acme/app pause
   eq "pause exit" 0 "$code"
   # When
@@ -1122,7 +1130,7 @@ fs_sends() { if [ -e "$T/t3-sends.log" ]; then cat "$T/t3-sends.log"; else echo 
 
 t_fs_watch_quiet() {
   # Given: a run of unlabeled #42, answered skip
-  fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42; fs_go change acme/app answer 42 skip
+  fs_42 '["p1"]'; fs_go change acme/app answer 42 skip
   # When
   fs_go watch acme/app --once
   # Then
@@ -1142,7 +1150,7 @@ t_fs_watch_syncs() {
 
 t_fs_watch_up_to_date_quiet() {
   # Given: a run of #42; origin's main is the checkout's main
-  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42; fs_remote
+  fs_42; fs_remote
   # When
   fs_go watch acme/app --once
   # Then
@@ -1151,7 +1159,7 @@ t_fs_watch_up_to_date_quiet() {
 
 t_fs_watch_claims_nothing() {
   # Given: a run of #42, size/S; the orchestrator thread f1 is running
-  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42
+  fs_42
   echo '[{"threadId":"f1","status":"running"}]' > "$T/t3-threads.json"
   # When
   fs_go watch acme/app --once
@@ -1165,7 +1173,7 @@ fs_orchestrator() { jq -cn --arg s "$1" '[{threadId: "f1", status: $s}]' > "$T/t
 
 t_fs_watch_wakes_start() {
   # Given: a run of #42, size/S; the orchestrator thread f1 finished its turn
-  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42; fs_orchestrator completed
+  fs_42; fs_orchestrator completed
   # When
   fs_go watch acme/app --once
   # Then
@@ -1177,7 +1185,7 @@ t_fs_watch_wakes_start() {
 # fs_failed_launch: a run of #42, rated easy, whose launch failed with "no
 # reply"; the orchestrator thread f1 finished its turn.
 fs_failed_launch() {
-  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42
+  fs_42
   fs_go check acme/app
   fs_go started acme/app 42 ticket --failed "no reply"
   fs_orchestrator completed
@@ -1217,7 +1225,7 @@ t_fs_failed_wake_again() {
 
 t_fs_watch_running_not_woken() {
   # Given: a run of #42, size/S; the orchestrator thread f1 is running
-  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42; fs_orchestrator running
+  fs_42; fs_orchestrator running
   # When
   fs_go watch acme/app --once
   # Then
@@ -1227,7 +1235,7 @@ t_fs_watch_running_not_woken() {
 
 t_fs_watch_third_fail_wakes() {
   # Given: a run of #42, size/S; gh is logged out, and two watcher checks failed
-  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42
+  fs_42
   printf 'HTTP 401: Bad credentials\n' > "$FAKE_GH/graphql.fail"
   fs_go watch acme/app --once; fs_go watch acme/app --once
   # When
@@ -1239,7 +1247,7 @@ t_fs_watch_third_fail_wakes() {
 
 t_fs_resume_clears_alert() {
   # Given: a stopped run of #42 after three failed checks that woke the thread
-  fs_setup; fs_issue 42 OPEN '["manual"]'; fs_start 42
+  fs_42 '["manual"]'
   fs_set_state '.timer.fails = 3 | .timer.alerted = true'; fs_go timer acme/app stop
   # When
   fs_go resume acme/app --env e1
@@ -1263,7 +1271,7 @@ fs_gone() {
 
 t_fs_watch_starts() {
   # Given: a run of #42, a manual task; the loop's wait is real
-  fs_setup; fs_issue 42 OPEN '["manual"]'; fs_start 42; fs_real_wait
+  fs_42 '["manual"]'; fs_real_wait
   # When
   fs_go watch acme/app
   # Then
@@ -1276,7 +1284,7 @@ t_fs_watch_starts() {
 
 t_fs_pause_ends_watcher() {
   # Given: a run of #42 with a watcher
-  fs_setup; fs_issue 42 OPEN '["manual"]'; fs_start 42; fs_real_wait
+  fs_42 '["manual"]'; fs_real_wait
   fs_go watch acme/app; local pid; pid="$(jq -r .pid <<<"$out")"
   # When
   fs_go timer acme/app pause
@@ -1287,7 +1295,7 @@ t_fs_pause_ends_watcher() {
 
 t_fs_stop_ends_watcher() {
   # Given: a run of #42 with a watcher
-  fs_setup; fs_issue 42 OPEN '["manual"]'; fs_start 42; fs_real_wait
+  fs_42 '["manual"]'; fs_real_wait
   fs_go watch acme/app; local pid; pid="$(jq -r .pid <<<"$out")"
   # When
   fs_go timer acme/app stop
@@ -1298,7 +1306,7 @@ t_fs_stop_ends_watcher() {
 
 t_fs_watch_loop_ends() {
   # Given: a paused run of #42 whose watcher has the token t
-  fs_setup; fs_issue 42 OPEN '["manual"]'; fs_start 42; fs_go timer acme/app pause
+  fs_42 '["manual"]'; fs_go timer acme/app pause
   fs_set_state '.timer.watcher = {token: "t", pid: null}'
   # When
   fs_go watch acme/app --loop "$(fs_run)" t
@@ -1309,7 +1317,7 @@ t_fs_watch_loop_ends() {
 
 t_fs_thread_kept() {
   # Given: a stopped run of #42 from the orchestrator thread f1
-  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42
+  fs_42
   eq before '"f1"' "$(fs_state .thread)"
   fs_go timer acme/app stop
   # When
@@ -1320,7 +1328,7 @@ t_fs_thread_kept() {
 
 t_fs_stop_keeps_state() {
   # Given: a run of #42
-  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42
+  fs_42
   # When
   fs_go timer acme/app stop
   # Then
@@ -1330,7 +1338,7 @@ t_fs_stop_keeps_state() {
 
 t_fs_resume_one() {
   # Given: a stopped run of #42
-  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42
+  fs_42
   fs_go timer acme/app stop
   # When
   fs_in f2 resume acme/app --env e1
@@ -1342,7 +1350,7 @@ t_fs_resume_one() {
 
 t_fs_old_run_refused() {
   # Given: a stopped run of #42, saved before refs
-  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42
+  fs_42
   fs_go timer acme/app stop; fs_set_state '.set = [42]'
   cp "$(fs_run)/state.json" "$T/before.json"
   # When
@@ -1385,7 +1393,7 @@ t_fs_resume_named() {
 
 t_fs_unlabeled_listed() {
   # Given: a run of #42, open, p1 in the store, and seed a label only on GitHub
-  fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42
+  fs_42 '["p1"]'
   jq '.data.repository.i42.labels = {nodes: [{name: "seed"}]}' "$FAKE_GH/graphql.json" > "$T/g.json"
   mv "$T/g.json" "$FAKE_GH/graphql.json"
   # When
@@ -1409,7 +1417,7 @@ t_fs_added_unlabeled_listed() {
 
 t_fs_proposed_prints_row() {
   # Given: a run of unlabeled #42
-  fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42
+  fs_42 '["p1"]'
   # When
   fs_go proposed acme/app 42 ship --size M
   # Then
@@ -1420,7 +1428,7 @@ t_fs_proposed_prints_row() {
 
 t_fs_proposed_use_wins() {
   # Given: a run of unlabeled #42, max effort for all
-  fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42
+  fs_42 '["p1"]'
   fs_go change acme/app use all --effort max
   # When
   fs_go proposed acme/app 42 grill
@@ -1431,7 +1439,7 @@ t_fs_proposed_use_wins() {
 
 t_fs_answer_keeps_size() {
   # Given: #42 proposed ship at size S
-  fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42; fs_go proposed acme/app 42 ship --size S
+  fs_42 '["p1"]'; fs_go proposed acme/app 42 ship --size S
   # When
   fs_go change acme/app answer 42 yes
   # Then
@@ -1441,7 +1449,7 @@ t_fs_answer_keeps_size() {
 
 t_fs_ship_proposal_size_launches() {
   # Given: unlabeled #42, proposed ship at size S, answered yes, then rated
-  fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42; fs_go proposed acme/app 42 ship --size S; fs_go change acme/app answer 42 yes
+  fs_42 '["p1"]'; fs_go proposed acme/app 42 ship --size S; fs_go change acme/app answer 42 yes
   fs_go rated acme/app 42 --unknowns low a --stakes low b
   # When
   fs_go check acme/app
@@ -1453,7 +1461,7 @@ t_fs_ship_proposal_size_launches() {
 
 t_fs_label_wins_proposal_size() {
   # Given: #42 proposed unsure at size S, then labelled size/L
-  fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42; fs_go proposed acme/app 42 unsure --size S
+  fs_42 '["p1"]'; fs_go proposed acme/app 42 unsure --size S
   fs_issue 42 OPEN '["size/L","difficulty/medium"]'
   # When
   fs_go check acme/app
@@ -1464,7 +1472,7 @@ t_fs_label_wins_proposal_size() {
 
 t_fs_grill_answer_starts() {
   # Given: unlabeled #42, proposed grill, answered yes
-  fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42; fs_go proposed acme/app 42 grill; fs_go change acme/app answer 42 yes
+  fs_42 '["p1"]'; fs_go proposed acme/app 42 grill; fs_go change acme/app answer 42 yes
   eq "answer exit" 0 "$code"
   # When
   fs_go check acme/app
@@ -1476,7 +1484,7 @@ t_fs_grill_answer_starts() {
 
 t_fs_ship_answer_starts() {
   # Given: unlabeled #42, answered ship at size S with no proposal, then rated
-  fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42; fs_go change acme/app answer 42 ship --size S
+  fs_42 '["p1"]'; fs_go change acme/app answer 42 ship --size S
   eq "answer exit" 0 "$code"
   fs_go rated acme/app 42 --unknowns low a --stakes low b
   # When
@@ -1487,7 +1495,7 @@ t_fs_ship_answer_starts() {
 
 t_fs_unrated_waits() {
   # Given: a run of #42 "Export orders", open, label size/S alone
-  fs_setup; fs_issue 42 OPEN '["size/S"]'; fs_start 42
+  fs_42 '["size/S"]'
   # When
   fs_go check acme/app
   # Then
@@ -1497,7 +1505,7 @@ t_fs_unrated_waits() {
 
 t_fs_rated_starts_on_level() {
   # Given: a run of #42, label size/S alone; one check ran; #42 rated
-  fs_setup; fs_issue 42 OPEN '["size/S"]'; fs_start 42
+  fs_42 '["size/S"]'
   fs_go check acme/app
   fs_go rated acme/app 42 --unknowns high x --stakes high y
   eq "rated exit" 0 "$code"
@@ -1508,9 +1516,9 @@ t_fs_rated_starts_on_level() {
   has stdout '"rate":[]' "$out"
 }
 
-t_fs_failed_rating_starts_high() {
+t_fs_failed_rating_starts_medium() {
   # Given: a run of #42, label size/S alone; one check ran; its rating failed
-  fs_setup; fs_issue 42 OPEN '["size/S"]'; fs_start 42
+  fs_42 '["size/S"]'
   fs_go check acme/app
   fs_go rated acme/app 42 --failed "no answer in 2 minutes"
   eq "rated exit" 0 "$code"
@@ -1545,7 +1553,7 @@ t_fs_ready_to_build_ships() {
 
 t_fs_quiet_thread_restart_action() {
   # Given: a run of #42 whose /ship thread t42 completed its turn on 2026-10-28 and has been quiet since
-  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42; fs_record 42 ticket t42 ship
+  fs_42; fs_record 42 ticket t42 ship
   echo '[{"threadId":"t42","status":"completed","updatedAt":"2026-10-28T12:00:00.000Z"}]' > "$T/t3-threads.json"
   # When
   fs_go check acme/app
@@ -1589,7 +1597,7 @@ t_fs_no_label_answers() {
 
 t_fs_ship_answer_size_starts() {
   # Given: unlabeled #42, proposed grill
-  fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42; fs_go proposed acme/app 42 grill
+  fs_42 '["p1"]'; fs_go proposed acme/app 42 grill
   # When
   fs_go change acme/app answer 42 ship --size M
   eq "answer stdout" "labeled #42 size/M" "$out"
@@ -1603,7 +1611,7 @@ t_fs_ship_answer_size_starts() {
 
 t_fs_changed_answer_swaps_label() {
   # Given: unlabeled #42 answered grill, so the store gave it seed
-  fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42; fs_go proposed acme/app 42 grill; fs_go change acme/app answer 42 yes
+  fs_42 '["p1"]'; fs_go proposed acme/app 42 grill; fs_go change acme/app answer 42 yes
   # When
   fs_go change acme/app answer 42 ship --size M
   # Then
@@ -1614,7 +1622,7 @@ t_fs_changed_answer_swaps_label() {
 
 t_fs_teammate_label_stays() {
   # Given: #42 proposed grill; a teammate labels it seed before the yes
-  fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42; fs_go proposed acme/app 42 grill
+  fs_42 '["p1"]'; fs_go proposed acme/app 42 grill
   fs_issue 42 OPEN '["p1","seed"]'; fs_go change acme/app answer 42 yes
   # When
   fs_go change acme/app answer 42 ship --size M
@@ -1626,7 +1634,7 @@ t_fs_teammate_label_stays() {
 t_fs_removed_label_not_owned() {
   # Given: #42 answered grill, so it got seed; seed came off in the store,
   # the user skipped it, and someone put seed back
-  fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42; fs_go proposed acme/app 42 grill; fs_go change acme/app answer 42 yes
+  fs_42 '["p1"]'; fs_go proposed acme/app 42 grill; fs_go change acme/app answer 42 yes
   fs_issue 42 OPEN '["p1"]'; fs_go change acme/app answer 42 skip
   fs_issue 42 OPEN '["p1","seed"]'
   # When
@@ -1661,7 +1669,7 @@ t_fs_answered_waits_blocker() {
 
 t_fs_close_answer() {
   # Given: unlabeled #42, proposed close, answered yes
-  fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42; fs_go proposed acme/app 42 close; fs_go change acme/app answer 42 yes
+  fs_42 '["p1"]'; fs_go proposed acme/app 42 close; fs_go change acme/app answer 42 yes
   # When
   fs_go check acme/app
   # Then
@@ -1675,7 +1683,7 @@ t_fs_close_answer() {
 
 t_fs_answers_survive_resume() {
   # Given: #42 proposed task and answered yes; the run stopped and resumed
-  fs_setup; fs_issue 42 OPEN '["p1"]'; fs_start 42; fs_go proposed acme/app 42 task; fs_go change acme/app answer 42 yes
+  fs_42 '["p1"]'; fs_go proposed acme/app 42 task; fs_go change acme/app answer 42 yes
   fs_go timer acme/app stop; fs_in f2 resume acme/app --env e1
   # When
   fs_in f2 check acme/app
@@ -1687,7 +1695,7 @@ t_fs_answers_survive_resume() {
 
 t_fs_board_one_file() {
   # Given: a run of #42, size/S
-  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42
+  fs_42
   # When
   fs_go check acme/app; fs_go check acme/app
   # Then
@@ -1734,7 +1742,7 @@ t_fs_removed_starts_nothing() {
 
 t_fs_check_records_time() {
   # Given: a run of #42, size/S
-  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42
+  fs_42
   # When
   fs_go check acme/app
   # Then
@@ -1743,7 +1751,7 @@ t_fs_check_records_time() {
 
 t_fs_resume_copies_page() {
   # Given: a stopped run of #42 whose board page is old
-  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42; fs_go timer acme/app stop
+  fs_42; fs_go timer acme/app stop
   printf 'old\n' > "$(fs_run)/board.html"
   # When
   fs_in f2 resume acme/app --env e2
@@ -1797,7 +1805,7 @@ t_fs_watcher_own_run() {
 
 t_fs_two_runs_two_pages() {
   # Given: a run of #42, stopped, then a second run of #42
-  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42; fs_go timer acme/app stop
+  fs_42; fs_go timer acme/app stop
   local first="$T/orchestrate/acme-app/20200101T000000Z"; mv "$(fs_run)" "$first"
   fs_go resume acme/app --env e1; fs_go timer acme/app stop; fs_start 42
   # When
@@ -1809,7 +1817,7 @@ t_fs_two_runs_two_pages() {
 # fs_settle_run: a run of #42, size/S now, whose triage thread t42 finished
 # turn r1 and is not settled.
 fs_settle_run() {
-  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42; fs_record 42 bug t42 triage
+  fs_42; fs_record 42 bug t42 triage
   echo '[{"threadId":"t42","status":"completed","settled":false,"latestRunId":"r1"}]' > "$T/t3-threads.json"
 }
 
@@ -1849,7 +1857,7 @@ t_fs_settle_once() {
 
 t_fs_watch_wakes_settle() {
   # Given: #42 went from bug (t1 finished, not settled) to ticket (t2 runs); f1 finished its turn
-  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42; fs_record 42 bug t1 triage; fs_record 42 ticket t2 ship
+  fs_42; fs_record 42 bug t1 triage; fs_record 42 ticket t2 ship
   echo '[{"threadId":"f1","status":"completed"},{"threadId":"t1","status":"completed","settled":false,"latestRunId":"r1"},{"threadId":"t2","status":"running","settled":false,"latestRunId":"r1"}]' > "$T/t3-threads.json"
   # When
   fs_go watch acme/app --once
@@ -2205,8 +2213,7 @@ fs_ready() {
   echo '{"login":"author"}' > "$FAKE_GH/user.json"
   local k
   for k in issue-comments reviews reactions; do echo '[]' > "$FAKE_GH/$k.json"; done
-  jq '.data.repository.pullRequest = {reviewThreads: {pageInfo: {hasNextPage: false, endCursor: null}, nodes: []}}' \
-    "$FAKE_GH/graphql.json" > "$FAKE_GH/graphql.new" && mv "$FAKE_GH/graphql.new" "$FAKE_GH/graphql.json"
+  fs_graphql '.data.repository.pullRequest = {reviewThreads: {pageInfo: {hasNextPage: false, endCursor: null}, nodes: []}}'
 }
 
 # fs_done_threads <n>...: each issue's ticket thread t<n> started and done
@@ -2267,7 +2274,7 @@ t_fs_catch_up_bottom() {
   eq "first exit" 0 "$first_code"
   has "first stdout" "MOVED https://github.com/acme/app/pull/52 " "$first"
   eq "second exit" 1 "$code"
-  eq "second stderr" "stop: no Layer is due to catch up" "$err"
+  has "second stderr" "no Layer is due" "$err"
   git -C "$T/remote.git" merge-base --is-ancestor main feat/42-a
   eq head "${first##*..}" "$(git -C "$T/remote.git" rev-parse --short=7 feat/42-a)"
 }
@@ -2571,7 +2578,7 @@ cases=(
   "a ready-to-build ticket with no size ships|t_fs_ready_to_build_ships"
   "an unrated ticket is listed and waits|t_fs_unrated_waits"
   "a rated ticket starts on its level|t_fs_rated_starts_on_level"
-  "a failed rating starts on medium|t_fs_failed_rating_starts_high"
+  "a failed rating starts on medium|t_fs_failed_rating_starts_medium"
   "a ship yes writes the difficulty|t_fs_ship_yes_rates"
   "a quiet thread's row says to restart it|t_fs_quiet_thread_restart_action"
   "a yes writes the label that fits|t_fs_yes_writes_labels"

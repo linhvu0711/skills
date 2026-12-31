@@ -4,9 +4,9 @@
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
 # wf <file> <line>...: a workflow file in $T/wt/.github/workflows, one line
-# per argument. Sets T on the first call.
+# per argument, in a new T.
 wf() {
-  [ -n "${T:-}" ] || T="$(cd "$(mktemp -d)" && pwd -P)"
+  temp_folder
   local f="$T/wt/.github/workflows/$1"; shift
   mkdir -p "$(dirname "$f")"
   printf '%s\n' "$@" > "$f"
@@ -17,6 +17,9 @@ wf() {
 ci_yml() {
   wf ci.yml "$1" 'jobs:' '  test:' '    runs-on: ubuntu-latest' '    steps:' "$2"
 }
+
+# pr_yml <line>...: ci.yml on pull_request, with the lines under its jobs.
+pr_yml() { wf ci.yml 'on: pull_request' 'jobs:' "$@"; }
 
 covers() { run bash "$here/../../../core/github/ci-covers.sh" "$T/wt" main -- "$@"; }
 
@@ -37,7 +40,7 @@ covers_branch() { run bash "$here/../../../core/github/ci-covers.sh" "$R" "$base
 
 t_cc_names_the_workflow() {
   # Given
-  T=""; ci_yml 'on: pull_request' '      - run: pnpm test'
+  ci_yml 'on: pull_request' '      - run: pnpm test'
   # When
   covers 'pnpm test' 'pnpm lint'
   # Then
@@ -48,7 +51,7 @@ here · pnpm lint" "$out"
 
 t_cc_longer_command() {
   # Given
-  T=""; ci_yml 'on: pull_request' '      - run: pnpm test:e2e'
+  ci_yml 'on: pull_request' '      - run: pnpm test:e2e'
   # When
   covers 'pnpm test'
   # Then
@@ -57,7 +60,7 @@ t_cc_longer_command() {
 
 t_cc_push_only() {
   # Given
-  T=""; ci_yml 'on: push' '      - run: pnpm test'
+  ci_yml 'on: push' '      - run: pnpm test'
   # When
   covers 'pnpm test'
   # Then
@@ -66,7 +69,7 @@ t_cc_push_only() {
 
 t_cc_no_workflows() {
   # Given
-  T="$(cd "$(mktemp -d)" && pwd -P)"; mkdir -p "$T/wt"
+  temp_folder; mkdir -p "$T/wt"
   # When
   covers 'pnpm test'
   # Then
@@ -76,8 +79,7 @@ t_cc_no_workflows() {
 
 t_cc_job_if_repro() {
   # Given: the issue's repro
-  T=""
-  wf ci.yml 'on: pull_request' 'jobs:' '  test:' "    if: github.base_ref == 'release'" \
+  pr_yml '  test:' "    if: github.base_ref == 'release'" \
     '    runs-on: ubuntu-latest' '    steps:' '      - run: pnpm test'
   # When
   covers 'pnpm test'
@@ -88,8 +90,7 @@ t_cc_job_if_repro() {
 
 t_cc_job_if_each_step() {
   # Given
-  T=""
-  wf ci.yml 'on: pull_request' 'jobs:' '  test:' '    runs-on: ubuntu-latest' \
+  pr_yml '  test:' '    runs-on: ubuntu-latest' \
     "    if: github.event_name == 'push'" '    steps:' '      - run: pnpm lint' '      - run: pnpm test' \
     '  build:' '    runs-on: ubuntu-latest' '    steps:' '      - run: pnpm build'
   # When
@@ -102,8 +103,7 @@ ci ci.yml · pnpm build" "$out"
 
 t_cc_if_always() {
   # Given
-  T=""
-  wf ci.yml 'on: pull_request' 'jobs:' '  test:' '    if: always()' '    runs-on: ubuntu-latest' \
+  pr_yml '  test:' '    if: always()' '    runs-on: ubuntu-latest' \
     '    steps:' '      - run: pnpm test'
   # When
   covers 'pnpm test'
@@ -113,8 +113,7 @@ t_cc_if_always() {
 
 t_cc_step_if() {
   # Given
-  T=""
-  wf ci.yml 'on: pull_request' 'jobs:' '  test:' '    runs-on: ubuntu-latest' '    steps:' \
+  pr_yml '  test:' '    runs-on: ubuntu-latest' '    steps:' \
     "      - if: github.event_name == 'push'" '        run: pnpm lint' \
     '      - run: pnpm test' "        if: github.event_name == 'push'" '      - run: pnpm build'
   # When
@@ -127,8 +126,7 @@ ci ci.yml · pnpm build" "$out"
 
 t_cc_step_if_bare_dash() {
   # Given
-  T=""
-  wf ci.yml 'on: pull_request' 'jobs:' '  test:' '    runs-on: ubuntu-latest' '    steps:' \
+  pr_yml '  test:' '    runs-on: ubuntu-latest' '    steps:' \
     '      -' '        if: false' '        run: pnpm lint' '      -' '        run: pnpm test'
   # When
   covers 'pnpm lint' 'pnpm test'
@@ -141,7 +139,6 @@ t_cc_pr_filter() {
   local k
   for k in branches branches-ignore types; do
     # Given
-    T=""
     wf ci.yml 'on:' '  pull_request:' "    $k: [release]" 'jobs:' '  test:' '    runs-on: ubuntu-latest' \
       '    steps:' '      - run: pnpm lint' '      - run: pnpm test'
     # When
@@ -156,7 +153,6 @@ t_cc_pr_inline_filter() {
   local v
   for v in '{branches: [main]}' '{types: [opened]}'; do
     # Given: the issue's repro
-    T=""
     wf ci.yml 'on:' "  pull_request: $v" 'jobs:' '  t:' '    steps:' '      - run: pnpm test'
     # When
     covers 'pnpm test'
@@ -167,8 +163,7 @@ t_cc_pr_inline_filter() {
 
 t_cc_needs_chain() {
   # Given
-  T=""
-  wf ci.yml 'on: pull_request' 'jobs:' '  a:' '    if: false' '    steps:' '      - run: pnpm lint' \
+  pr_yml '  a:' '    if: false' '    steps:' '      - run: pnpm lint' \
     '  b:' '    needs: a' '    steps:' '      - run: pnpm build' \
     '  t:' '    needs: b' '    steps:' '      - run: pnpm test'
   # When
@@ -179,8 +174,7 @@ t_cc_needs_chain() {
 
 t_cc_needs_chain_reversed() {
   # Given: each job above the job it needs, so one pass down the file is not enough
-  T=""
-  wf ci.yml 'on: pull_request' 'jobs:' '  t:' '    needs: b' '    steps:' '      - run: pnpm test' \
+  pr_yml '  t:' '    needs: b' '    steps:' '      - run: pnpm test' \
     '  b:' '    needs: a' '    steps:' '      - run: pnpm build' \
     '  a:' '    if: false' '    steps:' '      - run: pnpm lint'
   # When
@@ -197,7 +191,7 @@ needs_yml() {
   local a=('  a:') b=('  b:')
   [ -z "$aif" ] || a+=("$aif")
   [ -z "$bneeds" ] || b+=("$bneeds")
-  wf ci.yml 'on: pull_request' 'jobs:' "${a[@]}" '    steps:' '      - run: pnpm lint' \
+  pr_yml "${a[@]}" '    steps:' '      - run: pnpm lint' \
     "${b[@]}" '    steps:' '      - run: pnpm build' \
     '  t:' "$@" '    steps:' '      - run: pnpm test'
 }
@@ -206,51 +200,41 @@ needs_yml() {
 # Each list names a last, so a reader that keeps only the first name fails.
 needs_forms=('    needs: a' '    needs: [b, a]' '    needs:|      - b|      - a' '    needs:|      [b, a]')
 
-t_cc_needs_forms() {
-  local f lines
-  for f in "${needs_forms[@]}"; do
+# each_form <if line of job a> <needs line of job b> <lines wanted> <form>...:
+# for each form of t's needs, the lines `pnpm test` and `pnpm build` get.
+each_form() {
+  local aif="$1" bneeds="$2" want="$3" f lines; shift 3
+  for f in "$@"; do
     # Given
-    T=""; IFS='|' read -r -a lines <<<"$f"
-    needs_yml '    if: false' '' "${lines[@]}"
+    IFS='|' read -r -a lines <<<"$f"
+    needs_yml "$aif" "$bneeds" "${lines[@]}"
     # When
     covers 'pnpm test' 'pnpm build'
     # Then
-    eq "stdout ($f)" "here · pnpm test
-ci ci.yml · pnpm build" "$out"
+    eq "stdout ($f)" "$want" "$out"
   done
+}
+
+t_cc_needs_forms() {
+  each_form '    if: false' '' "here · pnpm test
+ci ci.yml · pnpm build" "${needs_forms[@]}"
 }
 
 t_cc_needs_no_if() {
-  local f lines
-  for f in "${needs_forms[@]}"; do
-    # Given
-    T=""; IFS='|' read -r -a lines <<<"$f"
-    needs_yml '' '    needs: a' "${lines[@]}"
-    # When
-    covers 'pnpm test'
-    # Then
-    eq "stdout ($f)" "ci ci.yml · pnpm test" "$out"
-  done
+  each_form '' '    needs: a' "ci ci.yml · pnpm test
+ci ci.yml · pnpm build" "${needs_forms[@]}"
 }
 
 t_cc_needs_next_line() {
-  local f lines
-  for f in '    needs:|      a' '    needs:|      -|        a'; do
-    # Given
-    T=""; IFS='|' read -r -a lines <<<"$f"
-    needs_yml '    if: false' '' "${lines[@]}"
-    # When
-    covers 'pnpm test'
-    # Then
-    eq "stdout ($f)" "here · pnpm test" "$out"
-  done
+  each_form '    if: false' '' "here · pnpm test
+ci ci.yml · pnpm build" '    needs:|      a' '    needs:|      -|        a'
 }
 
 t_cc_job_quoted_keys() {
   local k
   for k in '"needs": a' "'needs': a"; do
     # Given
-    T=""; needs_yml '    if: false' '' "    $k"
+    needs_yml '    if: false' '' "    $k"
     # When
     covers 'pnpm test'
     # Then
@@ -258,7 +242,7 @@ t_cc_job_quoted_keys() {
   done
   for k in '"if": false' "'if': false"; do
     # Given
-    T=""; needs_yml "    $k" '' '    needs: a'
+    needs_yml "    $k" '' '    needs: a'
     # When
     covers 'pnpm test'
     # Then
@@ -270,34 +254,34 @@ t_cc_quoted_step_keys() {
   local k
   for k in '"if": false' "'if': false" '"if" : false'; do
     # Given
-    T=""; wf ci.yml 'on: pull_request' 'jobs:' '  t:' '    steps:' '      - run: pnpm test' "        $k"
+    pr_yml '  t:' '    steps:' '      - run: pnpm test' "        $k"
     # When
     covers 'pnpm test'
     # Then
     eq "stdout ($k)" "here · pnpm test" "$out"
   done
   # Given
-  T=""; wf ci.yml 'on: pull_request' 'jobs:' '  t:' '    "steps":' '      - run: pnpm test' '        if: false'
+  pr_yml '  t:' '    "steps":' '      - run: pnpm test' '        if: false'
   # When
   covers 'pnpm test'
   # Then
   eq 'stdout ("steps":)' "here · pnpm test" "$out"
   for k in '    "steps":' '    steps:'; do
     # Given
-    T=""; wf ci.yml 'on: pull_request' 'jobs:' '  t:' "$k" '      - run: pnpm test'
+    pr_yml '  t:' "$k" '      - run: pnpm test'
     # When
     covers 'pnpm test'
     # Then
     eq "stdout ($k, no if)" "ci ci.yml · pnpm test" "$out"
   done
   # Given
-  T=""; wf ci.yml 'on: pull_request' '"jobs":' '  t:' '    if: false' '    steps:' '      - run: pnpm test'
+  wf ci.yml 'on: pull_request' '"jobs":' '  t:' '    if: false' '    steps:' '      - run: pnpm test'
   # When
   covers 'pnpm test'
   # Then
   eq 'stdout ("jobs":)' "here · pnpm test" "$out"
   # Given
-  T=""; wf ci.yml 'on: pull_request' '"jobs":' '  t:' '    steps:' '      - run: pnpm test'
+  wf ci.yml 'on: pull_request' '"jobs":' '  t:' '    steps:' '      - run: pnpm test'
   # When
   covers 'pnpm test'
   # Then
@@ -306,7 +290,7 @@ t_cc_quoted_step_keys() {
 
 t_cc_needs_unknown_job() {
   # Given
-  T=""; needs_yml '' '    needs: a' '    needs: c'
+  needs_yml '' '    needs: a' '    needs: c'
   # When
   covers 'pnpm test'
   # Then

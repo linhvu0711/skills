@@ -8,7 +8,7 @@ L="$here/../../../core/route/labels.sh"
 
 t_kl_canonical_sizes() {
   # Given: labels.sh sourced, one issue per list of labels
-  T="$(cd "$(mktemp -d)" && pwd -P)"
+  temp_folder
   local labels got="" sep=""
   for labels in '["size/M"]' '["size/xxl"]' '["Size: Medium"]' '["Size: Medium","ready-to-build"]' '["S1"]'; do
     # When
@@ -21,7 +21,7 @@ t_kl_canonical_sizes() {
 
 t_kl_size_total() {
   # Given: labels.sh sourced
-  T="$(cd "$(mktemp -d)" && pwd -P)"
+  temp_folder
   local sizes got="" sep=""
   for sizes in "S S" "M M" "XS S" "L"; do
     # When

@@ -8,7 +8,7 @@ C="$here/../../../core/git/checkout.sh"
 # ck_setup: a fresh temp folder T and the fake gh, whose `repo view` names
 # main as the default branch.
 ck_setup() {
-  T="$(cd "$(mktemp -d)" && pwd -P)"
+  temp_folder
   fake_gh
   printf '{"defaultBranchRef":{"name":"main"}}\n' > "$FAKE_GH/repo-view.json"
 }
@@ -136,11 +136,17 @@ ck_listed() {
   git -C "$1" push -q origin main
 }
 
-t_ck_copies_listed() {
-  # Given: .dev.vars is git-ignored and listed, and only in the main checkout
+# ck_dev_vars: the main checkout of acme/app, whose .dev.vars is git-ignored
+# and listed, and is in no worktree.
+ck_dev_vars() {
   ck_setup; ck acme/app "$T/dev/app"
   ck_listed "$T/dev/app" .dev.vars .dev.vars
   printf 'TOKEN=local\n' > "$T/dev/app/.dev.vars"
+}
+
+t_ck_copies_listed() {
+  # Given: .dev.vars is git-ignored and listed, and only in the main checkout
+  ck_dev_vars
   # When
   resolve acme/app feat/1-x --base main
   # Then
@@ -178,9 +184,7 @@ t_ck_copies_in_named_folder() {
 
 t_ck_second_run_copies_nothing() {
   # Given: the first copy case, run once
-  ck_setup; ck acme/app "$T/dev/app"
-  ck_listed "$T/dev/app" .dev.vars .dev.vars
-  printf 'TOKEN=local\n' > "$T/dev/app/.dev.vars"
+  ck_dev_vars
   resolve acme/app feat/1-x --base main
   # When
   resolve acme/app feat/1-x --base main
@@ -190,9 +194,7 @@ t_ck_second_run_copies_nothing() {
 
 t_ck_reused_gets_missing() {
   # Given: the first copy case, run once, then the copy lost, as after a crash
-  ck_setup; ck acme/app "$T/dev/app"
-  ck_listed "$T/dev/app" .dev.vars .dev.vars
-  printf 'TOKEN=local\n' > "$T/dev/app/.dev.vars"
+  ck_dev_vars
   resolve acme/app feat/1-x --base main
   rm -f "$T/root/acme/app/feat-1-x/.dev.vars"
   # When
@@ -203,9 +205,7 @@ t_ck_reused_gets_missing() {
 
 t_ck_keeps_worktree_link() {
   # Given: the first copy case, run once, then the worktree's .dev.vars made a link to no file
-  ck_setup; ck acme/app "$T/dev/app"
-  ck_listed "$T/dev/app" .dev.vars .dev.vars
-  printf 'TOKEN=local\n' > "$T/dev/app/.dev.vars"
+  ck_dev_vars
   resolve acme/app feat/1-x --base main
   ln -sf "$T/nowhere/vars" "$T/root/acme/app/feat-1-x/.dev.vars"
   # When
