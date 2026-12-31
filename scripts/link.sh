@@ -111,6 +111,20 @@ gemini_rules="$HOME/.gemini/GEMINI.md"
 hooks_dir="$repo/hooks"
 scratch="$(mktemp -d)"; tmps=(); trap 'rm -rf "$scratch" ${tmps[@]+"${tmps[@]}"}' EXIT
 
+# there <path>: something sits at the path, a link to nothing too.
+there() { [ -e "$1" ] || [ -L "$1" ]; }
+
+# through <path>: the file a link leads to, or the path itself when it is no
+# link, so a file kept in a dotfiles folder stays linked when fix writes it.
+through() { [ -L "$1" ] && realpath "$1" 2>/dev/null || printf '%s\n' "$1"; }
+
+# target <kind> <harness> <path>: start on the target at the path: set kind,
+# h, path, name, and folder, and clear why.
+target() {
+  kind="$1"; h="$2"; path="$3"; why=""
+  name="$(basename "$path")"; folder="$(dirname "$path")"
+}
+
 # unlink_dead <folder> <target>...: remove each link in the folder that points
 # to no file and whose target is one of the targets plus its name.
 unlink_dead() {
@@ -131,7 +145,7 @@ unlink_dead() {
 # does. <own> is one more target that unlink_dead takes as this script's.
 link_state() {
   local l="$1/$2" t; why=""
-  if [ ! -e "$l" ] && [ ! -L "$l" ]; then st=missing
+  if ! there "$l"; then st=missing
   elif [ ! -e "$l" ]; then
     st=stale; t="$(readlink "$l")"
     if [ "$t" != "$3" ] && [ "$t" != "${4-$3}" ]; then why="$l is a link to nothing, not made here"; fi
@@ -156,13 +170,17 @@ made_from() {
 # stale with no why, and fix writes over it.
 put_state() {
   why=""
-  if [ ! -e "$1" ] && [ ! -L "$1" ]; then st=missing
+  if ! there "$1"; then st=missing
   elif [ -z "$(made_from "$1")" ]; then
     st=stale
     if [ -L "$1" ] || [ ! -f "$1" ] || [ -n "$(tr -d '[:space:]' < "$1")" ]; then why="$1 is not this repo's $(basename "$1")"; fi
   elif cmp -s "$2" "$1"; then st=ok
   else st=stale; fi
 }
+
+# no_want <why>: set st and why for the path of a target whose text cannot be
+# made.
+no_want() { why="$1"; if there "$path"; then st=stale; else st=missing; fi; }
 
 # sweep <folder> <glob>: remove each file there that this script wrote from a
 # source the repo no longer has.
@@ -175,21 +193,9 @@ sweep() {
   done
 }
 
-# agent_folder <harness>: the folder the harness's agent files sit in.
-agent_folder() {
-  case "$1" in
-    claude) printf '%s' "$claude_agents" ;;
-    codex) printf '%s' "$codex_agents" ;;
-  esac
-}
-
-# agent_path <harness> <name>: the harness's file for the agent.
-agent_path() {
-  case "$1" in
-    claude) printf '%s/%s.md' "$claude_agents" "$2" ;;
-    codex) printf '%s/%s.toml' "$codex_agents" "$2" ;;
-  esac
-}
+# first_seen_jq: the jq def that drops each repeat from a list and keeps its
+# order.
+first_seen_jq='def first_seen: reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end);'
 
 # owned_jq: the jq defs for a hook command this script owns, with $e holding
 # hooks, the repo's hooks/ folder, and names, the name of each hook in it. A
@@ -261,22 +267,18 @@ wanted() {
 # is not JSON, and st is stale when one of them is not ok, so fix writes the
 # file once.
 hook_store() {
-  local e f old t
-  kind=hook; h="$2"; why=""; stale_why=""
-  case "$h" in claude) path="$claude_settings" ;; codex) path="$codex_hooks" ;; esac
-  name="$(basename "$path")"; folder="$(dirname "$path")"; want="$scratch/$h-hooks.json"
+  local e f old
+  case "$2" in claude) path="$claude_settings" ;; codex) path="$codex_hooks" ;; esac
+  target hook "$2" "$path"; stale_why=""; want="$scratch/$h-hooks.json"
   e="$(jq -cn --argjson w "$(wanted "$h")" --argjson n "$(hook_names)" --arg d "$hooks_dir" '{want: $w, names: $n, hooks: $d}')"
-  # A link is read through to its target, so a settings file kept in a
-  # dotfiles folder stays linked when fix writes it.
-  f="$path"; old='{}'
-  if [ -L "$f" ] && t="$(realpath "$f" 2>/dev/null)"; then f="$t"; fi
+  f="$(through "$path")"; old='{}'
   if [ -e "$f" ]; then old="$(jq . "$f" 2>/dev/null)" || { old='{}'; why="$f is not JSON"; }; fi
   # With why set, want is built from {}; fix skips the file then, so it is
   # never written.
   jq --argjson e "$e" "$owned_jq $settings_jq" <<<"$old" > "$want"
-  hook_states="$(jq -r --argjson e "$e" --slurpfile w "$want" --arg broken "$why" "$owned_jq"'
+  hook_states="$(jq -r --argjson e "$e" --slurpfile w "$want" --arg broken "$why" "$first_seen_jq $owned_jq"'
     . as $old | $w[0] as $new
-    | ([$e.want[].name] | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end)) as $wn
+    | ([$e.want[].name] | first_seen) as $wn
     | ([(.hooks // {})[][]?.hooks[]? | select(owned) | name] | unique - $wn) as $extra
     | ($wn[] | . as $n | ($old | hook_proj($n)) as $a | ($new | hook_proj($n)) as $b
         | [if $broken != "" then "stale" elif $a == $b then "ok" elif $a == [] then "missing" else "stale" end, $n]),
@@ -345,14 +347,12 @@ render_rules() {
 # rules_target <visit> <harness>: the harness's rules file, written whole
 # from rules/ and owned by its mark, as an agent file is.
 rules_target() {
-  kind=rules; h="$2"
-  case "$h" in claude) path="$claude_rules" ;; codex) path="$codex_rules" ;; antigravity) path="$gemini_rules" ;; esac
-  name="$(basename "$path")"; folder="$(dirname "$path")"; want="$scratch/$h-rules"; why=""
+  case "$2" in claude) path="$claude_rules" ;; codex) path="$codex_rules" ;; antigravity) path="$gemini_rules" ;; esac
+  target rules "$2" "$path"; want="$scratch/$h-rules"
   if render_rules "$h" > "$want"; then
     put_state "$path" "$want"
   else
-    why="$repo/rules/shared.md is missing"
-    if [ -e "$path" ] || [ -L "$path" ]; then st=stale; else st=missing; fi
+    no_want "$repo/rules/shared.md is missing"
   fi
   "$1"
 }
@@ -372,17 +372,17 @@ plugin_store() {
   w="$(wanted antigravity)"; plugin_files "$w"
   want="$scratch/skills-hooks"; [ "$w" != '[]' ] || want=""
   [ -z "$(made_from "$d/run-hook.sh")" ] || ours=1
-  if [ -z "$ours" ] && { [ -e "$d" ] || [ -L "$d" ]; }; then why="$d is not this repo's skills-hooks plugin"; fi
+  if [ -z "$ours" ] && there "$d"; then why="$d is not this repo's skills-hooks plugin"; fi
   [ -n "$(stale_parts)" ] || same=1
   old='{}'
   if [ -z "$why" ] && [ -e "$d/hooks.json" ]; then old="$(jq -c . "$d/hooks.json" 2>/dev/null)" || { old='{}'; stale_why="$d/hooks.json is not JSON"; }; fi
   # A hooks.json that is JSON but not an object fails the program: it gives no
   # hook, and set -e does not stop the run.
-  hook_states="$(jq -rn --argjson old "$old" --slurpfile new "$scratch/skills-hooks/hooks.json" --argjson w "$w" --arg same "$same" --arg broken "${why:-$stale_why}" '
+  hook_states="$(jq -rn --argjson old "$old" --slurpfile new "$scratch/skills-hooks/hooks.json" --argjson w "$w" --arg same "$same" --arg broken "${why:-$stale_why}" "$first_seen_jq"'
     def proj($n): [(.["skills-hooks"] // {}) | to_entries[] | .key as $ev | .value[]?
       | select((.command // .hooks[0].command) == "./run-hook.sh " + $n) | {ev: $ev, e: .}];
     def names: [(.["skills-hooks"] // {})[][]? | (.command // .hooks[0].command // "") | select(startswith("./run-hook.sh ")) | ltrimstr("./run-hook.sh ")];
-    ([$w[].name] | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end)) as $wn
+    ([$w[].name] | first_seen) as $wn
     | ($wn[] | . as $n | ($old | proj($n)) as $a | ($new[0] | proj($n)) as $b
         | [if $broken != "" then "stale" elif $a == [] then "missing" elif $a == $b and $same == "1" then "ok" else "stale" end, $n]),
       (($old | names | unique) - $wn | .[] | ["stale", .])
@@ -423,12 +423,12 @@ each_target() {
     # Each harness renders on its own try list, so one may fail while the
     # other renders.
     for h in claude codex; do
-      path="$(agent_path "$h" "$name")"; folder="$(agent_folder "$h")"; want="$scratch/$h-$name"
+      case "$h" in claude) path="$claude_agents/$name.md" ;; codex) path="$codex_agents/$name.toml" ;; esac
+      folder="$(dirname "$path")"; want="$scratch/$h-$name"
       if err="$(bash "$repo/core/subagents/agents.sh" render "$h" "$(mark "$src")" < "$f" 2>&1 >"$want")"; then
         put_state "$path" "$want"
       else
-        want=""; why="$src:$err"
-        if [ -e "$path" ] || [ -L "$path" ]; then st=stale; else st=missing; fi
+        want=""; no_want "$src:$err"
       fi
       "$1"
     done
@@ -475,8 +475,7 @@ status_line() {
 # cannot write stays as it is, with a skip: line, and the run goes on; the
 # EXIT trap removes a temp file left behind.
 write_file() {
-  local to="$1" t
-  if [ -L "$to" ] && t="$(realpath "$to" 2>/dev/null)"; then to="$t"; fi
+  local to t; to="$(through "$1")"
   if mkdir -p "$(dirname "$to")" 2>/dev/null \
      && t="$(mktemp "$(dirname "$to")/.$(basename "$to").XXXXXX" 2>/dev/null)" && tmps+=("$t") \
      && cat "$2" > "$t" && { [ -z "${3:-}" ] || chmod "$3" "$t"; } && mv "$t" "$to" 2>/dev/null; then
