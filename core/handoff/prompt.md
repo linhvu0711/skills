@@ -1,15 +1,16 @@
 <!-- template: shared by /build-in-cloud and /build-and-prove. Render with `render.sh <devin|cursor|local> prompt`. Blocks between `<!-- devin -->` / `<!-- cursor -->` / `<!-- local -->` markers are kept for that executor only; `<!-- cloud -->` keeps a block for devin and cursor and drops it for local. Blocks nest. {{app}}, {{me}}, {{session}}, {{here}}, {{caller}} are per-executor words. -->
 # Prompt rules
 
-The prompt file is the only thing the executor gets. It reads no file of ours beyond it. So it carries the issue, the plan, and the rules in
+The prompt file is the only thing the executor gets. It reads no file of ours beyond it. So it carries the issue, the plan, and the rules in full, in this order. The head lines, everything above the first `# ` heading, open the file, because the rules block reads them by name.
+
 <!-- local -->
-full, in this order. `/build-and-prove` writes the file and the session follows the file itself. The head lines (everything above the first `# ` heading) open the file, because the rules block reads `Repo`, `Base branch`, `Branch`, and `Proof folder` by name. A local prompt never has `UI walks`, `Videos`, or `Perf`: the walker does the walks, and `/build-and-prove` measures the `Perf` block.
+`/build-and-prove` writes the file and the session follows the file itself. A local prompt never has `UI walks`, `Videos`, or `Perf`: the walker does the walks, and `/build-and-prove` measures the `Perf` block.
 <!-- /local -->
 <!-- devin -->
-full, in this order. `devin.sh` sends it as an attachment: Devin's prompt is the head lines (everything above the first `# ` heading) and an `ATTACHMENT:"<url>"` line, and it reads the file whole. So the head lines must stand on their own, and every heading below stays in the file.
+`devin.sh` sends it as an attachment: Devin's prompt is the head lines and an `ATTACHMENT:"<url>"` line, and it reads the file whole. So the head lines must stand on their own, and every heading below stays in the file.
 <!-- /devin -->
 <!-- cursor -->
-full, in this order. `cursor.sh` sends the file whole as the prompt text: there is no attachment and no pointer line. The head lines (everything above the first `# ` heading) still open the file, because the rules block reads `Repo`, `Base branch`, `Size workflow`, `PR title`, and `Bug title` by name.
+`cursor.sh` sends the file whole as the prompt text: there is no attachment and no pointer line.
 <!-- /cursor -->
 
 ## Skeleton
@@ -90,7 +91,7 @@ The headings are fixed. The rules block refers to them by name.
 <!-- cloud -->
 ## Size
 
-`Size workflow` names the PR size labels of the repo's own size workflow, as `{{caller}}` read them, `XS <name> · … · XXL <name>` for the bands it has, or `none` when the repo has no size workflow. The executor puts no size label on a PR and creates none. With a size workflow, the PR's size is that workflow's label once its run on the last push is done; with none, it is the count script's letter (§ Size in the rules). `size M` after the issue line is the issue's size letter, `size none` when the issue has no size. The executor uses these only to say when the diff lands on another size than the forecast.
+`Size workflow` names the PR size labels of the repo's own size workflow, as `{{caller}}` read them, `XS <name> · … · XXL <name>` for the bands it has, or `none` when the repo has no size workflow. With a size workflow, the PR's size is that workflow's label once its run on the last push is done; with none, it is the count script's letter (§ Size in the rules). `size M` after the issue line is the issue's size letter, `size none` when the issue has no size. The executor uses these only to say when the diff lands on another size than the forecast.
 
 ## Titles
 
@@ -103,15 +104,7 @@ A plan with a `Tickets:` line builds several tickets as one PR. `Issue:` is the 
 
 ## Follow-up
 
-<!-- devin -->
-A follow-up goes into a session that already holds the first prompt. Only what changed, same headings, nothing repeated:
-<!-- /devin -->
-<!-- local -->
-A follow-up is the next thing the planning session does itself. Only what changed, same headings, nothing repeated:
-<!-- /local -->
-<!-- cursor -->
-A follow-up goes into an agent that already holds the first prompt. It is a new run on the same agent, same workspace, same branch. Only what changed, same headings, nothing repeated:
-<!-- /cursor -->
+A follow-up goes to the executor that already holds the first prompt, and it works on in the same place, on the same branch. Only what changed, same headings, nothing repeated:
 
 ```markdown
 # Changed
@@ -133,26 +126,12 @@ A follow-up goes into an agent that already holds the first prompt. It is a new 
 <which gates to run again: named tests, named walks, named videos>
 ```
 
-<!-- devin -->
-The session keeps the rules it already has. When a follow-up changes a
-<!-- /devin -->
-<!-- cursor -->
-The agent keeps the rules it already has. When a follow-up changes a
-<!-- /cursor -->
-<!-- local -->
-The session keeps the rules it already has. When a follow-up changes a
-<!-- /local -->
-Decided line, say so under `Changed`.
+The executor keeps the rules it already has. When a follow-up changes a Decided line, say so under `Changed`.
 
 <!-- cloud -->
 ## Answer
 
-<!-- devin -->
-An answer goes into a session that stopped on a question. It is short: the pick, the fact behind it, and what to do now. No headings the question did not ask for.
-<!-- /devin -->
-<!-- cursor -->
-An answer goes into an agent whose last run ended on a question. It is short: the pick, the fact behind it, and what to do now. No headings the question did not ask for.
-<!-- /cursor -->
+An answer goes to an executor that stopped on a question. It is short: the pick, the fact behind it, and what to do now. No headings the question did not ask for.
 
 ```markdown
 # Answer
@@ -168,11 +147,5 @@ An answer goes into an agent whose last run ended on a question. It is short: th
 <which gates to run again: named tests, named walks, named videos>
 ```
 
-<!-- devin -->
-The session keeps the rules it already has. When the user made the pick
-<!-- /devin -->
-<!-- cursor -->
-The agent keeps the rules it already has. When the user made the pick
-<!-- /cursor -->
-(a big fork), `Why` says so in one line and still gives the `file:line`.
+When the user made the pick (a big fork), `Why` says so in one line and still gives the `file:line`.
 <!-- /cloud -->

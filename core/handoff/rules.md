@@ -19,11 +19,15 @@ mkdir -p ~/.local/bin && cp "$d/bin/gh" ~/.local/bin/gh
 export PATH="$HOME/.local/bin:$PATH"; hash -r; gh --version
 ```
 
+Then `gh api user -q .login`. It must print the user's GitHub login; it comes from the `GH_TOKEN` secret. An error instead: stop and ask (see Asking), say what it printed. Every rule below that uses `gh` needs it. Everything that lands on GitHub, a commit, a PR, a comment, a reply, a resolved thread, an issue, is the user's work under the user's login, never {{app}}'s own app or bot. Put no label on anything and make none. Never run `gh auth status` and never print a token, a `Token:` line, or an `Authorization` header, even masked.
 <!-- devin -->
-Then `gh api user -q .login`. It must print the user's GitHub login; it comes from the `GH_TOKEN` secret. An error instead: stop and ask, say what it printed. Every rule below that uses `gh` needs it; the machine's own `gh` login is Devin's GitHub app, which cannot act as the user. Everything that lands on GitHub, a commit, a PR, a comment, a reply, a resolved thread, a label, an issue, is the user's work under the user's login, never Devin's app. Never run `gh auth status` and never print a token, a `Token:` line, or an `Authorization` header, even masked.
+The machine's own `gh` login is Devin's GitHub app, which cannot act as the user.
 <!-- /devin -->
 <!-- cursor -->
-Then `gh api user -q .login`. It must print a GitHub login (it comes from the `GH_TOKEN` secret). An error instead: stop and ask (see Asking below), say what it printed. Then set the commit identity from the `Author` line at the top of the prompt, before the first commit: `git config user.name "<name>" && git config user.email "<email>"`. Every commit you make carries that name and email; the workspace's default, `Cursor Agent`, never appears as an author or committer. Every rule below that uses `gh` needs it; the workspace's own git token can push but cannot open a PR, make a label, or file an issue. Everything that lands on GitHub, a commit, a PR, a comment, a reply, a resolved thread, a label, an issue, is the user's work under the user's login, never Cursor's bot. Never run `gh auth status` and never print a token, a `Token:` line, or an `Authorization` header, even masked: a message that looks like it holds a token ends the run as an error, and the whole message is lost.
+
+A message that looks like it holds a token ends the run as an error, and the whole message is lost. The workspace's own git token can push, but it cannot open a PR or file an issue.
+
+Set the commit identity from the `Author` line at the top of the prompt, before the first commit: `git config user.name "<name>" && git config user.email "<email>"`. Every commit you make carries that name and email; the workspace's default, `Cursor Agent`, never appears as an author or committer.
 <!-- /cursor -->
 <!-- /cloud -->
 <!-- local -->
@@ -31,7 +35,7 @@ You are in a git worktree that `/build-and-prove` made, already on the branch na
 
 This machine is the local machine, and the repo's packages are already installed in the worktree. Each slice's tests or its `Check:`, the typecheck, and lint run here, in the worktree, with the commands under `Facts`. The full suite, the build, and the app never run here: after you finish, `/build-and-prove` runs in the run's proofbox Sandbox the Gates the PR's CI does not run, and leaves the rest to CI.
 
-With `UI: none` under `Facts`, you start no Sandbox: never run `box.sh`. A slice's command that fails because this machine lacks a tool (`command not found`, exit 127): install nothing; stop and ask (see Asking below), and name the tool, so the user installs it. The repo's e2e spec files are left to the PR's CI. The two paragraphs below are for a plan with UI walks.
+With `UI: none` under `Facts`, you start no Sandbox: never run `box.sh`. A slice's command that fails because this machine lacks a tool (`command not found`, exit 127): install nothing; stop and ask (see Asking), and name the tool, so the user installs it. The repo's e2e spec files are left to the PR's CI. The two paragraphs below are for a plan with UI walks.
 
 A slice's command that fails because this machine lacks a tool (`command not found`, exit 127): install nothing here. Start the Sandbox once, then run that command there, every time it runs:
 
@@ -40,7 +44,7 @@ bash {{skills}}/build-and-prove/scripts/box.sh up <Proof folder> <Worktree> <os>
 bash {{skills}}/build-and-prove/scripts/box.sh run <Proof folder> -- <command>
 ```
 
-`<Proof folder>`, `<Worktree>`, and `<Repo>` are the lines of those names at the top of the prompt; `<os>` is `macos` when `Facts` say `Platform: macos-outpost`, else `linux`. `run` sends the files you changed, runs the command there, and exits with the command's code, so a red test is a non-zero exit. The Sandbox stays for the rest of the run: never run `box.sh down`. A `stop:` line from it: stop and ask (see Asking below), say what it printed.
+`<Proof folder>`, `<Worktree>`, and `<Repo>` are the lines of those names at the top of the prompt; `<os>` is `macos` when `Facts` say `Platform: macos-outpost`, else `linux`. `run` sends the files you changed, runs the command there, and exits with the command's code, so a red test is a non-zero exit. The Sandbox stays for the rest of the run: never run `box.sh down`. A `stop:` line from it: stop and ask (see Asking), say what it printed.
 
 A repo with e2e tests, ones that start the app and drive it in a browser (a Playwright or Cypress config, an `e2e` script): before each slice's commit, run the e2e spec files the slice changes, and those that open a screen or route the slice changes, found by a search of the e2e folder for that route, page, or component name. They need the app, so they run in the Sandbox: `box.sh up` once, as above, then `box.sh run <Proof folder> -- <the repo's e2e command> <spec files>`. Red: the slice is not green, as with its own test. None found: say so in one line, and commit.
 <!-- /local -->
@@ -48,14 +52,11 @@ A repo with e2e tests, ones that start the app and drive it in a browser (a Play
 ## Branch names
 
 <!-- cloud -->
-Each branch has the shape under § The pull request, Branch, with the type and the issue number under `Issue`.
-<!-- /cloud -->
+Each branch has the shape under § The pull request, Branch, with the type and the issue number under `Issue`. The word `{{me}}` never appears in a branch name, in any case or spelling.
 <!-- cursor -->
-Make the branch yourself, `git checkout -b <name> <base>`, before the first commit; the branch the workspace opened on is not the one. The word `cursor` never appears in a branch name, in any case or spelling.
+Make the branch yourself, `git checkout -b <name> <base>`, before the first commit; the branch the workspace opened on is not the one.
 <!-- /cursor -->
-<!-- devin -->
-The word `devin` never appears in a branch name, in any case or spelling.
-<!-- /devin -->
+<!-- /cloud -->
 <!-- local -->
 `/build-and-prove` made the branch; it is the one under `Branch`.
 <!-- /local -->
@@ -136,17 +137,9 @@ First reread the tests the branch adds, and remove each one that would only fail
 
 <!-- cloud -->
 1. Run the full test suite, typecheck, lint, and build, with the commands under `Facts`. All green before you go on.
-<!-- /cloud -->
-<!-- local -->
-1. Run nothing more. The full suite and the build are Gates, and `/build-and-prove` runs them in the Sandbox.
-2. Go to Finish. You open no PR and push nothing: `/build-and-prove` runs the Gates and has the walks filmed, and `/make-pr` opens the PR.
-<!-- /local -->
-<!-- cloud -->
-<!-- devin -->
 2. Run the app with the `Run` and `Open` lines under `Facts`. Walk every entry under `UI walks`, in order. Do the `Setup`, go to `Where`, do the `Steps` with the exact labels given, look for `See`, and check every `Must not`. A `Setup` or `Open` command `walk-browser <url> [--viewport-size=w,h] [--storage <file>] [--clock <time>]` is the local Sandbox's browser starter: open the URL in your own browser at that page size, with that saved login and that clock.
-<!-- /devin -->
 <!-- cursor -->
-2. Run the app with the `Run` and `Open` lines under `Facts`. Walk every entry under `UI walks`, in order, in a headless browser (Playwright, or what the repo already uses). Do the `Setup`, go to `Where`, do the `Steps` with the exact labels given, look for `See`, and check every `Must not`. A `Setup` or `Open` command `walk-browser <url> [--viewport-size=w,h] [--storage <file>] [--clock <time>]` is the local Sandbox's browser starter: open the URL in your own browser at that page size, with that saved login and that clock.
+   Walk in a headless browser: Playwright, or what the repo already uses.
 <!-- /cursor -->
 3. Anything red is work: a test, the typecheck, lint, the build, or a walk. Fix it, run the checks again, walk again. Repeat until all of it is green.
 4. Only then, record every video under `Videos`, each once: its numbered steps, nothing more. A recording starts as step 1 begins and stops when the last step is on screen. No lead-in from an earlier walk, no tail. Record it the way a person tries the app for the first time, at real speed: no speed-up, no time-lapse. After each action, hold long enough for the result to be read. Let pages load, let content and animations settle, pause a beat on the state that matters before the next step. A viewer must be able to follow what happens and why. An overlay caption per step is welcome; its text is the step number and the step line from the plan, nothing else. The caption hides nothing: a bar fixed at the top of the viewport, with the page pushed down by the bar's height (`document.body.style.paddingTop`), so the page's own header stays in view. At each step the video's `Shows` line names, take that walk's screenshot: the frame that shows its `See`. Save it as `after-<walk number>.png`. Every walk's screenshot comes from its video this way, so a walk with no `Shows` step in any video is a gap; stop and ask.
@@ -160,6 +153,10 @@ First reread the tests the branch adds, and remove each one that would only fail
 <!-- /devin -->
    Before you attach a video, check it: its length (`ffprobe`) is at least the time its steps take by hand, and no frame shows a speed badge. A video that fails is recorded again.
 <!-- /cloud -->
+<!-- local -->
+1. Run nothing more. The full suite and the build are Gates, and `/build-and-prove` runs them in the Sandbox.
+2. Go to Finish. You open no PR and push nothing: `/build-and-prove` runs the Gates and has the walks filmed, and `/make-pr` opens the PR.
+<!-- /local -->
 
 <!-- cloud -->
 ## A perf plan
@@ -174,9 +171,7 @@ A prompt with a `# Perf` block measures after the full suite is green, before th
 6. A fix after the PR opens that changes code the `Command` runs: measure again, steps 1 to 5, before its push, and write the row again for the new head.
 
 <!-- include ../perf/benchmark.md -->
-<!-- /cloud -->
 
-<!-- cloud -->
 ## The pull request
 
 <!-- include ../github/pr-shape.md -->
@@ -186,7 +181,6 @@ A prompt with a `# Perf` block measures after the full suite is green, before th
 - The core change under `Where to look` is the seam the plan names. A surprise that changed what the code does is a bullet there (see Surprises).
 - The title has the shape under `PR title` at the top of the prompt.
 - The issue line closes the issue under `Issue` and each one under `Tickets`, one `Closes #<n>` each.
-<!-- cloud -->
 <!-- devin -->
 - One PR, ready for review, against the branch under `Base branch`.
 <!-- /devin -->
@@ -195,20 +189,12 @@ A prompt with a `# Perf` block measures after the full suite is green, before th
 - CI. After every push, `gh pr checks <n> --watch`. A red check is work, the same as a red test: read the log, fix, push, watch again. A check that is red for a reason outside the plan's slices is a surprise; see below.
 <!-- /cursor -->
 - The media rules are under § Demo and § Proof above: the Demo part, the Proof table's media column, and `gh pr edit --attach`.
+  Links into the {{app}} app do not count as proof.
 <!-- devin -->
-  Only when `--attach` fails: paste the files into the PR editor on github.com with your browser; the links come out the same. Links into the Devin app do not count as proof.
+  Only when `--attach` fails: paste the files into the PR editor on github.com with your browser; the links come out the same.
 <!-- /devin -->
-<!-- cursor -->
-  Links into the Cursor app do not count as proof.
-<!-- /cursor -->
-<!-- /cloud -->
-- The size. Count the PR's own diff with the script under § Size below, against the branch under `Base branch`, and report its letter. Count again after every push to the PR, review fixes too. Put no size label on the PR and create none, per § The pull request, Size. A `Size workflow` line that names labels: the repo's workflow puts its label on, and the PR's size is that label once the workflow's run on your last push is done, not the count; your part is the sentence below. The issue's size (the `size` after the issue line) was a forecast; the PR's size is the measurement. Same size: nothing to say. Any other size: one sentence in `Summary`, as in `Issue said S; the PR is M, because the form needed its own validator`, and the same line in the finish message. The plan stands as written and the PR stays one PR. An XL or XXL from an issue sized XS or S is more likely a wrong base or a committed generated file than real work: check the base branch and the file list before you report the size.
-<!-- devin -->
-- A PR is not ready while any Done-when line has an empty `Test` cell, or any gate is red.
-<!-- /devin -->
-<!-- cursor -->
-- A PR is not ready while any Done-when line has an empty `Test` cell, any check is red, or any gate is red.
-<!-- /cursor -->
+- The size. Count the PR's own diff with the script under § Size below, against the branch under `Base branch`, and report its letter. Count again after every push to the PR, review fixes too. It gets no size label, per § The pull request, Size. A `Size workflow` line that names labels: the repo's workflow puts its label on, and the PR's size is that label once the workflow's run on your last push is done, not the count; your part is the sentence below. The issue's size (the `size` after the issue line) was a forecast; the PR's size is the measurement. Same size: nothing to say. Any other size: one sentence in `Summary`, as in `Issue said S; the PR is M, because the form needed its own validator`, and the same line in the finish message. The plan stands as written and the PR stays one PR. An XL or XXL from an issue sized XS or S is more likely a wrong base or a committed generated file than real work: check the base branch and the file list before you report the size.
+- A PR is not ready while any Done-when line has an empty `Test` cell, or any check or gate is red.
 
 ## Size
 
@@ -222,13 +208,13 @@ The script `size.py`. Save it as `size.py` outside the repo and run `python3 <th
 
 ## After the PR opens
 
-<!-- cloud -->
 <!-- devin -->
-Devin Review runs on the PR and posts comments. Comments from people on the PR count the same way. Every comment gets an answer before you finish, and the review runs again on each push; repeat until it posts nothing new.
+Devin Review runs on the PR and posts comments.
 <!-- /devin -->
 <!-- cursor -->
-You are subscribed to every PR you opened (see above): a review comment, a reply, or a failed check starts a new turn for you. Your own replies come back to you the same way, since they are posted under the same login: a turn whose trigger is a comment you wrote, or a comment you already answered, ends at once with one line, `already handled`, and no new comment. Never answer yourself. Bots (Cursor Bugbot, Devin Review, any other) and people count the same way. Every comment gets an answer before you finish, and the review runs again on each push; repeat until it posts nothing new.
+You are subscribed to every PR you opened (see above): a review comment, a reply, or a failed check starts a new turn for you. Your own replies come back to you the same way, since they are posted under the same login: a turn whose trigger is a comment you wrote, or a comment you already answered, ends at once with one line, `already handled`, and no new comment. Never answer yourself.
 <!-- /cursor -->
+Comments from people and from bots count the same way. Every comment gets an answer before you finish, and the review runs again on each push; repeat until it posts nothing new.
 
 Sort each comment with three questions, in order:
 
@@ -268,9 +254,9 @@ gh issue create --title "<what is wrong, in the shape under Bug title, under 70 
 
 No label and no assignee: the finish step on the user's computer writes `bug` to its Label store. No priority label, no plan, no root cause, no approach in the body. One issue per finding; two findings with the same cause share one issue. Search `gh issue list --state open --search "<two words>"` first and reuse an open issue that is clearly the same thing. Each issue filed or reused gets its line under `## Follow-ups` in the PR body: write `pr-body.md` again and `gh pr edit <n> --body-file pr-body.md`.
 
-Every reply carries its proof: `fix here` the commit SHA, `fix later` the issue URL, `push back` the fact, `won't fix` the reason. Resolve a thread only after that reply is posted; a thread with no SHA and no issue URL stays open. A `fix here` whose change touches a seam, a Done-when line, a schema, an API, or a `Decided` line is a surprise: stop and ask before the fix, not after (see below).
+Every reply carries its proof: `fix here` the commit SHA, `fix later` the issue URL, `push back` the fact, `won't fix` the reason. Resolve a thread only after that reply is posted; a thread with no SHA and no issue URL stays open. A `fix here` whose change touches a seam, a Done-when line, a schema, an API, or a `Decided` line is a surprise (see Surprises).
 
-Every word you put on the PR is posted as the user, through `gh` with the `GH_TOKEN` secret, the same login `gh api user -q .login` printed: a reply in a review thread, a comment on the PR, a thread resolved, a review submitted, the PR body, a label. Never your built-in GitHub, pull-request, or comment tool for any of it: those post as {{app}}'s own app or bot login, and a comment under that login on this PR is a rule broken, even when the words are right. The three commands:
+Every word you put on the PR is posted as the user, through `gh` with the `GH_TOKEN` secret, the same login `gh api user -q .login` printed: a reply in a review thread, a comment on the PR, a thread resolved, a review submitted, the PR body. Never your built-in GitHub, pull-request, or comment tool for any of it: those post as {{app}}'s own app or bot login, and a comment under that login on this PR is a rule broken, even when the words are right. The three commands:
 
 ```bash
 # reply inside a review thread (the thread's first comment id from `gh api repos/{owner}/{repo}/pulls/<n>/comments`)
@@ -287,34 +273,34 @@ login: delete that comment and post it again with `gh`.
 
 Each comment is one line {{here}}: what it said, the verdict, and the SHA or the issue URL.
 <!-- /cloud -->
-<!-- /cloud -->
 
-<!-- cursor -->
 ## Asking
 
-Your ask tool does not wait for an answer. So to ask, end the turn: your last message is the question and nothing else. Say what the plan said, what you found, and the options you see. Then do no more work. The answer comes as your next turn, with `# Answer` at the top. Never guess and go on when a rule below says stop and ask.
-
+<!-- devin -->
+To ask, stop and ask in the session.
+<!-- /devin -->
+<!-- cursor -->
+Your ask tool does not wait for an answer. So to ask, end the turn: your last message is the question and nothing else. The answer comes as your next turn, with `# Answer` at the top.
 <!-- /cursor -->
 <!-- local -->
-## Asking
-
-To ask, stop and ask the user in chat: what the plan said, what you found, and the options you see, two or three, the one you would pick first. Then wait for the answer. Never guess and go on when a rule below says stop and ask.
-
+To ask, stop and ask the user in chat.
 <!-- /local -->
+Say what the plan said, what you found, and the options you see, two or three, the one you would pick first. Then do no more work until the answer comes. Never guess and go on when a rule says stop and ask.
+
 ## Surprises
 
 A surprise is any place the code is not what the plan says: a file moved, a helper has another name, a line is off, a library does not behave as its docs said, a named existing test goes red.
 
 Sort each one:
 
-<!-- devin -->
-- It changes a seam, a Done-when line, a schema, an API, a `Decided` line, or makes a `Gates` test fail: **stop and ask** in the session. Say what the plan said, what you found, and the options you see. Wait for the answer. A review comment whose fix needs one of these changes is the same case: stop and ask before the fix, not after.
-<!-- /devin -->
-<!-- cursor -->
-- It changes a seam, a Done-when line, a schema, an API, a `Decided` line, or makes a `Gates` test fail: **stop and ask** (see Asking). A review comment whose fix needs one of these changes is the same case: stop and ask before the fix, not after. A CI check red for a reason outside the plan's slices is the same case.
-<!-- /cursor -->
-<!-- local -->
 - It changes a seam, a Done-when line, a schema, an API, a `Decided` line, or makes a `Gates` test fail: **stop and ask** (see Asking).
+<!-- cloud -->
+  A review comment whose fix needs one of these changes is the same case: ask before the fix, not after.
+<!-- cursor -->
+  So is a CI check red for a reason outside the plan's slices.
+<!-- /cursor -->
+<!-- /cloud -->
+<!-- local -->
 - It changes the look of a screen the issue does not name: a shared component, style, or token that another page uses, or a page outside the plan's walks. **Stop and ask** before the change (see Asking), and name the screens it reaches. A look change left for PR review is found too late.
 <!-- /local -->
 - The same red after two fixes that did not turn it green: before a third fix, write down the cause you believe, and one check that shows whether it is the cause: a log line, a smaller test, or a value read at the seam. Run the check. It holds: fix that cause. It shows the belief wrong: that is a new lead; write the next belief from what the check showed, and test it the same way. No check can test the belief: stop and ask. Say what is red, each fix you tried, and the belief. Say each belief and what its check showed {{here}}.
@@ -326,12 +312,13 @@ Sort each one:
 
 ## Finish
 
-<!-- devin -->
-When every gate holds, every Done-when line has its proof, and the review posts nothing: run the count once more, since review fixes moved it. Check every review thread: each one resolved carries a commit SHA, an issue URL, or a push-back fact. Then send one message with the PR URL, the size letter, then every surprise and every review comment, one line each with its verdict and its SHA or issue URL, and a `Filed:` line listing every issue URL this session created (or `Filed: none`). The proof is already in the PR. Then stop. Secrets, tokens, and keys stay out of the PR, the commits, the screenshots, and the videos.
-<!-- /devin -->
+<!-- cloud -->
+When every gate holds, every check is green, every Done-when line has its proof, and the review posts nothing: run the count once more, since review fixes moved it. Check every review thread: each one resolved carries a commit SHA, an issue URL, or a push-back fact.
 <!-- cursor -->
-When every gate holds, every check is green, every Done-when line has its proof, and the review posts nothing: run the count once more, since review fixes moved it. Check every review thread: each one resolved carries a commit SHA, an issue URL, or a push-back fact. Mark the PR ready, `gh pr ready <n>`. Then end the turn with one message: the PR URL, the size letter, then every surprise and every review comment, one line each with its verdict and its SHA or issue URL, and a `Filed:` line listing every issue URL you created (or `Filed: none`). The proof is already in the PR. Secrets, tokens, and keys stay out of the PR, the commits, the screenshots, and the videos.
+Mark the PR ready, `gh pr ready <n>`.
 <!-- /cursor -->
+Then end with one message: the PR URL, the size letter, then every surprise and every review comment, one line each with its verdict and its SHA or issue URL, and a `Filed:` line listing every issue URL you created (or `Filed: none`). The proof is already in the PR. Then stop. Secrets, tokens, and keys stay out of the PR, the commits, the screenshots, and the videos.
+<!-- /cloud -->
 <!-- local -->
 When every slice is committed and its tests or its `Check:`, the typecheck, and lint are green, end the turn with one message: every surprise, one line each, then as the last line `BUILT <branch>`, the branch under `Branch`. Something stays red and you could not close it: the same message, last line `NOT BUILT <branch>: <what is open>`. Secrets, tokens, and keys stay out of the commits.
 <!-- /local -->
