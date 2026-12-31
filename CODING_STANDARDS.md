@@ -37,12 +37,11 @@ This file is the Standard: the rules for how code is written in this repo. Read 
 
 - A file that two or more skills read lives in `core/`, not inside one of the skills.
 - A skill names its own files by their path from its folder, as `references/probes.md`, another skill's as `../<skill>/…`, and the core's as `../../core/…`, and its `SKILL.md` opens with the real-folder line.
-  Why: `docs/adr/0001-relative-paths.md`.
+  Why: some harnesses give a skill's folder as a link, and `../../core` joined to a link points to nothing.
 - A skill folder holds `SKILL.md` and, when it needs them, `scripts/`, `references/`, `assets/`, and `agents/`; references sit one level deep (agentskills-spec). Its tests live in the top-level `tests/` folder, in `tests/skills/<name>/`, since `scripts/link.sh` links the whole skill folder into every harness.
-  Why: `docs/adr/0057-tests-outside-skills.md`.
 - A skill copied or adapted from another repo keeps its upstream's `LICENSE` in its folder, and each copied or adapted file has a row in `THIRD_PARTY_NOTICES.md`.
 - Each harness has one session adapter in `core/sessions/<harness>/` with `find`, `extract`, and `uses`, and `core/sessions/find_all.py` runs each installed adapter's `find`.
-  Why: `docs/adr/0102-one-session-adapter-per-harness.md`.
+  Why: an agent that works out a log format at run time is slow, and wrong in new ways each run.
 
 ## Errors
 
@@ -101,9 +100,9 @@ This file is the Standard: the rules for how code is written in this repo. Read 
 ### Agent skills
 
 - Skill text writes each step once, in words that fit every harness, and names no harness's tool; `core/subagents/harness.md` holds each harness's tool for the step.
-  Why: `docs/adr/0029-skills-never-name-a-harness.md`.
+  Why: a new harness then changes one table, not every skill.
 - A skill asks a helper for a job in plain words, with the job's rules pasted from `core/subagents/facts.md`.
-  Why: `docs/adr/0017-skills-ask-for-helper-jobs-in-plain-words.md` and `docs/adr/0027-the-explorer-and-the-runner-ship-in-the-repo.md`.
+  Why: a code word that only one machine's agent file knows breaks the skill on every other machine.
 - A skill starts a subagent per `core/subagents/facts.md` § Skill agents, on the try order that `core/subagents/model-tiers.md` gives its tier and checker line.
   Why: `docs/adr/0101-one-tier-table-picks-every-model.md`.
 - A new subagent's tier and checker line come from the user: ask with your pick and its reason, per `core/subagents/model-tiers.md` § How to pick.
@@ -137,14 +136,14 @@ This file is the Standard: the rules for how code is written in this repo. Read 
 ## By folder
 
 - `skills/ready-pr/scripts/ready.sh` only reads: it never pushes or restacks; `restack.sh` does that.
-  Why: `docs/adr/0008-readiness-module-only-reads.md`.
+  Why: a push or a restack rewrites shared history, and a clash there needs judgment; a script that only reads is safe to run at any time.
 
 ## Each change
 
 - Docs ship in the pull request whose code makes them true.
-  Why: `docs/adr/0012-docs-ship-with-the-code.md`.
+  Why: a docs PR before the code costs one more PR, and tells the next reader something the code does not do yet.
 - A new repo rule goes in this file, never in `AGENTS.md`, a README, or a `REVIEW.md`.
-  Why: `docs/adr/0036-the-standard-is-the-only-rules-file.md`.
+  Why: with two rules files, one rule ends up saying two things.
 
 ## Not covered
 

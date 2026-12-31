@@ -7,7 +7,7 @@
 # a step that prints JSON through run_step, which turns set -e back on in its
 # $( ); stack_pass runs stack_send the same way by hand. A step stops with
 # die.
-# No EXIT trap, since this file is sourced, see docs/adr/0051-a-sourced-helper-sets-no-trap.md
+# No EXIT trap: this file is sourced, and a trap here would replace its caller's.
 
 # state_only <state>: the answer of a step that sets nothing but the state.
 state_only() { jq -c '{state: .}' <<<"$1"; }

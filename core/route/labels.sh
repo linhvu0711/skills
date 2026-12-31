@@ -115,7 +115,7 @@ step_list='ship|triage|grill|ready-pr|complete-task'
 pick_list='triage|grill|ready-pr'
 # The steps a text, a problem or an idea with no issue, may start.
 text_list='ship|triage|grill'
-# A ticket may be any size, XXL too (docs/adr/0081-a-ticket-is-cut-by-its-goal-never-by-its-size.md).
+# A ticket may be any size, XXL too: its goal cuts it, since a line count says nothing about focus.
 size_list='XS|S|M|L|XL|XXL'
 # The words a proposal and an answer name a step by.
 route_list='grill|triage|ship|ready-pr|task|close|cut'

@@ -2,7 +2,7 @@
 
 Shared by every step that makes a branch for a PR. The caller holds `<owner/repo>`, `<branch>`, and `<base>`, the branch a new one is cut from, and gets `WT`, the folder it writes in. Run this just before the first write, not earlier. A worktree whose branch never becomes a PR, such as a base copy or a probe, is plain git and never comes here.
 
-T3 Code's side panel shows the branch and the changes of the worktree a thread is tied to, and T3 does not see one an agent makes with git. So in T3 the thread moves into a worktree T3 made, and keeps that one: later work switches the branch there (`../../docs/adr/0091-a-t3-thread-moves-at-its-first-write.md`).
+T3 Code's side panel shows the branch and the changes of the worktree a thread is tied to, and T3 does not see one an agent makes with git. So in T3 the thread moves into a worktree T3 made, and keeps that one: later work switches the branch there. A move when the thread starts would need the branch's name before a plan exists.
 
 `checkout.sh` is the script next to this file. `WT` is the path after `WORKTREE=` in the line it prints. A `stop:` on its stderr: show it and stop, unless the caller says more. A `worktreeinclude:` line names the git-ignored files it copied into the worktree, or skipped: show it and go on.
 

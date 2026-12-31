@@ -16,7 +16,7 @@ main() {
   local worker="$1" repo="$2" base="$3" addr="$4" wid="${5:-}" name i w
   name="${repo##*/}"
   curl -fsS https://cursor.com/install | bash >/dev/null 2>&1
-  # Cursor has no flag to pick the worker ID, so this writes Cursor's own state file, see docs/adr/0065-workarounds-for-outside-tools-stay-until-fixed-or-broken.md
+  # Cursor has no flag to pick the worker ID, so this writes Cursor's own state file. It stays until Cursor has one.
   if [ -n "$wid" ]; then
     mkdir -p ~/.cursor
     printf '{"version":1,"workerIdsByDisplayName":{"%s":"%s"}}\n' "$worker" "$wid" > ~/.cursor/agent-cli-state.json

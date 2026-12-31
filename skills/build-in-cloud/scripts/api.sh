@@ -14,7 +14,7 @@ api_call() {
   local -a args=(-sS -w '\n%{http_code}' -X "$method" -H "Authorization: Bearer $key")
   [ -z "$data" ] || args+=(-H 'Content-Type: application/json' -d "$data")
   # The status comes on the last line, so no temp file is needed: a sourced
-  # helper sets no trap, see docs/adr/0051-a-sourced-helper-sets-no-trap.md
+  # helper sets no trap, which would replace its caller's.
   res=$(curl "${args[@]}" "$base$path")
   code="${res##*$'\n'}"
   body="${res%$'\n'*}"

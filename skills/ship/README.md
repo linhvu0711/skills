@@ -31,7 +31,7 @@ It only runs when you call it.
 - `ready`: no stop. The run ends at a PR that is ready to merge. The merge is yours.
 - `merge`: no stop. The run merges each PR once it is ready, then removes the merged worktrees.
 
-With one of the three options, that mode is used. With none, the agent reads the plan's Review block (Blast radius, Choices, Risks) and the issue, and picks by its own judgment. There are no fixed rules, see [ADR 0014](../../docs/adr/0014-the-agent-picks-the-ship-mode.md). When it is unsure between two, it takes the safer one. Typing `/ship` with no option is your go-ahead to merge when the agent picks `merge`.
+With one of the three options, that mode is used. With none, the agent reads the plan's Review block (Blast radius, Choices, Risks) and the issue, and picks by its own judgment. There are no fixed rules, since a list of rules misses each risk it does not name. When it is unsure between two, it takes the safer one. Typing `/ship` with no option is your go-ahead to merge when the agent picks `merge`.
 
 Two guards stay in every mode. The plan's big forks still stop for you. A hard-to-undo choice the plan decided on its own, marked in its choices, weighs toward `review`, so you see it before anything is built. And before each merge the agent picked, it reads the PR's real diff again; if the change is riskier than the plan said, it does not merge the PR, and the report says so. It can only move to a safer mode, never a riskier one. A mode you typed is not stopped by that check: the worry goes in the report.
 

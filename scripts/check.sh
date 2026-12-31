@@ -439,7 +439,7 @@ if [ ${#paths[@]} -eq 0 ]; then
     lock="$(frontmatter_value 'fm["disable-model-invocation"]' < "$tmp/SKILL.md")"
     codex=""
     if in_index "$yaml"; then
-      # One frontmatter reader for both files, see docs/adr/0050-one-frontmatter-reader-reads-openai-yaml.md
+      # One frontmatter reader for both files, since a second YAML parser for one key would have to be kept in step.
       codex="$({ printf -- '---\n'; git show ":$yaml"; } | frontmatter_value 'fm_map["policy", "allow_implicit_invocation"]')"
     elif [ "$lock" = true ]; then
       problems+=("$yaml: missing file: SKILL.md sets disable-model-invocation: true"); continue

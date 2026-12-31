@@ -43,7 +43,7 @@ Words from `CONTEXT.md` § Retro: **evidence list**, **pattern**, **one-time pro
 
    Done when every kept session has its files, or a line saying why one could not render.
 
-4. **GitHub.** Skip when the sources dropped GitHub; then the cards file's `escapes` is `{"lines": ["Escapes: not counted, GitHub not read"]}`. Find what no session in scope touched:
+4. **GitHub.** Skip when the sources dropped GitHub; then the cards file's `escapes` is `{"lines": ["Escapes: not counted, GitHub not read"]}`. Find what no session in scope touched, since a session already holds its PR's reviews and fixes, and reading both counts one moment twice:
 
    ```bash
    python3 scripts/github.py list <owner/repo> --transcripts <scratch> --since D [--until D]

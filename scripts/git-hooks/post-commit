@@ -2,6 +2,7 @@
 # post-commit, post-checkout, post-merge, post-rewrite: run scripts/link.sh,
 # which puts the repo's skills, agents, hooks, and rules files into each
 # harness. The other three are links to this file. Installed by
-# `git config core.hooksPath scripts/git-hooks`. It never fails the git command,
-# see docs/adr/0049-git-hooks-never-fail-a-git-command.md.
+# `git config core.hooksPath scripts/git-hooks`. It never fails the git command:
+# post-checkout's exit code becomes the one of `git checkout`, so a failed link
+# would make a good checkout look failed.
 bash "$(git rev-parse --show-toplevel)/scripts/link.sh" || true

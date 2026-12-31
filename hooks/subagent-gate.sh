@@ -49,7 +49,7 @@ action="$(tool_kind)"
 target=""
 case "$action" in
   start_name) target="$(start_name_target)" ;;
-  # Why the first line: see docs/adr/0061-the-gate-reads-a-t3-helpers-name-from-its-first-line.md
+  # Why the first line: a helper T3 starts is a chat of its own, so no harness marks it as a subagent.
   start_t3) target="$(tool_arg task | head -1 | sed -nE 's/^Agent: ([A-Za-z0-9_-]+)$/\1/p')" ;;
 esac
 session="$(session_id)"
@@ -97,7 +97,7 @@ except subprocess.TimeoutExpired:
     os.killpg(p.pid, signal.SIGKILL)
     sys.exit(142)' "$t3" thread show "$id" --json --messages 100000 2>/dev/null)"; then
     # A start through T3 that names a role gets T3's role line and a blank
-    # line above the task, see docs/adr/0061-the-gate-reads-a-t3-helpers-name-from-its-first-line.md
+    # line above the task.
     name="$(jq -r 'if .thread.relationshipToParent == "subagent" then
         ([.messages[] | select(.role == "user")][0].text // "" | split("\n")
          | if (.[0] | test("^Act as the [a-z]+ sub-agent for this task\\.$")) then .[2:] else . end

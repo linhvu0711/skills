@@ -80,7 +80,7 @@ Every rule enters the Standard by these steps, whichever skill adds it.
 1. **Look first.** Search `CODING_STANDARDS.md` and its topic files for a rule that already says the lesson, or part of it. One found: change that rule, and add no second one.
 2. **Sort the lesson.** A lesson about one place is a fix (a ticket) or an ADR, and stays out of the Standard. A lesson about all later code is a lint setting when a tool can check it, per § Lint settings, and the setting is the whole rule: the Standard does not repeat it. Any other lesson about all later code is one line in the Standard.
 3. **The bar.** A line gets in only when an agent can follow it while it writes code, and a reviewer can check it on a diff.
-4. **Source.** The rule names its source, as this skills repo's ADR 0003 decided: a source read on this run, written `(name)` with its row in the Sources table; the repo's own code; or the user. The model's memory is never a source.
+4. **Source.** The rule names its source, since what a model remembers goes stale: a source read on this run, written `(name)` with its row in the Sources table; the repo's own code; or the user. The model's memory is never a source.
 5. **Area.** A job and the one thing to use goes in One way for each job. A rule for one folder goes in By folder, and a rule about a whole change in Each change. Any other rule goes in its area from § Shape.
 
 Done when the lesson is one line in its area, a changed line, a lint setting, or a ticket or ADR, and the Standard holds no two rules that say it.

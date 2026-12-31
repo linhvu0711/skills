@@ -59,7 +59,7 @@ in_t3() {
   [ -n "${T3CODE_THREAD_ID:-}" ] && return 0
   [ "$HARNESS" = codex ] || return 1
   log=$(session_log)
-  # T3 starts Codex with no thread id, so the log's first originator names T3, see docs/adr/0065-workarounds-for-outside-tools-stay-until-fixed-or-broken.md
+  # T3 starts Codex with no thread id, so the log's first originator names T3. It stays until T3 gives hooks the id.
   [ -n "$log" ] && \
     [ "$(head -1 "$log" | jq -r '.payload.originator // ""' 2>/dev/null)" = "T3 Code" ]
 }
