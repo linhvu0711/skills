@@ -12,7 +12,8 @@ pr81='{"url":"https://github.com/acme/app/pull/81","state":"OPEN"}'
 
 # rr_go <labels-json> [state] [subs-json] [prs-json] [-- flags...]: the
 # Router on issue #42 of acme/app with these labels, open, with no
-# sub-issues and no PRs unless given.
+# sub-issues and no PRs unless given, asked from Claude Code, on the test
+# tier file or the one TIERS names.
 rr_go() {
   local pos=() json
   while [ $# -gt 0 ] && [ "$1" != -- ]; do pos+=("$1"); shift; done
@@ -22,7 +23,7 @@ rr_go() {
     '{number: 42, state: $s, labels: $l, subIssues: {nodes: $u},
       closedByPullRequestsReferences: {nodes: $p}}')"
   T="$(cd "$(mktemp -d)" && pwd -P)"
-  run bash "$RT" "$@" <<<"$json"
+  run env MODEL_TIERS="${TIERS:-$tests_dir/fixtures/model-tiers.md}" bash "$RT" --harness claude "$@" <<<"$json"
 }
 
 t_rr_closed_first() {
@@ -57,7 +58,7 @@ t_rr_task() {
   # When
   rr_go '["manual"]'
   # Then
-  eq stdout '{"stage":"task","step":"complete-task","stop":false,"model":"opus","model_from":"default","effort":"medium","effort_from":"default","reason":"manual","pr":null}' "$out"
+  eq stdout '{"stage":"task","step":"complete-task","stop":false,"model":"claude-opus-5-5","model_from":"default","effort":"high","effort_from":"default","reason":"manual","pr":null}' "$out"
 }
 
 t_rr_bug() {
@@ -65,7 +66,7 @@ t_rr_bug() {
   # When
   rr_go '["bug","size/S"]'
   # Then
-  has stdout '"stage":"bug","step":"triage","stop":false,"model":"opus","model_from":"default","effort":"medium"' "$out"
+  has stdout '"stage":"bug","step":"triage","stop":false,"model":"claude-opus-5-5","model_from":"default","effort":"high"' "$out"
   has stdout '"reason":"bug"' "$out"
 }
 
@@ -75,7 +76,7 @@ t_rr_seed() {
   rr_go '["Seed"]'
   # Then
   has stdout '"stage":"seed","step":"grill"' "$out"
-  has stdout '"effort":"high"' "$out"
+  has stdout '"model":"claude-fable-5-2","model_from":"default","effort":"high"' "$out"
 }
 
 t_rr_xxl_ships() {
@@ -96,7 +97,7 @@ t_rr_ship_efforts() {
     lines="$lines${lines:+ · }$(jq -r '"\(.step) \(.model) \(.effort) \(.fallback.effort // "none")"' <<<"$out")"
   done
   # Then
-  eq lines "ship gemini-4-neon medium medium · ship gemini-4-neon medium medium · ship opus high none · ship opus medium none · ship gemini-4-neon high high" "$lines"
+  eq lines "ship gemini-4-neon medium high · ship gemini-4-neon medium high · ship claude-fable-5-2 high none · ship claude-opus-5-5 high none · ship gemini-4-neon high high" "$lines"
 }
 
 t_rr_ready_to_build() {
@@ -113,7 +114,7 @@ t_rr_rate() {
   rr_go '["size/S"]'
   # Then
   has stdout '"effort":"medium"' "$out"
-  has stdout '"size":"S","rate":true}' "$out"
+  has stdout '"size":"S","tier":3,"rate":true}' "$out"
 }
 
 t_rr_set_effort_not_rated() {
@@ -165,7 +166,7 @@ t_rr_pick_beats_label() {
   # When
   rr_go '["size/S"]' -- --pick triage
   # Then
-  has stdout '"stage":"picked","step":"triage","stop":false,"model":"opus","model_from":"default","effort":"medium"' "$out"
+  has stdout '"stage":"picked","step":"triage","stop":false,"model":"claude-opus-5-5","model_from":"default","effort":"high"' "$out"
   has stdout '"reason":"you picked /triage"' "$out"
 }
 
@@ -175,7 +176,7 @@ t_rr_pick_ready_pr() {
   rr_go '["bug"]' OPEN '[]' "[$pr80]" -- --pick ready-pr
   # Then
   has stdout '"stage":"picked","step":"ready-pr","stop":false' "$out"
-  has stdout '"effort":"medium"' "$out"
+  has stdout '"effort":"high"' "$out"
   has stdout '"pr":"https://github.com/acme/app/pull/80"' "$out"
 }
 
@@ -187,6 +188,15 @@ t_rr_named_model_effort() {
   has stdout '"model":"sonnet","model_from":"set","effort":"low","effort_from":"set"' "$out"
 }
 
+t_rr_switch_off() {
+  # Given: the test tier file with the small-ship switch off, and an easy S ticket
+  sed 's/^Small-ship switch: .*/Small-ship switch: off/' "$tests_dir/fixtures/model-tiers.md" > "$PWD/tiers.md"
+  # When
+  TIERS="$PWD/tiers.md" rr_go '["size/S","difficulty/easy"]'
+  # Then
+  eq line "ship claude-opus-5-5 high null" "$(jq -r '"\(.step) \(.model) \(.effort) \(.fallback)"' <<<"$out")"
+}
+
 cases=(
   "closed comes first|t_rr_closed_first"
   "an epic gets no step|t_rr_epic"
@@ -196,6 +206,7 @@ cases=(
   "a seed starts grill|t_rr_seed"
   "an XXL ticket ships|t_rr_xxl_ships"
   "ship model and effort by size and difficulty|t_rr_ship_efforts"
+  "the switch off keeps small work in the harness|t_rr_switch_off"
   "ready-to-build keeps the difficulty effort|t_rr_ready_to_build"
   "an unrated ticket asks to be rated|t_rr_rate"
   "a set effort is not rated|t_rr_set_effort_not_rated"

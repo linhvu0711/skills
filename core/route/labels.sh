@@ -1,5 +1,5 @@
-# labels.sh: the label rule, the issue-kind and type rules, the allow-lists, the
-# analysis row, and the issue reader that the Router, the label writer
+# labels.sh: the label rule, the issue-kind and type rules, the allow-lists, and
+# the issue reader that the Router, job-model.sh, the label writer
 # answer-label.sh, run-in-t3's kickoff.sh, and the orchestrator's script share.
 # An issue's labels come from the Label store, ../github/label_store.py, as a
 # list of names. Source it; it defines values and functions and runs nothing.
@@ -123,6 +123,8 @@ ship_mode_list='review|ready|merge'
 difficulty_list='easy|medium|hard'
 # A ticket's types, the ones ../github/issue-rules.md § Types says when to use.
 type_list='feat|fix|docs|refactor|perf|test|chore|spike|task'
+# The main jobs: the steps a thread runs.
+step_list='ship|triage|grill|ready-pr|complete-task'
 # The steps a user may pick by name, as "triage it", over the labels.
 pick_list='triage|grill|ready-pr'
 # The steps a text, a problem or an idea with no issue, may start.
@@ -131,14 +133,6 @@ text_list='ship|triage|grill'
 size_list='XS|S|M|L|XL|XXL'
 # The words a proposal and an answer name a step by.
 route_list='grill|triage|ship|ready-pr|task|close|cut'
-
-# The analysis row: the model the Router gives every step.
-analysis_model=opus
-
-# The ship row: a /ship of a small size runs on this model, and falls back
-# to the analysis model.
-small_ship_sizes='XS|S|M'
-small_ship_model=gemini-4-neon
 
 # one_of <list> <word>: true when <word> is on the |-list.
 one_of() { [[ "$2" =~ ^($1)$ ]]; }

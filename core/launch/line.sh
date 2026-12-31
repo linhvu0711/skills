@@ -39,7 +39,6 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 . "$here/../github/gh.sh"
 . "$here/on.sh"
 . "$here/../die.sh"
-step_list='ship|triage|grill|ready-pr|complete-task'
 usage="usage: line.sh <issue-url> $step_list [#n ...] [on <pr|branch>] [--mode $ship_mode_list] [--pr <pr-url>] [--place <command>]
        line.sh <owner/repo> $text_list --text <file> [--mode $ship_mode_list]"
 lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }

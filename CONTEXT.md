@@ -21,7 +21,7 @@ A subagent that one skill owns. Its file is in `skills/<name>/agents/` and names
 _Avoid_: subagent config, custom agent, agent file
 
 **Tier**:
-How much a subagent's job needs from a model, from 1 to 4: 1 follows clear steps, 2 judges real code against a list, 3 reasons through unclear problems, 4 makes open design calls. `core/subagents/model-tiers.md` names each company's model at each tier.
+How much a job needs from a model, from 1 to 4: 1 follows clear steps, 2 judges real code against a list, 3 reasons through unclear problems, 4 makes open design calls. Each subagent and each main job the Router starts names one. `core/subagents/model-tiers.md` names each company's model at each tier.
 _Avoid_: level, model size
 
 **Small-ship switch**:
@@ -474,7 +474,7 @@ The issues a Run works through. It is fixed at the start, from a list, an epic, 
 _Avoid_: queue, backlog, scope
 
 **Router**:
-The shared script that reads one issue and gives the step its next thread runs, the model and effort that thread gets, and for small /ship work the Opus model it falls back to, or no step with the reason. Both run-in-t3 and the orchestrator use it, and /ship asks it for its own work.
+The shared script that reads one issue and gives the step its next thread runs, the model and effort that thread gets from the step's tier, and for small /ship work the model it falls back to, or no step with the reason. Both run-in-t3 and the orchestrator use it, and /ship asks it for its own work.
 _Avoid_: decider, dispatcher, kickoff
 
 **Proposal**:

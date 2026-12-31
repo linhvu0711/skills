@@ -78,8 +78,9 @@ fs_issue() {
 fs_in() {
   local th="$1" c="$2" r="$3"
   shift 3
+  case "$c" in start|resume) set -- --harness "${FS_HARNESS:-claude}" "$@" ;; esac
   cd "$T"
-  run env T3CODE_CLI_PATH="$T/bin/t3" KICKOFF_DEV_ROOT="$T/dev" KICKOFF_REPO_MAP="$T/map.tsv" \
+  run env MODEL_TIERS="$tests_dir/fixtures/model-tiers.md" T3CODE_CLI_PATH="$T/bin/t3" KICKOFF_DEV_ROOT="$T/dev" KICKOFF_REPO_MAP="$T/map.tsv" \
     ORCHESTRATE_HOME="$T/orchestrate" GIT_ALLOW_PROTOCOL=file bash "$F" "$c" "$r" --thread "$th" "$@"
 }
 
@@ -169,8 +170,8 @@ t_fs_start_uses_default_home() {
   fs_setup; fs_issue 42 OPEN '["size/L","difficulty/medium"]'
   # When
   cd "$T"
-  run env -u ORCHESTRATE_HOME HOME="$T" T3CODE_CLI_PATH="$T/bin/t3" KICKOFF_DEV_ROOT="$T/dev" KICKOFF_REPO_MAP="$T/map.tsv" \
-    GIT_ALLOW_PROTOCOL=file bash "$F" start acme/app --thread f1 --skill ship-set --name "#42" --env e1 42
+  run env -u ORCHESTRATE_HOME MODEL_TIERS="$tests_dir/fixtures/model-tiers.md" HOME="$T" T3CODE_CLI_PATH="$T/bin/t3" KICKOFF_DEV_ROOT="$T/dev" KICKOFF_REPO_MAP="$T/map.tsv" \
+    GIT_ALLOW_PROTOCOL=file bash "$F" start acme/app --thread f1 --skill ship-set --name "#42" --env e1 --harness claude 42
   # Then
   eq runs 1 "$(ls -1 "$T/.config/ship-runs/acme-app" 2>/dev/null | wc -l | tr -d ' ')"
 }
@@ -182,7 +183,7 @@ t_fs_ticket_starts_ship() {
   fs_go check acme/app
   # Then
   eq exit 0 "$code"
-  has stdout '"command":"ship","mode":"","model":"opus","model_from":"default","effort":"medium","effort_from":"default"' "$out"
+  has stdout '"command":"ship","mode":"","model":"claude-opus-5-5","model_from":"default","effort":"high","effort_from":"default"' "$out"
   has stdout '"message":"$ship --here #42"' "$out"
   has stdout '"thread_title":"#42 Export orders"' "$out"
   lacks stdout '"runtime_mode"' "$out"
@@ -245,12 +246,12 @@ fs_prs() {
 }
 
 t_fs_seed_starts_grill() {
-  # Given: a run of #42, open, labelled seed
-  fs_setup; fs_issue 42 OPEN '["seed"]'; fs_start 42
+  # Given: a run of #42, open, labelled seed, started from Codex
+  fs_setup; fs_issue 42 OPEN '["seed"]'; FS_HARNESS=codex fs_start 42
   # When
   fs_go check acme/app
   # Then
-  has stdout '"command":"grill","mode":"","model":"opus","model_from":"default","effort":"high"' "$out"
+  has stdout '"command":"grill","mode":"","model":"gpt-6.2-astra","model_from":"default","effort":"high"' "$out"
   has stdout '"message":"$grill #42"' "$out"
 }
 
@@ -426,8 +427,8 @@ t_fs_task_starts_complete_task() {
   fs_go check acme/app
   # Then
   has stdout '"command":"complete-task"' "$out"
-  has stdout '"model":"opus"' "$out"
-  has stdout '"effort":"medium"' "$out"
+  has stdout '"model":"claude-opus-5-5"' "$out"
+  has stdout '"effort":"high"' "$out"
   has stdout '"message":"$complete-task --ready #42"' "$out"
   has stdout '"thread_title":"#42 Export orders"' "$out"
   lacks stdout '"runtime_mode"' "$out"
@@ -1425,7 +1426,7 @@ t_fs_proposed_use_wins() {
   fs_go proposed acme/app 42 grill
   # Then
   eq exit 0 "$code"
-  eq stdout '{"ref":"acme/app#42","label":"#42","route":"grill","size":null,"model":"opus","effort":"max"}' "$out"
+  eq stdout '{"ref":"acme/app#42","label":"#42","route":"grill","size":null,"model":"claude-fable-5-2","effort":"max"}' "$out"
 }
 
 t_fs_answer_keeps_size() {
@@ -1447,7 +1448,7 @@ t_fs_ship_proposal_size_launches() {
   # Then
   eq exit 0 "$code"
   has stdout '"command":"ship","mode":"","model":"gemini-4-neon","model_from":"default","effort":"medium","effort_from":"default","reason":"size S"' "$out"
-  has stdout ',"fallback":{"model":"opus","effort":"medium"}}' "$out"
+  has stdout ',"fallback":{"model":"claude-opus-5-5","effort":"high"}}' "$out"
 }
 
 t_fs_label_wins_proposal_size() {
@@ -1458,7 +1459,7 @@ t_fs_label_wins_proposal_size() {
   fs_go check acme/app
   # Then
   eq exit 0 "$code"
-  has stdout '"model":"opus","model_from":"default","effort":"medium","effort_from":"default","reason":"size L"' "$out"
+  has stdout '"model":"claude-opus-5-5","model_from":"default","effort":"high","effort_from":"default","reason":"size L"' "$out"
 }
 
 t_fs_grill_answer_starts() {
@@ -1537,7 +1538,7 @@ t_fs_ready_to_build_ships() {
   # Then
   eq exit 0 "$code"
   has stdout '"message":"$ship --here #42"' "$out"
-  has stdout '"effort":"medium"' "$out"
+  has stdout '"effort":"high"' "$out"
   has stdout '"stage":"ticket"' "$out"
   eq chip refactor "$(fs_board -r '.issues[0].chip')"
 }

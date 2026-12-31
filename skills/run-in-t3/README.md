@@ -26,29 +26,29 @@ The agent asks one question, and starts nothing for that text, when it cannot ch
 
 The shared Router reads each issue's labels and open PRs and picks the skill, the model, and the effort. You can name `/triage`, `/grill`, or `/ready-pr` for an issue, as "triage 44", "grill it", or "ready the PR", and it beats the labels. A pick does not apply to a closed issue or to an epic itself, and `/ready-pr` needs one open PR:
 
-| Issue | Skill | Model | Effort |
-|---|---|---|---|
-| `bug` | `/triage` | opus | medium |
-| `seed` | `/grill` | opus | high |
-| one open PR closes it | `/ready-pr` on that PR | opus | medium |
-| `manual` | `/complete-task`, which posts what the task is and starts at once | opus | medium |
-| size XS to M, `difficulty/easy`, `/medium`, or none | `/ship` | gemini-4-neon | medium |
-| size XS to M, `difficulty/hard` | `/ship` | gemini-4-neon | high |
-| size L and up, `difficulty/easy`, `/medium`, or none | `/ship` | opus | medium |
-| size L and up, `difficulty/hard` | `/ship` | opus | high |
+| Issue | Skill | Tier |
+|---|---|---|
+| `bug` | `/triage` | 3 |
+| `seed` | `/grill` | 4 |
+| one open PR closes it | `/ready-pr` on that PR | 3 |
+| `manual` | `/complete-task`, which posts what the task is and starts at once | 3 |
+| `difficulty/easy`, `/medium`, or none | `/ship` | 3 |
+| `difficulty/hard` | `/ship` | 4 |
 
-A thread runs on the model in the table unless you name one. When Neon cannot run, or when Codex is out of quota or off in T3, the thread starts on Opus at the same effort. Codex counts because the helpers that check work try it first and Antigravity next: with Codex gone, they need the quota Neon would use. Each issue gets its own thread unless your words group `/ship` tickets, as "12 and 14 together". A grouped thread takes the sizes of its tickets added up and the hardest Difficulty among them. A ticket with no difficulty label is rated by a helper before its thread starts: the label goes in the Label store on this computer, and the two answers in a comment on the issue. Issues that need different skills each get their own thread, and when your words leave the grouping unclear, it asks before it starts anything.
+A tier gives a model and an effort for each harness, in [model-tiers.md](../../core/subagents/model-tiers.md). The thread runs in the harness of the chat that starts it. `/ship` work of size XS to M is the exception: the small-ship switch in that file names the harness and model it runs on, at effort high for a hard ticket and medium for the rest, or `off` for the rule above.
 
-An issue with no label that picks a skill gets a proposal: the skill it guesses, the effort, the reason, and a short quote from the issue. That issue does not start until you say yes, and plain text in the same request does not wait for it. Your yes goes in the Label store on this computer as a label (`bug`, `seed`, `manual`, or a size), not on the issue, so no skill has to guess that issue again.
+A model or effort you name wins over the tier. When the switch's model cannot run, the thread starts in your harness at the ticket's tier. The same goes for a switch on Antigravity when Codex is out of quota or off in T3. Codex counts because the helpers that check work try it first and Antigravity next: with Codex gone, they need the quota the switch would use. Each issue gets its own thread unless your words group `/ship` tickets, as "12 and 14 together". A grouped thread takes the sizes of its tickets added up and the hardest Difficulty among them. A ticket with no difficulty label is rated by a helper before its thread starts: the label goes in the Label store on this computer, and the two answers in a comment on the issue. Issues that need different skills each get their own thread, and when your words leave the grouping unclear, it asks before it starts anything.
+
+An issue with no label that picks a skill gets a proposal: the skill it guesses, the model and effort, the reason, and a short quote from the issue. That issue does not start until you say yes, and plain text in the same request does not wait for it. Your yes goes in the Label store on this computer as a label (`bug`, `seed`, `manual`, or a size), not on the issue, so no skill has to guess that issue again.
 
 A closed issue, a task that waits outside, and an issue with two open PRs get no thread, and the report says why.
 
 The chat gets one line per thread, one line per issue or text with no thread, and a last line that says whether the chat closes. The reason says when the skill is the agent's guess:
 
 ```
-#42 Login fails → #42 Login fails · /triage · opus medium (default) · bug
+#42 Login fails → #42 Login fails · /triage · claude-opus-5-6 medium (default) · bug
 #12 #14 Add CSV → #12 #14 Add CSV · /ship · gemini-4-neon medium (default) · size M of 2 tickets
-Export button does nothing → Export button does nothing · /triage · opus medium (default) · my guess: broken today
+Export button does nothing → Export button does nothing · /triage · claude-opus-5-6 medium (default) · my guess: broken today
 #16 Old idea · no thread, skipped
 Archiving this chat.
 ```
@@ -57,15 +57,15 @@ When nothing is left in the chat, the agent closes it in T3 so you do not have t
 
 The thread gets the command with issue numbers, not URLs: `/ship --here #12 #14`, `/triage #42`, or `/ready-pr #80`. If `gh` in that checkout sees another repo, as a fork clone can, it gets the full URLs.
 
-The script makes the repo a T3 project if it is not one yet. The agent starts each thread with T3's own tool, because `t3 thread start` cannot set the effort. Each thread runs on the newest T3 model of that name, in the permission mode of the chat that starts it. A `/ready-pr` thread starts in the worktree that holds the PR's branch when there is one. Your tree stays as it is: any branch, edits or not.
+The script makes the repo a T3 project if it is not one yet. The agent starts each thread with T3's own tool, because `t3 thread start` cannot set the effort. A short name you give, as `sonnet`, is the newest T3 model of that name. Each thread runs in the permission mode of the chat that starts it. A `/ready-pr` thread starts in the worktree that holds the PR's branch when there is one. Your tree stays as it is: any branch, edits or not.
 
 ## Needs
 
 - A T3 Code chat. The script runs the `t3` command that T3 names in `T3CODE_CLI_PATH`, or, when T3 leaves that unset, the running T3's own `t3`, found by the shared T3 lookup, [t3-cli.sh](../../core/subagents/t3-cli.sh).
 - `gh` (signed in), `git`, and `jq`.
-- `codex` (signed in) and `python3`, to see whether Codex has quota left. Without them, small `/ship` work stays on Neon.
+- `codex` (signed in) and `python3`, to see whether Codex has quota left. Without them, small `/ship` work goes where the switch says.
 - A main checkout the shared checkout resolver can find: the map `~/.config/kickoff/repos.tsv` (`owner/repo<TAB>path`, set `KICKOFF_REPO_MAP` to move it), the current folder, or a search under `~/development` (set `KICKOFF_DEV_ROOT` to change it).
-- The skills its threads start, installed for Claude Code: [ship](../ship/), [triage](../triage/), [grill](../grill/), [ready-pr](../ready-pr/), and [complete-task](../complete-task/).
+- The skills its threads start, installed for the harness each thread runs in: [ship](../ship/), [triage](../triage/), [grill](../grill/), [ready-pr](../ready-pr/), and [complete-task](../complete-task/).
 
 ## Fits with
 

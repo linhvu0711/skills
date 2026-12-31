@@ -29,22 +29,22 @@ Each issue gets a thread, titled with its number and title as `#42 Export orders
 | unlabeled | none of the above | the one you answer to the orchestrator's proposal, or none |
 | done | closed | none |
 
-The orchestrator proposes a skill for each unlabeled issue, in one list in its thread: the proposal, the model and effort its thread would get, the reason, and a quote from the issue. For an issue it would ship, it also reads the code the issue touches and gives a size by the [size rules](../../core/sizing/size.md), with the facts behind it, such as `S: one path, about 4 files`. Its Difficulty picks the effort. A ticket with no difficulty label is rated by a helper before its thread starts: the label goes in the Label store on this computer, and the two answers in a comment on the issue. A helper that fails starts the thread as an unrated ticket, at medium: on Neon for size M or smaller, on Opus for L and up. Answer the whole list in one reply, such as `all yes, but #14 is grill`, or `skip #15`. An answered issue starts as soon as it is free. Your answer goes in the Label store on this computer as a label, not on the issue: `bug` for triage, `seed` for grill, the size label for ship, and `manual` for a task, which starts `/complete-task`. A `close` answer starts nothing and is yours. Change your answer, and the label the orchestrator wrote for the old one comes off; a label added another way stays. An issue whose labels already pick a step, as one sized meanwhile, gets no label. A label the store cannot write is named in the thread, and the thread starts anyway. Change a proposal to `#14 ship`, and the orchestrator sizes it from the code first. Answers live in the state file, so `/ship-set resume` keeps them. A ticket of any size ships, XXL too. An issue whose parts can ship on their own gets the proposal `Cut it with /file-epic` and starts nothing.
+The orchestrator proposes a skill for each unlabeled issue, in one list in its thread: the proposal, the model and effort its thread would get, the reason, and a quote from the issue. For an issue it would ship, it also reads the code the issue touches and gives a size by the [size rules](../../core/sizing/size.md), with the facts behind it, such as `S: one path, about 4 files`. Its Difficulty helps pick the tier. A ticket with no difficulty label is rated by a helper before its thread starts: the label goes in the Label store on this computer, and the two answers in a comment on the issue. A helper that fails starts the thread as an unrated ticket, which counts as one that is not hard. Answer the whole list in one reply, such as `all yes, but #14 is grill`, or `skip #15`. An answered issue starts as soon as it is free. Your answer goes in the Label store on this computer as a label, not on the issue: `bug` for triage, `seed` for grill, the size label for ship, and `manual` for a task, which starts `/complete-task`. A `close` answer starts nothing and is yours. Change your answer, and the label the orchestrator wrote for the old one comes off; a label added another way stays. An issue whose labels already pick a step, as one sized meanwhile, gets no label. A label the store cannot write is named in the thread, and the thread starts anyway. Change a proposal to `#14 ship`, and the orchestrator sizes it from the code first. Answers live in the state file, so `/ship-set resume` keeps them. A ticket of any size ships, XXL too. An issue whose parts can ship on their own gets the proposal `Cut it with /file-epic` and starts nothing.
 
-An issue starts only when every issue that blocks it is closed. The Router, `../../core/route/router.sh`, picks the stage, the skill, the model, and the effort, and you can name a model or effort that wins. When Neon cannot run, or when Codex is out of quota or off in T3, the thread starts on Opus at the same effort:
+An issue starts only when every issue that blocks it is closed. The Router, `../../core/route/router.sh`, picks the stage, the skill, the model, and the effort, and you can name a model or effort that wins:
 
-| Issue | Model | Effort |
-|---|---|---|
-| `/ship`, size XS to M, `difficulty/easy`, `/medium`, or none | gemini-4-neon | medium |
-| `/ship`, size XS to M, `difficulty/hard` | gemini-4-neon | high |
-| `/ship`, size L and up, `difficulty/easy`, `/medium`, or none | opus | medium |
-| `/ship`, size L and up, `difficulty/hard` | opus | high |
-| `/triage` | opus | medium |
-| `/grill` | opus | high |
-| `/ready-pr` | opus | medium |
-| `/complete-task` | opus | medium |
+| Issue | Tier |
+|---|---|
+| `/grill` | 4 |
+| `/ship`, `difficulty/hard` | 4 |
+| `/ship`, `difficulty/easy`, `/medium`, or none | 3 |
+| `/triage` | 3 |
+| `/ready-pr` | 3 |
+| `/complete-task` | 3 |
 
- Each issue gets one thread per stage. When triage turns a bug into a fix ticket, the next check starts `/ship` on it. New sub-issues and the follow-ups `/ready-pr` lists in a PR body join the set by themselves.
+A tier gives a model and an effort for each harness, in [model-tiers.md](../../core/subagents/model-tiers.md), and a thread runs in the harness of the orchestrator's chat. `/ship` work of size XS to M is the exception: it goes where the small-ship switch in that file says, or by the rule above when the switch is `off`. When the switch's model cannot run, the thread starts in the orchestrator's harness at the ticket's tier. The same goes for a switch on Antigravity when Codex is out of quota or off in T3.
+
+Each issue gets one thread per stage. When triage turns a bug into a fix ticket, the next check starts `/ship` on it. New sub-issues and the follow-ups `/ready-pr` lists in a PR body join the set by themselves.
 
 A board page shows the run while it goes: four columns (Shape, Build, Review, Done), each one scrolling on its own, an orange YOU strip on each card that waits for you with what to do, a blue dot on each running thread, and buttons to its thread and PR. Its tab shows a small board icon and the run's name, so two runs of one repo have two tabs you can tell apart. The orchestrator thread posts its link at the start and on `/ship-set resume`. It reads only; you steer the run in the orchestrator thread.
 

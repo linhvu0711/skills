@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # router.sh: the Router. It reads one issue and gives the step its next
-# thread runs and the effort, or no step and the reason. run-in-t3 and the
+# thread runs, on which model and effort, or no step and the reason. run-in-t3 and the
 # orchestrator ask it; it never calls GitHub, so a caller that holds many
 # issues reads them once and asks for each.
 #
-# Usage: router.sh [--pick <step>] [--answer <word>] [--size XS|S|M|L|XL|XXL] [--total XS|S|M|L|XL|XXL|none] [--difficulty easy|medium|hard] [--model M] [--effort E] < <issue json>
+# Usage: router.sh [--harness claude|codex|antigravity] [--pick <step>] [--answer <word>] [--size XS|S|M|L|XL|XXL] [--total XS|S|M|L|XL|XXL|none] [--difficulty easy|medium|hard] [--model M] [--effort E] < <issue json>
 #
 # stdin: one issue in the shape GitHub's GraphQL API gives it, with its
 # labels from the Label store as a list of names: number, state, labels
@@ -19,7 +19,10 @@
 # labels.sh, and --size goes with --answer ship. An answer counts only when
 # no label routes the issue: a label always wins. --difficulty is the level a
 # caller rated and holds; a difficulty label wins over it. --model and
-# --effort are the user's, and win over the row. --total is the size of the
+# --effort are the user's, and win over the job's own, which job-model.sh
+# gives for --harness, the harness the asking chat runs in. A caller that asks
+# only for the stage or the step names no harness, and gets a null model,
+# effort, and fallback. --total is the size of the
 # work a /ship thread runs, given by a caller that groups tickets; none means
 # a ticket's size is unknown.
 #
@@ -37,13 +40,15 @@
 #   none of these               unlabeled no step: propose one
 #
 # Exit 0: one JSON line: stage, step, stop, model, model_from, effort,
-# effort_from, reason, pr; fallback and size on a ship line only: fallback
-# is null or the model and effort to run on when the model cannot; and
+# effort_from, reason, pr; fallback, size, and tier on a ship line only:
+# fallback is null or the model and effort to run on when the model cannot,
+# and tier is job-model.sh's; and
 # rate: true, only then, for a sized ticket to ship that has no Difficulty
 # and no set effort, so the caller rates it first. A null step has null model and effort. stop is
 # true when a step should run and cannot, so the caller shows the reason as
 # a wait: two or more open PRs, or a ready-pr pick or answer with no open PR.
-# Exit 1: jq is not installed, `stop: jq is not installed` on stderr.
+# Exit 1: jq is not installed, or job-model.sh has no model for the job,
+# `stop: <why>` on stderr.
 # Exit 64: a wrong command line, or stdin that is not one issue, with the
 # usage after the reason on stderr.
 set -euo pipefail
@@ -53,13 +58,14 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 . "$here/labels.sh"
 
 . "$here/../die.sh"
-usage="usage: router.sh [--pick $pick_list] [--answer $route_list] [--size $size_list] [--total $size_list|none] [--difficulty $difficulty_list] [--model M] [--effort E] < <issue json>"
+usage="usage: router.sh [--harness claude|codex|antigravity] [--pick $pick_list] [--answer $route_list] [--size $size_list] [--total $size_list|none] [--difficulty $difficulty_list] [--model M] [--effort E] < <issue json>"
 
 command -v jq >/dev/null || die "jq is not installed"
 
-pick=""; answer=""; size=""; total=""; given_level=""; set_model=""; set_effort=""
+harness=""; pick=""; answer=""; size=""; total=""; given_level=""; set_model=""; set_effort=""
 while [ $# -gt 0 ]; do
   case "$1" in
+    --harness) [ -n "${2:-}" ] || die_usage "$usage" "--harness needs a name"; harness="$2"; shift 2 ;;
     --pick)
       one_of "$pick_list" "${2:-}" || die_usage "$usage" "--pick must be $(spelled "$pick_list"), got: ${2:-nothing}"
       pick="$2"; shift 2 ;;
@@ -105,42 +111,30 @@ esac
 prs="$(jq -r '(.closedByPullRequestsReferences.nodes // [])[] | select(.state == "OPEN") | .url' <<<"$issue")"
 pr_count="$(jq '[(.closedByPullRequestsReferences.nodes // [])[] | select(.state == "OPEN")] | length' <<<"$issue")"
 
-# effort_of <step>: the effort row for a step. A ship's comes from the
-# ticket's Difficulty, medium when it has none, on either ship model.
-effort_of() {
-  case "$1" in
-    ship)
-      case "$level" in hard) echo high ;; *) echo medium ;; esac ;;
-    grill) echo high ;;
-    triage|ready-pr|complete-task) echo medium ;;
-  esac
+# job_for <step>: job-model.sh's line for the step, at the ship's size and
+# the ticket's Difficulty.
+job_for() {
+  bash "$here/job-model.sh" "$harness" "$1" ${ship_size:+--size "$ship_size"} ${level:+--difficulty "$level"}
 }
 
 # out <stage> <step> <reason> [stop] [pr]: the line, with the model and
-# effort for a step.
+# effort for a step. A model the user named has no fallback, and an effort
+# they named goes on the fallback too.
 out() {
-  local model="" effort="" model_from="" effort_from="" fb_model="" fb_effort="" rate=false
-  if [ -n "$2" ]; then
-    model="$analysis_model"; model_from=default
-    effort="$(effort_of "$2")"; effort_from=default
-    if [ -n "$set_effort" ]; then effort="$set_effort"; effort_from=set; fi
-    if [ -n "$set_model" ]; then
-      model="$set_model"; model_from=set
-    elif [ "$2" = ship ] && one_of "$small_ship_sizes" "$ship_size"; then
-      fb_model="$model"; fb_effort="$effort"
-      model="$small_ship_model"
-    fi
-  fi
+  local job=null rate=false
+  if [ -n "$2" ] && [ -n "$harness" ]; then job="$(job_for "$2")" || exit; fi
   if [ "$1" = ticket ] && [ "$2" = ship ] && [ -n "$label_size" ] && [ -z "$level" ] && [ -z "$set_effort" ]; then rate=true; fi
   jq -cn --arg stage "$1" --arg step "$2" --arg reason "$3" --arg stop "${4:-false}" --arg pr "${5:-}" \
-    --arg model "$model" --arg model_from "$model_from" --arg effort "$effort" --arg effort_from "$effort_from" \
-    --arg fb_model "$fb_model" --arg fb_effort "$fb_effort" --arg ship_size "$ship_size" \
+    --argjson job "$job" --arg set_model "$set_model" --arg set_effort "$set_effort" --arg ship_size "$ship_size" \
     --argjson rate "$rate" \
     'def n: if . == "" then null else . end;
-     {stage: $stage, step: ($step | n), stop: ($stop == "true"), model: ($model | n), model_from: ($model_from | n),
-      effort: ($effort | n), effort_from: ($effort_from | n), reason: $reason, pr: ($pr | n)}
-     + (if $step == "ship" then {fallback: (if $fb_model == "" then null else {model: $fb_model, effort: $fb_effort} end),
-          size: ($ship_size | n)} else {} end)
+     def pick($set; $own): if $step == "" then [null, null] elif $set != "" then [$set, "set"]
+       elif $own == null then [null, null] else [$own, "default"] end;
+     pick($set_model; $job.model) as [$model, $model_from] | pick($set_effort; $job.effort) as [$effort, $effort_from]
+     | {stage: $stage, step: ($step | n), stop: ($stop == "true"), model: $model, model_from: $model_from,
+      effort: $effort, effort_from: $effort_from, reason: $reason, pr: ($pr | n)}
+     + (if $step == "ship" then {fallback: (if $set_model != "" or $job.fallback == null then null else $job.fallback | .effort = pick($set_effort; .effort)[0] end),
+          size: ($ship_size | n), tier: $job.tier} else {} end)
      + (if $rate then {rate: true} else {} end)'
   exit 0
 }

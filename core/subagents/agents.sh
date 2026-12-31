@@ -108,12 +108,13 @@ esac
 # These modes read no agent file, so a caller's stdin stays its own.
 case "$mode" in orders|in-use|tiers|model|small-ship) exec </dev/null ;; esac
 
+# Bash 3.2 counts quotes inside this <( ): keep each ' in the awk text paired.
 LC_ALL=C awk -v mode="$mode" -v harness="$harness" -v marker="$marker" -v tiers="$tiers" -v file="${file:-}" -v tier="${tier:-}" -f "$here/../frontmatter.awk" -f <(cat <<'AWK'
   function problem(n, s) { probs[++np] = n ": " s }
   # read_tiers: the three tables of the tier file. getline keeps stdin for
   # frontmatter.awk. tt_rows[t] counts the rows of table t, whose header is
   # tt_head[t, i], at line tt_hnr[t], and whose row r is tt_cell[t, r, i], of
-  # tt_n[t, r] cells at line tt_nr[t, r]. The switch's value is switch_to, at
+  # tt_n[t, r] cells at line tt_nr[t, r]. switch_to is the value of the switch, at
   # line switch_nr.
   function read_tiers(  line, ln, n, c, k, t, in_t, r) {
     while ((getline line < tiers) > 0) { ln++
