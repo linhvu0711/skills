@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # line.sh: the launch line for one thread: the checkout it runs in and its
-# first message. The orchestrator asks it after the Router picked the step;
-# launch-t3.md then starts the thread from the line.
+# first message. The orchestrator and run-in-t3's kickoff.sh ask it after the
+# Router picked the step; launch-t3.md then starts the thread from the line.
 #
 # Usage: line.sh <issue-url> <step> [#n ...] [on <pr|branch>] [--mode review|ready|merge] [--pr <pr-url>] [--place <command>]
 #        line.sh <owner/repo> <step> --text <file> [--mode review|ready|merge]

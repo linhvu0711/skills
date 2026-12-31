@@ -1,6 +1,7 @@
 # labels.sh: the label rule, the issue-kind and type rules, the allow-lists, and
-# the issue reader that the Router, job-model.sh, the label writer
-# answer-label.sh, run-in-t3's kickoff.sh, and the orchestrator's script share.
+# the issue reader that the Router, job-model.sh, the writers answer-label.sh
+# and rate.sh, line.sh, run-in-t3's kickoff.sh, and the orchestrator's script
+# share.
 # An issue's labels come from the Label store, ../github/label_store.py, as a
 # list of names. Source it; it defines values and functions and runs nothing.
 # read_repo needs ../github/gh.sh sourced too, and size_arg, answer_size, and

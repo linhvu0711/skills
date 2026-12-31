@@ -1,6 +1,6 @@
 # Issue rules
 
-Shared by `file-issue` and `file-epic`; `capture` follows § Written for a stranger and the label names. One issue here is a **ticket**: a unit of work an agent can pick up cold, in a fresh context window, and ship as one PR. The one exception is a `task`: work a person does cold in a platform outside the repo, and reports back. Everything below serves those two readers.
+`file-issue` and `file-epic` follow this file whole. `capture` follows § Written for a stranger and the label names; the other skills and the core files that size, rate, plan, or build a ticket read the sections they name. One issue here is a **ticket**: a unit of work an agent can pick up cold, in a fresh context window, and ship as one PR. The one exception is a `task`: work a person does cold in a platform outside the repo, and reports back. Everything below serves those two readers.
 
 ## Vocabulary
 

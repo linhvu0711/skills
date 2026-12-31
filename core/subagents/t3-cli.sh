@@ -4,7 +4,8 @@
 # run, whether or not one is on PATH. Some T3 builds set no T3CODE_CLI_PATH:
 # then it is the t3 of the version $T3CODE_HOME/runtime/service-state.json
 # names as activeVersion, since runtime/versions/ can also hold an update that
-# is not running yet. Shared by orchestrate.sh and run-in-t3's kickoff.sh.
+# is not running yet. Shared by orchestrate.sh, the set skills' run.md,
+# project.sh, run-in-t3's kickoff.sh, and the subagent gate.
 #
 #   t3-cli.sh
 #

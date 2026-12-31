@@ -21,7 +21,7 @@ How each harness does a step a skill names. The rule for when to take a step is 
 
 T3 Code starts a subagent in any harness it runs, whatever harness you run in. You are in T3 when T3's `delegate_task` is in your tools, under any name that ends in `delegate_task`: a harness puts its server's name in front, as Antigravity lists `mcp_t3-code_delegate_task`. A tool your harness loads late counts too: look it up by that name once before you decide it is not there.
 
-- `orchestrator_capabilities` lists each place by its display name (Claude, Codex, Antigravity), with its `providerInstanceId`, its models, and each model's effort option: `effort` for Claude, `thought_level` for Antigravity.
+- `orchestrator_capabilities` lists each place by its display name (Claude, Codex, Antigravity), with its `providerInstanceId`, its models, and each model's effort option: `effort` for Claude, `reasoningEffort` for Codex, `thought_level` for Antigravity.
 - A place is off when its entry has `canRunChildTask: false`, or a constraint such as `Provider instance is disabled.`
 - `delegate_task` takes `target` as `{providerInstanceId, model, options: {<effort option>: <effort>}}`, and the `task` as `facts.md` § Skill agents builds it. Follow the `next` it returns for the answer.
 - A helper started through T3 takes no follow-up message. A step that sends a helper more work, such as a walk again or a look again, starts a new `delegate_task` with the same brief and the new part.

@@ -17,8 +17,9 @@
 # A new worktree goes to
 # ${WORKTREES_ROOT:-$HOME/development/worktrees}/<owner>/<repo>/<branch>, with
 # every `/` in the branch written as `-`. Shared by /build-and-prove, /grill,
-# and /ready-pr through worktree.md, /run-in-t3, restack.sh,
-# prune-worktrees.sh, orchestrate.sh, and audit-agent-sessions's github.py.
+# and /ready-pr through worktree.md, launch-t3.md, line.sh, move-branch.sh,
+# orchestrate.sh, the read count, and the skills clean-worktrees,
+# explain-why, and audit-agent-sessions.
 #
 # - A worktree of the repo is on the branch, clean, in any folder: reused.
 # - The branch exists locally: the worktree checks it out.

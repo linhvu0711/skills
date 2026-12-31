@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # agents.sh: the one reader of a skill agent's tier and of the tier file.
-# check.sh asks it for a file's problems; link.sh asks it for the file each
-# harness reads.
+# check.sh asks it for a file's problems, link.sh for the file each harness
+# reads, the subagent gate for an agent's tools and start, and job-model.sh,
+# sync-harnesses, and /check-models for the tiers.
 #
 #   agents.sh check skills/<name>/agents/<agent>.md < <its text>
 #   agents.sh render <harness> <marker> < skills/<name>/agents/<agent>.md
+#   agents.sh tools < skills/<name>/agents/<agent>.md
 #   agents.sh start <harness> < skills/<name>/agents/<agent>.md
 #   agents.sh tries <harness> < skills/<name>/agents/<agent>.md
 #   agents.sh orders <harness>
