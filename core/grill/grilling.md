@@ -62,7 +62,7 @@ Most of the tree comes from the work. A few branches are missed by reflex, and a
 | What is near but out | `file-issue` Scope Out |
 | Files, seams, schema or API change, migrations, packages touched | `file-issue` size; `file-epic` cutting |
 | For work over one ticket: what gates what | `file-epic` phases and edges |
-| Terms | `CONTEXT.md`, per `domain-modeling.md` |
+| Terms | `CONTEXT.md`, per `../../skills/grill/references/domain-modeling.md` |
 
 Bugs and slow things are not grilled from scratch. `/triage` finds the cause first and says whether a grill is needed. When it is, the tree starts from the open decision it named.
 

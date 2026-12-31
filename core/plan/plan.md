@@ -280,7 +280,7 @@ The page draws it as a file tree under Blast radius. `../../skills/make-plan/scr
 
 ### Facts
 
-Every command is read from CI config, package scripts, or the README, never guessed. `Open` says how the executor reaches the UI from a fresh machine: a URL after `Run`, a window that appears, a command to type in a terminal of the size `Screen` names. `Platform` and `Screen` fit the executor as `../../skills/make-plan/references/executor.md` describes it; its screen is 1024x768, so a wide layout needs a scroll or zoom step in the walk. A web walk on the linux Sandbox opens its page with the browser starter, `walk-browser <url> --viewport-size=1432,795`, at laptop size, and `--viewport-size=390,664` at phone size, the page of an iPhone 13 or 14. The browser draws 4 px on each side of the page and 85 px of bars, and the taskbar takes 20 px of the 1440x900 screen, so a wider page runs off the right and a taller one under the taskbar, and the video hides that part. A web walk on the macos Sandbox, 1280x800, uses `--viewport-size=1200,580` at laptop size and `--viewport-size=390,580` at phone size: the window opens 53 px from the top, the browser bars take 80 px, and the Dock ends the free area at 726 to 729 px, and macOS shrinks a taller window, which cuts the page. `../../skills/make-plan/scripts/build_page.py` refuses a `--viewport-size` over 1432x795 on linux, and over 1200x580 for `Platform: macos-outpost`.
+Every command is read from CI config, package scripts, or the README, never guessed. `Open` says how the executor reaches the UI from a fresh machine: a URL after `Run`, a window that appears, a command to type in a terminal of the size `Screen` names. `Platform` and `Screen` fit the executor as `../../skills/make-plan/references/executor.md` describes it: `Screen` is the size that file gives for the executor and the platform, and a wider layout needs a scroll or zoom step in the walk. A web walk on the linux Sandbox opens its page with the browser starter, `walk-browser <url> --viewport-size=1432,795`, at laptop size, and `--viewport-size=390,664` at phone size, the page of an iPhone 13 or 14. The browser draws 4 px on each side of the page and 85 px of bars, and the taskbar takes 20 px of the 1440x900 screen, so a wider page runs off the right and a taller one under the taskbar, and the video hides that part. A web walk on the macos Sandbox, 1280x800, uses `--viewport-size=1200,580` at laptop size and `--viewport-size=390,580` at phone size: the window opens 53 px from the top, the browser bars take 80 px, and the Dock ends the free area at 726 to 729 px, and macOS shrinks a taller window, which cuts the page. `../../skills/make-plan/scripts/build_page.py` refuses a `--viewport-size` over 1432x795 on linux, and over 1200x580 for `Platform: macos-outpost`.
 
 ### Proved
 
@@ -404,12 +404,12 @@ Written by `../../skills/make-plan/SKILL.md` step 9, only when a checker ran and
 
 ## Done
 
-The plan is done when every line below holds. A miss sends you back to facts or forks.
+The plan is done when every line below holds. A miss sends you back to facts or forks. `../../skills/make-plan/scripts/build_page.py` checks each block's form and limits, so no line here repeats them.
 
-- Every `Proved` line has its fact, what ran, the day, and a `Used by` that names a slice, a walk, or a `Decided` line. Every probe left the checkout's status as step 1 found it, and removed its own worktree.
+- Every `Used by` in `Proved` names a slice, a walk, or a `Decided` line. Every probe left the checkout's status as step 1 found it, and removed its own worktree.
 - Every doc the facts round or a probe named is a `Docs` line in a slice, a `Decided` line that says why it stays, or an `Out of scope` line when it covers code no slice touches. A slice whose change makes a doc stale carries its `Docs` line.
 - Every Done-when line has a Proof row; every row has a new test, an existing test, a one-time check, or a stated reason why none of them can see it; every row on a screen also has a walk, or says `none: under 1 s, no hook` (§ UI walks).
-- The new tests were picked once for the whole PR (§ New tests): each guards a break that costs something and could really happen and that no other test catches, sits in the slice that makes it pass, and has its line with how the break happens and its harm in the Review. Every slice with no new test, a delete slice apart, has a `Check:` line.
+- The new tests were picked once for the whole PR (§ New tests): each guards a break that costs something and could really happen and that no other test catches, sits in the slice that makes it pass, and its line in the Review says how the break happens and its harm. Every slice with no new test, a delete slice apart, has a `Check:` line.
 - Every seam is at a `file:line` seen this session, or at a file an earlier slice adds.
 - Every `Then` is a literal.
 - Every test green before its own change has a `Mutate:` line with a `file:line` and one edit; no test has both `Mutate:` and `Red:`; every race test has one of the two.
@@ -429,16 +429,15 @@ The plan is done when every line below holds. A miss sends you back to facts or 
 - Every command in Facts came from CI, scripts, or README.
 - `Standards` names where the rules live, the Standard first when the repo has one; every `Change` follows them, copies the way the Standard names where the code shows an `Old way:`, and adds no second way for a job under its `One way for each job`; a rule the copied line breaks is quoted.
 - Every slice on a screen names its mockup frame and the component or screen it copies; every open look choice is under `Decided`.
-- Every walk step names an exact label, route, key, or element, and does one action, a typed command alone; every walk has a `Setup` of backticked commands or `none`, and a `Must not`; each `See` item is visible at the `Screen` size in the `Setup` state and names no value that follows the real clock; a terminal walk's `Must not` names screen text, never `stderr` or `stdout`; no two walks end in the same picture; every walk is named in a Proof row, and the row and the walk agree on which line it proves.
-- Every walk has a `Before` line: `none`, `as walk n` for an earlier walk that names steps, or steps that work on the base and the exact state they reach.
+- Every walk step names an exact label, route, key, or element, and does one action; every walk has a `Must not`; each `See` item is visible at the `Screen` size in the `Setup` state and names no value that follows the real clock; no two walks end in the same picture; every walk is named in a Proof row, and the row and the walk agree on which line it proves.
+- Every walk's `Before` that names steps works on the base and says the exact state they reach.
 - Every walk is in exactly one video; no two videos share a `Setup`; every walk's Proof row names its video and step.
 - No Open line remains. Every big fork was put to the user and answered.
 - Every `Decided` line marked `(hard to undo)` names the `file:line` that settles it, and the Review lists it under `Choices`.
 - Every dependency a `Change` adds or bumps was asked as a big fork, and its `Decided` line is marked `(user)`.
 - Gates name the existing tests on the touched seams.
-- A `perf` plan: the `Perf` block has all four lines, its `Pass rule` names a run count of at least 5, and the Proof row of the Target line names the `Command`.
+- A `perf` plan: its `Pass rule` names a run count of at least 5, and the Proof row of the Target line names the `Command`.
 - A plan of several tickets: its `Tickets:` line lists every ticket, in an order that respects every `Blocked by` edge.
-- The Review block has every part, each in its limit: `Change`, `Approach`, `In`, and `Out`; `Blast radius` all six lines; `Choices` every big fork and its `Decided` lines; `Risks`; `Works when` one line per Proof row; `New tests` one line per new test, or `none`.
+- The Review's `Choices` lists every big fork.
 - A `fix` or `refactor` issue: every rule of § Type variants for its type holds.
-- The Change map block is there: a map, or the `None` line when no part, job, or flow changes. A map is within its part limit, each part with a job, a `Change`, and a free `Grid` cell outside other groups' areas; names, jobs, and flow labels fit their limits; every part but an `outside` one has an `At`; every `same` part is touched by a changed flow; every flow names what moves.
-- The File changes block is there: one row per file a `Change` or `Docs` line adds, edits, deletes, or moves, never a file a line only copies from; each row names every slice that changes it, and each of those slices names the file.
+- File changes has one row per file a `Change` or `Docs` line adds, edits, deletes, or moves, never a file a line only copies from, and each row names every slice that changes it.
