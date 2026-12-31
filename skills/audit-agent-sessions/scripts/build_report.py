@@ -21,8 +21,14 @@ _spec.loader.exec_module(pages)
 
 
 KEYS = ["repo", "scope", "window", "counts", "read", "items", "cards", "questions", "escapes", "top_why"]
-STRENGTH = {"Strong": "hit-strong", "Worth exploring": "hit-amber", "Speculative": "hit-slate",
-            "One-time": "hit-one", "Tip": "hit-one"}
+ONCE = ("hit-one", "bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-100")
+# Per badge, the class of its dot and the classes of its chip.
+BADGES = {"Strong": ("hit-strong", "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-100"),
+          "Worth exploring": ("hit-amber", "bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-100"),
+          "Speculative": ("hit-slate", "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-100"),
+          "One-time": ONCE, "Tip": ONCE}
+LEGEND = [("dot hit-strong", "strong"), ("dot hit-amber", "worth exploring"), ("dot hit-slate", "speculative"),
+          ("dot hit-one", "one-time or tip"), ("dot", "not seen in that item")]
 
 
 def problems(cards):
@@ -38,7 +44,7 @@ def problems(cards):
         ids.add(item["id"])
     for card in cards["cards"]:
         name = f'card "{card.get("title")}"'
-        if card.get("badge") not in STRENGTH:
+        if card.get("badge") not in BADGES:
             yield f'{name}: badge "{card.get("badge")}" is not Strong, Worth exploring, Speculative, One-time, or Tip'
         for item in card.get("items", []):
             if item not in ids:
@@ -83,16 +89,13 @@ def column_head(item):
 
 def header(cards):
     read = "".join(f"<p>{line}</p>" for line in cards["read"])
+    legend = "\n".join(f'      <span class="flex items-center gap-2"><span class="{dot}"></span>{label}</span>' for dot, label in LEGEND)
     mono = " · ".join(escape(cards[key]) for key in ("scope", "window", "counts"))
     return f"""  <header class="space-y-3">
     <h1 class="font-serif text-3xl">Retro report: {escape(cards["repo"])}</h1>
     <p class="font-mono text-sm muted">{mono}</p>
     <div class="flex flex-wrap gap-4 text-xs uppercase tracking-wider muted">
-      <span class="flex items-center gap-2"><span class="dot hit-strong"></span>strong</span>
-      <span class="flex items-center gap-2"><span class="dot hit-amber"></span>worth exploring</span>
-      <span class="flex items-center gap-2"><span class="dot hit-slate"></span>speculative</span>
-      <span class="flex items-center gap-2"><span class="dot hit-one"></span>one-time or tip</span>
-      <span class="flex items-center gap-2"><span class="dot"></span>not seen in that item</span>
+{legend}
     </div>
     <details class="text-sm">
       <summary class="muted">What was read</summary>
@@ -105,7 +108,7 @@ def header(cards):
 def hits(card, cols):
     """Per column, the card's strength class when the card came from that item, else ""."""
     have = set(card["items"])
-    return [STRENGTH[card["badge"]] if item["id"] in have else "" for item in cols]
+    return [BADGES[card["badge"]][0] if item["id"] in have else "" for item in cols]
 
 
 def overview_rows(cards, cols):
@@ -137,13 +140,6 @@ def strip(card, cols, read):
       </div>"""
 
 
-CHIP = {"Strong": "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-100",
-        "Worth exploring": "bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-100",
-        "Speculative": "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-100",
-        "One-time": "bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-100",
-        "Tip": "bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-100"}
-
-
 def chips(card):
     tags = [escape(card["kind"])]
     if card.get("open"):
@@ -154,7 +150,7 @@ def chips(card):
         tags.append(f'rule did not hold · {escape(card["held"])}')
     if card.get("home_unknown"):
         tags.append(f'home unknown ({escape(card["home_unknown"])})')
-    badge = f'        <span class="rounded-full px-2 py-0.5 {CHIP[card["badge"]]}">{escape(card["badge"])}</span>'
+    badge = f'        <span class="rounded-full px-2 py-0.5 {BADGES[card["badge"]][1]}">{escape(card["badge"])}</span>'
     return "\n".join([badge] + [f'        <span class="rounded-full px-2 py-0.5 border">{tag}</span>' for tag in tags])
 
 
@@ -228,27 +224,26 @@ def cards_section(cards):
     return '\n  <section id="cards" class="space-y-12">\n' + "\n".join(out) + "\n  </section>\n"
 
 
+def bullets(slug, title, lines):
+    items = "".join(f"<li>{line}</li>" for line in lines)
+    return f"""
+  <section id="{slug}" class="space-y-3">
+    <h2 class="font-serif text-2xl">{title}</h2>
+    <ul class="list-disc pl-5 space-y-1">{items}</ul>
+  </section>
+"""
+
+
 def questions(cards):
     if not cards["questions"]:
         return ""
-    lines = "".join(f'<li>{q["text"]} <span class="text-xs muted">{escape(q["item"])} · {escape(q["where"])}</span></li>'
-                    for q in cards["questions"])
-    return f"""
-  <section id="open-questions" class="space-y-3">
-    <h2 class="font-serif text-2xl">Open questions</h2>
-    <ul class="list-disc pl-5 space-y-1">{lines}</ul>
-  </section>
-"""
+    return bullets("open-questions", "Open questions",
+                   [f'{q["text"]} <span class="text-xs muted">{escape(q["item"])} · {escape(q["where"])}</span>'
+                    for q in cards["questions"]])
 
 
 def escapes(cards):
-    lines = "".join(f"<li>{escape(line)}</li>" for line in cards["escapes"]["lines"])
-    return f"""
-  <section id="escapes" class="space-y-3">
-    <h2 class="font-serif text-2xl">Escapes</h2>
-    <ul class="list-disc pl-5 space-y-1">{lines}</ul>
-  </section>
-"""
+    return bullets("escapes", "Escapes", [escape(line) for line in cards["escapes"]["lines"]])
 
 
 def top_pick(cards):

@@ -10,9 +10,9 @@ Reads up to 50 finished runs of each workflow on the default branch, from its
 newest 100 runs, with `gh`, then each run's jobs, a few calls at a time. When
 that gives fewer than 150 runs in all, it takes more per workflow, from its
 newest 300, until it holds 150 or no more are there; `per_workflow` is the
-number it took up to. A finished run ended success, failure, or timed_out. Counted per workflow, so one that runs on
-every comment does not push out the one that runs the tests. Prints one JSON
-object:
+number it took up to. A finished run ended success, failure, or timed_out.
+Counted per workflow, so one that runs on every comment does not push out the
+one that runs the tests. Prints one JSON object:
 
     {"repo", "per_workflow", "workflows", "runs", "from", "to",
      "pr_result": {"results", "p50", "p95", "required", "untimed"},
@@ -23,8 +23,8 @@ object:
      "reruns": [{"run", "workflow", "attempts", "conclusion", "failed_first"}]}
 
 A job is keyed by its workflow's id, so two workflow files that share a
-name keep apart; `workflow_id` tells them apart. Times are whole seconds. A job's wait is its start minus its creation, the
-time it sat in the queue for a machine. Setup is the sum of a run's setup
+name keep apart. Times are whole seconds. A job's wait is its start minus its
+creation, the time it sat in the queue for a machine. Setup is the sum of a run's setup
 steps: `Set up job`, `Complete job`, a step whose name starts with `Post `,
 `Run actions/checkout`, `Run actions/setup-`, or `Run actions/cache`, and
 each step a `--setup` names. Work is the job's total minus its setup, taken
@@ -77,6 +77,7 @@ PR_EVENTS = {"pull_request", "pull_request_target"}
 LEFT_OUT = {"skipped", "cancelled"}
 SETUP_NAMES = {"Set up job", "Complete job"}
 SETUP_STARTS = ("Post ", "Run actions/checkout", "Run actions/setup-", "Run actions/cache")
+PARTS = ("wait", "setup", "work", "total")
 PAGE = 100
 PER_WORKFLOW = 50
 AT_LEAST = 150
@@ -95,6 +96,13 @@ def when(stamp):
 
 def seconds(start, end):
     return int((when(end) - when(start)).total_seconds())
+
+
+def took(part, left_out):
+    """The seconds of a job or a step, or None when it is left out or has no start or end."""
+    if part.get("conclusion") in left_out or not part.get("started_at") or not part.get("completed_at"):
+        return None
+    return seconds(part["started_at"], part["completed_at"])
 
 
 def rank(values, p):
@@ -192,39 +200,34 @@ def time_jobs(runs, jobs_by_run, named):
     table = {}
     for run in runs:
         for job in jobs_by_run[run["id"]]:
-            if job.get("conclusion") in LEFT_OUT or not job.get("started_at") or not job.get("completed_at"):
+            total = took(job, LEFT_OUT)
+            if total is None:
                 continue
             key = (run["workflow_id"], run["name"], job["name"])
-            row = table.setdefault(key, {"wait": [], "setup": [], "work": [], "total": [], "steps": {}})
-            total = seconds(job["started_at"], job["completed_at"])
+            row = table.setdefault(key, {"steps": {}, **{part: [] for part in PARTS}})
             setup = 0
             for step in sorted(job.get("steps") or [], key=lambda s: s["number"]):
-                if step.get("conclusion") == "skipped" or not step.get("started_at") or not step.get("completed_at"):
+                step_time = took(step, {"skipped"})
+                if step_time is None:
                     continue
-                took = seconds(step["started_at"], step["completed_at"])
-                row["steps"].setdefault(step["name"], []).append(took)
+                row["steps"].setdefault(step["name"], []).append(step_time)
                 if is_setup(step["name"], named):
-                    setup += took
-            row["wait"].append(seconds(job["created_at"], job["started_at"]))
-            row["setup"].append(setup)
-            row["work"].append(total - setup)
-            row["total"].append(total)
+                    setup += step_time
+            wait = seconds(job["created_at"], job["started_at"])
+            for part, value in zip(PARTS, (wait, setup, total - setup, total)):
+                row[part].append(value)
     return [
         {
             "workflow": workflow,
             "workflow_id": workflow_id,
             "job": job,
             "runs": len(row["total"]),
-            "wait": spread(row["wait"]),
-            "setup": spread(row["setup"]),
-            "work": spread(row["work"]),
-            "total": spread(row["total"]),
+            **{part: spread(row[part]) for part in PARTS},
             "slowest": max(row["total"]),
             "steps": [{"name": name, **spread(times)} for name, times in row["steps"].items()],
         }
         for (workflow_id, workflow, job), row in table.items()
     ]
-
 
 
 def pr_batches(runs):
