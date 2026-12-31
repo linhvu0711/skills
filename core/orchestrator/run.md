@@ -4,6 +4,13 @@ The steps a set skill shares. Each set skill, ship-set and ship-stack, reads thi
 
 This thread is the orchestrator. A script, `orchestrate.sh`, owns the run's state file, decides what to start, and runs the watcher: a background loop that checks every few minutes with no chat turn and sends this thread `$<set-skill> check` only when you must act. You start each thread with T3's tools, snooze this thread, and report. Every `orchestrate.sh` call takes the repo as `<owner/repo>`, from `gh repo view --json nameWithOwner` in this thread's folder, then `--thread <lead>`, this thread's id from § Start step 2. Each call acts on the run this thread leads; in a thread that leads no run, it stops with a line that lists the live runs. Exit 1 from it: the last stderr line starts with `stop:`; show it as is, and that command ends there. Exit 64: a wrong command line, the usage after the `stop:` line; fix the call.
 
+## Never
+
+These hold for every set skill; each adds its own.
+
+- Each thread the orchestrator starts is the user's from its first turn: leave it to them, but for a finished one § Settle settles (ADR 0013, ADR 0024). It gets one kind of message, the `$ready-pr --here` line the skill's § Never names, which the watcher sends. A thread with a fallback whose first turn fails at once is archived and started once more on that fallback, per `../launch/launch-t3.md` step 4. One that failed later, or ended with no new stage, waits for the user's `restart #n`.
+- The orchestrator builds nothing and merges nothing. Its own GitHub writes are the labels of § Rate and § Commands, and the epic close of § Close.
+
 ## Start
 
 `/<set-skill> <set>`, in a T3 Code thread.
@@ -101,7 +108,7 @@ A snoozed thread leaves the user's thread list until it wakes, so the user sees 
 The refs in `propose` are unlabeled issues with no proposal yet. For each, in order, with `<n>` its number and `<label>` its label:
 
 1. **Read.** `gh issue view <n> --repo <the ref's owner/repo> --json number,title,body,comments`.
-2. **Route and size.** Per `../route/propose.md`. A `ship` also gets its Difficulty, per `../github/issue-rules.md` § Difficulty. A read that fails: the route is `unsure`, and the line is `<label> · not sure: could not read <label>: <gh's last stderr line>`.
+2. **Route and size.** Per `../route/propose.md`. A read that fails: the route is `unsure`, and the line is `<label> · not sure: could not read <label>: <gh's last stderr line>`.
 3. **Record.** `orchestrate.sh proposed <owner/repo> --thread <lead> <ref> <route>`, with `<route>` one of `grill`, `triage`, `ship`, `ready-pr`, `task`, `close`, `cut`, or `unsure`, plus `--size <size>` when step 2 gave one, and for a `ship` `--unknowns <answer> "<why>" --stakes <answer> "<why>"`. It prints one JSON line: the `model` and `effort` the thread would get, from the same Router the launch asks, or both `null` with a `why`.
 
 Then post one list:
@@ -131,6 +138,14 @@ A live run takes these, said in this thread. Each runs one `orchestrate.sh` call
 - Answers to § Propose: `all yes`, `all skip`, `#n yes`, `#n <skill>`, `skip #n`, many in one reply. One `change <owner/repo> --thread <lead> answer <n>|all <word>` per part, the per-issue parts first, so `all` fills only the rest; then § Check. Post each line the answer prints: `labeled #n <label>`, with `, took off <old label>` when a changed answer swapped its label; `took <label> off #n`; or `not labeled #n: <why>`, after which the thread still starts. A ship answer on a rated proposal also posts the rating's lines, as § Rate does. `#n ship` on a proposal with no size: size it per `../route/propose.md` § Size first, then `change <owner/repo> --thread <lead> answer <n> ship --size <size>`. The words are `yes`, `skip`, `grill`, `triage`, `ready-pr`, `task`, `close`, and `cut`; `ship`, `ship review`, `ship ready`, or `ship merge` is `ship`, and a ship mode also runs `change <owner/repo> --thread <lead> ship review|ready|merge <n>`, so the issue ships the way the user said, whatever the run's default. A new answer reaches an issue whose thread started only after `restart #n`.
 - `ship review #n`, `ship ready #n`, `ship merge #n`, or the same with `all` (also `ship --merge #n`): `change <owner/repo> --thread <lead> ship review|ready|merge <n>|all`. Only issues whose ticket thread has not started take it. With no ship mode set, the `/ship` thread picks it.
 - `#n with <model> <effort>`, `all with <model> <effort>`, either part alone: `change <owner/repo> --thread <lead> use <n>|all --model <model> --effort <effort>`. It wins over the model and effort a proposal named.
+
+## Close
+
+The end of a run whose work is merged; the skill says when.
+
+1. **Epics.** `orchestrate.sh close-epics <owner/repo> --thread <lead>`, and post its lines as they are, one per epic of the run that was still open. It closes each on GitHub as completed, since every sub-issue is closed (ADR 0039). A `not closed` line leaves that epic open; go on.
+2. **Main checkouts.** `orchestrate.sh sync <owner/repo> --thread <lead>`, and post its lines as they are, one per repo the run worked in. It fast-forwards the default branch of each main checkout to origin's, so step 3 judges by the merged work. A `not updated` line leaves the branch as it was; go on.
+3. **Worktrees.** From each folder in the last check line's `paths` (the main checkouts), run `bash ../../skills/clean-worktrees/scripts/prune-worktrees.sh` and post its lines as they are.
 
 ## Resume
 
