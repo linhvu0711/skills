@@ -81,22 +81,22 @@ t_ct_rerun_gives_no_result() {
 }
 
 t_ct_unfinished_or_unread_ci_gives_no_result() {
-  # Given: commit bbb's CI still runs, and commit ccc is older than the 50 newest CI runs, so only its preview is read
+  # Given: commit bbb's CI still runs, and commit ccc is older than the CI runs read, so only its preview is
   ct_repo
   ct_run 1 21 bbb success 1 01T10:01:00 Check
   ct_run 2 22 bbb success 1 01T10:00:10 preview
   ct_run 2 32 ccc success 1 01T10:00:10 preview
   jq '(.workflow_runs[] | select(.id == 21)) |= (.status = "in_progress" | .conclusion = null)
-    | .workflow_runs += [range(100; 150) as $id | .workflow_runs[0] | .id = $id | .event = "push" | .head_sha = "main"]' \
+    | .workflow_runs += [range(100; 300) as $id | .workflow_runs[0] | .id = $id | .event = "push" | .head_sha = "main"]' \
     "$FAKE_GH/workflow-runs.1.json" > "$T/ci.json"
   mv "$T/ci.json" "$FAKE_GH/workflow-runs.1.json"
   jq '(.workflow_runs[] | select(.id == 32)).created_at = "2026-12-01T09:00:00Z"' "$FAKE_GH/workflow-runs.2.json" > "$T/preview.json"
   mv "$T/preview.json" "$FAKE_GH/workflow-runs.2.json"
-  for id in $(seq 100 149); do echo '{"jobs":[]}' > "$FAKE_GH/run-jobs.run-$id.json"; done
+  for id in $(seq 100 299); do echo '{"jobs":[]}' > "$FAKE_GH/run-jobs.run-$id.json"; done
   # When
   run python3 "$CT" acme/app
-  # Then
-  eq "result" "1 420" "$(ct_pr)"
+  # Then: two workflows hold fewer than 150 runs at 50 each, so more of CI's are read
+  eq "result and runs" "1 420 150" "$(ct_pr) $(jq .runs <<<"$out")"
 }
 
 cases=(

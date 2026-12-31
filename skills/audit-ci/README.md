@@ -10,7 +10,7 @@ CI takes long enough that you wait on it, a check turns green after a re-run wit
 
 An HTML report that opens in your browser as a local page. The top says how long a PR waits for its CI, up to the last check it needs to merge, or up to the last job when the repo requires none. Cancelled runs, runs that have not ended or wait for approval, and re-runs stay out of that time. A required check that another app reports is named as not timed.
 
-Under it is a timing table built from up to 50 finished runs of each workflow, out of its newest 100: for each job, how long it waits for a machine, how long setup takes (clone, install, caches), how long the checks take, and the slowest run. A script does the math, so a p95 is always a real run's time.
+Under it is a timing table built from up to 50 finished runs of each workflow, out of its newest 100, or more of each when that gives fewer than 150 in all: for each job, how long it waits for a machine, how long setup takes (clone, install, caches), how long the checks take, and the slowest run. A script does the math, so a p95 is always a real run's time.
 
 Each big find gets a card: the change, its goal (speed, honesty, or security), the file and line, the time now and the target, the time limit for each job it touches, and the proof. Small ones, such as an action pinned to a tag where a commit would be safer, sit in short tables. The report ends with a top pick.
 

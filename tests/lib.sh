@@ -102,7 +102,7 @@ agent() {
 # `pr list … --base <b>` or `--head <b>` prints pr-list.<b, with / as _>.json,
 # or `[]` when there is none, contents prints contents.<ref>.json, so each
 # commit can hold its own file, workflow-runs prints
-# workflow-runs.<workflow id>.json, run-jobs prints run-jobs.run-<run id>.json
+# workflow-runs.<workflow id>.json, 100 runs a page, run-jobs prints run-jobs.run-<run id>.json
 # when there is one, commit-pulls prints commit-pulls.<sha>.json,
 # or `[]` when there is none, and every other route prints <route>.<n>.json or
 # <route>.json. The answer goes through `jq -r` when given -q or --jq.
@@ -195,7 +195,9 @@ elif [ "$key" = commit-pulls ]; then
   if [ -f "$f" ]; then answer="$(cat "$f")"; else answer='[]'; fi
 elif [ "$key" = workflow-runs ]; then
   [[ "$args" =~ /workflows/([^/ ]+)/runs ]]
-  answer="$(cat "$FAKE_GH/workflow-runs.${BASH_REMATCH[1]}.json")"
+  f="$FAKE_GH/workflow-runs.${BASH_REMATCH[1]}.json"
+  page=1; if [[ "$args" =~ [?\&]page=([0-9]+) ]]; then page="${BASH_REMATCH[1]}"; fi
+  answer="$(jq --argjson p "$page" '.workflow_runs |= .[($p - 1) * 100 : $p * 100]' "$f")"
 elif [ "$key" = run-jobs ] && [[ "$args" =~ /runs/([^/ ]+)/jobs ]] && [ -f "$FAKE_GH/run-jobs.run-${BASH_REMATCH[1]}.json" ]; then
   answer="$(cat "$FAKE_GH/run-jobs.run-${BASH_REMATCH[1]}.json")"
 elif [ "$key" = contents ]; then

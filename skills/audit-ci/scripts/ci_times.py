@@ -7,8 +7,10 @@ a PR commit waits for its last result, and which runs needed a re-run.
                 [--setup <step name>]...
 
 Reads up to 50 finished runs of each workflow on the default branch, from its
-newest 100 runs, with `gh`, then each run's jobs, a few calls at a time. A
-finished run ended success, failure, or timed_out. Counted per workflow, so one that runs on
+newest 100 runs, with `gh`, then each run's jobs, a few calls at a time. When
+that gives fewer than 150 runs in all, it takes more per workflow, from its
+newest 300, until it holds 150 or no more are there; `per_workflow` is the
+number it took up to. A finished run ended success, failure, or timed_out. Counted per workflow, so one that runs on
 every comment does not push out the one that runs the tests. Prints one JSON
 object:
 
@@ -77,6 +79,8 @@ SETUP_NAMES = {"Set up job", "Complete job"}
 SETUP_STARTS = ("Post ", "Run actions/checkout", "Run actions/setup-", "Run actions/cache")
 PAGE = 100
 PER_WORKFLOW = 50
+AT_LEAST = 150
+MORE_PAGES = (2, 3)
 # GitHub refuses a burst of calls, so only a few run at once.
 AT_ONCE = 6
 
@@ -131,15 +135,38 @@ def workflows_of(repo):
     ]
 
 
-def newest_runs(repo, workflow):
-    return gh(f"list the runs of workflow {workflow}", "api", f"repos/{repo}/actions/workflows/{workflow}/runs?per_page={PAGE}")["workflow_runs"]
+def newest_runs(repo, workflow, page):
+    return gh(f"list the runs of workflow {workflow}", "api", f"repos/{repo}/actions/workflows/{workflow}/runs?per_page={PAGE}&page={page}")["workflow_runs"]
 
 
-def read_since(found, kept):
+def finished(found):
+    # By id: a run that starts between two calls moves another onto the next page.
+    return list({run["id"]: run for run in found if run["conclusion"] in FINISHED}.values())
+
+
+def read_runs(repo):
+    """Each workflow's newest runs, and how many finished ones to take of each."""
+    workflows = workflows_of(repo)
+    found = side_by_side(lambda w: newest_runs(repo, w, 1), workflows)
+
+    def total(limit):
+        return sum(min(len(finished(runs)), limit) for runs in found)
+
+    if total(PER_WORKFLOW) < AT_LEAST:
+        for page in MORE_PAGES:
+            found = side_by_side(
+                lambda pair: pair[1] + newest_runs(repo, pair[0], page) if len(pair[1]) == PAGE * (page - 1) else pair[1],
+                list(zip(workflows, found)),
+            )
+    limit = next((n for n in range(PER_WORKFLOW, AT_LEAST) if total(n) >= AT_LEAST), AT_LEAST)
+    return found, limit
+
+
+def read_since(found, kept, limit):
     """When the runs read of a workflow start, or None when all were read."""
-    if len(kept) == PER_WORKFLOW:
+    if len(kept) == limit:
         return kept[-1]["created_at"]
-    return found[-1]["created_at"] if len(found) == PAGE else None
+    return found[-1]["created_at"] if found and len(found) % PAGE == 0 else None
 
 
 def required_checks(rules, protection):
@@ -264,14 +291,15 @@ def main():
 
     required = required_checks(args.rules, args.protection)
     runs, pr_runs, starts, workflows = [], [], [], 0
-    for found in side_by_side(lambda w: newest_runs(args.repo, w), workflows_of(args.repo)):
-        kept = [run for run in found if run["conclusion"] in FINISHED][:PER_WORKFLOW]
+    by_workflow, limit = read_runs(args.repo)
+    for found in by_workflow:
+        kept = finished(found)[:limit]
         runs += kept
         workflows += bool(kept)
         found_pr = [run for run in found if run["event"] in PR_EVENTS]
         if found_pr:
             pr_runs += found_pr
-            starts.append(read_since(found, kept))
+            starts.append(read_since(found, kept, limit))
     no_result = {run["head_sha"] for run in pr_runs if run["conclusion"] in CUT_SHORT or run["run_attempt"] > 1}
     since = max(filter(None, starts), key=when, default=None)
     if since and not required:
@@ -283,7 +311,7 @@ def main():
     dates = sorted(run["created_at"][:10] for run in runs)
     print(json.dumps({
         "repo": args.repo,
-        "per_workflow": PER_WORKFLOW,
+        "per_workflow": limit,
         "workflows": workflows,
         "runs": len(runs),
         "from": dates[0] if dates else None,
