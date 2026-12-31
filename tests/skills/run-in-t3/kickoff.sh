@@ -403,7 +403,7 @@ t_kt_size_alone() {
   # When
   kt_go route acme/app --size 44=M 44
   # Then
-  eq "exit and stop" "64|stop: --size goes only with --answer ship" "$code|$(grep -m1 '^stop:' <<<"$err")"
+  eq "exit and stop" "64|stop: --size goes only with a ship answer" "$code|$(grep -m1 '^stop:' <<<"$err")"
 }
 
 # kt_text <owner/repo>: kickoff text for a bug in plain words, whose
