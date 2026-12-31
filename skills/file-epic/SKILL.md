@@ -17,7 +17,7 @@ Read `../../core/github/issue-rules.md` first. Every sub-issue obeys it. This fi
 
 3. **Facts.** Cutting needs the seams, the layers each slice crosses, and for a wide refactor the call-site count per package or directory. Take them from the chat. What the chat lacks, fetch in the one lookup round. For every ticket that looks XS or S, the same round also fetches its lines, the pattern to copy (the Standard's way first, per the rules file § Lookup), and the test, so its Steps can be written. Also list every thing outside the repo a ticket needs before it can land (an account, an app, a key, a bucket, DNS, billing) and every thing a person must do after it lands (set the variables, cut over, log in as the user and prove it live). Each one is a `task` ticket, and the same round fetches its platform docs and lead time, its brief asking for the web. Done when every ticket you are about to propose has its estimate line, every task has its Steps and lead time, and every code ticket is pure (rules file, Types).
 
-4. **Cut.** Apply the cutting rules below. Output: phases, and per ticket a title, type, size, Difficulty (per the rules file § Difficulty), blocked-by list, one line of what it delivers, and the stand-ins it leaves with the ticket that removes each.
+4. **Cut.** Apply the cutting rules below. Output: phases, and per ticket a title, type, size, Difficulty (per the rules file § Difficulty), blocked-by list, one line of what it delivers, and the stand-ins it leaves with the ticket that removes each. Done when every code ticket has been asked each question of the Stand-ins rule, and every stand-in has one owner.
 
 5. **Approve in chat.** Show the breakdown in the format below. End with the three questions and the go line, verbatim:
 
@@ -35,7 +35,7 @@ Read `../../core/github/issue-rules.md` first. Every sub-issue obeys it. This fi
    1. Parent: title per the rules file § Title, for the word `epic`, the label `p<N>` if a priority was named, body per the parent template with the phase list holding titles only. The parent holds no prerequisite prose: every "before you start" item is a task ticket in the phase list. With an origin that has no parent, `gh issue edit` it into the parent instead of creating one, then `python3 ../../core/github/label_store.py set owner/repo <n> [p<N>]`.
    2. Phase 1 tickets: `--parent <P>`, the labels `type/<type>`, `size/<X>`, and `difficulty/<level>`, body per the rules file with `Part of #P` and the Difficulty lines under Context. XS and S tickets carry Steps and the label `ready-to-build` when the steps can be written, per the rules file; a ticket whose Steps cannot be written keeps its size, with no Steps and no `ready-to-build`. A `task` ticket, in this or any phase: `--parent <P>`, the label `manual` alone, no type, size, or difficulty label, body per the rules file § Task body. An origin under a parent is the first piece: `gh issue edit` its body as that piece, then `set owner/repo <n>` with that piece's labels. A task the code needs first: the code ticket carries `--blocked-by` the task's number. A task that follows the code: the task carries `--blocked-by` the code ticket's number. A ticket the Docs rule below gives doc text to carries it under `## Docs to write`.
    3. Each later phase: same, plus `--blocked-by <n1>,<n2>` with the numbers of the tickets that gate it, and the `Related` and `Noted for later` lines filled with real numbers.
-   4. Rewrite the parent body with the numbers filled in: `gh issue edit <P> --repo owner/repo --body-file "$f"`.
+   4. Fill in the numbers that did not exist yet, each with `gh issue edit <n> --repo owner/repo --body-file "$f"`: first every ticket that names a later one, as a stand-in's owner or under `Noted for later`, then the parent. Done when no body names a ticket by its place in the breakdown.
 
    On any failure, a store write too: stop. A store write that fails follows the rules file § Labels first. Report what exists (numbers) and what is left (titles). When the user says "continue", read what exists and create only the rest:
 
@@ -59,7 +59,23 @@ Read `../../core/github/issue-rules.md` first. Every sub-issue obeys it. This fi
 
 **Lane.** Under Scope, each ticket lists `Noted for later` work with the sibling that owns it: `#N owns retry. Do not build it here.` This is the fence that keeps a worker from building a sibling's ticket. Only siblings that gate it, that it gates, or that own such work are named.
 
-**Stand-ins.** A ticket may build a stand-in that a later ticket replaces: a fake, a hard-coded value, or wiring that fits only what exists so far. Its `Noted for later` names each stand-in and the ticket that removes it: `Stand-in: the provider list lives in src/fake/. #7 removes it.` That later ticket gets a Done-when line that checks the stand-in is gone. A stand-in with no owner is a gap in the cut: add it to a ticket, or make one.
+**Stand-ins.** A stand-in is anything a ticket adds that the finished epic will not hold. Left with no owner, it stays as dead code.
+
+1. **Find them.** Ask of every code ticket, against the tickets after it:
+   - What is fake, fixed, or plain here until a later ticket brings the real one? Sample data, a typed-in version, an empty screen, a drawn icon, "coming soon" text.
+   - What else will use that stand-in: a test, a script, a second module? Each use goes on its line, since it must change too.
+   - What does it add that nothing calls yet: a function, a field, a setting, a button?
+   - What does it need only if a sibling has not merged yet?
+   - What does it make only to try the work out: a trial workflow, a script, a test release?
+   - Which old form does it keep working that no user or data has?
+2. **Avoid it first.** Move the part to the ticket that makes it real, change the order, or merge the two tickets. A button comes with the ticket that makes it work. An old form nobody has is changed in place. Keep a stand-in only when the ticket cannot be verified without it.
+3. **Give each one left an owner.** The owner is one later ticket, blocked by the ticket that leaves the stand-in, directly or through others: it cannot remove what is not there yet. No ticket fits: add one. A thing made only to try the work out is owned by its own ticket, with the Done-when line `<thing> is gone before the PR merges`.
+4. **Write it in both tickets**, since a builder may read only their own.
+   - The ticket that leaves it, under `Noted for later`: `Stand-in: the provider list in src/fake/, also read by the smoke test. #7 removes it.` And under Done when: `Each stand-in this PR leaves, named here or not, has a comment "Stand-in until #<owner>: <what replaces it>" where the code uses it. One not named here is also added to its owner's Done when.`
+   - The owner, under Done when: `The provider list in src/fake/ is gone, with the code and tests that only it used. A search of the repo for "Stand-in until #7:" finds nothing.`
+5. **Check at the end.** When the epic leaves any stand-in, the last code ticket in the list gets the Done-when line `Every "Stand-in until #" comment in the repo names a ticket that is still open, other than this one.`
+
+The old form in a wide refactor is no stand-in: Contract removes it.
 
 **Outside the repo.** A thing a ticket needs that lives in a platform, not in code, is a `task` ticket, never a note in the parent and never a line in a code ticket. Every ticket is pure: all code, or all human work (rules file, Types). Two directions:
 
@@ -88,17 +104,18 @@ Fallback, only when even a batch cannot stay green alone: keep the same sequence
 ### Phase 1 · <what this phase lays down>
 1. **<title>** · <type> · <size line> · <difficulty> · blocked by: none
    Delivers: <end-to-end behaviour, one line>
-   Leaves: <stand-in>, removed by 3
+   Leaves: <stand-in and what else uses it>, removed by 3
    Writes: `docs/adr/<next>-no-job-queue.md`, `CONTEXT.md` (Order)
 
 ### Phase 2 · <…>
 3. **<title>** · <type> · <size line> · <difficulty> · blocked by: 1
    Delivers: <…>
+   Leaves: none
 4. **<title>** · task · lead time: <wait or none> · blocked by: none
    Delivers: <what exists at the end, and which ticket it unblocks>
 ```
 
-A `Leaves` line appears only on a ticket that builds a stand-in (Cutting rules, Stand-ins), so the approve step shows the cleanup beside the shortcut. A `Writes` line appears only on a ticket the Docs rule gives doc text to, so the approve step shows where each agreed doc lands.
+Every code ticket has a `Leaves` line, `none` when it leaves no stand-in (Cutting rules, Stand-ins), so the approve step shows the cleanup beside the shortcut. A `Writes` line appears only on a ticket the Docs rule gives doc text to, so the approve step shows where each agreed doc lands.
 
 A task shows `task` in the type slot and its lead time where size would be, so the approve step shows the human work beside the agent work.
 
@@ -112,11 +129,12 @@ The end-to-end behaviour the whole epic makes work, from the user's view.
 
 ## Done when
 - [ ] Epic-level outcomes, observable, complete.
+- [ ] No `Stand-in until #` comment names a ticket of this epic. (Drop when no ticket leaves a stand-in.)
 
 ## Scope
 **In:** … **Out:** …
 (Wide refactor: call-site counts per package. Fallback: `Lands as one stack. Green is promised only in #N.`)
-**Stand-ins:** each one is named in its ticket with the ticket that removes it. A stand-in found during the work that no ticket owns goes into the PR body and onto the ticket that should own it.
+**Stand-ins:** each one is named in its ticket and in the ticket that removes it, and marked in the code with `Stand-in until #<owner>:`. One found during the work gets the same mark and goes on its owner's Done when.
 
 ## Phases
 Work the frontier: any ticket whose "after" tickets are closed. Start a phase when the one before it is done.
