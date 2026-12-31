@@ -10,7 +10,7 @@ To archive a skill, put its folder in `~/.agents/archived-skills/<skill>/`, neve
 
 ## Checks
 
-- A skill for this repo alone goes in `.agents/skills/<name>/`, and its core paths start `../../../core/`. Every check below that reads `skills/<name>/` reads it too. `scripts/link.sh` does not link it into other repos; `.claude/skills` is a link to `.agents/skills/`.
+- Each check below that reads `skills/<name>/` reads `.agents/skills/<name>/` too, the skills for this repo alone. `scripts/link.sh` does not link those; `.claude/skills` is a link to their folder.
 - `scripts/check.sh` looks for leaks: absolute home paths, email addresses outside the reserved `.invalid` domain, and the words in the owner's private list at `.git/info/private-words` (local, never committed).
 - `scripts/check.sh` also fails on a relative path in a skill, `core/`, `agents/`, or `hooks/` that points to no file. A skill's paths start at its folder; any other file's paths start at its own folder.
 - `scripts/check.sh` fails when a `copy` or `heavy adaptation` row in `THIRD_PARTY_NOTICES.md` has no `LICENSE` next to it: `skills/<name>/LICENSE`, or `core/LICENSE-<owner>` for a core file.
