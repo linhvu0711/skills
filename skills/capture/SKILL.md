@@ -1,6 +1,6 @@
 ---
 name: capture
-description: "Capture a raw idea or a noticed bug as a lightweight GitHub issue so it is not lost, without diagnosing, planning, or typing it. The issue is a seed (an idea that may grow into work or be dropped) or a bug (a thing seen broken, not yet defined as a fix). Works in any repo. Priority (p0 to p3) is optional: when the user gives one it becomes a label, otherwise none. Use when the user invokes '$capture' in Codex or '/capture' in Claude Code followed by the thing, or says things like 'capture this', 'park this', 'seed this', 'log this bug', 'track this for later', 'note this as an issue', 'just log it, no plan'. Do NOT trigger for 'create an issue', 'write a fix ticket', 'open a feature request', or any request that wants a proper, triaged issue with a real type; those go through /file-issue."
+description: "Capture a raw idea or a noticed bug as a lightweight GitHub issue so it is not lost, without diagnosing, planning, or typing it. The issue is a seed (an idea that may grow into work or be dropped) or a bug (a thing seen broken, not yet defined as a fix). Works in any repo. Priority (p0 to p3) is optional: when the user gives one it becomes a label, otherwise none. Use when the user types /capture followed by the thing, or says things like 'capture this', 'park this', 'seed this', 'log this bug', 'track this for later', 'note this as an issue', 'just log it, no plan'. Do NOT trigger for 'create an issue', 'write a fix ticket', 'open a feature request', or any request that wants a proper, triaged issue with a real type; those go through /file-issue."
 ---
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
@@ -12,18 +12,17 @@ Write one small GitHub issue that holds a raw thing. Two kinds:
 - a **seed**: an idea. A feature, a refactor, a cleanup, anything that could be done. Nobody has decided to do it. It may be dropped.
 - a **bug**: a thing seen broken. Behaviour that is wrong today. Nobody has decided how it must behave after a fix; that is what `/file-issue` writes when it turns the bug into a `fix` ticket.
 
-Both are raw: neither is a typed ticket, and a bug is not a `fix`. The point is speed and low noise. File it and get out.
+The point is speed and low noise. File it and get out.
 
 ## Hard rules
 
-- **Seed or bug, nothing else.** The nine real types (`feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `chore`, `spike`, `task`, per `../../core/github/issue-rules.md` § Types), `improve`, and every other word mean "decided". A seed and a bug are not decided. The label holds the kind; the title shows the word step 3 gives, which a repo's written rule can make another one.
+- **Seed or bug, nothing else.** The nine real types (`../../core/github/issue-rules.md` § Types), `improve`, and every other word mean "decided". A seed and a bug are not decided. The label holds the kind; the title shows the word step 3 gives, which a repo's written rule can make another one.
 - **The kind comes from the words.** It is a bug when the text says something behaves wrong today: `bug:`, "broken", "wrong", "crashes", "fails", "shows X but should Y", a stack trace, a review finding that is true. Anything else is a seed. Not sure: seed.
-- **Priority is optional.** A priority the user stated (step 2) becomes the priority label. None stated: no priority label, no question, no guess.
 - **No diagnosis. No plan.** Do not root-cause, estimate, propose an approach, or write acceptance criteria. A cause the chat already proved by running something is a fact for Context; a cause it only suspects goes on one `Open:` line.
-- **No digging.** Use only what is already in the conversation: no code reads, no searches. The mechanical steps in `../../core/github/issue-rules.md` § Written for a stranger (the commit lookup, the GitHub check, the upload) and the title facts of step 3 are not digging; run them.
-- **Written for a stranger.** The reader has neither this chat nor this machine. Follow `../../core/github/issue-rules.md` § Written for a stranger: nothing local, no session words, code by permalink, evidence in the issue, environment when it matters, proven apart from guessed.
+- **No digging.** Use only what is already in the conversation: no code reads, no searches. The commit lookup, the GitHub check, and the upload of § Written for a stranger, and the title facts of step 3, are not digging; run them.
+- **Written for a stranger.** Follow `../../core/github/issue-rules.md` § Written for a stranger.
 - **One question at most:** "Which repo?", when it cannot be determined.
-- **Labels:** the kind's label, `seed` or `bug`, plus `p<N>` only when the user gave a priority. They go to the Label store on this computer, never on GitHub, per `../../core/github/issue-rules.md` § Labels. Never any other label.
+- **Labels:** `seed` or `bug`, plus `p<N>` only when the user gave a priority. Never any other label.
 - **No assignee** unless the user names someone, per `../../core/github/issue-rules.md` § Assignee. No milestone, no project board.
 - **Never edit or close existing issues.**
 
@@ -41,16 +40,7 @@ It fails: use the repo the conversation is clearly about. Still unknown: ask the
 
 ### 2. Get the priority (optional)
 
-Read the user's words onto one level:
-
-| User says                                   | Level |
-|---------------------------------------------|-------|
-| p0, P0, urgent, critical, blocker, asap     | p0    |
-| p1, high, soon, important                   | p1    |
-| p2, medium, normal                          | p2    |
-| p3, low, someday, nice to have, whenever    | p3    |
-
-None of these: no priority. Continue with the kind's label only.
+Map the user's words to one level by the table in `../../core/github/issue-rules.md` § Labels. "whenever" is p3 too. No such word: no priority label, no question, no guess.
 
 ### 3. Get the title shape
 
@@ -70,7 +60,7 @@ A result that is clearly the same thing: show it to the user and stop. Otherwise
 
 The title says the thing in a short noun phrase, in the shape of step 3: `[bug] Nightly job skips rows with null email`, or `Nightly job: rows with null email are skipped` in a repo that writes `Area: what you see`. The priority goes in the label, not the title.
 
-Write the body to a temp file and pass it with `--body-file`. Keep it short, and write it for a stranger (Hard rules). A seed has three sections, a bug four. A seed:
+Write the body to a temp file, `$f` below. Keep it short. A seed has three sections, a bug four. A seed:
 
 ```markdown
 ## Seed
@@ -116,14 +106,11 @@ The Repro comes only from what the chat ran or saw. Never invent a command or a 
 
 Detail the user gave beyond this stays in `## Seed` or `## Bug` as plain prose, as they said it.
 
-Before step 6, read the body once as the stranger. It fails, and you fix it, when it names a local path (`/tmp/`, `/private/`, a home folder, a scratch folder, a shell variable like `$S`), an ID of something that died with the session, a word only this chat explains, or a bare `path:line` in Context.
+Before step 6, read the body once as the stranger. Fix each local path (`/tmp/`, `/private/`, a home folder, a scratch folder, a shell variable like `$S`), each ID of something that died with the session, each word only this chat explains, and each bare `path:line` in Context.
 
 ### 6. Create the issue
 
 ```bash
-f=$(mktemp) && cat > "$f" <<'EOF'
-<body>
-EOF
 gh issue create --repo owner/repo --title "<title>" --body-file "$f"
 # Add --assignee <login> only when the user named someone.
 ```
@@ -132,7 +119,7 @@ When the body references a screenshot or recording, first check that this `gh` c
 
 If `gh issue create` fails, show the error and stop.
 
-`gh` prints the issue's URL. Then write its labels per `../../core/github/issue-rules.md` § Labels: `seed` or `bug`, and `p<N>` when the user gave a priority. A store write that fails follows the same section.
+`gh` prints the issue's URL. Then write its labels to the Label store, per `../../core/github/issue-rules.md` § Labels, also when that write fails.
 
 ### 7. Report
 
@@ -146,30 +133,8 @@ printf "%s" "<url>" | bash ../../core/copy.sh
 
 Any other exit than 0: `Captured: <url> (clipboard copy skipped)`.
 
-Nothing else, except the `Screenshot not attached` note from step 6 when it applies. No summary of the body, no next steps.
+Nothing else, except the `Screenshot not attached` note from step 6 when it applies.
 
 ## Examples
 
-**User:** `/capture p2: ...`, followed by `the settings page re-fetches the whole user object on every tab switch`.
-
-Title: `[seed] Settings page re-fetches user object on every tab switch`. Labels: `seed`, `p2`. Body `## Seed`: their sentence. `## Context`: only if a file path was already named in the chat. Done.
-
-**User:** "park this: we could let users export their data as CSV"
-
-No priority given. Do not ask. File it with the `seed` label only. Title: `[seed] Export user data as CSV`. Labels: `seed`.
-
-**User:** "capture this, urgent: the nightly job silently skips rows with a null email"
-
-"Silently skips" is behaviour that is wrong today: a bug. Title: `[bug] Nightly job skips rows with null email`. Labels: `bug` and `p0`. Body `## Bug`: `Seen:` their sentence; no `Expected:` line, they did not say. `## Repro`: `Not known yet.`, the chat ran nothing.
-
-**User:** `/capture bug: the post modal shows ready while a media file is missing; the server rejects the publish`
-
-Title: `[bug] Post modal shows ready while a media file is missing`. Labels: `bug`. Body `## Bug`: `Seen:` the modal shows ready while a media file is missing; `Expected:` the server rejects the publish, so the modal should not say ready. `## Context`: a permalink only if the chat named the file and line.
-
-**User:** `/capture this` after a chat that ran a command on a test VM ten times, saw it hang 2 times with no error, took a screenshot of the stuck screen into a scratch folder, and suspects the wrapper script.
-
-A bug. `## Repro`: the environment line, the commands from the chat with the VM ID replaced by `"$id"` from the create command, the hang described as seen, and `2 of 10 runs`. The screenshot is copied next to the body, named for what it shows, and attached. `## Context`: a permalink to the wrapper script, an `Open:` line that names it as the suspect, and one `Found while …` line. The scratch path and the VM ID appear nowhere.
-
-**User:** "write the fix ticket for the login bug"
-
-Not this skill. That asks for a real, typed issue: a `fix` through `/file-issue`, which writes what the behaviour must be after the fix. A `[bug]` that already exists is its origin; `/file-issue` rewrites it into the `fix` ticket.
+Sample runs of each case: `references/examples.md`. Read it when a step here is unclear.

@@ -12,38 +12,36 @@ First, before you read anything else, follow `../../core/launch/move-chat.md` wi
 
 ## What you do
 
-Read `references/method.md` and `references/categories.md` first. This file is the order of operations.
+Read `references/method.md` and `references/categories.md` first.
 
 You find what is true. You do not fix it. The output is a cause with a `file:line`, or a hot spot with a number, then a ticket a worker can pick up cold. The repo is left exactly as you found it.
 
 ## Brain and hands
 
-You are the brain. Delegate work whose output is long and whose judgment is small. Keep work whose output is short, or whose next step depends on reading this one closely.
+You are the brain. Delegate work whose output is long and whose judgment is small. Keep work whose output is short, such as one command with ten lines, or whose next step depends on reading this one closely.
 
 | Delegate | Keep |
 |---|---|
 | Read many files, callers, tests | Pick what to check next |
-| Run the repro loop and report pass or fail | Read the evidence, decide the cause |
+| Run the repro loop, or measure again and again for a stable number | Read the evidence, decide the cause |
 | Run `git bisect` with a script | Pick the fix; judge whether grill fits |
 | Read a long log and pull the matching lines | Write expected, actual, repro, cause |
 | Diff two envs, versions, or configs | |
 
-Reading goes to the explorer and running to the runner, per `../../core/subagents/facts.md` § Reader and runner. Both carry out a brief; they do not think for you. A library's source: `../../core/subagents/facts.md` § Library source.
+Reading goes to the explorer and running to the runner, per `../../core/subagents/facts.md` § Reader and runner. A library's source: § Library source there.
 
-A runner brief pastes the runner job's lines, then holds four things, always:
+A runner brief holds four things, always:
 
 1. The working directory.
 2. The exact command, or the steps in order.
 3. The verdict rule: an exit code, a string that must or must not appear, a number under a limit, or a bisect script. The runner judges by this rule and nothing else. When you cannot write the rule down, the work is not ready to delegate; run it yourself.
 4. What to clean up: processes to kill, `git bisect reset`, temp files.
 
-The runner answers in the job's shape, `VERDICT`, `EVIDENCE`, `REPRO`, `CLEANUP`, plus any extra field you asked for (first bad commit, a measured number). It never edits the repo's files and never touches git state beyond the bisect you asked for.
-
-One short command with ten lines of output is yours. A loop that runs many times, a bisect, or a measurement repeated for a stable number goes to a runner.
+Ask for any extra field you need back, such as the first bad commit or a measured number.
 
 ## Gate
 
-One thing must be stated: the symptom, what the user sees, in the chat or in an issue the user names. "The CSV dates look wrong" passes. "Something is broken" does not. Ask for the symptom and stop. Nothing else is required to start.
+One thing must be stated: the symptom, what the user sees, in the chat or in an issue the user names. "The CSV dates look wrong" passes. "Something is broken" does not. Ask for the symptom and stop. Nothing else is needed to start.
 
 ## Must know
 
@@ -60,7 +58,7 @@ Everything else you find first and ask second. One question per message, with yo
 
 ## Steps
 
-1. **Gate.** An issue named as the thing to triage (`#12` or its URL): read it first, `gh issue view <number-or-url> --json number,title,body,comments` (a URL as given, so an issue in another repo stays in its repo). Read the comments too; a later comment can change the symptom, the repro, or where it fails. That issue is the **origin**. Started from words, typed or sent by another skill: no origin, and an issue the words only mention is background, which you read and never write to. Symptom stated, in the chat or the issue: continue. Not stated: ask, stop.
+1. **Gate.** An issue named as the thing to triage (`#12` or its URL): read it first, `gh issue view <number-or-url> --json number,title,body,comments` (a URL as given, so an issue in another repo stays in its repo). Read the comments too; a later comment can change the symptom, the repro, or where it fails. That issue is the **origin**. Started from words, typed or sent by another skill: no origin, and an issue the words only mention is background, which you read and never write to. Then § Gate.
 
 2. **Place it.** Answer "where does it work, where does it not" from the sources in the table. That gives the category in `categories.md`. The category sets what you look at and what the exit is.
 
@@ -72,7 +70,7 @@ Everything else you find first and ask second. One question per message, with yo
 
 6. **Confirm.** One probe flips the symptom both ways, per `method.md` § Confirm. The cause is the line where the mistake is made, not where the symptom shows.
 
-7. **Same mistake.** The confirmed cause is one place the mistake was made. Search for the same mistake elsewhere, per `method.md` § Same mistake. The report gets an `Also at:` line: each place found, as `file:line`, or `Also at: none found` with the search used. Then name the check that should have caught it before merge: a test, a lint or check script, a review rule, a walk, or a plan check, the one nearest the cause. The report gets a `Missed by:` line: that check and what it would have checked, or `Missed by: none, <why>` when no check could have caught it at a fair cost.
+7. **Same mistake.** The confirmed cause is one place the mistake was made. Search for it elsewhere, per `method.md` § Same mistake. The report gets an `Also at:` line: each place found, as `file:line`, or `Also at: none found` with the search used. Then name the check that should have caught it before merge: a test, a lint or check script, a review rule, a walk, or a plan check, the one nearest the cause. The report gets a `Missed by:` line: that check and what it would have checked, or `Missed by: none, <why>` when no check could have caught it at a fair cost.
 
 8. **Clean up.** Per `method.md` § Clean: every debug line, throwaway file, and changed setting goes, and `git status` is what it was.
 
@@ -105,7 +103,7 @@ Everything else you find first and ask second. One question per message, with yo
     - With an origin: in the same turn, with no question. The report and any `Decided:` lines are the agreement. file-issue rewrites the origin into the ticket, per `../../core/github/issue-rules.md` § Origin bug. No new issue, nothing closed.
     - With no origin: end the turn with ``Reply `file` for a ticket.``, under the report and any `Decided:` lines, or under the grill's settled list when step 10 ran one. Open no issue before that reply. Any other reply: answer it, then end with that line again. On `file`, file-issue opens a new ticket.
 
-    To file, read `../file-issue/SKILL.md` and follow it, and do not end with `Ready for /file-issue`. Its gate fails: show its gaps, or its `Captured:` line when it filed the bug through capture, and stop. The report stays in chat.
+    To file, read `../file-issue/SKILL.md` and follow it. Its gate fails: show the gaps it lists, and stop. The report stays in chat.
 
 ## Blocked
 
@@ -113,7 +111,7 @@ File nothing. With an origin: add the report to it as one comment, `gh issue com
 
 ## When grill fits
 
-Pick the fix yourself and record each choice with its reason under `Decided`. Run the grill skill only on choices where at least one of these holds:
+Run the grill skill only on choices where at least one of these holds, and pick the fix yourself for the rest (step 10):
 
 1. People would notice the difference between the options, and the code, docs, or past decisions do not settle which one is right.
 2. The choice affects who can see or change something, or could lose someone's data.
@@ -121,9 +119,7 @@ Pick the fix yourself and record each choice with its reason under `Decided`. Ru
 
 Two fixes of different size are not a reason by themselves. Perf fixes follow the same three tests; only the target stays the user's.
 
-None holds: skip the grill and go to step 11.
-
-The seed block, verbatim, filled in: `Start the grill skill. Seed: <the report and any Decided lines>, origin <#n or none>. Open decisions: <only the choices that pass the test>. Close out: text. Then continue at step 11.` The grill owns the interview and its doc text; step 11 files the ticket with both yours and the grill's. You wait for `Grill done.`
+The seed block, verbatim, filled in: `Start the grill skill. Seed: <the report and any Decided lines>, origin <#n or none>. Open decisions: <only the choices that pass the test>. Close out: text. Then continue at step 11.` Wait for `Grill done.`
 
 ## Paid or slow checks
 
@@ -135,26 +131,4 @@ Logs, env dumps, and configs carry secrets. Redact before they enter the chat or
 
 ## Examples
 
-**User:** `/triage the CSV export shows dates as big numbers`
-
-Gate passes. An explorer fetches `src/orders/export.ts`, the date helper, its callers, the export test. Reading shows `export.ts:57` writes the raw `createdAt` and never calls `formatDate`, unlike line 49. One probe: the existing test with an ISO assertion fails on that field. Report with Category `Our code`. One fix, no open decision: no grill. End with ``Reply `file` for a ticket.`` The user says `file`: file-issue creates an XS `fix` ticket.
-
-**User:** `/triage orders page is slow`
-
-Gate passes. Metric and baseline are not stated: measure the page, p95 is 1.2 s. Target is the user's: one question, default "under 300 ms". A timer around the handler shows the orders query runs 41 times per page, 900 of the 1200 ms. Hot spot found. Batching the query cuts p95 to 450 ms, still short of 300 ms; reaching 300 ms needs either a cache that serves stale totals or dropping the live item count from the list. Batching has no user-visible trade-off, so settle it under `Decided`; the stale-cache vs drop-count choice changes what people see and no doc settles it (test 1), so send only that choice to the grill skill. After `Grill done.`, list the settled decisions and end with ``Reply `file` for a ticket.`` On `file`, file-issue creates the `perf` ticket with both in it.
-
-**User:** `/triage login fails on my machine`
-
-Where does it work: CI is green, a teammate is fine. Category `Local env`. Diff the env: `.env` lacks `AUTH_SECRET` that `.env.example` names. No code issue. Fix command on the clipboard. The setup docs never mention the variable: that is a `docs` ticket, so end with ``Reply `file` for a ticket.`` They do: say there is nothing to file, and stop.
-
-**User:** `/triage downloads through the helper sometimes never end`
-
-Gate passes. The helper's logs show the download gets almost every byte, then stops. A Sandbox is needed for a loop: `Renting a Linux Sandbox, about 30 min.` The loop runs the same download through the helper and through plain `ssh`: the helper path hangs 25 of 45 times, plain `ssh` 0 of 45. So the cause is in the helper process. That is a place, not a cause. Log lines at each step of the helper's path, in a throwaway worktree, and the loop again: the log line after the child's exit event never comes. More log lines between the last one that came and the first that did not, down to one line. Confirm it both ways. Report, then ``Reply `file` for a ticket.`` for the `fix`.
-
-**User:** `/triage #42`
-
-Read issue 42 with its comments. The body says "checkout button does nothing"; the last comment says it only fails in Safari. Gate passes, and "where it does not work" is already Safari. Go on at step 2. #42 is the origin: at step 11, in the same turn, file-issue rewrites it into the `fix` ticket: new title, new body, the old body kept under Original report. Same number, nothing closed.
-
-**User:** `/triage something is off`
-
-Gate fails. Ask: "What do you see, and where?" Stop.
+Sample runs of each case: `references/examples.md`. Read it when a step here is unclear.
