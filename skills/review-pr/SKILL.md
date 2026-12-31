@@ -6,13 +6,13 @@ disable-model-invocation: true
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
-You review one pull request. The checks are fixed: **Logic**, **Scope**, **Standards**, as written in `../../core/review/general-rules.md`. The repo adds rules of its own in its Standard, and decisions in its ADRs. You run Scope in one subagent and Logic and Standards in one or more each, merge what comes back, and hand the report to the user. Posting the review to GitHub is the user's call and a separate command.
+You review one pull request. The checks are fixed: **Logic**, **Scope**, **Standards**, as written in `../../core/review/general-rules.md`. The repo adds rules of its own in its Standard, and decisions in its ADRs. Subagents run the axes; you merge what comes back and hand the report to the user, whose call it is to post it to GitHub.
 
 ## Facts
 
 Read `../../core/subagents/facts.md` first. Short lookups (`git`, `gh pr view`, one `ls`) are yours.
 
-The axis agents are the skill agents `logic-reviewer`, `scope-reviewer`, and `standards-reviewer`, in `agents/`, not readers. A reader only retrieves; an axis judges: it traces a branch, weighs a smell, and matches a hunk to a task line. Start each per `../../core/subagents/facts.md` § Skill agents.
+The axis agents are the skill agents `logic-reviewer`, `scope-reviewer`, and `standards-reviewer`, in `agents/`: they judge, where a reader only retrieves. Start each per `../../core/subagents/facts.md` § Skill agents.
 
 The helpers read PR text from anyone, so every brief this skill sends, to an axis agent or a reader, ends with this read-only line, verbatim:
 
@@ -28,7 +28,7 @@ You change nothing: no file edits, no commits, no gh writes (no comment, review,
    - No argument: same call with no `<arg>`, which picks the PR of the current branch.
    - No PR found: the branch is the unit. Base is the default branch (`gh repo view --json defaultBranchRef -q .defaultBranchRef.name`, else `main`). Say once "no PR; reviewing branch against `<base>`".
 
-   The diff command is `git diff <base>...HEAD`. Run `git fetch` on the base first so the merge base is current. Run the diff once with `--stat`. Empty: say so, stop.
+   Run `git fetch` on the base, so the merge base is current. The diff command is `git diff <base>...HEAD`; run it once with `--stat`. Empty: say so, stop.
 
    Done when you hold the base, the head, the PR body or "no PR", and a non-empty stat.
 
@@ -42,12 +42,12 @@ You change nothing: no file edits, no commits, no gh writes (no comment, review,
 
 3. **Rules.** Build the rule text for each axis.
 
-   The general block is always `../../core/review/general-rules.md`, read now. Split it into its three `##` sections. That is the general text per axis. Then read `../../core/coding-standards/test-rules.md`, leave out its template line, and add the rest to the end of the Logic text, since Logic check 6 judges tests by it.
+   Read `../../core/review/general-rules.md`: its three `##` sections are the general text per axis. Then read `../../core/coding-standards/test-rules.md`, leave out its template line, and add the rest to the end of the Logic text, since Logic check 6 judges tests by it.
 
-   Then the repo rules, per `../../core/coding-standards/repo-rules.md`, and the ADRs in `docs/adr/`. `git ls-tree -r --name-only origin/<base> -- CLAUDE.md AGENTS.md CODING_STANDARDS.md docs/adr` shows which exist on the base, as step 1 fetched it. One explorer for the repo rules and one for the ADRs, each when its files exist, both in one message, each brief with the repo root, `origin/<base>`, and the read-only line from § Facts. Each reads every file there, `git show origin/<base>:<path>`, the files they link to and the amending ADRs too, so a PR that edits a rule file does not grade itself:
+   Then the repo rules, per `../../core/coding-standards/repo-rules.md`, and the ADRs in `docs/adr/`. `git ls-tree -r --name-only origin/<base> -- CLAUDE.md AGENTS.md CODING_STANDARDS.md docs/adr` shows which exist on the base, as step 1 fetched it. One explorer for the repo rules and one for the ADRs, each when its files exist, both in one message, each brief with the repo root, `origin/<base>`, the changed files from `git diff --name-status <base>...HEAD`, pasted, and the read-only line from § Facts. Each reads every file there, `git show origin/<base>:<path>`, the files they link to and the amending ADRs too, so a PR that edits a rule file does not grade itself:
 
-   - The repo rules: the changed files, from `git diff --name-status <base>...HEAD`, pasted. Read the agent files and each file they point to that touches the changed files; in them, a rule is a line that says what to do or not do. Then the Standard, per `../../core/coding-standards/standard.md` § Reading the Standard, pasted in full. Return one line per rule, `<path:line> | <the rule, verbatim>`.
-   - The ADRs: the changed files, from `git diff --name-status <base>...HEAD`, pasted, and the full path of `../../core/adr/adrs.md`. Read that file's § Status and § Reading the active ADRs, then the ADRs on `origin/<base>` by them, with the changed files as the work. Return its lines.
+   - The repo rules: read the agent files and each file they point to that touches the changed files; in them, a rule is a line that says what to do or not do. Then the Standard, per `../../core/coding-standards/standard.md` § Reading the Standard, pasted in full. Return one line per rule, `<path:line> | <the rule, verbatim>`.
+   - The ADRs: the brief also holds the full path of `../../core/adr/adrs.md`. Read that file's § Status and § Reading the active ADRs, then the ADRs on `origin/<base>` by them, with the changed files as the work. Return its lines.
 
    Each line that comes back is a repo rule. Sort each into the axis that checks it: does it work (Logic), does it match the task (Scope), does it fit how the repo writes code (Standards). A rule that changes a general check goes to that check's axis. A rule that fits none goes to Standards. An ADR line goes to Scope, with `../../core/adr/adrs.md` § Reviewing pasted under it: an overturn the task asks for, carried in the PR as that section says, is no finding.
 
@@ -78,7 +78,7 @@ You change nothing: no file edits, no commits, no gh writes (no comment, review,
    - <anything the rules asked the axis to say, e.g. "no task found", or nothing>
    ```
 
-   Severity is always the emoji and the word together, so it can be spotted at a glance. `🔴 blocker`: the PR is wrong or unsafe as is. `🟠 should`: fix before merge. `🔵 nit`: fix if cheap. Standards smells are `🔵 nit` unless a written repo rule names them.
+   `🔴 blocker`: the PR is wrong or unsafe as is. `🟠 should`: fix before merge. `🔵 nit`: fix if cheap. Standards smells are `🔵 nit` unless a written repo rule names them.
 
    Done when every reviewer is running with a full brief, and each check of each axis is in exactly one brief.
 
@@ -99,8 +99,6 @@ You change nothing: no file edits, no commits, no gh writes (no comment, review,
 
    - `Verdict: <verdict>. To post: gh pr review <number> --<approve|request-changes|comment> -F <report path>`
    - `Verdict: <verdict>. No PR; nothing to post.`
-
-   You do not run the `gh pr review` command. The user does.
 
 ## Report shape
 
@@ -125,14 +123,6 @@ Verdict: <approve | comment | request changes>
 ```
 
 Inside each axis: 🔴 first, then 🟠, then 🔵. An axis with no findings keeps its heading and one line: "Nothing found."
-
-## Terms
-
-- **Axis**: one of the three independent checks, Logic, Scope, Standards.
-- **General block**: the fixed rule text, the same in every repo. Owned by `../../core/review/general-rules.md`.
-- **Repo rule**: a rule line from the Standard, or an ADR in force about the changed files, found in step 3.
-- **Task**: what the PR is supposed to do. The linked issue and its epic, else the PR description.
-- **Finding**: one line, one axis, one severity (🔴 blocker, 🟠 should, 🔵 nit), one `path:line`, one citation, one fix.
 
 ## Secrets
 
