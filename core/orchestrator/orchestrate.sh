@@ -330,7 +330,7 @@ chip() {
 # shellcheck disable=SC2016 # the $ names are jq variables
 ship_mode_jq='def ship_mode($n): .ship[$n] // .ship.default // "";'
 
-# Failed Checks in a row before the user must act (ADR 0018).
+# Failed Checks in a row before the user must act.
 fail_limit=3
 
 # A check that read the run ends the failure streak and keeps its time.
@@ -801,7 +801,7 @@ observe() {
     fi
     # A conflict goes back to the thread that works on the issue, and only
     # once that thread finished its turn: a running thread is mid-turn, and a
-    # waiting one waits on the user (ADR 0013, ADR 0015). An issue that starts
+    # waiting one waits on the user. An issue that starts
     # a thread now leaves the conflict to it. One PR per thread per check.
     if [ "$gone" = false ] && [ -z "$line" ] && [ "$(jq -r .status <<<"$S")" = running ] \
        && [ "$(jq -r '.status // ""' <<<"$rec")" = started ] \

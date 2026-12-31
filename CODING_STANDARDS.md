@@ -104,9 +104,9 @@ This file is the Standard: the rules for how code is written in this repo. Read 
 - A skill asks a helper for a job in plain words, with the job's rules pasted from `core/subagents/facts.md`.
   Why: a code word that only one machine's agent file knows breaks the skill on every other machine.
 - A skill starts a subagent per `core/subagents/facts.md` § Skill agents, on the try order that `core/subagents/model-tiers.md` gives its tier and checker line.
-  Why: `docs/adr/0101-one-tier-table-picks-every-model.md`.
+  Why: `docs/adr/0013-one-tier-table-picks-every-model.md`.
 - A new subagent's tier and checker line come from the user: ask with your pick and its reason, per `core/subagents/model-tiers.md` § How to pick.
-  Why: `docs/adr/0101-one-tier-table-picks-every-model.md`.
+  Why: `docs/adr/0013-one-tier-table-picks-every-model.md`.
 - A skill description starts with a command verb, as "Find a past session…". In a skill the agent can start by itself, it ends with a "Use when …" sentence; a skill with `disable-model-invocation: true` needs none (agentskills-descriptions).
 - `SKILL.md` says when to read each reference file, and a reference over 100 lines opens with a table of contents (anthropic-skill-best-practices).
 

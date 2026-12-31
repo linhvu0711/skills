@@ -10,7 +10,7 @@ Read `../../core/orchestrator/run.md` whole and follow it, with `ship-set` as `<
 
 ## Never
 
-run.md § Never. The watcher's message is `$ready-pr --here <pr-url>`, to a thread whose PR has conflicts (ADR 0015).
+run.md § Never. The watcher's message is `$ready-pr --here <pr-url>`, to a thread whose PR has conflicts.
 
 ## Done
 

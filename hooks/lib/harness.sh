@@ -3,7 +3,7 @@
 # The harnesses differ in hook input, tool names, where a session's own log
 # lives, how a Codex chat shows that T3 opened it, and answer shape.
 # FAIL OPEN: a helper that cannot parse returns empty or false. Never use set -e,
-# see docs/adr/0066-hooks-fail-open.md
+# see docs/adr/0008-hooks-fail-open.md
 
 HARNESS=${1:-claude}
 INPUT=""
