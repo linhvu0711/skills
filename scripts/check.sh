@@ -17,6 +17,8 @@
 # under skills/, core/, agents/, or hooks/ must point to a file: a path in
 # a skill starts at the skill's folder, a path in core/, agents/, or hooks/
 # at the file's own folder, and `$here/` in a script at the script's folder.
+# A skill for this repo alone sits in .agents/skills/<name>/, and each rule
+# below that names skills/ or skills/<name>/ holds there too.
 # A path is read when
 # it starts with `../`, when its first folder exists there, or when it is a
 # bare `.md`, `.sh`, or `.py` file name, with no `/`, of a file there; a path
@@ -133,14 +135,15 @@ problems=()
 # in_index <path>: the path is in the index, so the commit holds it.
 in_index() { git cat-file -e ":$1" 2>/dev/null; }
 
-# skill_dirs: each `skills/<name>` folder whose SKILL.md is in the index.
-skill_dirs() { git ls-files -- 'skills/*/SKILL.md' | awk -F/ 'NF == 3 { print $1 "/" $2 }'; }
+# skill_dirs: each `skills/<name>` and `.agents/skills/<name>` folder whose
+# SKILL.md is in the index.
+skill_dirs() { git ls-files -- 'skills/*/SKILL.md' '.agents/skills/*/SKILL.md' | sed -nE 's#^((\.agents/)?skills/[^/]+)/SKILL\.md$#\1#p'; }
 
-# agent_files: each skill agent file, `skills/<name>/agents/<agent>.md`, and
-# each shared agent file, `agents/<agent>.md`, in the index.
+# agent_files: each skill agent file, `agents/<agent>.md` in a skill folder,
+# and each shared agent file, `agents/<agent>.md`, in the index.
 agent_files() {
-  git ls-files -- 'skills/*/agents/*.md' 'agents/*.md' |
-    awk -F/ '($1 == "skills" && NF == 4) || ($1 == "agents" && NF == 2)'
+  git ls-files -- 'skills/*/agents/*.md' '.agents/skills/*/agents/*.md' 'agents/*.md' |
+    grep -E '^(((\.agents/)?skills/[^/]+/)?agents/[^/]+)$' || true
 }
 
 # hook_files: each hook, a top-level `hooks/*.sh`, in the index.
@@ -153,7 +156,7 @@ hook_files() { git ls-files -- 'hooks/*.sh' | awk -F/ 'NF == 2'; }
 # the file's own folder, since its paths start there. Any other path: exit 1.
 place() {
   case "$1" in
-    skills/*/*) top="${1#skills/}"; top="skills/${top%%/*}"; area=skill; base="$top" ;;
+    skills/*/*|.agents/skills/*/*) top="${1#*skills/}"; top="${1%%skills/*}skills/${top%%/*}"; area=skill; base="$top" ;;
     core|core/*|agents|agents/*|hooks|hooks/*) top="${1%%/*}"; area=loaded; base="${1%/*}" ;;
     *) return 1 ;;
   esac
@@ -370,7 +373,7 @@ done
 # each harness's command form, may name a harness.
 for f in ${files[@]+"${files[@]}"}; do
   case "$f" in *.md) place "$f" || continue ;; *) continue ;; esac
-  [[ $f =~ ^skills/[^/]+/README\.md$ ]] && continue
+  [[ $f =~ ^(\.agents/)?skills/[^/]+/README\.md$ ]] && continue
   while IFS=$'\t' read -r line kind phrase; do
     problems+=("$f:$line: $kind: $phrase")
   done < <(awk '
@@ -400,7 +403,8 @@ if [ ${#paths[@]} -eq 0 ]; then
   while IFS=$'\t' read -r line owner p level; do
     case "$level" in copy*|"heavy adaptation"*) ;; *) continue ;; esac
     case "$p" in
-      skills/*) p="${p#skills/}"; lic="skills/${p%%/*}/LICENSE" ;;
+      # place takes a file, and a row can name the skill folder alone.
+      skills/*|.agents/skills/*) place "$p/LICENSE"; lic="$top/LICENSE" ;;
       core/*) lic="core/LICENSE-$owner" ;;
       *) continue ;;
     esac
@@ -449,7 +453,7 @@ if [ ${#paths[@]} -eq 0 ]; then
   done < <(git -c core.quotePath=false ls-files)
 
   while IFS= read -r skill; do
-    while IFS= read -r p; do problems+=("$skill/SKILL.md: $p"); done < <(git show ":$skill/SKILL.md" | frontmatter_problems "${skill#skills/}")
+    while IFS= read -r p; do problems+=("$skill/SKILL.md: $p"); done < <(git show ":$skill/SKILL.md" | frontmatter_problems "${skill##*/}")
   done < <(skill_dirs)
   export MODEL_TIERS="$tmp/model-tiers.md"
   if in_index core/subagents/model-tiers.md; then
