@@ -1157,8 +1157,7 @@ cmd_proposed() {
   shift 2
   if [ "${1:-}" = --size ]; then
     [ $# -ge 2 ] || die_usage "$pusage"
-    size="$(printf '%s' "$2" | tr '[:lower:]' '[:upper:]')"
-    one_of "$size_list" "$size" || die_usage "$pusage"
+    size="$(size_arg "$pusage" --size "$2")" || exit
     shift 2
   fi
   if [ $# -gt 0 ]; then g="$(rating_of "$@")" || die_usage "$pusage"; fi
@@ -1315,8 +1314,7 @@ cmd_change() {
       local ausage="usage: orchestrate.sh change <owner/repo> --thread <thread-id> answer <issue>|all yes|skip|$route_list [--size $size_list]"
       local size=""
       if [ $# -eq 5 ] && [ "$4" = --size ]; then
-        size="$(printf '%s' "$5" | tr '[:lower:]' '[:upper:]')"
-        one_of "$size_list" "$size" || die_usage "$ausage" "--size must be $(spelled "$size_list"), got: $5"
+        size="$(size_arg "$ausage" --size "$5")" || exit
         [ "$3" = ship ] || die_usage "$ausage" "--size goes only with ship"
         set -- "$1" "$2" "$3"
       fi

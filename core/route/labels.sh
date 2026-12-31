@@ -3,7 +3,8 @@
 # answer-label.sh, run-in-t3's kickoff.sh, and the orchestrator's script share.
 # An issue's labels come from the Label store, ../github/label_store.py, as a
 # list of names. Source it; it defines values and functions and runs nothing.
-# read_repo needs ../github/gh.sh sourced too.
+# read_repo needs ../github/gh.sh sourced too, and size_arg, answer_size, and
+# one_issue need ../die.sh.
 
 labels_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
@@ -123,3 +124,43 @@ one_of() { [[ "$2" =~ ^($1)$ ]]; }
 
 # spelled <list>: the |-list as words for a message, as `a, b, or c`.
 spelled() { printf '%s' "$1" | sed -E 's/\|([^|]*)$/, or \1/; s/\|/, /g'; }
+
+lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
+upper() { printf '%s' "$1" | tr '[:lower:]' '[:upper:]'; }
+
+# size_arg <usage> <flag> <given> [<also>]: the size a flag was given, in upper
+# case; stops on a word that is not on size_list. <also> is a word the caller
+# takes beside the sizes, for the message.
+size_arg() {
+  local size
+  size="$(upper "$3")"
+  one_of "$size_list" "$size" || die_usage "$1" "$2 must be $(spelled "$size_list${4:+|$4}"), got: ${3:-nothing}"
+  printf '%s' "$size"
+}
+
+# answer_size <usage> <answer> <size>: stops on a ship answer with no size, and
+# on a size with any other answer.
+answer_size() {
+  [ "$2" != ship ] || [ -n "$3" ] || die_usage "$1" "a ship answer needs --size $size_list"
+  [ -z "$3" ] || [ "$2" = ship ] || die_usage "$1" "--size goes only with a ship answer"
+}
+
+# one_issue <usage>: stdin, when it is one issue as JSON; stops when it is not.
+one_issue() {
+  local issue
+  issue="$(cat)"
+  jq -e 'type == "object" and has("number") and has("state")' <<<"$issue" >/dev/null 2>&1 \
+    || die_usage "$1" "stdin must be one issue as JSON"
+  printf '%s\n' "$issue"
+}
+
+# store_labels <name> <label_store.py words>...: one write to the Label store.
+# One that fails prints `not labeled <name>: <why>` and returns 1.
+store_labels() {
+  local name="$1" e
+  shift
+  e="$(python3 "$labels_dir/../github/label_store.py" "$@" 2>&1 >/dev/null)" && return
+  e="$(tail -1 <<<"$e")"
+  printf 'not labeled %s: %s\n' "$name" "${e#stop: }"
+  return 1
+}

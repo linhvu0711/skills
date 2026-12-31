@@ -77,39 +77,27 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 tiers="${MODEL_TIERS:-$here/model-tiers.md}"
 . "$here/../die.sh"
 
-mode="${1:-}"
+mode="${1:-}"; words=""; harness=""; marker=""; file=""; tier=""
 case "$mode" in
-  tools|in-use|tiers|small-ship) harness=""; marker="" ;;
-  check) u='usage: agents.sh check <file>'
-         [ $# -eq 2 ] || die_usage "$u"
-         harness=""; marker=""; file="$2" ;;
-  orders) u='usage: agents.sh orders <harness>'
-          [ $# -eq 2 ] || die_usage "$u"
-          harness="$2"; marker=""
-          case "$harness" in claude|codex|antigravity) ;; *) die_usage "$u" "unknown harness: $harness" ;; esac ;;
-  model) u='usage: agents.sh model <harness> <tier>'
-         [ $# -eq 3 ] || die_usage "$u"
-         harness="$2"; marker=""; tier="$3"
-         case "$harness" in claude|codex|antigravity) ;; *) die_usage "$u" "unknown harness: $harness" ;; esac ;;
-  render) u='usage: agents.sh render <harness> <marker>'
-          [ $# -eq 3 ] || die_usage "$u"
-          harness="$2"; marker="$3"
-          case "$harness" in claude|codex) ;; *) die_usage "$u" "unknown harness: $harness" ;; esac ;;
-  tries) u='usage: agents.sh tries <harness>'
-         [ $# -eq 2 ] || die_usage "$u"
-         harness="$2"; marker=""
-         case "$harness" in claude|codex|antigravity) ;; *) die_usage "$u" "unknown harness: $harness" ;; esac ;;
-  start) u='usage: agents.sh start <harness>'
-         [ $# -eq 2 ] || die_usage "$u"
-         harness="$2"; marker=""
-         case "$harness" in claude|codex) ;; *) die_usage "$u" "unknown harness: $harness" ;; esac ;;
-  *) die_usage "usage: agents.sh check <file> | agents.sh render <harness> <marker> | agents.sh tools | agents.sh start <harness> | agents.sh tries <harness> | agents.sh orders <harness> | agents.sh model <harness> <tier> | agents.sh small-ship | agents.sh in-use | agents.sh tiers" ;;
+  tools|small-ship|in-use|tiers) ;;
+  check) words="<file>"; file="${2:-}" ;;
+  render) words="<harness> <marker>"; harness="${2:-}"; marker="${3:-}" ;;
+  start|tries|orders) words="<harness>"; harness="${2:-}" ;;
+  model) words="<harness> <tier>"; harness="${2:-}"; tier="${3:-}" ;;
+  *) die_usage "usage: agents.sh check|render|tools|start|tries|orders|model|small-ship|in-use|tiers [<word>...]" ;;
+esac
+u="usage: agents.sh $mode${words:+ $words}"
+[ $# -eq $((1 + $(wc -w <<<"$words"))) ] || die_usage "$u"
+# Antigravity gets no agent file, and starts none by name.
+case "$mode:$harness" in
+  check:|tools:|small-ship:|in-use:|tiers:|*:claude|*:codex|tries:antigravity|orders:antigravity|model:antigravity) ;;
+  *) die_usage "$u" "unknown harness: $harness" ;;
 esac
 # These modes read no agent file, so a caller's stdin stays its own.
 case "$mode" in orders|in-use|tiers|model|small-ship) exec </dev/null ;; esac
 
 # Bash 3.2 counts quotes inside this <( ): keep each ' in the awk text paired.
-LC_ALL=C awk -v mode="$mode" -v harness="$harness" -v marker="$marker" -v tiers="$tiers" -v file="${file:-}" -v tier="${tier:-}" -f "$here/../frontmatter.awk" -f <(cat <<'AWK'
+LC_ALL=C awk -v mode="$mode" -v harness="$harness" -v marker="$marker" -v tiers="$tiers" -v file="$file" -v tier="$tier" -f "$here/../frontmatter.awk" -f <(cat <<'AWK'
   function problem(n, s) { probs[++np] = n ": " s }
   # read_tiers: the three tables of the tier file. getline keeps stdin for
   # frontmatter.awk. tt_rows[t] counts the rows of table t, whose header is

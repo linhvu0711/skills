@@ -72,15 +72,11 @@ IMPORT_JQ = ".[] | select(.pull_request == null) | [.number, [.labels[].name]] |
 
 
 def group(name):
-    if name.startswith("size/"):
-        return "size"
-    if name.startswith("difficulty/"):
-        return "difficulty"
-    if name.startswith("type/"):
-        return "type"
-    if re.fullmatch(r"p[0-3]", name):
-        return "priority"
-    return None
+    """The group a name is in: the word before its slash, or priority."""
+    head, slash, _ = name.partition("/")
+    if slash:
+        return head
+    return "priority" if re.fullmatch(r"p[0-3]", name) else None
 
 
 def known(parser, raw):
@@ -221,22 +217,16 @@ def shown(issues, numbers):
 def main():
     ap = argparse.ArgumentParser(prog="label_store.py")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("show")
-    s.add_argument("repo")
-    s.add_argument("numbers", nargs="*", type=int)
-    a = sub.add_parser("add")
-    a.add_argument("repo")
-    a.add_argument("number", type=int)
-    a.add_argument("labels", nargs="+")
-    a.add_argument("--remove", action="append", default=[])
-    st = sub.add_parser("set")
-    st.add_argument("repo")
-    st.add_argument("number", type=int)
-    st.add_argument("labels", nargs="*")
-    r = sub.add_parser("remove")
-    r.add_argument("repo")
-    r.add_argument("number", type=int)
-    r.add_argument("labels", nargs="+")
+    for cmd, labels in (("show", None), ("add", "+"), ("set", "*"), ("remove", "+")):
+        s = sub.add_parser(cmd)
+        s.add_argument("repo")
+        if cmd == "show":
+            s.add_argument("numbers", nargs="*", type=int)
+            continue
+        s.add_argument("number", type=int)
+        s.add_argument("labels", nargs=labels)
+        if cmd == "add":
+            s.add_argument("--remove", action="append", default=[])
     args = ap.parse_args()
 
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", args.repo):

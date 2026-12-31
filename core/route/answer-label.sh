@@ -46,33 +46,23 @@ one_of "skip|$route_list" "$answer" || die_usage "$usage" "the answer must be $(
 size=""; old=""; name=""
 while [ $# -gt 0 ]; do
   case "$1" in
-    --size)
-      size="$(printf '%s' "${2:-}" | tr '[:lower:]' '[:upper:]')"
-      one_of "$size_list" "$size" || die_usage "$usage" "--size must be $(spelled "$size_list"), got: ${2:-nothing}"
-      shift 2 ;;
+    --size) size="$(size_arg "$usage" --size "${2:-}")" || exit; shift 2 ;;
     --remove) [ -n "${2:-}" ] || die_usage "$usage" "--remove needs a label"; old="$2"; shift 2 ;;
     --name) [ -n "${2:-}" ] || die_usage "$usage" "--name needs text"; name="$2"; shift 2 ;;
     *) die_usage "$usage" "unexpected argument: $1" ;;
   esac
 done
-[ "$answer" != ship ] || [ -n "$size" ] || die_usage "$usage" "a ship answer needs --size $size_list"
-[ -z "$size" ] || [ "$answer" = ship ] || die_usage "$usage" "--size goes only with a ship answer"
+answer_size "$usage" "$answer" "$size"
 
-issue="$(cat)"
-jq -e 'type == "object" and has("number") and has("state")' <<<"$issue" >/dev/null 2>&1 \
-  || die_usage "$usage" "stdin must be one issue as JSON"
+issue="$(one_issue "$usage")" || exit
 number="$(jq -r .number <<<"$issue")"
 [ -n "$name" ] || name="#$number"
-
-errf="$(mktemp)"; trap 'rm -f "$errf"' EXIT
 
 # reply <wrote> <label> <line>: the one JSON line, with "" as null.
 reply() {
   jq -cn --argjson w "$1" --arg l "$2" --arg line "$3" \
     '{wrote: $w, label: (if $l == "" then null else $l end), line: (if $line == "" then null else $line end)}'
 }
-# last_err: the last line of stderr, without its `stop: `.
-last_err() { local e; e="$(tail -1 "$errf")"; printf '%s' "${e#stop: }"; }
 
 # answer_label <answer> [<size>]: the label an answer to a proposal writes,
 # so no skill guesses it again: bug for triage, seed for grill, manual for
@@ -87,7 +77,6 @@ answer_label() {
 }
 
 new="$(answer_label "$answer" "$size")"
-lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
 [ "$(lower "$old")" != "$(lower "$new")" ] || old=""
 if [ -z "$new$old" ]; then reply false "" ""; exit 0; fi
 
@@ -103,8 +92,6 @@ if [ -n "$new" ]; then
 else
   write=(remove "$slug" "$number" "$old")
 fi
-if ! python3 "$here/../github/label_store.py" "${write[@]}" >/dev/null 2>"$errf"; then
-  reply false "$new" "not labeled $name: $(last_err)"; exit 0
-fi
+if ! failed="$(store_labels "$name" "${write[@]}")"; then reply false "$new" "$failed"; exit 0; fi
 if [ -z "$new" ]; then reply true "" "took $old off $name"
 else reply true "$new" "labeled $name $new${old:+, took off $old}"; fi
