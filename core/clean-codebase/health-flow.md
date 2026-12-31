@@ -70,10 +70,9 @@ Then print one list in chat, each part with its count and its lines, one block p
 ```
 Change list
 Tickets: 4 for 5 finds · an epic
-  Ticket 1: docs · M · comment edits, a rule, and an ADR · blocks Tickets 2 to 4
+  Ticket 1: docs · M · comment edits and a rule · blocks Tickets 2 to 4
     Rule: Comments: a TODO links its ticket. (you)
     Comment edits: 251 in 40 files
-    ADR: docs/adr/<next>-why-orders-retry-twice.md, already true
   Ticket 2: R2, R5, R7 · refactor · S · delete the unused date helpers
     R2 Unused: formatV1 · src/dates.ts:12
     R5 Unused: formatV2 · src/dates.ts:40

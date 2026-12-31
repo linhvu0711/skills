@@ -24,7 +24,7 @@ These comments are never a place, and no row names them:
 - a pragma;
 - the `Given`, `When`, and `Then` lines in a test.
 
-A long note of why is a Comments row, and a hack a Hacks row, even when its comment says why.
+A long note of why is a Comments row. A hack is a Hacks row, unless its comment settles it (§ Kinds, Hacks).
 
 ## Kinds
 
@@ -38,7 +38,8 @@ Id `comments`, title `Comments`. Five kinds of row, each with its advice:
 - **No longer true**: `// returns null` above code that throws, or a `TODO: retry` above code that retries. Advice `fix`: delete it, or correct it when the comment says something the code cannot show; the change list gives the new text. All such places are one row.
 - **Code inside a comment**: `// const old = fetchV1()`. Advice `fix`: delete. All such places are one row.
 - **Banner line**: `// ===== helpers =====`. Advice `fix`: delete. All such places are one row.
-- **Long note of why**: many lines that explain a decision, as a twenty-line block above a retry loop. Advice `fix`: move it to an ADR and leave one line with its link. One row per note, and `choice` is true: whether it is worth an ADR, and its title, are the user's.
+- **Long note of why**: many lines that explain a decision, as a twenty-line block above a retry loop. Advice `fix`: cut it to one or two lines that keep the reason; the change list gives the new text. One row per note.
+
 A tool line with no reason is not a row.
 
 ### Unused code
@@ -60,11 +61,11 @@ Id `hacks`, title `Hacks`. Code that goes around a problem and does not solve it
 - a guard that hides a bug: a null check for a state no correct caller reaches, per `../../core/review/general-rules.md` rule 7;
 - a `TODO`, `HACK`, or `FIXME` note, as `// temp fix, Safari drops the first event` or `// don't touch, breaks prod`.
 
-A tool line with a reason (§ Always stays) is not a hack. A hack whose comment links an ADR whose reason still holds, per `../../core/adr/adrs.md` § Auditing, was kept and marked already: it is not a place; one whose ADR's reason stopped holding is a place that names the ADR and why. A broken link, or an ADR about other code, keeps it a place; a ticket link is left to § Known and Came back of the run. Before it gives advice on a hack, the helper reads the history of its line with `../../core/history/trail.py`: when it came, the PR and issue behind it, and what its fix would be. One row per hack, unless one fix covers several. The advice:
+A tool line with a reason (§ Always stays) is not a hack. A hack whose comment says why it stays for good is settled while that reason holds in the code: it is not a place. The reason can also sit in an ADR the comment links. A reason that stopped holding, a broken link, or an ADR about other code keeps it a place that says so. A ticket link is left to § Known and Came back of the run. Before it gives advice on a hack, the helper reads the history of its line with `../../core/history/trail.py`: when it came, the PR and issue behind it, and what its fix would be. One row per hack, unless one fix covers several. The advice:
 
 - `fix`: a ticket with its fix, as a cast that a type the repo now has makes needless;
 - `keep-and-mark` with a ticket, when the hack stays until a fix can come;
-- `keep-and-mark` with an ADR, when it stays for good.
+- `keep-and-mark` with a comment, when it stays for good: one or two lines at the place that say what it works around and why it stays.
 
 `choice` is true when the fix is unclear, or when the hack may still be needed.
 
@@ -92,7 +93,7 @@ One helper per kind, one per batch. Each brief holds the batch's files and the s
 - `comment-judge`: a batch of about ten files with comment lines. Its brief pastes § Always stays and § Kinds, Comments.
 - `unused-judge`: a batch of about ten files. Its brief pastes § Kinds, Unused code, and § Borders.
 - `copy-judge`: a batch of groups that hold about ten files in all; a group with more files is a batch of its own. Its brief holds the groups' lines and pastes § Kinds, Copies, and § Borders.
-- `hack-judge`: a batch of about ten files. Its brief holds the full paths of `../../core/history/trail.py` and `../../core/adr/adrs.md` and pastes § Always stays, § Kinds, Hacks, and § Borders.
+- `hack-judge`: a batch of about ten files. Its brief holds the full path of `../../core/history/trail.py` and pastes § Always stays, § Kinds, Hacks, and § Borders.
 
 ## Apply
 
@@ -100,8 +101,12 @@ One helper per kind, one per batch. Each brief holds the batch's files and the s
 - **Docs ticket.** Each comment edit is a line of the docs ticket, per `../../core/clean-codebase/run.md` § Docs ticket, part 2: its `path:line`, and its new text or `delete`. The ticket names the rule for each kind of edit, so its builder makes it:
   - delete: the whole line when the comment is the whole line, else only the comment and the space before it;
   - correct: replace the comment's text with the new text from the docs ticket;
-  - long note of why: replace the note with one line in the file's comment form, `Why: see docs/adr/<file>.md`;
-  - keep and mark: add ` see #<n>` for a ticket, written ` see #<ticket of R4>` until the flow's step 5 fills it, or ` see docs/adr/<file>.md` for an ADR at the end of the comment, in the repo's form for links when it has one. A tool line, as `// eslint-disable-next-line no-console`, gets the link on its own comment line above it instead, and above the whole stack when directives sit one over the other, as an `eslint-disable-next-line` over a `// @ts-ignore`, so each directive keeps its target. A place with no comment gets a new comment line above it, in the file's comment form, saying what it works around and the link, as `// cast until the API types land, see #123`.
+  - long note of why: replace the note with its one or two lines from the docs ticket;
+  - keep and mark with a ticket: add ` see #<n>` at the end of the comment, written ` see #<ticket of R4>` until the flow's step 5 fills it, in the repo's form for links when it has one;
+  - keep and mark with a comment: write the one or two lines from the docs ticket in place of the comment.
+
+  A tool line, as `// eslint-disable-next-line no-console`, gets the link or the reason on its own comment line above it instead, and above the whole stack when directives sit one over the other, as an `eslint-disable-next-line` over a `// @ts-ignore`, so each directive keeps its target. A place with no comment gets a new comment line above it, in the file's comment form, saying what it works around and the link or the reason, as `// cast until the API types land, see #123`.
+- **No ADR.** The run files none: a reason the grill settles for a note or a hack is the text of its comment.
 - **No code fix.** A `fix` on Unused code, Copies, or Hacks changes no code here: its ticket is the change.
 - **Comment check.** The docs ticket's last Done-when line: `git diff -U0` on the code files where it edits comments shows each changed line is a comment line, or keeps its code outside the comment as it was, as `foo(); // loop` that becomes `foo();`.
 
@@ -109,7 +114,7 @@ One helper per kind, one per batch. Each brief holds the batch's files and the s
 
 **User:** `/audit-tech-debt`
 
-The scan holds 300 files and 4 copy groups: 12 comment, 30 unused, 1 copy, and 30 hack helpers. The report: `I found 7 things. I would fix 4. 2 need your choice. 1 is Known: an open ticket covers it.` `Comments that repeat the code` is Still spreading, with 3 new places since the last run. The grill asks two questions: a long note of why in `src/orders/retry.ts` becomes an ADR, the Safari hack gets a ticket, and an `as any` in `src/api/user.ts:40`, whose trail shows PR #88 added it until the API types land, is kept and marked with a ticket. The gap check finds nothing. The change list holds 3 tickets, an epic: a docs ticket with 1 ADR and 252 comment edits, then the two fixes. The user says go, then go again on file-epic's breakdown. `docs → #124 (epic #123)`, `R3 → #125 (epic #123)`, `R4 → #126 (epic #123)`; step 5 fills ` see #126` on the `as any` line of #124, and adds a line in the Run table.
+The scan holds 300 files and 4 copy groups: 12 comment, 30 unused, 1 copy, and 30 hack helpers. The report: `I found 7 things. I would fix 4. 2 need your choice. 1 is Known: an open ticket covers it.` `Comments that repeat the code` is Still spreading, with 3 new places since the last run. The grill asks two questions: the Safari hack gets a ticket, and an `as any` in `src/api/user.ts:40`, whose trail shows PR #88 added it until the API types land, is kept and marked with a ticket. The gap check finds nothing. The change list holds 3 tickets, an epic: a docs ticket with 252 comment edits, one of them the long note in `src/orders/retry.ts` cut to two lines, then the two fixes. The user says go, then go again on file-epic's breakdown. `docs → #124 (epic #123)`, `R3 → #125 (epic #123)`, `R4 → #126 (epic #123)`; step 5 fills ` see #126` on the `as any` line of #124, and adds a line in the Run table.
 
 **User:** `/audit-tech-debt src/billing`
 
