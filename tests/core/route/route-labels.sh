@@ -1,71 +1,22 @@
-# route-labels.sh: the cases for the core's route/labels.sh, the label
+# labels.sh: the cases for the core's route/labels.sh, the label
 # rule the Router, run-in-t3's kickoff.sh, and the orchestrator's check read.
 # tests/run.sh sources this file after lib.sh and runs its cases.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
-L="$here/../../core/route/labels.sh"
+L="$here/../../../core/route/labels.sh"
 
-# kl_size <label>: size_of on the label, in a fresh shell that sourced L.
-kl_size() {
+t_kl_canonical_sizes() {
+  # Given: labels.sh sourced, one issue per list of labels
   T="$(cd "$(mktemp -d)" && pwd -P)"
-  run bash -c '. "$1"; size_of "$2"' _ "$L" "$1"
-}
-
-t_kl_size_slash() {
-  # Given: labels.sh sourced
-  # When
-  kl_size size/M
-  # Then
-  eq stdout M "$out"
-}
-
-t_kl_size_words() {
-  # Given: labels.sh sourced
-  # When
-  kl_size "Size: Medium"
-  # Then
-  eq stdout M "$out"
-}
-
-t_kl_no_size() {
-  # Given: labels.sh sourced
-  # When
-  kl_size p1
-  # Then
-  eq stdout "" "$out"
-}
-
-t_kl_numbered_no_size() {
-  # Given: labels.sh sourced
-  # When
-  local l got="" sep=""
-  for l in S1 S-1; do
-    kl_size "$l"
+  local labels got="" sep=""
+  for labels in '["size/M"]' '["size/xxl"]' '["Size: Medium"]' '["Size: Medium","ready-to-build"]' '["S1"]'; do
+    # When
+    run bash -c '. "$1"; issue_kind "{\"labels\": $2}"' _ "$L" "$labels"
     got="$got$sep$out"; sep=,
   done
   # Then
-  eq sizes "," "$got"
-}
-
-t_kl_size_with_range() {
-  # Given: labels.sh sourced
-  # When
-  local l got="" sep=""
-  for l in "Size: S (10-29)" "Size: S (10–29)"; do
-    kl_size "$l"
-    got="$got$sep$out"; sep=,
-  done
-  # Then
-  eq sizes "S,S" "$got"
-}
-
-t_kl_size_xxl() {
-  # Given: labels.sh sourced
-  # When
-  kl_size size/XXL
-  # Then
-  eq stdout XXL "$out"
+  eq kinds "ticket M,ticket XXL,unlabeled,ticket,unlabeled" "$got"
 }
 
 t_kl_size_total() {
@@ -82,11 +33,6 @@ t_kl_size_total() {
 }
 
 cases=(
-  "size/M reads as M|t_kl_size_slash"
-  "Size: Medium reads as M|t_kl_size_words"
-  "p1 is no size|t_kl_no_size"
-  "a numbered label such as S1 is no size|t_kl_numbered_no_size"
-  "a size label with a line range reads as its size|t_kl_size_with_range"
-  "an XXL label is XXL|t_kl_size_xxl"
+  "only a size/<x> label is a size|t_kl_canonical_sizes"
   "size_total bands the summed sizes|t_kl_size_total"
 )

@@ -7,35 +7,19 @@
 
 labels_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
-# size_of <label>: XS, S, M, L, XL, or XXL when the label names a size, matched
-# loosely (`size/S`, `Size: Medium`, `effort-large`, `Size: S (10-29)`),
-# else nothing. Only a line range such as `10-29` or `10–29` drops; every other digit
-# stays, so a severity label such as `S1` or `S-1` names no size.
-size_of() {
-  case "$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | sed -E 's/(size|scope|effort)//g; s/[0-9]+ *(-|–) *[0-9]+//g; s/[^a-z0-9]//g')" in
-    xs|xsmall|extrasmall) echo XS ;;
-    s|small) echo S ;;
-    m|med|medium) echo M ;;
-    l|large) echo L ;;
-    xl|xlarge|extralarge) echo XL ;;
-    xxl|xxlarge|extraextralarge) echo XXL ;;
-  esac
-}
-
 # issue_kind <issue json>: the issue's kind from its store labels, in lower case,
 # the first that holds: task (a manual label), bug, seed, `ticket <size>` (its
-# first size label, by size_of), ticket (ready-to-build and no size label),
-# else unlabeled. The Router routes by it, and the orchestrator's card chip
-# shows it, so the two never read a label apart.
+# first label size/<x> with <x> on size_list), ticket (ready-to-build and no
+# size label), else unlabeled. The Router routes by it, and the orchestrator's
+# card chip shows it, so the two never read a label apart.
 issue_kind() {
-  local labels lab size=""
+  local labels size
   labels="$(jq -r '(.labels // [])[] | ascii_downcase' <<<"$1")"
   if grep -qxF manual <<<"$labels"; then echo task; return; fi
   if grep -qxF bug <<<"$labels"; then echo bug; return; fi
   if grep -qxF seed <<<"$labels"; then echo seed; return; fi
-  while IFS= read -r lab; do
-    [ -n "$size" ] || size="$(size_of "$lab")"
-  done <<<"$labels"
+  size="$(jq -r --arg sizes "$size_list" 'first((.labels // [])[] | ascii_upcase | select(startswith("SIZE/")) | ltrimstr("SIZE/")
+    | select(IN($sizes | split("|")[])))' <<<"$1")"
   if [ -n "$size" ]; then echo "ticket $size"; return; fi
   if grep -qxF ready-to-build <<<"$labels"; then echo ticket; return; fi
   echo unlabeled
