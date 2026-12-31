@@ -119,7 +119,7 @@ When the body references a screenshot or recording, first check that this `gh` c
 
 If `gh issue create` fails, show the error and stop.
 
-`gh` prints the issue's URL. Then write its labels to the Label store, per `../../core/github/issue-rules.md` § Labels, also when that write fails.
+`gh` prints the issue's URL. Then write its labels to the Label store, per `../../core/github/issue-rules.md` § Labels, which also says what to do when that write fails.
 
 ### 7. Report
 
