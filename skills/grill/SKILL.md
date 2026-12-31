@@ -14,7 +14,7 @@ First, before you read anything else, follow `../../core/launch/move-chat.md` wi
 Read `../../core/grill/grilling.md`, `references/domain-modeling.md`, and `../../core/subagents/facts.md` first, and follow all three at once:
 
 - `grilling.md` is the interview: design tree, frontier, one question per message, the branches always in the tree, and the done rule.
-- `domain-modeling.md` is the glossary and ADR discipline, applied the whole time: challenge terms, sharpen fuzzy language, keep each settled term and ADR in a list, offer an ADR only when its three conditions hold. No doc file changes before § Close out.
+- `domain-modeling.md` is the glossary and ADR discipline, applied the whole time: challenge terms, sharpen fuzzy language, keep each settled term and ADR in a list, offer an ADR only when it passes the deletion test. No doc file changes before § Close out.
 - `facts.md` is how facts are fetched.
 
 ## Seed
