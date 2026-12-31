@@ -43,7 +43,7 @@ Read `../../core/subagents/facts.md` first: you are the brain, explorers retriev
    python3 scripts/ci_times.py <REPO> --rules <tmp>/rules.jsonl --protection <tmp>/protection.json
    ```
 
-   It reads the last 50 finished runs of each workflow and prints JSON: per job the wait, setup, work, total, slowest, and each step, at p50 and p95; the PR result time; and every re-run with the jobs that failed first. A repo with 30 workflows takes about three minutes. The PR result ends at the last required check, or at the last job when `required` is empty. `untimed` names each required check that no run reports, such as another app's: the report says it was not timed. `stop:` on stderr: show it and stop.
+   It reads up to 50 finished runs of each workflow, from its newest 100, and prints JSON: per job the wait, setup, work, total, slowest, and each step, at p50 and p95; the PR result time; and every re-run with the jobs that failed first. A repo with 30 workflows takes about three minutes. The PR result ends at the last required check, or at the last job when `required` is empty. `untimed` names each required check that no run reports, such as another app's: the report says it was not timed. `stop:` on stderr: show it and stop.
 
    Read each job's step names. Setup counts the built-in steps and the checkout, setup, and cache actions. A step that installs or restores, named by the repo (`bun install`, `Install deps`, `Restore build`), is setup too: run the script again with one `--setup "<step name>"` per such step. `runs`, `workflows`, and `per_workflow` go in the report header, as `112 runs of 3 workflows, at most 50 each`. `runs` 0: the report says no run history, and the targets come from the stack alone.
 
@@ -56,10 +56,10 @@ Read `../../core/subagents/facts.md` first: you are the brain, explorers retriev
    gh api --paginate repos/<REPO>/actions/caches --jq '.actions_caches[] | [.ref, .key, .size_in_bytes] | @tsv' > <tmp>/caches.tsv
    ```
 
-   A workflow that uses a cache, its own step or one inside an action, also needs its logs, which say hit or miss and carry a time on each line. Save the cache and install lines of its newest 20 finished runs, four runs at a time, one file per run:
+   A workflow that uses a cache, its own step or one inside an action, also needs its logs, which say hit or miss and carry a time on each line. Save the cache and install lines, and the line that starts or ends each step, of its newest 20 finished runs, four runs at a time, one file per run:
 
    ```bash
-   gh run view <run> -R <REPO> --log | grep -iE 'cache (hit|restored|saved|not found)|install' > <tmp>/cache-<run>.log
+   gh run view <run> -R <REPO> --log | grep -iE 'cache (hit|restored|saved|not found|size)|install|##\[(group|start-action|end-action)|post job cleanup' > <tmp>/cache-<run>.log
    ```
 
    Then start explorers per `facts.md`, one per concern, in one message. Each brief names the repo's checkout, the playbook's find kinds for its concern pasted in, and the files it reads:

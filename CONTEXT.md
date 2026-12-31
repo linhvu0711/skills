@@ -263,7 +263,7 @@ The files a repo's PRs may change without running a given check or a whole job, 
 _Avoid_: paths filter, ignore list
 
 **Merge check**:
-The one CI job a branch requires, which passes only when every other PR job passed or the skip list said to skip it.
+The CI job a branch requires in place of the other PR jobs in its workflow file, which passes only when each of them passed or the skip list said to skip it.
 _Avoid_: gate job, final check, summary job
 
 **Change detector**:
