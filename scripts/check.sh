@@ -7,9 +7,8 @@
 #   check.sh --commit-msg <file>
 #                          the subject and README checks only, on the index and that message (the commit-msg hook)
 #
-# Checks: an absolute home path, an email address unless it is on the allow
-# list below or in the reserved .invalid domain, and each pattern in the
-# owner's private word list,
+# Checks: an absolute home path, an email address unless it is in the reserved
+# .invalid domain, and each pattern in the owner's private word list,
 # ${PRIVATE_WORDS:-<git common dir>/info/private-words}: one word or regex per
 # line, case-insensitive, blank and `#` lines skipped. The list is local and
 # never tracked; without it that check is skipped. Private words are matched
@@ -30,8 +29,8 @@
 # once, and core/subagents/harness.md holds each harness's tool. A line that starts
 # with description: is skipped.
 #
-# In tree and --staged mode, two whole-repo checks read the index, so the hook
-# sees what the commit holds. Each `copy` or `heavy adaptation` row in
+# In tree and --staged mode, the whole-repo checks below read the index, so the
+# hook sees what the commit holds. Each `copy` or `heavy adaptation` row in
 # THIRD_PARTY_NOTICES.md needs its upstream's license next to it:
 # `skills/<name>/LICENSE` for a skill, `core/LICENSE-<owner>` for a
 # core file, <owner> from the section's `## <owner>/<repo>` heading.
@@ -99,8 +98,6 @@ report() {
 # digit, so example.com/home/x is not one. The char before it is cut from the match.
 home_re='(^|[^A-Za-z0-9._-])/(Users|home)/[A-Za-z0-9._-]+'
 email_re='[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
-# Public addresses the skills name on purpose, one per line.
-allowed_emails='cursoragent@cursor.com'
 # Paths a skill or a core file names in the user's repo, not in its own
 # folder, as `<skill folder or core folder> <path>`, one per line.
 allowed_paths='skills/embed-source scripts/sync-repos.sh'
@@ -185,6 +182,10 @@ frontmatter_problems() {
 AWK
 )
 }
+
+# frontmatter_value <awk expression>: the value the expression reads from the
+# frontmatter on stdin.
+frontmatter_value() { LC_ALL=C awk -f "$scripts/../core/frontmatter.awk" -f <(printf 'END { print %s }\n' "$1"); }
 
 # subject_problems <file>: `commit subject too long` when the subject of the
 # message <file> is over 50 characters, git's limit. The subject is the first
@@ -340,10 +341,10 @@ if [ -f "$words_file" ]; then
   [ -s "$tmp/words" ] && words="$tmp/words"
 fi
 
-# scan <kind> <allowed> <grep args>...: add every hit in the files as
-# `<file>:<line>: <kind>: <match>`, except a match listed in <allowed>.
+# scan <kind> <grep args>...: add every hit in the files as
+# `<file>:<line>: <kind>: <match>`.
 scan() {
-  local kind="$1" allowed="$2" hit; shift 2
+  local kind="$1" hit; shift
   [ ${#files[@]} -gt 0 ] || return 0
   local file line match
   while IFS= read -r hit; do
@@ -351,13 +352,12 @@ scan() {
     case "$kind:$match" in "home path:/"[Uh]*) ;; "home path:"*) match="${match:1}" ;; esac
     # RFC 2606 reserves .invalid, so no one can receive mail there; tests write one whole.
     case "$kind:$match" in "email:"*.invalid) continue ;; esac
-    [ -n "$allowed" ] && printf '%s\n' "$allowed" | grep -qxF -e "$match" && continue
     problems+=("$file:$line: $kind: $match")
   done < <(cd "$root" && grep -nHIo "$@" -- "${files[@]}" || true)
 }
 
-scan "home path" "" -E -e "$home_re"
-scan "email" "$allowed_emails" -E -e "$email_re"
+scan "home path" -E -e "$home_re"
+scan "email" -E -e "$email_re"
 
 # Each relative path must exist in the work tree. The text is read from root,
 # so --staged reads only the added lines; the files they name are looked up
@@ -411,17 +411,42 @@ if [ ${#paths[@]} -eq 0 ]; then
     in_index "$lic" || problems+=("THIRD_PARTY_NOTICES.md:$line: missing license: $lic")
   done <<< "$rows"
 
+  # One pass over the skills: each one's README, its frontmatter, and who may
+  # start it.
   while IFS= read -r skill; do
-    if ! in_index "$skill/README.md"; then
-      problems+=("$skill: missing file: README.md"); continue
+    if in_index "$skill/README.md"; then
+      headings=("Use it when" "What you get" "Needs" "Fits with")
+      awk -F '\t' -v s="$skill" '$3 == s || index($3, s "/") == 1 { f = 1 } END { exit !f }' <<<"$rows" \
+        && headings+=("Credits")
+      readme="$(git show ":$skill/README.md")"
+      # Not a pipe: grep -q stops at its hit, and pipefail then fails the pipe
+      # when printf still writes.
+      for h in "${headings[@]}"; do
+        grep -qxF -e "## $h" <<<"$readme" || problems+=("$skill/README.md: missing heading: ## $h")
+      done
+    else
+      problems+=("$skill: missing file: README.md")
     fi
-    headings=("Use it when" "What you get" "Needs" "Fits with")
-    printf '%s\n' "$rows" | awk -F '\t' -v s="$skill" '$3 == s || index($3, s "/") == 1 { f = 1 } END { exit !f }' \
-      && headings+=("Credits")
-    readme="$(git show ":$skill/README.md")"
-    for h in "${headings[@]}"; do
-      printf '%s\n' "$readme" | grep -qxF -e "## $h" || problems+=("$skill/README.md: missing heading: ## $h")
-    done
+
+    git show ":$skill/SKILL.md" > "$tmp/SKILL.md"
+    while IFS= read -r p; do problems+=("$skill/SKILL.md: $p"); done < <(frontmatter_problems "${skill##*/}" < "$tmp/SKILL.md")
+
+    # Claude Code and Antigravity read disable-model-invocation in SKILL.md, and
+    # Codex reads policy.allow_implicit_invocation in agents/openai.yaml, so the two must agree.
+    yaml="$skill/agents/openai.yaml"
+    lock="$(frontmatter_value 'fm["disable-model-invocation"]' < "$tmp/SKILL.md")"
+    codex=""
+    if in_index "$yaml"; then
+      # One frontmatter reader for both files, see docs/adr/0050-one-frontmatter-reader-reads-openai-yaml.md
+      codex="$({ printf -- '---\n'; git show ":$yaml"; } | frontmatter_value 'fm_map["policy", "allow_implicit_invocation"]')"
+    elif [ "$lock" = true ]; then
+      problems+=("$yaml: missing file: SKILL.md sets disable-model-invocation: true"); continue
+    fi
+    if [ "$lock" = true ] && [ "$codex" != false ]; then
+      problems+=("$yaml: allow_implicit_invocation is not false, but SKILL.md sets disable-model-invocation: true")
+    elif [ "$lock" != true ] && [ "$codex" = false ]; then
+      problems+=("$yaml: allow_implicit_invocation is false, but SKILL.md does not set disable-model-invocation: true")
+    fi
   done < <(skill_dirs)
 
   # rules/shared.md holds the rules every harness loads, so it must have text.
@@ -452,9 +477,6 @@ if [ ${#paths[@]} -eq 0 ]; then
     case "/${f#"$top"/}" in */tests/*) problems+=("$f: test file in a skill folder, core/, agents/, or hooks/; tests go in the top-level tests/ folder") ;; esac
   done < <(git -c core.quotePath=false ls-files)
 
-  while IFS= read -r skill; do
-    while IFS= read -r p; do problems+=("$skill/SKILL.md: $p"); done < <(git show ":$skill/SKILL.md" | frontmatter_problems "${skill##*/}")
-  done < <(skill_dirs)
   export MODEL_TIERS="$tmp/model-tiers.md"
   if in_index core/subagents/model-tiers.md; then
     git show ":core/subagents/model-tiers.md" > "$MODEL_TIERS"
@@ -471,28 +493,9 @@ if [ ${#paths[@]} -eq 0 ]; then
   while IFS= read -r f; do
     while IFS= read -r p; do problems+=("$f:$p"); done < <(git show ":$f" | bash "$scripts/hook-lines.sh" check)
   done < <(hook_files)
-
-  # Claude Code and Antigravity read disable-model-invocation in SKILL.md, and
-  # Codex reads policy.allow_implicit_invocation in agents/openai.yaml, so the two must agree.
-  while IFS= read -r skill; do
-    yaml="$skill/agents/openai.yaml"
-    lock="$(git show ":$skill/SKILL.md" | LC_ALL=C awk -f "$scripts/../core/frontmatter.awk" -f <(printf '%s\n' 'END { print fm["disable-model-invocation"] }'))"
-    codex=""
-    if in_index "$yaml"; then
-      # One frontmatter reader for both files, see docs/adr/0050-one-frontmatter-reader-reads-openai-yaml.md
-      codex="$({ printf -- '---\n'; git show ":$yaml"; } | LC_ALL=C awk -f "$scripts/../core/frontmatter.awk" -f <(printf '%s\n' 'END { print fm_map["policy", "allow_implicit_invocation"] }'))"
-    fi
-    if [ "$lock" = true ] && ! in_index "$yaml"; then
-      problems+=("$yaml: missing file: SKILL.md sets disable-model-invocation: true")
-    elif [ "$lock" = true ] && [ "$codex" != false ]; then
-      problems+=("$yaml: allow_implicit_invocation is not false, but SKILL.md sets disable-model-invocation: true")
-    elif [ "$lock" != true ] && [ "$codex" = false ]; then
-      problems+=("$yaml: allow_implicit_invocation is false, but SKILL.md does not set disable-model-invocation: true")
-    fi
-  done < <(skill_dirs)
 fi
 if [ -n "$words" ]; then
-  scan "private word" "" -iE -f "$words"
+  scan "private word" -iE -f "$words"
   if [ ${#names[@]} -gt 0 ]; then
     while IFS= read -r hit; do
       problems+=("${names[${hit%%:*} - 1]}: private word in path: ${hit#*:}")

@@ -72,10 +72,18 @@ turn_prompt() {
   esac
 }
 
+# tool_name: the name of the tool this call runs.
+tool_name() {
+  case $HARNESS in
+    antigravity) field .toolCall.name ;;
+    *) field .tool_name ;;
+  esac
+}
+
 # shell_command: the command line of a shell tool call, else empty.
 shell_command() {
   case $HARNESS in
-    antigravity) [[ $(field .toolCall.name) == run_command ]] && field .toolCall.args.CommandLine ;;
+    antigravity) [[ $(tool_name) == run_command ]] && field .toolCall.args.CommandLine ;;
     codex) field 'select(.tool_name != "apply_patch") | .tool_input | (.command // .cmd)
              | if type == "array" then join(" ") else . end' | grep -v '^\*\*\* Begin Patch' ;;
     *) field .tool_input.command ;;
@@ -86,11 +94,7 @@ shell_command() {
 # start of a subagent by name), start_t3 (a start through T3's delegate_task,
 # which each harness lists under a name of its own that ends so), or other.
 tool_kind() {
-  local t
-  case $HARNESS in
-    antigravity) t=$(field .toolCall.name) ;;
-    *) t=$(field .tool_name) ;;
-  esac
+  local t; t=$(tool_name)
   case "$HARNESS:$t" in
     *delegate_task) echo start_t3 ;;
     antigravity:invoke_subagent) echo start_name ;;
@@ -133,15 +137,28 @@ redirect_paths() {
     | sed -E 's/^(>>?|tee( -a)?)[[:space:]]*//; s/^"(.*)"$/\1/; s/^'"'"'(.*)'"'"'$/\1/' | grep -v '^/dev/'
 }
 
+# antigravity_path: the jq that reads the file from an Antigravity file tool's
+# arguments, whose name for it differs by tool.
+antigravity_path='(.Path // .TargetFile // .AbsolutePath // .FilePath // .file_path)'
+
+# absolute <cwd>: each path on stdin that is not empty, made absolute against
+# the cwd when there is one.
+absolute() {
+  local p
+  while IFS= read -r p; do
+    [[ -z "$p" ]] && continue
+    [[ "$p" == /* || -z "$1" ]] && printf '%s\n' "$p" || printf '%s\n' "$1/$p"
+  done
+}
+
 # written_paths: each file this tool call writes, made absolute against the cwd.
 written_paths() {
-  local cwd p
-  cwd=$(field .cwd)
+  local cwd; cwd=$(field .cwd)
   case $HARNESS in
     antigravity)
       { shell_command | redirect_paths
         [[ $(tool_kind) == edit ]] || exit 0
-        field '.toolCall.args | (.Path // .TargetFile // .AbsolutePath // .FilePath // .file_path)'
+        field ".toolCall.args | $antigravity_path"
         field '.toolCall.args | (.Patch // .patch // .Input // .input)' | patch_paths; } ;;
     codex)
       { field .tool_input.file_path
@@ -149,10 +166,7 @@ written_paths() {
         shell_command | redirect_paths; } ;;
     *)
       field .tool_input.file_path ;;
-  esac | while IFS= read -r p; do
-    [[ -z "$p" ]] && continue
-    [[ "$p" == /* || -z "$cwd" ]] && printf '%s\n' "$p" || printf '%s\n' "$cwd/$p"
-  done
+  esac | absolute "$cwd"
 }
 
 # tool_calls_text <log>: one line per tool call in the session log: its name, a
@@ -230,7 +244,7 @@ edited_files() {
     antigravity)
       jq -r 'select(.type? == "PLANNER_RESPONSE") | .tool_calls[]?
         | select(.name | test("write|edit|replace"; "i")) | .args
-        | (.Path // .TargetFile // .AbsolutePath // .FilePath // .file_path // empty)' "$log" 2>/dev/null
+        | '"$antigravity_path"' // empty' "$log" 2>/dev/null
       jq -r 'select(.type? == "PLANNER_RESPONSE") | .tool_calls[]?
         | select(.name == "run_command") | .args.CommandLine // empty' "$log" 2>/dev/null | redirect_paths ;;
     codex)
@@ -238,10 +252,7 @@ edited_files() {
       codex_commands "$log" | redirect_paths ;;
     *)
       tool_calls_text "$log" | grep -E '^(Write|Edit|MultiEdit)	' | cut -f2- | jq -r '.file_path // empty' 2>/dev/null ;;
-  esac | while IFS= read -r p; do
-    [[ -z "$p" ]] && continue
-    [[ "$p" == /* || -z "$cwd" ]] && printf '%s\n' "$p" || printf '%s\n' "$cwd/$p"
-  done | awk '!seen[$0]++'
+  esac | absolute "$cwd" | awk '!seen[$0]++'
 }
 
 # prose_files <log>: edited files people read (a README, a .md under docs/)
@@ -256,14 +267,14 @@ prose_files() {
   done < <(edited_files "$1")
 }
 
-# unslopped_prose: the prose files this session edited, while it has not
-# loaded the unslop skill; nothing once it has, or with no log.
+# unslopped_prose: the prose files this session edited, on one line, while it
+# has not loaded the unslop skill; nothing once it has, or with no log.
 unslopped_prose() {
   local log
   log=$(session_log)
   [ -n "$log" ] || return 0
   skill_loaded "$log" unslop && return 0
-  prose_files "$log"
+  prose_files "$log" | paste -sd " " -
 }
 
 # deny_tool <reason>: stop this tool call and tell the agent why.

@@ -17,19 +17,34 @@ hooked() {
   printf '%s\n' "$@" >> "$(git rev-parse --git-common-dir)/info/private-words"
 }
 
+# flagged <problem>: the check failed, and this is its first problem.
+flagged() { eq "exit and stderr line 1" "1|$1" "$code|$(sed -n 1p <<<"$err")"; }
+
+# reports <problem>: the check failed, and this is one of its problems.
+reports() { eq exit 1 "$code"; has stderr "$1" "$err"; }
+
+# stopped <problem> [<commits>]: a hook stopped the commit for this problem, so
+# the repo still has that many commits, 1 when none is given.
+stopped() {
+  [ "$code" -ne 0 ] || eq exit "not 0" "$code"
+  has stderr "$1" "$err"
+  eq commits "${2:-1}" "$(git rev-list --count HEAD)"
+}
+
+# check_all: commit every change, then check the whole repo.
+check_all() { git add -A; git commit -qm files; run bash scripts/check.sh; }
+
 t_flags_home_path() {
   repo; printf 'hello\nsee %s/x\n' "$mac_home" > notes.md
   run bash scripts/check.sh notes.md
-  eq exit 1 "$code"
-  eq "stderr line 1" "notes.md:2: home path: $mac_home" "$(printf '%s\n' "$err" | sed -n 1p)"
+  flagged "notes.md:2: home path: $mac_home"
   eq "last stderr line" "check: 1 problem(s) found" "$(printf '%s\n' "$err" | tail -1)"
 }
 
 t_flags_linux_home_path() {
   repo; printf 'cd %s\n' "$linux_home" > notes.md
   run bash scripts/check.sh notes.md
-  eq exit 1 "$code"
-  eq "stderr line 1" "notes.md:1: home path: $linux_home" "$(printf '%s\n' "$err" | sed -n 1p)"
+  flagged "notes.md:1: home path: $linux_home"
 }
 
 t_passes_clean_file() {
@@ -42,128 +57,92 @@ t_passes_clean_file() {
 t_flags_email() {
   repo; printf 'mail %s\n' "$email" > notes.md
   run bash scripts/check.sh notes.md
-  eq exit 1 "$code"
-  eq "stderr line 1" "notes.md:1: email: $email" "$(printf '%s\n' "$err" | sed -n 1p)"
+  flagged "notes.md:1: email: $email"
 }
 
 t_hook_stops_private_word() {
   hooked "$word"; printf 'hello\na %s here\n' "$Word" > notes.md; git add notes.md
   run git commit -m test
-  [ "$code" -ne 0 ] || eq exit "not 0" "$code"
-  has stderr "notes.md:2: private word: $Word" "$err"
-  eq commits 1 "$(git rev-list --count HEAD)"
+  stopped "notes.md:2: private word: $Word"
 }
 
 t_hook_stops_home_path() {
   hooked; printf 'see %s/x\n' "$mac_home" > notes.md; git add notes.md
   run git commit -m test
-  [ "$code" -ne 0 ] || eq exit "not 0" "$code"
-  has stderr "notes.md:1: home path: $mac_home" "$err"
+  stopped "notes.md:1: home path: $mac_home"
 }
 
-t_hook_stops_test_in_skill_folder() {
-  # Given: a test file in a skill folder, staged
-  hooked; mkdir -p skills/demo/tests; printf 'echo hi\n' > skills/demo/tests/a.sh; git add skills
+# misplaced_test <folder>: a commit of a test file in that folder is stopped.
+misplaced_test() {
+  # Given: a test file in the folder, staged
+  hooked; mkdir -p "$1/tests"; printf 'echo hi\n' > "$1/tests/a.sh"; git add -f "$1/tests/a.sh"
   # When
   run git commit -m test
   # Then
-  [ "$code" -ne 0 ] || eq exit "not 0" "$code"
-  has stderr "skills/demo/tests/a.sh: test file in a skill folder" "$err"
-  eq commits 1 "$(git rev-list --count HEAD)"
+  stopped "$1/tests/a.sh: test file in"
 }
 
-t_hook_stops_test_in_core() {
-  # Given: a test file in a core folder, staged
-  hooked; mkdir -p core/x/tests; printf 'echo hi\n' > core/x/tests/a.sh; git add -f core/x/tests/a.sh
-  # When
-  run git commit -m test
-  # Then
-  has stderr "core/x/tests/a.sh: test file in" "$err"
-}
-
-t_hook_stops_test_in_agents() {
-  # Given: a test file in the agents folder, staged
-  hooked; mkdir -p agents/tests; printf 'echo hi\n' > agents/tests/a.sh; git add agents
-  # When
-  run git commit -m test
-  # Then
-  has stderr "agents/tests/a.sh: test file in" "$err"
-}
-
-t_hook_stops_test_in_hooks() {
-  # Given: a test file in the hooks folder, staged
-  hooked; mkdir -p hooks/tests; printf 'echo hi\n' > hooks/tests/a.sh; git add hooks
-  # When
-  run git commit -m test
-  # Then
-  has stderr "hooks/tests/a.sh: test file in" "$err"
-}
+t_hook_stops_test_in_skill_folder() { misplaced_test skills/demo; }
+t_hook_stops_test_in_core() { misplaced_test core/x; }
+t_hook_stops_test_in_agents() { misplaced_test agents; }
+t_hook_stops_test_in_hooks() { misplaced_test hooks; }
 
 t_flags_private_word_in_path() {
   hooked skills/secretskill; mkdir -p skills/secretskill
   printf 'hi\n' > skills/secretskill/SKILL.md; git add skills
   run bash scripts/check.sh --staged
-  eq exit 1 "$code"
-  has stderr "skills/secretskill/SKILL.md: private word in path: skills/secretskill" "$err"
+  reports "skills/secretskill/SKILL.md: private word in path: skills/secretskill"
 }
 
 t_tree_scans_tracked_files() {
   repo; printf 'hello\n' > a.md; printf 'mail %s\n' "$email" > b.md
   git add a.md b.md; git commit -qm files
   run env PRIVATE_WORDS=/dev/null bash scripts/check.sh
-  eq exit 1 "$code"
-  has stderr "b.md:1: email: $email" "$err"
+  reports "b.md:1: email: $email"
 }
 
 t_scans_path_from_subfolder() {
   repo; mkdir sub; printf 'hello\n' > notes.md; printf 'mail %s\n' "$email" > sub/notes.md
   cd sub; run bash ../scripts/check.sh notes.md
-  eq exit 1 "$code"
-  eq "stderr line 1" "sub/notes.md:1: email: $email" "$(printf '%s\n' "$err" | sed -n 1p)"
+  flagged "sub/notes.md:1: email: $email"
 }
 
 t_flags_missing_own_path() {
   repo; mkdir -p skills/demo/scripts; printf 'hi\n' > skills/demo/scripts/ok.sh
   printf 'run `scripts/ok.sh`\nrun `scripts/nope.sh`\n' > skills/demo/SKILL.md
   run bash scripts/check.sh skills
-  eq exit 1 "$code"
-  eq "stderr line 1" "skills/demo/SKILL.md:2: missing path: scripts/nope.sh" "$(printf '%s\n' "$err" | sed -n 1p)"
+  flagged "skills/demo/SKILL.md:2: missing path: scripts/nope.sh"
   eq "last stderr line" "check: 1 problem(s) found" "$(printf '%s\n' "$err" | tail -1)"
 }
 
 t_flags_missing_skill_path() {
   repo; mkdir -p skills/a; printf 'read `../nope/SKILL.md`\n' > skills/a/SKILL.md
   run bash scripts/check.sh skills
-  eq exit 1 "$code"
-  eq "stderr line 1" "skills/a/SKILL.md:1: missing path: ../nope/SKILL.md" "$(printf '%s\n' "$err" | sed -n 1p)"
+  flagged "skills/a/SKILL.md:1: missing path: ../nope/SKILL.md"
 }
 
 t_hook_stops_missing_path() {
   hooked; mkdir -p skills/demo; printf 'see `../nope/SKILL.md`\n' > skills/demo/SKILL.md; git add skills
   run git commit -m test
-  [ "$code" -ne 0 ] || eq exit "not 0" "$code"
-  has stderr "skills/demo/SKILL.md:1: missing path: ../nope/SKILL.md" "$err"
-  eq commits 1 "$(git rev-list --count HEAD)"
+  stopped "skills/demo/SKILL.md:1: missing path: ../nope/SKILL.md"
 }
 
 t_flags_harness_branch_in_skill() {
   # Given: a skill line that branches on one harness
-  repo; skill demo 'In Codex, run it twice.'; git add -A; git commit -qm files
+  repo; skill demo 'In Codex, run it twice.'
   # When
-  run bash scripts/check.sh
+  check_all
   # Then
-  eq exit 1 "$code"
-  has stderr "skills/demo/SKILL.md:6: harness branch: In Codex" "$err"
+  reports "skills/demo/SKILL.md:6: harness branch: In Codex"
 }
 
 t_flags_harness_branch_in_core() {
   # Given: a core file that branches on one harness
-  repo; mkdir -p core; printf 'Run it in Claude Code only.\n' > core/notes.md; git add -f core/notes.md; git add -A; git commit -qm files
+  repo; mkdir -p core; printf 'Run it in Claude Code only.\n' > core/notes.md; git add -f core/notes.md
   # When
-  run bash scripts/check.sh
+  check_all
   # Then
-  eq exit 1 "$code"
-  has stderr "core/notes.md:1: harness branch: in Claude Code" "$err"
+  reports "core/notes.md:1: harness branch: in Claude Code"
 }
 
 t_hook_stops_harness_branch() {
@@ -172,19 +151,16 @@ t_hook_stops_harness_branch() {
   # When
   run git commit -m test
   # Then
-  [ "$code" -ne 0 ] || eq exit "not 0" "$code"
-  has stderr "skills/demo/SKILL.md:6: harness branch: In Codex" "$err"
-  eq commits 1 "$(git rev-list --count HEAD)"
+  stopped "skills/demo/SKILL.md:6: harness branch: In Codex"
 }
 
 t_flags_skill_tool_in_skill() {
   # Given: a skill line that names one harness's tool to start a skill
-  repo; skill demo 'Then invoke to-issue with the Skill tool.'; git add -A; git commit -qm files
+  repo; skill demo 'Then invoke to-issue with the Skill tool.'
   # When
-  run bash scripts/check.sh
+  check_all
   # Then
-  eq exit 1 "$code"
-  has stderr "skills/demo/SKILL.md:6: harness tool: with the Skill tool" "$err"
+  reports "skills/demo/SKILL.md:6: harness tool: with the Skill tool"
 }
 
 # skill_md <name>: skills/<name>/SKILL.md with a frontmatter whose name is
@@ -221,26 +197,22 @@ notices() {
 }
 
 t_flags_copy_without_license() {
-  repo; demo_skill; notices skills/demo copy; git add -A; git commit -qm files
-  run bash scripts/check.sh
-  eq exit 1 "$code"
-  eq "stderr line 1" "THIRD_PARTY_NOTICES.md:5: missing license: skills/demo/LICENSE" "$(printf '%s\n' "$err" | sed -n 1p)"
+  repo; demo_skill; notices skills/demo copy
+  check_all
+  flagged "THIRD_PARTY_NOTICES.md:5: missing license: skills/demo/LICENSE"
 }
 
 t_flags_core_row_without_license() {
   repo; mkdir -p core; printf 'hi\n' > core/x.md
-  notices core/x.md "heavy adaptation"; git add -f core/x.md; git add -A; git commit -qm files
-  run bash scripts/check.sh
-  eq exit 1 "$code"
-  eq "stderr line 1" "THIRD_PARTY_NOTICES.md:5: missing license: core/LICENSE-acme" "$(printf '%s\n' "$err" | sed -n 1p)"
+  notices core/x.md "heavy adaptation"; git add -f core/x.md
+  check_all
+  flagged "THIRD_PARTY_NOTICES.md:5: missing license: core/LICENSE-acme"
 }
 
 t_hook_stops_row_without_license() {
   hooked; demo_skill; notices skills/demo copy; git add -A
   run git commit -m test
-  [ "$code" -ne 0 ] || eq exit "not 0" "$code"
-  has stderr "THIRD_PARTY_NOTICES.md:5: missing license: skills/demo/LICENSE" "$err"
-  eq commits 1 "$(git rev-list --count HEAD)"
+  stopped "THIRD_PARTY_NOTICES.md:5: missing license: skills/demo/LICENSE"
 }
 
 t_flags_missing_shared_rules() {
@@ -249,81 +221,70 @@ t_flags_missing_shared_rules() {
   # When
   run bash scripts/check.sh
   # Then
-  eq "exit and stderr line 1" "1|rules/shared.md: missing or empty" "$code|$(printf '%s\n' "$err" | sed -n 1p)"
+  flagged "rules/shared.md: missing or empty"
 }
 
 t_flags_empty_shared_rules() {
   # Given: a repo whose rules/shared.md holds only a blank line
-  repo; printf '\n' > rules/shared.md; git add -A; git commit -qm empty
+  repo; printf '\n' > rules/shared.md
   # When
-  run bash scripts/check.sh
+  check_all
   # Then
-  eq "exit and stderr line 1" "1|rules/shared.md: missing or empty" "$code|$(printf '%s\n' "$err" | sed -n 1p)"
+  flagged "rules/shared.md: missing or empty"
 }
 
 t_flags_skill_without_readme() {
-  repo; mkdir -p skills/demo; printf '# demo\n' > skills/demo/SKILL.md; git add -A; git commit -qm files
-  run bash scripts/check.sh
-  eq exit 1 "$code"
-  eq "stderr line 1" "skills/demo: missing file: README.md" "$(printf '%s\n' "$err" | sed -n 1p)"
+  repo; mkdir -p skills/demo; printf '# demo\n' > skills/demo/SKILL.md
+  check_all
+  flagged "skills/demo: missing file: README.md"
 }
 
 t_flags_missing_heading() {
-  repo; readme "Use it when" "What you get" "Fits with"; git add -A; git commit -qm files
-  run bash scripts/check.sh
-  eq exit 1 "$code"
-  eq "stderr line 1" "skills/demo/README.md: missing heading: ## Needs" "$(printf '%s\n' "$err" | sed -n 1p)"
+  repo; readme "Use it when" "What you get" "Fits with"
+  check_all
+  flagged "skills/demo/README.md: missing heading: ## Needs"
 }
 
 t_flags_listed_without_credits() {
-  repo; readme "Use it when" "What you get" "Needs" "Fits with"; printf 'MIT\n' > skills/demo/LICENSE
-  notices skills/demo copy; git add -A; git commit -qm files
-  run bash scripts/check.sh
-  eq exit 1 "$code"
-  eq "stderr line 1" "skills/demo/README.md: missing heading: ## Credits" "$(printf '%s\n' "$err" | sed -n 1p)"
+  repo; skill demo; printf 'MIT\n' > skills/demo/LICENSE
+  notices skills/demo copy
+  check_all
+  flagged "skills/demo/README.md: missing heading: ## Credits"
 }
 
 t_flags_listed_file_without_credits() {
-  repo; readme "Use it when" "What you get" "Needs" "Fits with"; printf 'MIT\n' > skills/demo/LICENSE
-  notices skills/demo/references/x.md copy; git add -A; git commit -qm files
-  run bash scripts/check.sh
-  eq exit 1 "$code"
-  eq "stderr line 1" "skills/demo/README.md: missing heading: ## Credits" "$(printf '%s\n' "$err" | sed -n 1p)"
+  repo; skill demo; printf 'MIT\n' > skills/demo/LICENSE
+  notices skills/demo/references/x.md copy
+  check_all
+  flagged "skills/demo/README.md: missing heading: ## Credits"
 }
 
 t_flags_no_frontmatter() {
-  repo; readme "Use it when" "What you get" "Needs" "Fits with"; printf '# demo\n' > skills/demo/SKILL.md
-  git add -A; git commit -qm files
-  run bash scripts/check.sh
-  eq exit 1 "$code"
-  eq "stderr line 1" "skills/demo/SKILL.md: missing frontmatter" "$(printf '%s\n' "$err" | sed -n 1p)"
+  repo; skill demo; printf '# demo\n' > skills/demo/SKILL.md
+  check_all
+  flagged "skills/demo/SKILL.md: missing frontmatter"
 }
 
 t_flags_name_not_folder() {
-  repo; readme "Use it when" "What you get" "Needs" "Fits with"
+  repo; skill demo
   printf -- '---\nname: other\ndescription: A demo skill.\n---\n' > skills/demo/SKILL.md
-  git add -A; git commit -qm files
-  run bash scripts/check.sh
-  eq exit 1 "$code"
-  eq "stderr line 1" "skills/demo/SKILL.md: name does not match folder: other" "$(printf '%s\n' "$err" | sed -n 1p)"
+  check_all
+  flagged "skills/demo/SKILL.md: name does not match folder: other"
 }
 
 t_flags_empty_description() {
-  repo; readme "Use it when" "What you get" "Needs" "Fits with"
+  repo; skill demo
   printf -- '---\nname: demo\ndescription: ""\n---\n' > skills/demo/SKILL.md
-  git add -A; git commit -qm files
-  run bash scripts/check.sh
-  eq exit 1 "$code"
-  eq "stderr line 1" "skills/demo/SKILL.md: empty description" "$(printf '%s\n' "$err" | sed -n 1p)"
+  check_all
+  flagged "skills/demo/SKILL.md: empty description"
 }
 
 # header <frontmatter lines>: repo with skills/demo, its README headings, and a
 # SKILL.md of `---`, these lines, `---`, committed; then run check.sh.
 header() {
-  repo; readme "Use it when" "What you get" "Needs" "Fits with"
+  repo; skill demo
   printf -- '---\n%s\n---\n' "$1" > skills/demo/SKILL.md
-  git add -A; git commit -qm files
-  run bash scripts/check.sh
+  check_all
 }
 
 # invocation <lock line> <yaml text>: repo with skills/demo, its README
@@ -331,13 +292,12 @@ header() {
 # skills/demo/agents/openai.yaml of <yaml text> when not empty, committed;
 # then run check.sh.
 invocation() {
-  repo; readme "Use it when" "What you get" "Needs" "Fits with"
+  repo; skill demo
   { printf -- '---\nname: demo\ndescription: A demo skill.\n'
     [ -z "$1" ] || printf '%s\n' "$1"
     printf -- '---\n'; } > skills/demo/SKILL.md
   if [ -n "$2" ]; then mkdir -p skills/demo/agents; printf '%s\n' "$2" > skills/demo/agents/openai.yaml; fi
-  git add -A; git commit -qm files
-  run bash scripts/check.sh
+  check_all
 }
 
 t_flags_locked_without_codex_file() {
@@ -345,8 +305,7 @@ t_flags_locked_without_codex_file() {
   # When
   invocation 'disable-model-invocation: true' ''
   # Then
-  eq exit 1 "$code"
-  has stderr "skills/demo/agents/openai.yaml: missing file: SKILL.md sets disable-model-invocation: true" "$err"
+  reports "skills/demo/agents/openai.yaml: missing file: SKILL.md sets disable-model-invocation: true"
 }
 
 t_flags_locked_codex_free() {
@@ -354,8 +313,7 @@ t_flags_locked_codex_free() {
   # When
   invocation 'disable-model-invocation: true' "$(printf 'interface:\n  display_name: "Demo"')"
   # Then
-  eq exit 1 "$code"
-  has stderr "skills/demo/agents/openai.yaml: allow_implicit_invocation is not false, but SKILL.md sets disable-model-invocation: true" "$err"
+  reports "skills/demo/agents/openai.yaml: allow_implicit_invocation is not false, but SKILL.md sets disable-model-invocation: true"
 }
 
 t_flags_only_codex_locked() {
@@ -363,19 +321,16 @@ t_flags_only_codex_locked() {
   # When
   invocation '' "$(printf 'policy:\n  allow_implicit_invocation: false')"
   # Then
-  eq exit 1 "$code"
-  has stderr "skills/demo/agents/openai.yaml: allow_implicit_invocation is false, but SKILL.md does not set disable-model-invocation: true" "$err"
+  reports "skills/demo/agents/openai.yaml: allow_implicit_invocation is false, but SKILL.md does not set disable-model-invocation: true"
 }
 
 # agent_md <frontmatter lines>: header's repo with a good SKILL.md, and
 # skills/demo/agents/helper.md of `---`, these lines, `---`, committed; then
 # run check.sh.
 agent_md() {
-  repo; readme "Use it when" "What you get" "Needs" "Fits with"
-  printf -- '---\nname: demo\ndescription: A demo skill.\n---\n' > skills/demo/SKILL.md
+  repo; skill demo
   mkdir -p skills/demo/agents; printf -- '---\n%s\n---\n' "$1" > skills/demo/agents/helper.md
-  git add -A; git commit -qm files
-  run bash scripts/check.sh
+  check_all
 }
 
 t_flags_agent_no_frontmatter() {
@@ -384,20 +339,17 @@ t_flags_agent_no_frontmatter() {
   # When
   run bash scripts/check.sh
   # Then
-  eq exit 1 "$code"
-  has stderr "skills/demo/agents/helper.md:1: missing frontmatter" "$err"
+  reports "skills/demo/agents/helper.md:1: missing frontmatter"
 }
 
 t_flags_agent_name_not_file() {
-  agent_md "$(printf 'name: other\ndescription: d\nmodel: sonnet\neffort: high')"
-  eq exit 1 "$code"
-  has stderr "skills/demo/agents/helper.md:2: name does not match file: other" "$err"
+  agent_md "${full_agent/name: helper/name: other}"
+  reports "skills/demo/agents/helper.md:2: name does not match file: other"
 }
 
 t_flags_agent_empty_description() {
-  agent_md "$(printf 'name: helper\ndescription: ""\nmodel: sonnet\neffort: high')"
-  eq exit 1 "$code"
-  has stderr "skills/demo/agents/helper.md:3: empty description" "$err"
+  agent_md "${full_agent/Reviews one \"demo\" diff./\"\"}"
+  reports "skills/demo/agents/helper.md:3: empty description"
 }
 
 t_flags_agent_block_name() {
@@ -406,22 +358,18 @@ t_flags_agent_block_name() {
   agent_md "${full_agent/name: helper/name: |-
   helper}"
   # Then
-  eq exit 1 "$code"
-  has stderr "skills/demo/agents/helper.md:2: name on more than one line" "$err"
+  reports "skills/demo/agents/helper.md:2: name on more than one line"
 }
 
 t_flags_shared_agent_no_tier() {
   # Given: a good skill, and the shared explorer with every field but the tier line
-  repo; readme "Use it when" "What you get" "Needs" "Fits with"
-  printf -- '---\nname: demo\ndescription: A demo skill.\n---\n' > skills/demo/SKILL.md
+  repo; skill demo
   mkdir -p agents
   printf -- '---\n%s\n---\n' "$(printf '%s\n' "${full_agent/name: helper/name: explorer}" | grep -v '^tier: 1$')" > agents/explorer.md
-  git add -A; git commit -qm files
   # When
-  run bash scripts/check.sh
+  check_all
   # Then
-  eq exit 1 "$code"
-  has stderr "agents/explorer.md:6: no tier line" "$err"
+  reports "agents/explorer.md:6: no tier line"
 }
 
 t_flags_agent_no_tier() {
@@ -429,8 +377,7 @@ t_flags_agent_no_tier() {
   # When
   agent_md "$(printf '%s\n' "$full_agent" | grep -v '^tier: 1$')"
   # Then
-  eq exit 1 "$code"
-  has stderr "skills/demo/agents/helper.md:6: no tier line" "$err"
+  reports "skills/demo/agents/helper.md:6: no tier line"
 }
 
 t_flags_agent_no_checker() {
@@ -438,8 +385,7 @@ t_flags_agent_no_checker() {
   # When
   agent_md "$(printf '%s\n' "$full_agent" | grep -v '^checker: no$')"
   # Then
-  eq exit 1 "$code"
-  has stderr "skills/demo/agents/helper.md:6: no checker line" "$err"
+  reports "skills/demo/agents/helper.md:6: no checker line"
 }
 
 t_flags_unknown_tier() {
@@ -447,15 +393,11 @@ t_flags_unknown_tier() {
   # When
   agent_md "${full_agent/tier: 1/tier: 5}"
   # Then
-  eq exit 1 "$code"
-  has stderr "skills/demo/agents/helper.md:5: unknown tier: 5" "$err"
+  reports "skills/demo/agents/helper.md:5: unknown tier: 5"
 }
 
 # tier_line <key> [<row>]: tier_row, then commit and run check.sh.
-tier_line() {
-  tier_row "$@"; git add -A; git commit -qm tiers
-  run bash scripts/check.sh
-}
+tier_line() { tier_row "$@"; check_all; }
 
 t_flags_tier_row_bad_format() {
   # Given: a good agent, and a tier-models row cut to three cells
@@ -463,8 +405,7 @@ t_flags_tier_row_bad_format() {
   # When
   tier_line 2 '2\tclaude-sonnet-5-5 high\tgpt-6.1-terra high'
   # Then
-  eq exit 1 "$code"
-  has stderr "core/subagents/model-tiers.md:8: row has 3 cells, its header has 4" "$err"
+  reports "core/subagents/model-tiers.md:8: row has 3 cells, its header has 4"
 }
 
 t_flags_try_cell_no_model_at_tier() {
@@ -473,8 +414,7 @@ t_flags_try_cell_no_model_at_tier() {
   # When
   tier_line '1 no' '1 no\tantigravity, claude\tcodex\tclaude'
   # Then
-  eq exit 1 "$code"
-  has stderr "core/subagents/model-tiers.md:15: 1 no for claude: antigravity has no model at tier 1" "$err"
+  reports "core/subagents/model-tiers.md:15: 1 no for claude: antigravity has no model at tier 1"
 }
 
 t_flags_claude_try_list_ending_elsewhere() {
@@ -483,8 +423,7 @@ t_flags_claude_try_list_ending_elsewhere() {
   # When
   tier_line '2 no' '2 no\tclaude, antigravity\tcodex\tantigravity'
   # Then
-  eq exit 1 "$code"
-  has stderr "core/subagents/model-tiers.md:17: 2 no for claude: the last try is antigravity, not claude" "$err"
+  reports "core/subagents/model-tiers.md:17: 2 no for claude: the last try is antigravity, not claude"
 }
 
 t_flags_try_order_row_odd_key() {
@@ -493,8 +432,7 @@ t_flags_try_order_row_odd_key() {
   # When
   tier_line '2 no' '2  no\tclaude\tcodex\tantigravity'
   # Then
-  eq exit 1 "$code"
-  has stderr "core/subagents/model-tiers.md:17: row 2  no is not <tier> <yes|no>" "$err"
+  reports "core/subagents/model-tiers.md:17: row 2  no is not <tier> <yes|no>"
 }
 
 t_flags_missing_try_order_row() {
@@ -503,26 +441,22 @@ t_flags_missing_try_order_row() {
   # When
   tier_line '2 no'
   # Then
-  eq exit 1 "$code"
-  has stderr "core/subagents/model-tiers.md:14: no try order row 2 no" "$err"
+  reports "core/subagents/model-tiers.md:14: no try order row 2 no"
 }
 
 t_flags_null_description() {
   header "$(printf 'name: demo\ndescription: null')"
-  eq exit 1 "$code"
-  eq "stderr line 1" "skills/demo/SKILL.md: empty description" "$(printf '%s\n' "$err" | sed -n 1p)"
+  flagged "skills/demo/SKILL.md: empty description"
 }
 
 t_flags_comment_description() {
   header "$(printf 'name: demo\ndescription: # add later')"
-  eq exit 1 "$code"
-  eq "stderr line 1" "skills/demo/SKILL.md: empty description" "$(printf '%s\n' "$err" | sed -n 1p)"
+  flagged "skills/demo/SKILL.md: empty description"
 }
 
 t_flags_escaped_quote_name() {
   header "$(printf "name: 'demo''-other'\ndescription: A demo skill.")"
-  eq exit 1 "$code"
-  eq "stderr line 1" "skills/demo/SKILL.md: name does not match folder: demo'-other" "$(printf '%s\n' "$err" | sed -n 1p)"
+  flagged "skills/demo/SKILL.md: name does not match folder: demo'-other"
 }
 
 # times <n> <text>: <text> written <n> times, with no newline.
@@ -531,19 +465,17 @@ times() { local i; for ((i = 0; i < $1; i++)); do printf '%s' "$2"; done; }
 # body <n>: repo with skills/demo, its README headings, and a SKILL.md whose
 # body under the frontmatter is <n> lines of `x`, committed; then run check.sh.
 body() {
-  repo; readme "Use it when" "What you get" "Needs" "Fits with"
+  repo; skill demo
   printf -- '---\nname: demo\ndescription: A demo skill.\n---\n' > skills/demo/SKILL.md
   for ((i = 0; i < $1; i++)); do printf 'x\n'; done >> skills/demo/SKILL.md
-  git add -A; git commit -qm files
-  run bash scripts/check.sh
+  check_all
 }
 
 t_flags_long_body() {
   # Given: a body of 500 lines. When: check.sh
   body 500
   # Then
-  eq exit 1 "$code"
-  eq "stderr line 1" "skills/demo/SKILL.md: body too long: 500 lines (limit: under 500)" "$(printf '%s\n' "$err" | sed -n 1p)"
+  flagged "skills/demo/SKILL.md: body too long: 500 lines (limit: under 500)"
 }
 
 t_flags_long_description() {
@@ -551,8 +483,7 @@ t_flags_long_description() {
   header "name: demo
 description: \"$(times 1025 a)\""
   # Then
-  eq exit 1 "$code"
-  eq "stderr line 1" "skills/demo/SKILL.md: description too long: 1025 characters (limit: 1024)" "$(printf '%s\n' "$err" | sed -n 1p)"
+  flagged "skills/demo/SKILL.md: description too long: 1025 characters (limit: 1024)"
 }
 
 t_counts_block_nested_indent() {
@@ -563,25 +494,22 @@ description: |
   $(times 510 a)
     $(times 512 a)"
   # Then
-  eq exit 1 "$code"
-  eq "stderr line 1" "skills/demo/SKILL.md: description too long: 1025 characters (limit: 1024)" "$(printf '%s\n' "$err" | sed -n 1p)"
+  flagged "skills/demo/SKILL.md: description too long: 1025 characters (limit: 1024)"
 }
 
 # agents_md <n>: repo with skills/demo, its README headings, and an AGENTS.md
 # of <n> lines of `x`, committed; then run check.sh.
 agents_md() {
-  repo; readme "Use it when" "What you get" "Needs" "Fits with"
+  repo; skill demo
   for ((i = 0; i < $1; i++)); do printf 'x\n'; done > AGENTS.md
-  git add -A; git commit -qm files
-  run bash scripts/check.sh
+  check_all
 }
 
 t_flags_long_agents_md() {
   # Given: an AGENTS.md of 200 lines. When: check.sh
   agents_md 200
   # Then
-  eq exit 1 "$code"
-  eq "stderr line 1" "AGENTS.md: too long: 200 lines (limit: under 200)" "$(printf '%s\n' "$err" | sed -n 1p)"
+  flagged "AGENTS.md: too long: 200 lines (limit: under 200)"
 }
 
 # hook_file <line>...: hooks/demo.sh with `#!/usr/bin/env bash`, the lines,
@@ -598,7 +526,7 @@ t_flags_hook_without_hook_line() {
   # When
   run bash scripts/check.sh
   # Then
-  eq "exit, stderr line 1" "1|hooks/demo.sh:1: no hook line" "$code|$(printf '%s\n' "$err" | sed -n 1p)"
+  flagged "hooks/demo.sh:1: no hook line"
 }
 
 t_flags_hook_unknown_harness() {
@@ -607,7 +535,7 @@ t_flags_hook_unknown_harness() {
   # When
   run bash scripts/check.sh
   # Then
-  eq "exit, stderr line 1" "1|hooks/demo.sh:2: unknown harness cursor" "$code|$(printf '%s\n' "$err" | sed -n 1p)"
+  flagged "hooks/demo.sh:2: unknown harness cursor"
 }
 
 t_flags_hook_unknown_event() {
@@ -616,53 +544,48 @@ t_flags_hook_unknown_event() {
   # When
   run bash scripts/check.sh
   # Then
-  eq "exit, stderr line 1" "1|hooks/demo.sh:2: unknown event PreTool for claude" "$code|$(printf '%s\n' "$err" | sed -n 1p)"
+  flagged "hooks/demo.sh:2: unknown event PreTool for claude"
 }
 
 t_flags_shebang_not_executable() {
   # Given: a file that starts with #! and has no run bit, committed
-  repo; readme "Use it when" "What you get" "Needs" "Fits with"
+  repo; skill demo
   printf '#!/bin/sh\n' > run.sh; chmod 644 run.sh
-  git add -A; git commit -qm files
   # When
-  run bash scripts/check.sh
+  check_all
   # Then
-  eq exit 1 "$code"
-  eq "stderr line 1" "run.sh: starts with #! but is not executable" "$(printf '%s\n' "$err" | sed -n 1p)"
+  flagged "run.sh: starts with #! but is not executable"
 }
 
 t_flags_long_name() {
   # Given: a skill whose folder and name are 65 characters
   local n; n="$(times 65 a)"
   repo; skill "$n"
-  git add -A; git commit -qm files
   # When
-  run bash scripts/check.sh
+  check_all
   # Then
-  eq exit 1 "$code"
-  eq "stderr line 1" "skills/$n/SKILL.md: name too long: 65 characters (limit: 64)" "$(printf '%s\n' "$err" | sed -n 1p)"
+  flagged "skills/$n/SKILL.md: name too long: 65 characters (limit: 64)"
 }
 
 # readme_msg <skill>: the line the commit-msg hook prints for a skill
 # changed without its README.
 readme_msg() { printf '%s: changed without its README; add "Readme: unchanged" to the message to skip' "$1"; }
 
+# asks_readme: a commit of the index is stopped, asking for skills/demo's
+# README.
+asks_readme() { run git commit -m test; stopped "$(readme_msg skills/demo)" 2; }
+
 t_readme_hook_stops_skill_change() {
   hooked; skill demo; git add -A; git commit -qm skill
   printf 'more\n' >> skills/demo/SKILL.md; git add skills
-  run git commit -m test
-  [ "$code" -ne 0 ] || eq exit "not 0" "$code"
-  has stderr "$(readme_msg skills/demo)" "$err"
-  eq commits 2 "$(git rev-list --count HEAD)"
+  asks_readme
 }
 
 t_marked_change_runs_leak_check() {
   hooked; skill demo; git add -A; git commit -qm skill
   printf 'see %s/x\n' "$mac_home" >> skills/demo/SKILL.md; git add skills
   run git commit -m test -m 'Readme: unchanged'
-  [ "$code" -ne 0 ] || eq exit "not 0" "$code"
-  has stderr "skills/demo/SKILL.md:6: home path: $mac_home" "$err"
-  eq commits 2 "$(git rev-list --count HEAD)"
+  stopped "skills/demo/SKILL.md:6: home path: $mac_home" 2
 }
 
 # subject_msg <n>: the line the commit-msg hook prints for an <n>-character subject.
@@ -674,20 +597,11 @@ t_subject_hook_stops_long_subject() {
   # When
   run git commit -m "$(times 51 a)"
   # Then
-  [ "$code" -ne 0 ] || eq exit "not 0" "$code"
-  has stderr "$(subject_msg 51)" "$err"
-  eq commits 1 "$(git rev-list --count HEAD)"
+  stopped "$(subject_msg 51)"
 }
 
-# core: a core with two top-level files, and a handoff/ folder whose
-# rules.md includes ../size.md.
-core() {
-  mkdir -p core/handoff
-  printf 'hi\n' > core/x.md; printf 'hi\n' > core/size.md
-  printf 'hi\n' > core/handoff/render.sh
-  printf '<!-- include ../size.md -->\n' > core/handoff/rules.md
-  git add -f core/x.md core/size.md core/handoff/render.sh core/handoff/rules.md
-}
+# core: a core with one top-level file.
+core() { printf 'hi\n' > core/x.md; git add -f core/x.md; }
 
 # bare_core_skill <text>: a hooked repo with core, core/y.md holding <text>,
 # and skill demo reading y.md, committed.
@@ -699,10 +613,7 @@ bare_core_skill() {
 t_readme_hook_asks_named_core() {
   hooked; core; skill demo 'read `../../core/x.md`'; git add -A; git commit -qm skill
   printf 'more\n' >> core/x.md; git add -A
-  run git commit -m test
-  [ "$code" -ne 0 ] || eq exit "not 0" "$code"
-  has stderr "$(readme_msg skills/demo)" "$err"
-  eq commits 2 "$(git rev-list --count HEAD)"
+  asks_readme
 }
 
 t_readme_hook_asks_core_named_bare() {
@@ -710,11 +621,8 @@ t_readme_hook_asks_core_named_bare() {
   bare_core_skill 'see x.md'
   # When
   printf 'more\n' >> core/x.md; git add -A
-  run git commit -m test
-  # Then
-  [ "$code" -ne 0 ] || eq exit "not 0" "$code"
-  has stderr "$(readme_msg skills/demo)" "$err"
-  eq commits 2 "$(git rev-list --count HEAD)"
+  # When it is committed, Then
+  asks_readme
 }
 
 t_readme_hook_asks_core_named_bare_at_end() {
@@ -722,11 +630,8 @@ t_readme_hook_asks_core_named_bare_at_end() {
   bare_core_skill 'see x.md.'
   # When
   printf 'more\n' >> core/x.md; git add -A
-  run git commit -m test
-  # Then
-  [ "$code" -ne 0 ] || eq exit "not 0" "$code"
-  has stderr "$(readme_msg skills/demo)" "$err"
-  eq commits 2 "$(git rev-list --count HEAD)"
+  # When it is committed, Then
+  asks_readme
 }
 
 t_readme_hook_asks_core_named_bare_deleted() {
@@ -734,11 +639,8 @@ t_readme_hook_asks_core_named_bare_deleted() {
   bare_core_skill 'see x.md'
   # When: the commit deletes x.md
   git rm -q core/x.md
-  run git commit -m test
-  # Then
-  [ "$code" -ne 0 ] || eq exit "not 0" "$code"
-  has stderr "$(readme_msg skills/demo)" "$err"
-  eq commits 2 "$(git rev-list --count HEAD)"
+  # When it is committed, Then
+  asks_readme
 }
 
 t_readme_hook_asks_core_named_bare_staged_only() {
@@ -747,11 +649,8 @@ t_readme_hook_asks_core_named_bare_staged_only() {
   bare_core_skill 'see new.md'
   # When: the commit adds new.md, and its working copy is removed
   printf 'hi\n' > core/new.md; git add -f core/new.md; rm core/new.md
-  run git commit -m test
-  # Then
-  [ "$code" -ne 0 ] || eq exit "not 0" "$code"
-  has stderr "$(readme_msg skills/demo)" "$err"
-  eq commits 2 "$(git rev-list --count HEAD)"
+  # When it is committed, Then
+  asks_readme
 }
 
 cases=(

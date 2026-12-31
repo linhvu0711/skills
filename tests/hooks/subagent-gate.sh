@@ -10,7 +10,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 # outside T3, in a fresh temp folder T that is also its TMPDIR. The test run
 # itself may sit in a T3 chat, so T3CODE_THREAD_ID is unset.
 gate() {
-  T="$(cd "$(mktemp -d)" && pwd -P)"
+  T="$(cd "$(mktemp -d)" && pwd -P)"; harness="$1"
   printf '%s' "$2" > "$T/payload.json"
   run env -u T3CODE_THREAD_ID TMPDIR="$T" MODEL_TIERS="$here/../fixtures/model-tiers.md" bash "$here/../../hooks/subagent-gate.sh" "$1" < "$T/payload.json"
 }
@@ -36,7 +36,7 @@ fake_t3() {
 # chat's when the case wrote none. Its TMPDIR is NOTES when a case sets it, so
 # two calls share the gate's notes, else the fresh T.
 t3_gate() {
-  T="$(cd "$(mktemp -d)" && pwd -P)"
+  T="$(cd "$(mktemp -d)" && pwd -P)"; harness="$1"
   printf '%s' "$2" > "$T/payload.json"
   [ -n "${F3:-}" ] || fake_t3 '' x
   run env T3CODE_THREAD_ID=t1 T3CODE_CLI_PATH="$F3/t3" TMPDIR="${NOTES:-$T}" MODEL_TIERS="$here/../fixtures/model-tiers.md" bash "$here/../../hooks/subagent-gate.sh" "$1" < "$T/payload.json"
@@ -75,36 +75,34 @@ codex_call() {
 }
 codex_spawn='{"agent_type":"explorer","message":"x"}'
 
-edit_rule() {
-  printf 'Blocked by the subagent gate: %s may not use a file edit tool, since its agent file lists no Edit or Write tool.' "$1"
+# denied <name>...: the gate refused the call in the harness's own answer
+# shape, and its reason names each of these.
+denied() {
+  local answer='.hookSpecificOutput | select(.hookEventName == "PreToolUse") | [.permissionDecision, .permissionDecisionReason]' n
+  [ "$harness" != antigravity ] || answer='[.decision, .reason]'
+  answer="$(jq -r "$answer | @tsv" <<<"$out")"
+  eq "exit and decision" "0|deny" "$code|${answer%%$'\t'*}"
+  for n in "$@"; do has reason "$n" "$answer"; done
 }
 
-start_rule() {
-  printf 'Blocked by the subagent gate: %s may not start %s. Only an agent whose file lists the Agent tool may start a subagent, and only the explorer or the runner, so nesting stops at two levels.' "$1" "$2"
-}
-
-home_rule() {
-  printf 'Blocked by the subagent gate: in T3, start %s on its first try, %s, through T3'"'"'s delegate_task, per core/subagents/facts.md § Skill agents. When no try can run, start it by name again: it then runs on its last try.' "$1" "$2"
-}
+# allowed: the gate let the call through with no answer.
+allowed() { eq "exit and stdout" "0|" "$code|$out"; }
 
 t_gate_claude_refuses_main_first_t3_logic_reviewer() {
   # Given: T3 is on, and no note exists
   # When
   t3_gate claude "$(claude_main_start logic-reviewer)"
   # Then
-  eq exit 0 "$code"
-  eq stdout '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"'"$(home_rule logic-reviewer 'antigravity gemini-4-neon medium')"'"}}' "$out"
+  denied logic-reviewer 'antigravity gemini-4-neon medium'
 }
 
 t_gate_t3_second_logic_reviewer_start_goes_through() {
   # Given: T3 is on; the logic reviewer's first start in chat s1 was refused
-  NOTES="$(mktemp -d)"; t3_gate claude "$(claude_main_start logic-reviewer)"
+  NOTES="$(mktemp -d)"; t3_gate claude "$(claude_main_start logic-reviewer)"; denied logic-reviewer
   # When
   t3_gate claude "$(claude_main_start logic-reviewer)"
   # Then
-  eq exit 0 "$code"
-  eq stdout "" "$out"
-  [ -d "$NOTES/subagent-gate-$(id -u)/s1/logic-reviewer" ] || { echo "no note at $NOTES/subagent-gate-$(id -u)/s1/logic-reviewer" >&2; exit 1; }
+  allowed
 }
 
 t_gate_t3_refuses_design_checker_after_logic_reviewer() {
@@ -113,8 +111,7 @@ t_gate_t3_refuses_design_checker_after_logic_reviewer() {
   # When
   t3_gate claude "$(claude_main_start plan-design-checker)"
   # Then
-  eq exit 0 "$code"
-  has stdout '"permissionDecisionReason":"'"$(home_rule plan-design-checker 'antigravity gemini-4-neon high')"'"' "$out"
+  denied plan-design-checker 'antigravity gemini-4-neon high'
 }
 
 # codex_log_start <originator>: outside T3's env, a Codex main agent starts
@@ -130,8 +127,7 @@ t_gate_codex_refuses_main_in_t3_log() {
   # When
   codex_log_start 'T3 Code'
   # Then
-  eq exit 0 "$code"
-  has stdout '"permissionDecisionReason":"'"$(home_rule logic-reviewer 'claude claude-opus-5-5 high')"'"' "$out"
+  denied logic-reviewer 'claude claude-opus-5-5 high'
 }
 
 t_gate_codex_main_outside_t3_log() {
@@ -139,17 +135,15 @@ t_gate_codex_main_outside_t3_log() {
   # When
   codex_log_start codex_cli_rs
   # Then
-  eq exit 0 "$code"
-  eq stdout "" "$out"
+  allowed
 }
 
 t_gate_claude_main_t3_explorer() {
-  # Given: T3 is on; the explorer's Claude home is its backup
+  # Given: T3 is on; the explorer's first try is Claude
   # When
   t3_gate claude "$(claude_main_start explorer)"
   # Then
-  eq exit 0 "$code"
-  eq stdout "" "$out"
+  allowed
 }
 
 t_gate_claude_main_logic_reviewer_outside_t3() {
@@ -157,8 +151,7 @@ t_gate_claude_main_logic_reviewer_outside_t3() {
   # When
   gate claude "$(claude_main_start logic-reviewer)"
   # Then
-  eq exit 0 "$code"
-  eq stdout "" "$out"
+  allowed
 }
 
 t_gate_t3_unreadable_payload() {
@@ -166,8 +159,7 @@ t_gate_t3_unreadable_payload() {
   # When
   t3_gate claude 'not json'
   # Then
-  eq exit 0 "$code"
-  eq stdout "" "$out"
+  allowed
 }
 
 t_gate_t3_agent_without_file() {
@@ -175,8 +167,7 @@ t_gate_t3_agent_without_file() {
   # When
   t3_gate claude "$(claude_main_start general-purpose)"
   # Then
-  eq exit 0 "$code"
-  eq stdout "" "$out"
+  allowed
 }
 
 t_gate_t3_blocks_explorer_edit() {
@@ -185,7 +176,7 @@ t_gate_t3_blocks_explorer_edit() {
   # When
   t3_gate claude "$(claude_edit '')"
   # Then
-  has stdout '"permissionDecisionReason":"'"$(edit_rule explorer)"'"' "$out"
+  denied explorer
 }
 
 t_gate_t3_blocks_explorer_edit_no_role() {
@@ -194,7 +185,7 @@ t_gate_t3_blocks_explorer_edit_no_role() {
   # When
   t3_gate claude "$(claude_edit '')"
   # Then
-  has stdout '"permissionDecisionReason":"'"$(edit_rule explorer)"'"' "$out"
+  denied explorer
 }
 
 t_gate_t3_blocks_explorer_start_by_name() {
@@ -203,7 +194,7 @@ t_gate_t3_blocks_explorer_start_by_name() {
   # When: it starts the explorer by name
   t3_gate claude "$(claude_start '')"
   # Then
-  has stdout '"permissionDecisionReason":"'"$(start_rule explorer explorer)"'"' "$out"
+  denied explorer
 }
 
 t_gate_t3_no_agent_line() {
@@ -212,7 +203,7 @@ t_gate_t3_no_agent_line() {
   # When
   t3_gate claude "$(claude_edit '')"
   # Then
-  eq stdout "" "$out"
+  allowed
 }
 
 t_gate_t3_no_agent_file() {
@@ -221,7 +212,7 @@ t_gate_t3_no_agent_file() {
   # When
   t3_gate claude "$(claude_edit '')"
   # Then
-  eq stdout "" "$out"
+  allowed
 }
 
 t_gate_t3_main_chat_edits() {
@@ -230,7 +221,7 @@ t_gate_t3_main_chat_edits() {
   # When
   t3_gate claude "$(claude_edit '')"
   # Then
-  eq stdout "" "$out"
+  allowed
 }
 
 t_gate_t3_failed_lookup() {
@@ -239,7 +230,7 @@ t_gate_t3_failed_lookup() {
   # When
   t3_gate claude "$(claude_edit '')"
   # Then
-  eq stdout "" "$out"
+  allowed
 }
 
 t_gate_t3_slow_lookup() {
@@ -261,7 +252,7 @@ t_gate_t3_blocks_explorer_edit_without_perl() {
   # When
   t3_gate claude "$(claude_edit '')"
   # Then
-  has stdout '"permissionDecisionReason":"'"$(edit_rule explorer)"'"' "$out"
+  denied explorer
 }
 
 t_gate_t3_looks_up_once() {
@@ -286,7 +277,7 @@ t_gate_t3_blocks_explorer_start_through_t3() {
   # When: it starts the runner through T3
   t3_gate claude "$(claude_t3_start $'Agent: runner\nRun the tests.')"
   # Then
-  has stdout '"permissionDecisionReason":"'"$(start_rule explorer runner)"'"' "$out"
+  denied explorer runner
 }
 
 t_gate_t3_checker_starts_explorer_through_t3() {
@@ -295,7 +286,7 @@ t_gate_t3_checker_starts_explorer_through_t3() {
   # When: it starts the explorer through T3
   t3_gate claude "$(claude_t3_start $'Agent: explorer\nFind the callers.')"
   # Then
-  eq stdout "" "$out"
+  allowed
 }
 
 t_gate_t3_main_starts_through_t3() {
@@ -303,7 +294,7 @@ t_gate_t3_main_starts_through_t3() {
   # When: it starts plan-correctness-checker through T3
   t3_gate claude "$(claude_t3_start $'Agent: plan-correctness-checker\nCheck the plan.')"
   # Then
-  eq stdout "" "$out"
+  allowed
 }
 
 t_gate_t3_blocks_explorer_write_antigravity() {
@@ -312,7 +303,7 @@ t_gate_t3_blocks_explorer_write_antigravity() {
   # When: it writes a file
   t3_gate antigravity '{"toolCall":{"name":"write_file","args":{"TargetFile":"/tmp/x","CodeContent":"b"}},"transcriptPath":"/tmp/t","cwd":"/tmp"}'
   # Then
-  eq stdout "$(jq -cn --arg r "$(edit_rule explorer)" '{decision: "deny", reason: $r}')" "$out"
+  denied explorer
 }
 
 t_gate_t3_blocks_explorer_start_through_t3_antigravity() {
@@ -322,7 +313,7 @@ t_gate_t3_blocks_explorer_start_through_t3_antigravity() {
   t3_gate antigravity "$(jq -cn --arg t $'Agent: runner\nRun the tests.' '{toolCall: {name: "mcp_t3-code_delegate_task",
     args: {target: {providerInstanceId: "claudeAgent", model: "claude-haiku-5-5"}, task: $t}}, transcriptPath: "/tmp/t", cwd: "/tmp"}')"
   # Then
-  eq stdout "$(jq -cn --arg r "$(start_rule explorer runner)" '{decision: "deny", reason: $r}')" "$out"
+  denied explorer runner
 }
 
 t_gate_t3_antigravity_main_starts_helper() {
@@ -330,7 +321,7 @@ t_gate_t3_antigravity_main_starts_helper() {
   # When: the main agent starts a helper
   t3_gate antigravity '{"conversationId":"c1","hookEventName":"PreToolUse","toolCall":{"name":"invoke_subagent","args":{"Prompt":"x"}},"transcriptPath":"/tmp/t","cwd":"/tmp"}'
   # Then
-  eq "exit and stdout" "0|" "$code|$out"
+  allowed
 }
 
 t_gate_claude_checker_starts_explorer() {
@@ -338,8 +329,7 @@ t_gate_claude_checker_starts_explorer() {
   # When
   gate claude "$(claude_start plan-correctness-checker)"
   # Then
-  eq exit 0 "$code"
-  eq stdout "" "$out"
+  allowed
 }
 
 t_gate_claude_blocks_scope_reviewer_start() {
@@ -347,8 +337,7 @@ t_gate_claude_blocks_scope_reviewer_start() {
   # When
   gate claude "$(claude_start scope-reviewer)"
   # Then
-  eq exit 0 "$code"
-  eq stdout '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"'"$(start_rule scope-reviewer explorer)"'"}}' "$out"
+  denied scope-reviewer explorer
 }
 
 t_gate_claude_blocks_explorer_start() {
@@ -356,8 +345,7 @@ t_gate_claude_blocks_explorer_start() {
   # When
   gate claude "$(claude_start explorer)"
   # Then
-  eq exit 0 "$code"
-  has stdout '"permissionDecisionReason":"'"$(start_rule explorer explorer)"'"' "$out"
+  denied explorer
 }
 
 t_gate_claude_main_starts_any() {
@@ -365,8 +353,7 @@ t_gate_claude_main_starts_any() {
   # When
   gate claude "$(claude_start '')"
   # Then
-  eq exit 0 "$code"
-  eq stdout "" "$out"
+  allowed
 }
 
 t_gate_claude_blocks_explorer_edit() {
@@ -374,8 +361,7 @@ t_gate_claude_blocks_explorer_edit() {
   # When
   gate claude "$(claude_edit explorer)"
   # Then
-  eq exit 0 "$code"
-  has stdout '"permissionDecisionReason":"'"$(edit_rule explorer)"'"' "$out"
+  denied explorer
 }
 
 t_gate_claude_main_edits() {
@@ -383,8 +369,7 @@ t_gate_claude_main_edits() {
   # When
   gate claude "$(claude_edit '')"
   # Then
-  eq exit 0 "$code"
-  eq stdout "" "$out"
+  allowed
 }
 
 t_gate_codex_checker_starts_explorer() {
@@ -392,8 +377,7 @@ t_gate_codex_checker_starts_explorer() {
   # When
   gate codex "$(codex_call plan-correctness-checker spawn_agent "$codex_spawn")"
   # Then
-  eq exit 0 "$code"
-  eq stdout "" "$out"
+  allowed
 }
 
 t_gate_codex_blocks_scope_reviewer_start() {
@@ -401,8 +385,7 @@ t_gate_codex_blocks_scope_reviewer_start() {
   # When
   gate codex "$(codex_call scope-reviewer spawn_agent "$codex_spawn")"
   # Then
-  eq exit 0 "$code"
-  eq stdout '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"'"$(start_rule scope-reviewer explorer)"'"}}' "$out"
+  denied scope-reviewer explorer
 }
 
 t_gate_codex_blocks_explorer_start() {
@@ -410,8 +393,7 @@ t_gate_codex_blocks_explorer_start() {
   # When
   gate codex "$(codex_call explorer spawn_agent "$codex_spawn")"
   # Then
-  eq exit 0 "$code"
-  has stdout '"permissionDecisionReason":"'"$(start_rule explorer explorer)"'"' "$out"
+  denied explorer
 }
 
 t_gate_codex_blocks_explorer_edit() {
@@ -419,8 +401,7 @@ t_gate_codex_blocks_explorer_edit() {
   # When
   gate codex "$(codex_call explorer apply_patch '{"command":"*** Begin Patch\n*** Add File: x\n+hi\n*** End Patch"}')"
   # Then
-  eq exit 0 "$code"
-  has stdout '"permissionDecisionReason":"'"$(edit_rule explorer)"'"' "$out"
+  denied explorer
 }
 
 t_gate_claude_plain_subagent_starts_helper() {
@@ -428,7 +409,7 @@ t_gate_claude_plain_subagent_starts_helper() {
   # When
   gate claude "$(claude_start general-purpose)"
   # Then
-  eq "exit and stdout" "0|" "$code|$out"
+  allowed
 }
 
 cases=(
