@@ -18,9 +18,8 @@ read_input
 cmd=$(shell_command)
 grep -qE '(^|[^[:alnum:]_-])git([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:]][^[:space:]]*)?)*[[:space:]]+commit([[:space:]]|$)' <<<"$cmd" || exit 0
 
-prose=()
-while IFS= read -r p; do prose+=("$p"); done < <(unslopped_prose)
-(( ${#prose[@]} )) || exit 0
+prose=$(unslopped_prose)
+[ -n "$prose" ] || exit 0
 
-deny_tool "Before this commit: you changed prose that people read: ${prose[*]}. Load the unslop skill and apply it to the parts you wrote in these files, then commit."
+deny_tool "Before this commit: you changed prose that people read: $prose. Load the unslop skill and apply it to the parts you wrote in these files, then commit."
 exit 0

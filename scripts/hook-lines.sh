@@ -37,37 +37,22 @@ claude='SessionStart Setup UserPromptSubmit UserPromptExpansion PreSkillShellCom
 codex='PreToolUse PermissionRequest PostToolUse PreCompact PostCompact UserPromptSubmit SubagentStart SubagentStop Stop PreModelRequest PostModelRequest Interrupt SessionStart SessionEnd'
 antigravity='SessionStart PreToolUse PostToolUse PreInvocation PostInvocation Stop'
 
-if [ "$1" = check ]; then
-  awk -v claude="$claude" -v codex="$codex" -v antigravity="$antigravity" '
-    BEGIN {
-      events["claude"] = claude; events["codex"] = codex; events["antigravity"] = antigravity
-      for (h in events) { n = split(events[h], e, " "); for (i = 1; i <= n; i++) known[h, e[i]] = 1 }
-    }
-    !/^#/ { exit }
-    $1 == "#" && $2 == "hook:" {
-      lines++
-      if (!($3 in events)) { print NR ": unknown harness " $3; next }
-      if (NF < 4 || NF > 6) { print NR ": bad hook line"; next }
-      if (!(($3, $4) in known)) { print NR ": unknown event " $4 " for " $3; next }
-      seen_match = 0; seen_timeout = 0
-      for (i = 5; i <= NF; i++) {
-        if ($i ~ /^timeout=/) { if (seen_timeout++ || $i !~ /^timeout=[0-9]+$/) { print NR ": bad hook line"; next } }
-        else if (seen_match++ || seen_timeout) { print NR ": bad hook line"; next }
-      }
-    }
-    END { if (!lines) print "1: no hook line" }
-  '
-  exit 0
-fi
-
-awk '
+awk -v mode="$1" -v claude="$claude" -v codex="$codex" -v antigravity="$antigravity" '
+  BEGIN {
+    events["claude"] = claude; events["codex"] = codex; events["antigravity"] = antigravity
+    for (h in events) { n = split(events[h], e, " "); for (i = 1; i <= n; i++) known[h, e[i]] = 1 }
+  }
   !/^#/ { exit }
   $1 == "#" && $2 == "hook:" {
-    match_ = ""; timeout = 5
+    lines++; match_ = ""; timeout = 5; matches = 0; timeouts = 0; bad = NF < 4 || NF > 6
     for (i = 5; i <= NF && i <= 6; i++) {
-      if ($i ~ /^timeout=/) timeout = substr($i, 9)
-      else match_ = $i
+      if ($i ~ /^timeout=/) { if (timeouts++ || $i !~ /^timeout=[0-9]+$/) bad = 1; timeout = substr($i, 9) }
+      else { if (matches++ || timeouts) bad = 1; match_ = $i }
     }
-    printf "%s\t%s\t%s\t%s\n", $3, $4, match_, timeout
+    if (mode == "list") printf "%s\t%s\t%s\t%s\n", $3, $4, match_, timeout
+    else if (!($3 in events)) print NR ": unknown harness " $3
+    else if (NF >= 4 && NF <= 6 && !(($3, $4) in known)) print NR ": unknown event " $4 " for " $3
+    else if (bad) print NR ": bad hook line"
   }
+  END { if (mode == "check" && !lines) print "1: no hook line" }
 '
