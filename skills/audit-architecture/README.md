@@ -43,4 +43,4 @@ When it finds nothing, the page says so, and the skill asks nothing and files no
 
 ## Credits
 
-Adapted from the `improve-codebase-architecture` and `codebase-design` skills in [mattpocock/skills](https://github.com/mattpocock/skills) (MIT). The structure and some sentences come from there, rewritten around this repo's skills. `codebase-design.md` and `references/deepening.md` are copied as they are, with only their links to each other changed; `codebase-design.md` lives in the core, so make-plan reads it too.
+Adapted from the `improve-codebase-architecture` and `codebase-design` skills in [mattpocock/skills](https://github.com/mattpocock/skills) (MIT). The structure and some sentences come from there, rewritten around this repo's skills. `references/deepening.md` is copied as it is, with only its links to `codebase-design.md` changed. `codebase-design.md` is a trimmed copy, without upstream's drawings, code samples, and Relationships part; it lives in the core, so make-plan reads it too.

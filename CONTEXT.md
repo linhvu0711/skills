@@ -363,10 +363,6 @@ _Avoid_: workaround, tech debt, smell
 A worktree that is clean, whose PR is merged on GitHub (or whose branch is in the default branch), whose branch tip is the PR's last commit, and that no live process has as its working folder. `clean-worktrees` removes it and its branch without asking. Any other worktree waits for the user.
 _Avoid_: stale, old, abandoned
 
-**Thread worktree**:
-The one worktree a T3 thread is tied to, which T3's side panel shows. A thread moves into it just before its first write, and later work in the thread switches the branch there.
-_Avoid_: attached worktree, panel worktree
-
 **Checkout resolver**:
 The core module that finds, for an `owner/repo` and a branch, the main checkout, the worktree, and the default branch. It can also switch a worktree it is given to the branch. It also finds the main checkout alone, lists a repo's worktrees and the folders that hold them, T3 Code's too, and names the GitHub repo of a checkout.
 _Avoid_: repo finder, repo lookup
@@ -464,10 +460,6 @@ _Avoid_: session, job, batch
 **Run repo**:
 The repo a Run starts in. Its issues show as `#n`; issues from other repos show as `repo#n`.
 _Avoid_: home repo (that is a retro card's repo), main repo
-
-**Owner run**:
-The Run that took an issue first. Another Run that holds the same issue only shows it and waits. In a `ship-stack` Run that issue is no Layer, and a ticket it blocks waits until it is closed.
-_Avoid_: first run, main run
 
 **Set**:
 The issues a Run works through. It is fixed at the start, from a list, an epic, or a rule such as "assigned to me". The user adds or removes issues. In a `ship-set` Run, issues the Run makes (sub-issues, Fix-later issues) join by themselves. In a `ship-stack` Run the orchestrator judges each one. A `ship-set` Set can hold issues from any repo, and a `ship-stack` Set holds issues of one repo.

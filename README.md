@@ -43,6 +43,7 @@ flowchart LR
     direction TB
     t3[run-in-t3]
     orch[ship-set]
+    stack[ship-stack]
   end
   starters -->|ready to build| ship
   starters -->|manual| task[complete-task]
@@ -65,11 +66,12 @@ flowchart LR
 
 Solid line: starts the next skill by itself. Long dashes: you run the next skill. Dots: calls a skill, then goes on. A round box says where the work goes next.
 
-Not drawn: run-in-t3 also starts from plain text, with no issue. When an issue is not ready, make-plan stops and names grill or triage for you to run.
+Not drawn: run-in-t3 also starts from plain text, with no issue. ship-stack leaves out an issue that already has an open PR. When an issue is not ready, make-plan stops and names grill or triage for you to run.
 
 - [ship](skills/ship/) runs the four steps in one run: plan, build and prove, open the PR, and ready it. After the plan it picks a ship mode: `review` opens the plan as a page and builds only after you say `go`, `ready` stops at a PR that is ready to merge, and `merge` merges it. Type `--review`, `--ready`, or `--merge` to pick the mode yourself. It builds on your machine by default; add `devin` or `cursor` to build in the cloud with [build-in-cloud](skills/build-in-cloud/).
 - [run-in-t3](skills/run-in-t3/) starts the next skill for each issue in a new T3 Code thread. It also takes a problem or an idea in plain text, with no issue: it picks triage, ship, or grill and starts at once. For issues, [ship-set](skills/ship-set/) does the same for a whole set of issues from one pinned thread, every few minutes, until all are closed. Both pick the skill from the issue's labels: ship, [complete-task](skills/complete-task/) for a manual task, [ready-pr](skills/ready-pr/) for an open PR, or grill and triage for a seed or a bug.
-- To go step by step, run [make-plan](skills/make-plan/) yourself. Then build the plan on your machine with [build-and-prove](skills/build-and-prove/), which films the walks in one proofbox Sandbox when the plan has any, or send it to Devin or Cursor with build-in-cloud, which watches the session until the PR is ready.
+- [ship-stack](skills/ship-stack/) runs a set of issues in one repo into one stack of PRs, each PR on the last one done. It merges nothing: it stops when the whole stack is ready for you to merge.
+- To go step by step, run [make-plan](skills/make-plan/) yourself. Then build the plan on your machine with [build-and-prove](skills/build-and-prove/), which runs the Gates your CI does not run, and films the plan's walks, in one proofbox Sandbox, or send it to Devin or Cursor with build-in-cloud, which watches the session until the PR is ready.
 - After build-and-prove, [make-pr](skills/make-pr/) opens the PR with its proof folder, and ready-pr takes it through review. ready-pr checks each review comment with [validate-pr-reviews](skills/validate-pr-reviews/) and resolves a stuck rebase by the shared conflict rules.
 - Built it yourself? Run make-pr, then ready-pr.
 - [review-pr](skills/review-pr/) is a separate review you run by hand on any PR. [clean-worktrees](skills/clean-worktrees/) removes the worktrees of merged PRs; ship and ship-set run it after a merge.
@@ -126,7 +128,7 @@ Solid line: starts the next skill by itself. Long dashes: you run the next skill
 | [ship-stack](skills/ship-stack/) | Runs a set of issues into one stack of PRs from one T3 Code thread, each PR on the last one done, and stops with the whole stack ready to merge. |
 | [ship](skills/ship/) | Takes an issue from plan to a pull request in one run. After the plan it picks how far to go: wait for your review of the plan, stop at a ready PR, or merge it. You can pick it yourself. |
 | [make-plan](skills/make-plan/) | Turns a ready issue, several tickets, or an epic, into a plan a coding agent can follow cold: seams, tests, slices, doc updates, UI walks. |
-| [build-and-prove](skills/build-and-prove/) | Builds a plan on your machine. For a plan with UI walks, it runs the app and the Gates CI does not run in one proofbox Sandbox and has a walker film the walks as proof; a plan with no UI runs its Gates on your machine and in CI. |
+| [build-and-prove](skills/build-and-prove/) | Builds a plan on your machine. For a plan with UI walks, it runs the app and the Gates CI does not run in one proofbox Sandbox and has a walker film the walks as proof; a plan with no UI starts the Sandbox only when CI leaves it a Gate to run. |
 | [build-in-cloud](skills/build-in-cloud/) | Sends the plan to a Devin session or a Cursor cloud agent and watches it until the PR is ready. |
 | [complete-task](skills/complete-task/) | Does a task issue's steps in your browser, and stops only for the steps that are yours. |
 | [make-pr](skills/make-pr/) | Opens a pull request in the same shape as every PR these skills make, with build-and-prove's screenshots and videos when given its proof folder. |
@@ -169,7 +171,7 @@ git config core.hooksPath scripts/git-hooks
 bash scripts/link.sh
 ```
 
-`scripts/link.sh` links each skill into `~/.agents/skills`, `~/.claude/skills` (Claude Code), and `~/.gemini/config/skills` (Antigravity), and writes each skill agent, `skills/<name>/agents/<agent>.md`, and the explorer and the runner, `agents/<agent>.md`, as a Claude Code agent in `~/.claude/agents/` and a Codex agent in `~/.codex/agents/`, each on the last try of its try list, that harness's own model. It also wires each hook in [hooks/](hooks/), such as the [subagent gate](hooks/subagent-gate.md), into Claude Code (`~/.claude/settings.json`), Codex (`~/.codex/hooks.json`), and Antigravity (its `skills-hooks` plugin), as the hook lines at the top of each file say. Antigravity gets no agent files: you run it only inside T3, which starts each helper on its try list. Its hooks go in a `skills-hooks` plugin that link.sh writes in `~/.gemini/config/plugins/`. A "skills" plugin that an earlier run wrote in `~/.gemini/config/plugins/skills/` is removed. Codex asks you to trust each new or changed hook at its next start. It links Antigravity's plugins folder, `~/.gemini/config/plugins`, into each private Antigravity folder that T3 Code keeps under `~/.t3/userdata/providers/antigravity/`, so a chat T3 starts sees the same plugins. With no such folder it prints one `skip:` line and makes the other links. After that, the hooks run it on each commit, checkout, pull, and rebase in the main checkout, so a new or renamed skill or skill agent is found with no step by hand.
+`scripts/link.sh` links each skill into `~/.agents/skills`, `~/.claude/skills` (Claude Code), and `~/.gemini/config/skills` (Antigravity), and writes each skill agent, `skills/<name>/agents/<agent>.md`, and the explorer and the runner, `agents/<agent>.md`, as a Claude Code agent in `~/.claude/agents/` and a Codex agent in `~/.codex/agents/`, each on the last try of its try list, that harness's own model. It also wires each hook in [hooks/](hooks/), such as the [subagent gate](hooks/subagent-gate.md), into Claude Code (`~/.claude/settings.json`), Codex (`~/.codex/hooks.json`), and Antigravity (its `skills-hooks` plugin), as the hook lines at the top of each file say. Antigravity gets no agent files: you run it only inside T3, which starts each helper on its try list. Its hooks go in a `skills-hooks` plugin that link.sh writes in `~/.gemini/config/plugins/`. A "skills" plugin that an earlier run wrote in `~/.gemini/config/plugins/skills/` is removed. Codex asks you to trust each new or changed hook at its next start. It links Antigravity's plugins folder, `~/.gemini/config/plugins`, into each private Antigravity folder that T3 Code keeps under `~/.t3/userdata/providers/antigravity/`, so a chat T3 starts sees the same plugins. With no such folder it prints one `skip:` line and makes the other links. It also writes each harness's rules file, `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, and `~/.gemini/GEMINI.md`, from [rules/](rules/), and leaves one you wrote by hand as it is. After that, the hooks run it on each commit, checkout, pull, and rebase in the main checkout, so a new or renamed skill or skill agent is found with no step by hand.
 
 ## Helper models
 
@@ -178,13 +180,13 @@ Each helper a skill starts, a skill agent or the explorer or the runner, names a
 ## Needs
 
 - `gh`, signed in, for every skill that reads or writes GitHub issues and pull requests.
-- `jq`, for the skills that call an API: [ship](skills/ship/), [run-in-t3](skills/run-in-t3/), [ship-set](skills/ship-set/), [build-in-cloud](skills/build-in-cloud/), [ready-pr](skills/ready-pr/), [sync-harnesses](skills/sync-harnesses/), and `scripts/link.sh` and the [subagent gate](hooks/subagent-gate.md).
+- `jq`, for the skills whose scripts read JSON: [ship](skills/ship/), [ship-set](skills/ship-set/), [ship-stack](skills/ship-stack/), [run-in-t3](skills/run-in-t3/), [build-and-prove](skills/build-and-prove/) when it starts a Sandbox, [build-in-cloud](skills/build-in-cloud/), [ready-pr](skills/ready-pr/), [embed-source](skills/embed-source/), and [sync-harnesses](skills/sync-harnesses/). In T3 Code, [grill](skills/grill/), [triage](skills/triage/), and [complete-task](skills/complete-task/) need it too, to pick their model. So do `scripts/link.sh` and the [hooks](hooks/).
 - `python3`, for the skills that ship a script or build an HTML page.
 
 Optional, only for the skills that name them:
 
-- T3 Code and its `t3` command: [run-in-t3](skills/run-in-t3/), [ship-set](skills/ship-set/).
-- proofbox: [build-and-prove](skills/build-and-prove/), and [ship](skills/ship/) on its local route, for a plan with UI walks.
+- T3 Code and its `t3` command: [run-in-t3](skills/run-in-t3/), [ship-set](skills/ship-set/), [ship-stack](skills/ship-stack/).
+- proofbox: [build-and-prove](skills/build-and-prove/), and [ship](skills/ship/) on its local route, for a plan with UI walks, or with a Gate your CI does not run.
 - Devin: [build-in-cloud](skills/build-in-cloud/), and [ship](skills/ship/) when you name it, and Devin Review, or another review tool, for [ready-pr](skills/ready-pr/).
 - Cursor: [build-in-cloud](skills/build-in-cloud/).
 - macOS and `agent-desktop`: [use-mac](skills/use-mac/) and [complete-task](skills/complete-task/).

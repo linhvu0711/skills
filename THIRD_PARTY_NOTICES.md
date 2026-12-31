@@ -1,6 +1,6 @@
 # Third-party notices
 
-Some skills here copy or adapt skills from other repos. This file lists each upstream: what was taken, its license, its full license text, and the upstream commit the copy came from.
+Some skills here copy or adapt skills from other repos. This file lists each upstream: what was taken, its license, the full license text (one text for two upstreams that share it), and the upstream commit the copy came from.
 
 - **Copy**: the text is mostly the upstream's, word for word.
 - **Heavy adaptation**: the upstream's structure and some of its sentences, rewritten around this repo's skills.
@@ -53,33 +53,7 @@ SOFTWARE.
 |---|---|---|
 | `skills/unslop` | `pstack/skills/unslop` (rules 16 and 26 to 33, plugin version 0.15.9) | copy |
 
-`pstack/LICENSE` is the same text as poteto/noodle's, with the same copyright line, so `skills/unslop/LICENSE` covers both.
-
-### License text
-
-```text
-MIT License
-
-Copyright (c) 2026 Lauren Tan
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
+`pstack/LICENSE` is the same text as poteto/noodle's, with the same copyright line, so the license text above and `skills/unslop/LICENSE` cover both.
 
 ## mattpocock/skills
 
@@ -91,19 +65,19 @@ SOFTWARE.
 
 | Skill or file | Upstream path | Level |
 |---|---|---|
-| `skills/write-for-agents` | `skills/productivity/writing-for-agents` | copy |
+| `skills/write-for-agents` | `skills/productivity/writing-for-agents` | copy (renamed, with this repo's own parts, as its README's Credits list) |
 | `skills/grill` | `skills/productivity/grilling`, `skills/productivity/grill-me`, `skills/engineering/grill-with-docs`, `skills/engineering/domain-modeling`, `skills/engineering/research` | heavy adaptation (`references/CONTEXT-FORMAT.md` is a copy from `skills/engineering/domain-modeling`) |
 | `core/grill/grilling.md` | the same five as `skills/grill` | heavy adaptation |
 | `core/subagents/facts.md` | the same five as `skills/grill` | heavy adaptation |
 | `core/adr/adrs.md` | `skills/engineering/domain-modeling` | heavy adaptation |
 | `core/git/fix-conflicts.md` | `skills/engineering/resolving-merge-conflicts` | heavy adaptation |
 | `skills/audit-architecture` | `skills/engineering/improve-codebase-architecture`, `skills/engineering/codebase-design` | heavy adaptation (`references/deepening.md` is a copy from `skills/engineering/codebase-design`, with its links to `codebase-design.md` pointed at the core) |
-| `core/design/codebase-design.md` | `skills/engineering/codebase-design` | copy (its link points at audit-architecture's `references/deepening.md`) |
+| `core/design/codebase-design.md` | `skills/engineering/codebase-design` | copy (trimmed: no drawings, code samples, or Relationships part; its link points at audit-architecture's `references/deepening.md`) |
 | `skills/triage` | `skills/engineering/diagnosing-bugs` | heavy adaptation |
 | `skills/file-epic` | `skills/engineering/to-tickets` | heavy adaptation |
 | `core/review/general-rules.md` | `skills/engineering/code-review` | heavy adaptation |
 | `skills/audit-agent-sessions` | `skills/engineering/retro` | heavy adaptation |
-| `skills/teach` | `skills/productivity/teach` | copy |
+| `skills/teach` | `skills/productivity/teach` | copy (without `GLOSSARY-FORMAT.md`) |
 
 ### License text
 
