@@ -1,0 +1,6 @@
+interface:
+  display_name: "Check models"
+  short_description: "Print the models that rival our best pick in each tier."
+  default_prompt: "$check-models"
+policy:
+  allow_implicit_invocation: false
