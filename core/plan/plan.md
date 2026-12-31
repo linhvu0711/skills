@@ -47,7 +47,7 @@ Works when:
   - #1 <Done-when line 1 in plain words>
   - #2 <...>
 New tests:
-  - `<test file>` "<case>": <the harm when this breaks unseen>
+  - `<test file>` "<case>": <how the break happens and the harm when it breaks unseen>
 In:  <what the plan builds>, a few lines
 Out: <what it leaves, with O refs>, a few lines
 
@@ -255,7 +255,7 @@ Written last, from the blocks under it, and placed first. It is for a person who
 - `Choices` lists every big fork, marked `(user)`, then every `Decided` line marked `(hard to undo)`, its `Choices` line ending `(hard to undo)` too, so `/ship` sees it; then the other `Decided` lines whose wrong pick costs the most, three at most; the marked lines do not count toward the three. Nothing was forked or decided: one line, `- none`.
 - `Risks` holds the beliefs the plan rests on with the worst failure, each with what breaks if it is wrong and the `P` line that proves it, or `not proved`. No belief carries a risk: `- none`.
 - `Works when` has one line per Proof row, in order, the Done-when line in plain words.
-- `New tests` has one line per new test in the slices: its file and its case as the slice has them, then the harm it guards against, what a user, the money, or the data loses when it breaks unseen, as in `` `orders.test.ts` "exports csv": a shop sends its accountant a broken file ``. No new test: one line, `- none`. `../../skills/make-plan/scripts/build_page.py` refuses a plan whose list and slices do not match.
+- `New tests` has one line per new test in the slices: its file and its case as the slice has them, then how the break happens next to the harm when it breaks unseen, as in `` `orders.test.ts` "charges once": a double click on Pay charges the buyer twice ``. No new test: one line, `- none`. `../../skills/make-plan/scripts/build_page.py` refuses a plan whose list and slices do not match.
 - `In` and `Out` are the scope. `Out` names the `Out of scope` lines by their `O` ref.
 
 ### Change map
@@ -298,14 +298,15 @@ A seam is public: something a caller, a user, or a client reaches without knowin
 
 ### New tests
 
-Picked once for the whole PR, after the Proof rows and before any slice is written. Walk every case: each Done-when line, each unhappy path, each second run (§ Rerun and crash), and each interleaving (§ One writer). Ask two questions of each, per test rules 1, Worth a test, and 12, Fewest tests:
+Picked once for the whole PR, after the Proof rows and before any slice is written. Walk every case: each Done-when line, each unhappy path, each second run (§ Rerun and crash), and each interleaving (§ One writer). Ask three questions of each, per test rules 1, Worth a test, and 12, Fewest tests:
 
 1. What does the break cost?
-2. Which test, an existing one or one already picked, catches it?
+2. Which everyday steps lead to the break, or who has seen it?
+3. Which test, an existing one or one already picked, catches it?
 
-The break costs something and no test catches it: a new test, given to the slice whose change makes it pass. Every other case: the existing test that covers it, else a one-time check. No kind of case gets a test by default. A repo rule that says which code or which cases get a test wins.
+The break costs something, someone has seen it or everyday steps lead to it, and no test catches it: a new test, given to the slice whose change makes it pass. With no answer to question 2, or for every other case that gets no new test: the existing test that covers it, else a one-time check. No kind of case gets a test by default. A repo rule that says which code or which cases get a test wins.
 
-A row or a check added to an existing test is a new test here. A delete slice's tests are old ones or a search, so they are not. The Review's `New tests` part lists each one with its harm. A pick that changes while the slices are written changes the list too.
+A row or a check added to an existing test is a new test here. A delete slice's tests are old ones or a search, so they are not. The Review's `New tests` part lists each one with how the break happens and its harm. A pick that changes while the slices are written changes the list too.
 
 ### Slices
 
@@ -342,13 +343,13 @@ A `Change` that adds or changes data names its shape before its logic: the type,
 
 #### Rerun and crash
 
-A `Change` that writes outside memory (a file, a row, a remote call) reads what is there and writes only the difference. A file is written under a temp name, then renamed into place. So a second run, and a run after a crash, end in the same state. Each such `Change` gets one Proof row after the Done-when rows, its Done-when cell starting `Rerun:`, as in `Rerun: a second import adds no row`, and one line in `Works when`. § New tests picks its proof: a test that runs the step twice, with the end state as its `Then`, only when a bad second run would lose money or data or give wrong access; else a one-time check that runs it twice.
+A `Change` that writes outside memory (a file, a row, a remote call) reads what is there and writes only the difference. A file is written under a temp name, then renamed into place. So a second run, and a run after a crash, end in the same state. Each such `Change` gets one Proof row after the Done-when rows, its Done-when cell starting `Rerun:`, as in `Rerun: a second import adds no row`, and one line in `Works when`. § New tests picks its proof: a test that runs the step twice, with the end state as its `Then`, only when a bad second run could really happen and would lose money or data or give wrong access; else a one-time check that runs it twice.
 
 #### One writer
 
 Two actors that write one target (a file, a key, a row) each get their own target, joined when it is read. A lock is planned only when one shared target must stay, and its `Decided` line says why.
 
-A target that stays shared, by a lock or by design, still races: two actors reach it in the same moment. Two shapes show it: a check before a write (a cap counted, then a row inserted), and two writes of one key (two tabs save one record, two adds of one name). Each interleaving that matters gets its own Proof row after the Done-when rows, its Done-when cell starting `Race:`, as in `Race: both adds pass the 300 cap check before either inserts`, and one line in `Works when`. The interleavings that matter: both actors pass the check before either writes; both write the same key; one removes what the other writes. § New tests picks its proof: a test only when the bug would lose money or data or give wrong access; else a one-time check. A test sits in the slice whose change closes the race, has one `Then`, the end state after both writes, as in `300 items; the second add refused with "list is full"`, and follows § Tests that can fail, Overlap.
+A target that stays shared, by a lock or by design, still races: two actors reach it in the same moment. Two shapes show it: a check before a write (a cap counted, then a row inserted), and two writes of one key (two tabs save one record, two adds of one name). Each interleaving that matters gets its own Proof row after the Done-when rows, its Done-when cell starting `Race:`, as in `Race: both adds pass the 300 cap check before either inserts`, and one line in `Works when`. The interleavings that matter: both actors pass the check before either writes; both write the same key; one removes what the other writes. § New tests picks its proof: a test only when the bug could really happen and would lose money or data or give wrong access; else a one-time check. A test sits in the slice whose change closes the race, has one `Then`, the end state after both writes, as in `300 items; the second add refused with "list is full"`, and follows § Tests that can fail, Overlap.
 
 #### Whole run
 
@@ -408,7 +409,7 @@ The plan is done when every line below holds. A miss sends you back to facts or 
 - Every `Proved` line has its fact, what ran, the day, and a `Used by` that names a slice, a walk, or a `Decided` line. Every probe left the checkout's status as step 1 found it, and removed its own worktree.
 - Every doc the facts round or a probe named is a `Docs` line in a slice, a `Decided` line that says why it stays, or an `Out of scope` line when it covers code no slice touches. A slice whose change makes a doc stale carries its `Docs` line.
 - Every Done-when line has a Proof row; every row has a new test, an existing test, a one-time check, or a stated reason why none of them can see it; every row on a screen also has a walk, or says `none: under 1 s, no hook` (§ UI walks).
-- The new tests were picked once for the whole PR (§ New tests): each guards a break that costs something and that no other test catches, sits in the slice that makes it pass, and has its line with its harm in the Review. Every slice with no new test, a delete slice apart, has a `Check:` line.
+- The new tests were picked once for the whole PR (§ New tests): each guards a break that costs something and could really happen and that no other test catches, sits in the slice that makes it pass, and has its line with how the break happens and its harm in the Review. Every slice with no new test, a delete slice apart, has a `Check:` line.
 - Every seam is at a `file:line` seen this session, or at a file an earlier slice adds.
 - Every `Then` is a literal.
 - Every test green before its own change has a `Mutate:` line with a `file:line` and one edit; no test has both `Mutate:` and `Red:`; every race test has one of the two.
@@ -420,10 +421,10 @@ The plan is done when every line below holds. A miss sends you back to facts or 
 - Every function, component, type, or file a `Change` adds has a `Decided` line naming the closest existing one and why it does not serve (Reuse), or saying the repo has nothing near it. A new module's line says what it hides, so it passes the deletion test; a new seam that swaps one thing for another has two adapters.
 - Every `Change` that adds or changes data names its shape in the first slice that needs it, and no slice adds a flag or a branch at the side that the shape could hold (Shape first).
 - Every part a `Change` touches fits its design, or has a `Decided` line, marked `(user)`, for its fork per Right design first: the rebuild (the new form, each caller moved, the old form deleted last, in the same PR) or the patch.
-- Every `Change` that writes outside memory has a `Rerun:` Proof row, proved by a test that runs it twice when a bad second run would hurt, else by a one-time check (Rerun and crash).
+- Every `Change` that writes outside memory has a `Rerun:` Proof row, proved by a test that runs it twice when a bad second run could really happen and would hurt, else by a one-time check (Rerun and crash).
 - Every target that two actors write has one target per actor, or a `Decided` line for its lock (One writer).
 - Every part pulled out for two or more callers holds the whole run of steps they share, and each thing the new code decides is decided in one place (Whole run, One answer).
-- Every check before a write, and every target that stays shared, has a `Race:` Proof row per interleaving that matters, proved by a test when the bug would hurt, else by a one-time check; each test has its own `Then`, overlaps the writes at the seam, and carries `Red:` or `Mutate:` (One writer, Overlap).
+- Every check before a write, and every target that stays shared, has a `Race:` Proof row per interleaving that matters, proved by a test when the bug could really happen and would hurt, else by a one-time check; each test has its own `Then`, overlaps the writes at the seam, and carries `Red:` or `Mutate:` (One writer, Overlap).
 - Dead code the facts round found is a delete slice, slice 1, whose `Change` lines only delete, each with the search that showed no caller in the code, in strings, in scripts, and in config; code that a search hit or a run-time name keeps has a `Decided` line that says why. No dead code found: no delete slice and no line about it.
 - Every command in Facts came from CI, scripts, or README.
 - `Standards` names where the rules live, the Standard first when the repo has one; every `Change` follows them, copies the way the Standard names where the code shows an `Old way:`, and adds no second way for a job under its `One way for each job`; a rule the copied line breaks is quoted.
