@@ -27,11 +27,7 @@ Answers: how a screen or feature is built from UI components, where state lives,
 
 ## Layout
 
-Root at top center. Each depth level is one row. Siblings share a row, ordered as rendered, left to right. Center a parent over its children with fractional `x`. Hooks and stores sit in the row of their consumer, to the right, or on a separate right column when shared.
-
-## Budget
-
-8 to 24 components. Over that, draw one subtree per page.
+Root at top center. Each depth level is one row. Siblings share a row, ordered as rendered, left to right. Center a parent over its children with fractional `x`. Hooks and stores sit in the row of their consumer, to the right, or on a separate right column when shared. A tree too big for one page: one subtree per page.
 
 ## Pitfalls
 

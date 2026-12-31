@@ -1,6 +1,6 @@
 ---
 name: audit-architecture
-description: "Find design problems in a repo: modules too thin, parts that leak their inside, code hard to test, and parts heavier than their job. Show each as a card with a before and after diagram, talk through your choices, and after your go file the redesigns as tickets, with the ADRs and rules in a docs ticket, and no file in the repo changed. Use when the user asks where a repo's design is weak or what to redesign."
+description: "Find design problems in a repo: modules too thin, parts that leak their inside, code hard to test, and parts heavier than their job. Show each as a card with a before and after diagram, talk through your choices, and after your go file the redesigns as tickets, with the ADRs and rules in a docs ticket, and no file in the repo changed."
 disable-model-invocation: true
 ---
 
@@ -8,7 +8,7 @@ Paths in this skill are relative to its real folder: the one that holds this `SK
 
 Agents copy the design they read. A module that only passes calls on reads as "add one more layer here", and a caller that reaches into another part's cache reads as "reach in". This skill finds the code that needs a new design, files a ticket for each redesign after the user's go, and files an ADR for each design that stays on purpose. It changes no file in the repo.
 
-Read `../../core/design/codebase-design.md` first. It holds the vocabulary (**module**, **interface**, **depth**, **seam**, **adapter**, **leverage**, **locality**) and the principles (the deletion test, "the interface is the test surface", "one adapter = hypothetical seam, two = real"). Use these terms exactly, in every brief, every card, and every sentence to the user. Domain nouns come from `CONTEXT.md`: "the Order intake module", never "the FooBarHandler" and never "the Order service".
+Read `../../core/design/codebase-design.md` first. Use its terms exactly, in every brief, every card, and every sentence to the user. Domain nouns come from `CONTEXT.md`: "the Order intake module", never "the FooBarHandler" and never "the Order service".
 
 Read `../../core/subagents/facts.md`: you are the brain, helpers retrieve, short lookups are yours.
 
@@ -34,16 +34,7 @@ An ADR or a decided doc entry settles a candidate only while its reason still ho
 
 **Order.** Hottest first: by the summed § Search count of each row's places, so the page lists the parts that change most at the top of each section.
 
-**The card.** Each row's `card`, drawn per `references/cards.md`:
-
-- `badge`: `Strong`, `Worth exploring`, or `Speculative`.
-- `tag`: for a deepening, its dependency category per `references/deepening.md` (`in-process`, `local-substitutable`, `ports & adapters`, `mock`).
-- `before` and `after`: one Mermaid diagram each, drawn for this candidate.
-- `solution`: one sentence, what changes. No interface yet.
-- `wins`: short bullets in glossary terms.
-- `adr`: the ADR line above, when it applies.
-
-The row's `name` is the card's title, and its `reason` the problem in one sentence.
+**The card.** Each row's `card`, its `name`, and its `reason`, per `references/cards.md`.
 
 ## Borders
 
@@ -51,7 +42,7 @@ Some finds look like design and belong to another skill. Leave them out of the r
 
 - Unused code, copies, hacks, and comments belong to `audit-tech-debt`.
 - Two different ways to do one job, as `fetch` in one module and `axios` in another, belong to `audit-coding-standards`.
-- A wait or a retry in a test or in CI belongs to `audit-ci`.
+- A wait or a retry in a test file belongs to `audit-coding-standards`, and one in a CI workflow to `audit-ci`.
 
 A module that only passes calls on is this skill's: a Too thin candidate.
 

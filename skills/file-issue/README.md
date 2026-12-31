@@ -13,7 +13,7 @@ One issue titled the way the repo titles its own: by its written rule, else in t
 You get one line back, with the URL on your clipboard:
 
 ```
-https://github.com/acme/shop/issues/42 · M: about 60 lines, 3 files · feat
+https://github.com/acme/shop/issues/42 · M: about 60 lines, 3 files · medium · feat
 ```
 
 When it files through capture, you get two lines back instead:
@@ -23,13 +23,13 @@ Captured: https://github.com/acme/shop/issues/88 (on your clipboard)
 Not a ticket yet: what must Retry do after a 500?
 ```
 
-A `perf` ticket's body now carries a `Baseline:` line (the number, its median, spread, run count, command, and machine) and a `Target:` line, so the number reaches the plan and the PR.
+A `perf` ticket's body has a `Baseline:` line (the number, its median, spread, run count, command, and machine) and a `Target:` line, so the number reaches the plan and the PR.
 
 ## Needs
 
 - `gh`, signed in.
 - `python3`, for the core's [title_facts.py](../../core/github/title_facts.py), which reads the repo's title rules and recent titles from GitHub each time.
-- Readers for the lookup round, per the reader job in `../../core/subagents/facts.md` (Codex reads the files itself).
+- Readers for the lookup round, per the reader job in `../../core/subagents/facts.md`.
 - A clipboard tool, optional, for the URL, through [copy.sh](../../core/copy.sh): macOS, Linux, or Windows. With none, it says the copy was skipped.
 - From the core: [issue-rules.md](../../core/github/issue-rules.md) (gate, types, body template, labels), [titles.md](../../core/github/titles.md) (the title's shape), and [size.md](../../core/sizing/size.md), the size ruler.
 

@@ -1,6 +1,6 @@
 ---
 name: audit-tech-debt
-description: "Find what teaches agents bad habits in a repo: bad comments, unused code, copies, and hacks. Show them on a report page, talk through your choices, and after your go file tickets, with the comment edits and rules in a docs ticket, and no file in the repo changed. Use when the user asks what in a repo teaches agents bad habits."
+description: "Find what teaches agents bad habits in a repo: bad comments, unused code, copies, and hacks. Show them on a report page, talk through your choices, and after your go file tickets, with the comment edits and rules in a docs ticket, and no file in the repo changed."
 disable-model-invocation: true
 ---
 
@@ -74,7 +74,7 @@ Some finds look like these kinds and belong to another skill. Leave them out of 
 
 - The same code two times is a copy and belongs here. Two different ways to do one job, as `fetch` in one module and `axios` in another, belong to `audit-coding-standards`.
 - A module that only passes calls on to the one under it belongs to the design skill, `audit-architecture`.
-- A wait or a retry in a test or in CI, as a `sleep` in a test or a retry flag in a workflow, belongs to `audit-ci`.
+- A wait or a retry in a test file, as a `sleep`, belongs to `audit-coding-standards`. One in a CI workflow, as a retry flag, belongs to `audit-ci`.
 
 ## Search
 

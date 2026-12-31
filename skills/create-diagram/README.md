@@ -15,13 +15,12 @@ Type: sequence · Question: What happens when a shopper checks out? · Scope: sh
 Findings: inventory-svc is called twice per order, once by cart and once by payment.
 ```
 
-Ask about a planned change and the page gets a switch between the current code, the planned code, and a diff of the two. The page lives under `~/.codex/artifacts/diagram/` (or `$CODEX_HOME` when set), outside your repo.
+Ask about a planned change and the page gets a switch between the current code, the planned code, and a diff of the two. The page lives under `~/.agents/artifacts/diagram/`, outside your repo. A diagram made before the folder moved stays under `~/.codex/artifacts/diagram/`.
 
 ## Needs
 
 - A browser, and `open` (macOS) or `xdg-open` (Linux).
-- `python3`, for the data check.
-- A way to serve a folder on `127.0.0.1`, such as `python3 -m http.server`.
+- `python3`, for the data check and to serve the page on `127.0.0.1`, through the shared steps in [open.md](../../core/page/open.md).
 - Optional: a hidden browser the agent can drive, playwright-cli run by `npx @playwright/cli` or your harness's own, per `../../core/subagents/harness.md`, so the agent can check the page itself. Ask to watch and it opens a window. Also the `impeccable` skill to match your design system.
 - On a machine with no browser, the `to-artifact` skill, which publishes the page instead.
 

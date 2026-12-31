@@ -7,13 +7,12 @@
 <title>CI review: {{repo name}}</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <style>
-  :root { color-scheme: light dark; --bg: #fafaf9; --fg: #0f172a; --card: #ffffff; --line: #e2e8f0; --muted: #64748b; }
+  :root { color-scheme: light dark; --bg: #fafaf9; --fg: #0f172a; --card: #ffffff; --line: #e2e8f0; }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #0c0a09; --fg: #e7e5e4; --card: #1c1917; --line: #292524; --muted: #a8a29e; }
+    :root { --bg: #0c0a09; --fg: #e7e5e4; --card: #1c1917; --line: #292524; }
   }
   body { background: var(--bg); color: var(--fg); }
   .card { background: var(--card); border-color: var(--line); }
-  .muted { color: var(--muted); }
   table td, table th { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; }
 </style>
 </head>

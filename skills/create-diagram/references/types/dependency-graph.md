@@ -24,11 +24,7 @@ Answers: which modules or packages depend on which, where the cycles are, and wh
 
 ## Layout
 
-Layered top to bottom: units with no dependents on top, leaves at the bottom. Compute each unit's depth as the longest path to a leaf and use it as `y`. Cycles break this; place cycle members on one row and note it. Within a row, order to reduce crossings.
-
-## Budget
-
-8 to 24 units, 40 edges. Beyond that, raise the grain (files to folders, folders to packages) or draw only the neighborhood of the focus unit: its dependents and its dependencies, two hops.
+Layered top to bottom: units with no dependents on top, leaves at the bottom. Compute each unit's depth as the longest path to a leaf and use it as `y`. Cycles break this; place cycle members on one row and note it. Within a row, order to reduce crossings. Too many units: raise the grain (files to folders, folders to packages), or draw only the units within two hops of the focus unit, its dependents and its dependencies.
 
 ## Pitfalls
 

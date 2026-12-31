@@ -4,17 +4,7 @@ Copy `assets/report.html` to `$HOME/.agents/artifacts/ci/ci-review-<owner>-<repo
 
 ## Serve and open
 
-Serve the page with the shared serve script, which prints its URL:
-
-```sh
-URL=$(../../core/page/serve.sh "$HOME/.agents/artifacts/ci" "ci-review-<owner>-<repo>.html")
-```
-
-The script exits with an error (no free port, or the server does not give back the file): chat gets its error line and the `.html` path, and the run stops.
-
-Then open it in the user's browser: `open "$URL?v=$(date +%s)"` on macOS, `xdg-open "$URL?v=$(date +%s)"` on Linux. The `v` makes a rerun on the same repo show the new page, not the cached one. Chat gives `$URL`.
-
-**Headless host** (`command -v open xdg-open` finds neither, or the open command exits with an error): there is no browser to leave the page in. Give no local URL. Publish the page with the `to-artifact` skill and give the artifact link in place of the URL. When the open command failed, chat also gives its error line. Publish fails: say why, give the `.html` path, stop.
+Follow `../../core/page/open.md`, with `<dir>` `$HOME/.agents/artifacts/ci` and `<page>` `ci-review-<owner>-<repo>.html`. Chat gives the link.
 
 ## Header
 

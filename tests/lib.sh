@@ -131,6 +131,7 @@ case "$args" in
   " pr list"*) key=pr-list ;;
   " pr view"*) key=pr-view ;;
   " issue list"*) key=issue-list ;;
+  " issue view"*) key=issue-view ;;
   " issue close"*) key=issue-close ;;
   " issue edit"*) key=issue-edit ;;
   " issue comment"*) key=issue-comment ;;

@@ -23,11 +23,7 @@ Answers: where things run and how they reach each other. Hosts, containers, func
 
 ## Layout
 
-Clients on the left. Edge and ingress next. Compute in the middle inside its cluster group. Data services on the right. Nesting shows region, then VPC, then cluster.
-
-## Budget
-
-6 to 16 nodes, 3 nesting levels at most.
+Clients on the left. Edge and ingress next. Compute in the middle inside its cluster group. Data services on the right. Nesting shows region, then VPC, then cluster. Nest 3 levels at most.
 
 ## Pitfalls
 

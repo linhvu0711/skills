@@ -18,20 +18,18 @@ https://github.com/acme/shop/issues/40
 #42 [task] Create the Stripe Connect account · task · phase 1
 ...
 Free to start now: #41
-Yours: #42 Stripe Connect account, #50 live invoice
+Yours: #42 Stripe Connect account, #48 live invoice
 ```
 
 Every ticket is written for a stranger with neither the chat nor your machine: code in Context as permalinks, and no local paths or session words. Name another repo in the chat and it searches and files there. The tickets name nothing of the repo you ran it in.
 
 Over 12 tickets, it proposes splitting into several epics first.
 
-A `perf` ticket's body now carries a `Baseline:` line (the number, its median, spread, run count, command, and machine) and a `Target:` line, so the number reaches the plan and the PR.
-
 ## Needs
 
 - `gh`, signed in, on a repo with sub-issues and issue dependencies.
 - `python3`, for the core's [title_facts.py](../../core/github/title_facts.py), which reads the repo's title rules and recent titles from GitHub each time.
-- Readers for the lookup round, per the reader job in `../../core/subagents/facts.md`, with the web for a task's platform docs (Codex reads the files itself).
+- Readers for the lookup round, per the reader job in `../../core/subagents/facts.md`, with the web for a task's platform docs.
 - A clipboard tool, optional, for the parent URL, through [copy.sh](../../core/copy.sh): macOS, Linux, or Windows. With none, it says the copy was skipped.
 - From the core: [issue-rules.md](../../core/github/issue-rules.md), which every sub-issue follows, and [titles.md](../../core/github/titles.md), the title's shape.
 

@@ -1,6 +1,6 @@
 # Pages
 
-Retro shows one page: the report, after reading. `scripts/build_report.py` builds it from one cards file, so each fact the page shows in more than one place, such as which items a card came from, is written once. The page is served on this machine, so it opens the same way in every harness. The head, the tokens, and the classes of `assets/report.html` stay as they are; a new colour is a token, set in both themes.
+Retro shows one page: the report, after reading. `scripts/build_report.py` builds it from one cards file, so each fact the page shows in more than one place, such as which items a card came from, is written once. It fills `assets/report.html`, which stays as it is.
 
 The page shows; it takes no pick. The grill and the change list in chat settle what is filed (SKILL.md step 10).
 
@@ -8,8 +8,6 @@ The page shows; it takes no pick. The grill and the change list in chat settle w
 
 - Folder: `$HOME/.agents/artifacts/retro/<owner>-<repo>-<YYYYMMDD-HHMM>/`, made for this run and holding only `cards.json` and `report.html`, since the server shares the whole folder. Transcripts and bundles stay in the scratch folders.
 - Build the page: `python3 scripts/build_report.py <folder>/cards.json`. It prints `page: <path>`. Problem lines on stderr name each fault in the cards file: fix the file and build again.
-- Tailwind, from its play CDN in the head of `assets/report.html`, is the only script.
-- The layout works at phone width: the page's 16px side gutter, no horizontal page scroll; the overview table scrolls inside its own box.
 - Serve and open it:
 
   ```bash
@@ -17,7 +15,7 @@ The page shows; it takes no pick. The grill and the change list in chat settle w
   open "$URL"
   ```
 
-  `xdg-open` in place of `open` on Linux. `serve.sh` prints the URL; a `stop:` line from it, or neither `open` nor `xdg-open` on this machine: show the report in chat instead, as a numbered list of the cards with the same parts, and ask the same question. Give the URL in chat either way.
+  `xdg-open` in place of `open` on Linux. `serve.sh` prints the URL; a `stop:` line from it, or neither `open` nor `xdg-open` on this machine: show the report in chat instead, as a numbered list of the cards with the same parts. Give the URL in chat when there is one.
 
 ## Card text
 
@@ -31,7 +29,7 @@ These fields are HTML: `read`, a card's `title`, `where`, and `fix`, `top_why`, 
 - `scope`: this project and its roots, or all projects, or the ship-set run.
 - `window`: the dates read.
 - `counts`: the counts read, as `12 sessions, 3 PRs, 1 issue read`.
-- `read`: the read line of SKILL.md § Read line, one HTML line per entry: what was read, each item not read or read in part with the reason, each touched PR, each `unread` line, each harness the sources keep whose finder failed, each fix dropped as already in its home, and each home whose check was skipped.
+- `read`: SKILL.md § Read line, one HTML line per entry.
 - `items`: each session and PR read, once, whether or not a card came from it: a card's count is out of these, and an open question cites one of them. The overview's columns are the items a card came from. `id` is `S1` for a session, or `PR #40`; `ref`, for a session, is the issue it worked on, as `#25`; `title`; and `date`: a session's row `modified`, a PR's `date` from `github.py list`.
 - `cards`: one per pattern, one-time problem, or tip, most important first inside each home, as SKILL.md step 8 ranks them. Each card holds:
   - `title`: the fix, short ("Add a check for unpushed worktrees").
@@ -47,7 +45,3 @@ These fields are HTML: `read`, a card's `title`, `where`, and `fix`, `top_why`, 
 - `questions`: one per open question, with `text`, what was seen, and its `item` and `where`. None: an empty list.
 - `escapes`: what `scripts/escapes.py` printed in step 4, as it is; the page shows its `lines`. With GitHub not read, `{"lines": ["Escapes: not counted, <why>"]}`.
 - `top_why`: why the first card goes first, in one sentence.
-
-The builder draws the columns in date order, the grid, the key, the dots, the counts, the groups, the numbers, and the top pick from these keys.
-
-Style: `assets/report.html`'s, editorial and plain. No interaction but the folded parts and the links.

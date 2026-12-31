@@ -28,11 +28,7 @@ Use `type: "sequence"`.
 
 ## Layout
 
-Order participants by first use, left to right. That alone removes most crossing lines. Keep a return only when its content changes the next step; the reader assumes calls return.
-
-## Budget
-
-3 to 7 participants, 6 to 18 steps. Longer flows split at a natural boundary (request accepted, then background work) into two pages.
+Order participants by first use, left to right. That alone removes most crossing lines. Keep a return only when its content changes the next step; the reader assumes calls return. A long flow splits at a natural boundary (request accepted, then background work) into two pages.
 
 ## Pitfalls
 

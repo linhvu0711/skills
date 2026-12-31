@@ -45,5 +45,5 @@ When it finds nothing, the page says so and nothing is filed. When it found noth
 ## Fits with
 
 - Calls [grill](../grill/), [file-epic](../file-epic/), and [file-issue](../file-issue/).
-- [audit-tech-debt](../audit-tech-debt/) runs the same five steps on bad comments.
+- [audit-tech-debt](../audit-tech-debt/) runs the same five steps on bad comments, unused code, copies, and hacks.
 - [ship](../ship/) can fix a ticket it filed later: `/ship #42`.

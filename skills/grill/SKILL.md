@@ -15,15 +15,13 @@ Read `../../core/grill/grilling.md`, `references/domain-modeling.md`, and `../..
 
 - `grilling.md` is the interview: design tree, frontier, one question per message, the branches always in the tree, and the done rule.
 - `domain-modeling.md` is the glossary and ADR discipline, applied the whole time: challenge terms, sharpen fuzzy language, keep each settled term and ADR in a list, offer an ADR only when its three conditions hold. No doc file changes before § Close out.
-- `facts.md` is how facts are fetched: agents retrieve, you comprehend, the user decides.
+- `facts.md` is how facts are fetched.
 
 ## Seed
 
 A **seed** is what another skill hands you when it invokes you: a source (an audit, a report, a card, a diagnosis) and its open decisions, named. A seed can also be a GitHub issue the user points at, most often one the capture skill filed (`/grill #12`, "grill me on issue 12"): read it with `gh issue view <n>`, and its number is the seed number for § Close out. The seed is round 0: build the first frontier from its open decisions, and fan out only for facts it does not carry.
 
-A caller writes one block and nothing more: `Read ../grill/SKILL.md and follow it. Seed: <the source>. Open decisions: <the list>. [Close out: text.] Then continue at step N.` A caller that files or records the work itself adds `Close out: text.`, so it gets the doc text back and puts it there. § Close out says what changes. How the interview runs, how it ends, and what it writes are this skill's, not the caller's.
-
-During a seeded grill, the glossary entries and the ADRs are yours to settle. New terms join the list. A rejected option with a load-bearing reason becomes an ADR in the list, so a later run of the caller does not suggest it again.
+A caller writes one block and nothing more: `Read ../grill/SKILL.md and follow it. Seed: <the source>. Open decisions: <the list>. [Close out: text.] Then continue at step N.` A caller that files or records the work itself adds `Close out: text.`, so it gets the doc text back and puts it there. How the interview runs, how it ends, and what it writes, the glossary entries and the ADRs too, are this skill's, not the caller's. A rejected option with a load-bearing reason becomes an ADR in the list, so a later run of the caller does not suggest it again.
 
 The grill ends when the user confirms shared understanding. When `grilling.md` § Done holds and § Gap check runs, the check and its questions come before the confirm that § Done asks for: ask for no confirm before the check. Then say `Grill done.`, list the settled decisions, run § Close out, and hand control back. The caller continues at its next step.
 
@@ -33,9 +31,9 @@ When the plan touches an existing codebase, pull the relevant context before the
 
 Fan out per `facts.md`. The usual split is the code the plan touches, the callers and tests of that code, and the docs (`CONTEXT.md`, `docs/adr/`, the research folder, README, design notes). The docs include the open issues with a `## Docs to write` section (`gh issue list --state open --limit 500 --search '"Docs to write" in:body'`): their text is decided, not built, and counts as an active ADR: a default, per `../../core/adr/adrs.md` § Deciding. Add or drop agents to fit the plan. Existing research notes are caches, so check the date on each before you lean on it.
 
-Explore in rounds. Round 1 ends when every file, symbol, and doc the plan names has been fetched. Run another round only when the picture has a gap that a question to the user would fall into. A round that comes back with nothing new ends the exploring. Carry what is still open into the frontier as a question.
+Fetch in rounds. Round 1 ends when every file, symbol, and doc the plan names has been fetched. Run another round only when the picture has a gap that a question to the user would fall into. A round that comes back with nothing new ends the fetching. Carry what is still open into the frontier as a question.
 
-Build the first frontier from the plan and from what you found. Every question that rests on a fact from the code cites it as `file:line` on the question's `Seen:` line, per `grilling.md`, so the user can see why you ask.
+Build the first frontier from the plan and from what you found.
 
 ## During the interview
 
@@ -67,7 +65,7 @@ After `Grill done.` and the settled list, place the doc text the grill kept: the
   A doc about code that is only on a branch not yet merged into the default branch is not true yet: write nothing for it, print it in chat with its file and its full text in a fenced block, name that branch, and say it goes in that branch's PR. Ship the rest as below; none left, stop. Already on a branch other than the default branch that the user made for this work: write there, with no worktree. Else read the default branch, `gh repo view --json defaultBranchRef -q .defaultBranchRef.name`, and pick `<branch>` from the Branch setting below, made free first: `MAIN` is the path after `MAIN=` in the line `bash ../../core/git/checkout.sh main <owner/repo>` prints; while `bash ../../core/git/checkout.sh branch-at "$MAIN" <branch>` prints anything but `nowhere`, add `-2`, then `-3`, and so on. Then follow `../../core/git/worktree.md` with `<owner/repo>`, `<branch>`, and the default branch. Its `stop:`, or a script that exits other than 0: write nothing; print each doc entry, its file and its full text in a fenced block, then the stop line or the last line on stderr, and end. Else hold the `WT` it gives and write the docs there; an ADR's `<next>` is the next free number in `$WT/docs/adr/`. Then run steps 1 to 3 where you wrote the docs:
 
   1. Check the tree. `git status --short` on the files you wrote. Nothing changed: say so and stop. No PR.
-  2. Start the `make-pr` skill, with its four caller settings:
+  2. Start the `make-pr` skill, with these caller settings:
      - Branch: `docs/grill-<seed>-<slug>`, or `docs/grill-<slug>` when the grill started from an idea in chat. A caller that ships docs by this rule may name its own branch and issue line. Already on a non-main branch that the user made for this work: that branch.
      - Files: only the grill files, in one `docs:` commit.
      - Issue line: `Closes #<seed>` for a seed issue, or `Refs #<seed>` when a doc entry waits for an unmerged branch, since the PR does not finish the issue. A grill that started from an idea in chat has no issue, so no line.

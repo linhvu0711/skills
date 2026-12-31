@@ -25,17 +25,13 @@ https://github.com/acme/shop/issues/12 · M: about 60 lines, 3 files · feat
 
 When no code follows ("we will not build X", or a word for code that exists), the docs are true now, so you get one docs PR, opened by [make-pr](../make-pr/). It never merges the PR.
 
-When the caller files the work itself ([triage](../triage/), [audit-coding-standards](../audit-coding-standards/)), the grill writes nothing and hands back the doc text.
-
-Each fact it states now carries an evidence label (Seen, Inferred, Guess, or Unknown), and it tries to see a fact itself, by safe reads, searches, and runs, before it calls it a guess, per the shared `facts.md`.
-
-A `perf` ticket's body now carries a `Baseline:` line (the number, its median, spread, run count, command, and machine) and a `Target:` line, so the number reaches the plan and the PR.
+When the caller files the work itself ([triage](../triage/) and the audit skills), the grill writes nothing and hands back the doc text.
 
 ## Needs
 
 - `gh`, signed in, for seed issues.
 - `git`.
-- Readers for the code and for research, per the reader job in `../../core/subagents/facts.md`. Codex has none, so there it reads the files itself.
+- Readers for the code and for research, per the reader job in `../../core/subagents/facts.md`.
 - [file-issue](../file-issue/) and [file-epic](../file-epic/), to file the work with its doc text.
 - The `gap-checker` subagent, in `agents/`, for work filed as an epic. It starts per `../../core/subagents/facts.md` § Skill agents, on the try list its tier gives for your harness. [link.sh](../../scripts/link.sh) installs it into Claude Code and Codex.
 - [make-pr](../make-pr/), for the docs PR when no work follows.
@@ -47,7 +43,7 @@ A `perf` ticket's body now carries a `Baseline:` line (the number, its median, s
 - Calls [unslop](../unslop/), then [file-issue](../file-issue/) or [file-epic](../file-epic/), or [make-pr](../make-pr/) when no work follows.
 - Suggests [create-prototype](../create-prototype/) before it files work that changes a screen.
 - Sends a bug to [triage](../triage/) first.
-- Called with a seed by [triage](../triage/), [audit-architecture](../audit-architecture/), and [audit-coding-standards](../audit-coding-standards/).
+- Called with a seed by [triage](../triage/) and by the six audit skills, such as [audit-architecture](../audit-architecture/).
 - Named as the next step when a gate fails in [file-issue](../file-issue/), [file-epic](../file-epic/), [make-plan](../make-plan/), and [create-prototype](../create-prototype/).
 
 ## Credits

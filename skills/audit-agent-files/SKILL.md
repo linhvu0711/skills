@@ -1,6 +1,6 @@
 ---
 name: audit-agent-files
-description: "Sweep a repo's agent files line by line: what repeats the code, what a program owns, what needs judgment, and which files no agent opened. Show them on a report page, talk through your choices, and after your go file tickets, with no text edited. Use when the user asks which agent files or lines to cut, move to a check, or keep."
+description: "Sweep a repo's agent files line by line: what repeats the code, what a program owns, what needs judgment, and which files no agent opened. Show them on a report page, talk through your choices, and after your go file tickets, with no text edited."
 disable-model-invocation: true
 ---
 

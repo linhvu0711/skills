@@ -1,6 +1,6 @@
 interface:
-  display_name: "Prototype"
+  display_name: "Create Prototype"
   short_description: "Build a final-fidelity interactive UI prototype"
-  default_prompt: "$prototype"
+  default_prompt: "$create-prototype"
 policy:
   allow_implicit_invocation: false

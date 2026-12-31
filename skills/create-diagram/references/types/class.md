@@ -26,11 +26,7 @@ Legend entries: `open` "extends", `fdiamond` "owns", `dashed` "uses" when they a
 
 ## Layout
 
-Parents above children. Owners left of parts. Keep each `sections` list to the fields that carry the answer; the panel can list the rest in `note`.
-
-## Budget
-
-4 to 12 tables. Over that, draw the aggregate root and its neighbors only.
+Parents above children. Owners left of parts. Keep each `sections` list to the fields that carry the answer; the panel can list the rest in `note`. Too many tables: draw the aggregate root and its neighbors only.
 
 ## Pitfalls
 
