@@ -26,34 +26,47 @@ Read `../../core/subagents/facts.md` first: you are the brain, explorers retriev
 
    Done when you hold `REPO`, `isInOrganization`, `visibility`, `BRANCH`, and the path.
 
-2. **Measure.**
+2. **Measure.** First save the branch rules to temp files:
 
    ```bash
-   python3 scripts/ci_times.py <REPO>
-   ```
-
-   It reads the last 150 completed runs and prints JSON: per job the wait, setup, work, total, slowest, and each step, at p50 and p95; the PR result time; and every re-run with the jobs that failed first. `stop:` on stderr: show it and stop.
-
-   Read each job's step names. Setup counts the built-in steps and the checkout, setup, and cache actions. A step that installs or restores, named by the repo (`bun install`, `Install deps`, `Restore build`), is setup too: run the script again with one `--setup "<step name>"` per such step. `runs` under `asked` goes in the report header, as `112 of 150 runs`. `runs` 0: the report says no run history, and the targets come from the stack alone.
-
-   Done when every job's setup holds every step that prepares the machine and none that checks the code.
-
-3. **Research.** First save the merged PRs and the branch rules to temp files:
-
-   ```bash
-   gh pr list --state merged -L 100 --json number,title,files,changedFiles,commits > <tmp>/prs.json
    gh api --paginate repos/<REPO>/rules/branches/<BRANCH> --jq '.[]' > <tmp>/rules.jsonl
    gh api repos/<REPO>/branches/<BRANCH>/protection > <tmp>/protection.json
    ```
 
-   `rules.jsonl` holds one ruleset rule per line, every page read.
-   - The rules call fails with `make this repository public to enable this feature`: a private repo on a free plan has no rulesets, so an empty file is the answer. It fails another way: the report says the rulesets were not read.
+   `rules.jsonl` holds one ruleset rule per line, every page read. A call that fails leaves GitHub's error text in its file, so write the file again as said here:
+   - The rules call fails with `make this repository public to enable this feature`: a private repo on a free plan has no rulesets, so empty the file. It fails another way: empty the file, and the report says the rulesets were not read.
    - The protection call fails with `Branch not protected`: the branch has no classic rule, so save `{}`. It fails another way (a token with no admin access gets 403): save the part read access can see, `gh api repos/<REPO>/branches/<BRANCH> --jq .protection`, which names the required checks. The report says the rest of the classic rules were not read.
+
+   Then time the runs:
+
+   ```bash
+   python3 scripts/ci_times.py <REPO> --rules <tmp>/rules.jsonl --protection <tmp>/protection.json
+   ```
+
+   It reads up to 50 finished runs of each workflow, from its newest 100, or more of each when that gives fewer than 150 in all, and prints JSON: per job the wait, setup, work, total, slowest, and each step, at p50 and p95; the PR result time; and every re-run with the jobs that failed first. A repo with 30 workflows takes about three minutes. The PR result ends at the last required check, or at the last job when `required` is empty. `untimed` names each required check that no run reports, such as another app's: the report says it was not timed. `stop:` on stderr: show it and stop.
+
+   Read each job's step names. Setup counts the built-in steps and the checkout, setup, and cache actions. A step that installs or restores, named by the repo (`bun install`, `Install deps`, `Restore build`), is setup too: run the script again with one `--setup "<step name>"` per such step. `runs`, `workflows`, and `per_workflow` go in the report header, as `112 runs of 3 workflows, at most 50 each`. `runs` 0: the report says no run history, and the targets come from the stack alone.
+
+   Done when every job's setup holds every step that prepares the machine and none that checks the code.
+
+3. **Research.** First save the merged PRs and the caches to temp files:
+
+   ```bash
+   gh pr list --state merged -L 100 --json number,title,files,changedFiles,commits > <tmp>/prs.json
+   gh api --paginate repos/<REPO>/actions/caches --jq '.actions_caches[] | [.ref, .key, .size_in_bytes] | @tsv' > <tmp>/caches.tsv
+   ```
+
+   A workflow that uses a cache, its own step or one inside an action, also needs its logs, which say hit or miss and carry a time on each line. Save the cache and install lines, and the line that starts or ends each step, of its newest 20 finished runs, four runs at a time, one file per run:
+
+   ```bash
+   gh run view <run> -R <REPO> --log | grep -iE 'cache (hit|restored|saved|not found|size)|install|##\[(group|start-action|end-action)|post job cleanup' > <tmp>/cache-<run>.log
+   ```
 
    Then start explorers per `facts.md`, one per concern, in one message. Each brief names the repo's checkout, the playbook's find kinds for its concern pasted in, and the files it reads:
 
-   - **Workflows**: every workflow file, the repo's hook files and hook tool config, `AGENTS.md`, and `rules.jsonl` and `protection.json` for the checks a rule requires. Ask for each honesty, security, and other find, with `path:line`.
-   - **History**: `prs.json` and the re-runs from step 2. Ask for the share of PRs that changed only files no check reads, with the checks that read each such file. `gh` lists at most 100 files per PR: a PR whose `changedFiles` is more than its `files` holds counts as one that changed code. Ask also for the tests whose fixes changed only the test file; and each re-run's failed job.
+   - **Workflows**: every workflow file, the repo's hook files and hook tool config, `AGENTS.md`, and `rules.jsonl` and `protection.json` for the checks a rule requires. Ask for each job that is a matrix or has an `if:`, which files each job reads, the checks the slowest job runs one after another and the files each writes, and each honesty, security, and other find, with `path:line`.
+   - **History**: `prs.json` and the re-runs from step 2. Ask for the share of PRs that changed only files no check reads, with the checks that read each such file, and, in a repo with several parts, the share of PRs that touched no file each job reads. `gh` lists at most 100 files per PR: a PR whose `changedFiles` is more than its `files` holds counts as one that changed code. Ask also for the tests whose fixes changed only the test file; and each re-run's failed job.
+   - **Caches**, when a workflow uses one: `caches.tsv` and the `cache-<run>.log` files. Ask for each cache's hits and misses, with the restore, install, and save seconds of each, the total size, and the size saved on PR branches (`refs/pull/…`).
    - **Stack**: the lockfiles, manifests, and tool configs. Ask for the languages, package manager, test runner, linter, formatter, and typechecker, each with its file.
 
    When the stack has a file under `references/stacks/`, read it (TS/JS: `references/stacks/ts-js.md`); a stack with no file gets the playbook alone. Then one explorer whose brief asks for the web checks each tip against current docs: is the tool still the fastest choice, is the named version current, did a newer tool replace it. A tip the web shows stale is dropped or replaced, with the source. The web check fails or returns nothing: use the file as it is, and the report says the tips were not checked.
@@ -75,7 +88,7 @@ Read `../../core/subagents/facts.md` first: you are the brain, explorers retriev
 
 **User:** `/audit-ci`
 
-A TS/JS web app. Step 2: 150 runs; the PR result is 6m10s at p50. Job `test` spends 1m50s in setup; its `pnpm install` step is setup, so the script runs again with `--setup "pnpm install"`. Research: 41 of 100 merged PRs changed only `docs/`, and no check reads `docs/`; `e2e` has `continue-on-error: true`; 3 re-runs failed first on `test`; `actions/checkout@v4` is not pinned to a commit. `ts-js.md` fits; the web check finds its tips current. Report: three big cards (cache the installed packages, skip docs-only PRs inside the job, make `e2e` count) and one small table (pin the actions, cancel old runs). The grill opens with the install cache, target setup 20s, limit 4m. After the grill, the change list joins the two small finds into one ticket, and file-epic files the tickets as an epic.
+A TS/JS web app. Step 2: 112 runs of 3 workflows; the PR result is 6m10s at p50, up to the required check `test`. Job `test` spends 1m50s in setup; its `pnpm install` step is setup, so the script runs again with `--setup "pnpm install"`. Research: 41 of 100 merged PRs changed only `docs/`, and no check reads `docs/`; `e2e` has `continue-on-error: true`; 3 re-runs failed first on `test`; `actions/checkout@v4` is not pinned to a commit. `ts-js.md` fits; the web check finds its tips current. Report: three big cards (cache the installed packages, skip docs-only PRs inside the job, make `e2e` count) and one small table (pin the actions, cancel old runs). The grill opens with the install cache, target setup 20s, limit 4m. After the grill, the change list joins the two small finds into one ticket, and file-epic files the tickets as an epic.
 
 **User:** `/audit-ci` on a Go repo with no `.github/workflows`
 

@@ -18,7 +18,7 @@ Then open it in the user's browser: `open "$URL?v=$(date +%s)"` on macOS, `xdg-o
 
 ## Header
 
-Repo name, the runs read (`112 of 150 runs`, `from` to `to`), the date, and the PR result at p50 and p95. A line under it says when the stack tips were not checked on the web, when the rulesets or the classic branch rules were not read in full, or when there is no run history.
+Repo name, the runs read (`112 runs of 3 workflows, at most 50 each`, `from` to `to`), the date, and the PR result at p50 and p95 with where it stops: `to the last required check: Check`, or `no required check: to the last job`. A line under it names each required check in `untimed` as not timed, and says when the stack tips were not checked on the web, when the rulesets or the classic branch rules were not read in full, or when there is no run history.
 
 ## Timing table
 

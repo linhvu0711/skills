@@ -84,6 +84,8 @@ agent() {
 # `api repos/…/status` status, `api repos/…/check-runs` check-runs,
 # `api repos/…/actions/jobs/…` job, `api repos/…/attempts/…/jobs` attempt-jobs,
 # `api repos/…/actions/runs?…` runs,
+# `api repos/…/actions/workflows` workflows,
+# `api repos/…/actions/workflows/…/runs` workflow-runs,
 # `api repos/…/actions/runs/…/jobs` run-jobs, `api repos/…/labels/…` label,
 # `api repos/…/stacks…` stacks, `api repos/…/commits?…` commits,
 # `api repos/…/commits/<sha>/pulls` commit-pulls,
@@ -99,7 +101,9 @@ agent() {
 # exists, as gh prints a hint beside its answer, and
 # `pr list … --base <b>` or `--head <b>` prints pr-list.<b, with / as _>.json,
 # or `[]` when there is none, contents prints contents.<ref>.json, so each
-# commit can hold its own file, commit-pulls prints commit-pulls.<sha>.json,
+# commit can hold its own file, workflow-runs prints
+# workflow-runs.<workflow id>.json, 100 runs a page, run-jobs prints run-jobs.run-<run id>.json
+# when there is one, commit-pulls prints commit-pulls.<sha>.json,
 # or `[]` when there is none, and every other route prints <route>.<n>.json or
 # <route>.json. The answer goes through `jq -r` when given -q or --jq.
 # Call n of a route whose <route>.<n>.hold or <route>.hold is a named pipe
@@ -146,6 +150,8 @@ case "$args" in
   " api repos/"*/attempts/*/jobs*) key=attempt-jobs ;;
   " api repos/"*/actions/runs/*/jobs*) key=run-jobs ;;
   " api repos/"*/actions/runs\?*) key=runs ;;
+  " api repos/"*/actions/workflows/*/runs*) key=workflow-runs ;;
+  " api repos/"*/actions/workflows*) key=workflows ;;
   " api repos/"*/labels/*) key=label ;;
   " api repos/"*/issues/*/comments*) key=issue-comments ;;
   " api repos/"*/issues/*/reactions*) key=reactions ;;
@@ -187,6 +193,13 @@ elif [ "$key" = commit-pulls ]; then
   [[ "$args" =~ /commits/([^/ ]+)/pulls ]]
   f="$FAKE_GH/commit-pulls.${BASH_REMATCH[1]}.json"
   if [ -f "$f" ]; then answer="$(cat "$f")"; else answer='[]'; fi
+elif [ "$key" = workflow-runs ]; then
+  [[ "$args" =~ /workflows/([^/ ]+)/runs ]]
+  f="$FAKE_GH/workflow-runs.${BASH_REMATCH[1]}.json"
+  page=1; if [[ "$args" =~ [?\&]page=([0-9]+) ]]; then page="${BASH_REMATCH[1]}"; fi
+  answer="$(jq --argjson p "$page" '.workflow_runs |= .[($p - 1) * 100 : $p * 100]' "$f")"
+elif [ "$key" = run-jobs ] && [[ "$args" =~ /runs/([^/ ]+)/jobs ]] && [ -f "$FAKE_GH/run-jobs.run-${BASH_REMATCH[1]}.json" ]; then
+  answer="$(cat "$FAKE_GH/run-jobs.run-${BASH_REMATCH[1]}.json")"
 elif [ "$key" = contents ]; then
   [[ "$args" =~ [?\&]ref=([^ \&]+) ]]
   answer="$(cat "$FAKE_GH/contents.${BASH_REMATCH[1]}.json")"

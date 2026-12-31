@@ -18,16 +18,22 @@ A **time limit** is the run time past which a job fails. Every job gets one, fro
 
 ## Find kinds
 
-Look for every kind below. Each find names its goal, its `path:line` or its numbers, and its size.
+Look for every kind below. A kind becomes a find only when this repo's own files, runs, and PRs show the problem, so a small repo with one short job gets a short report. Each find names its goal, its `path:line` or its numbers, and its size.
 
 ### Speed
 
 - **Waiting**: a job's wait p95 over 30s, or jobs queued behind each other.
 - **Setup**: the biggest setup steps: an install with no cache, a cache that misses on PRs because main never saves it, a full clone where `filter: blob:none` or a shallow fetch would do, a toolchain that installs on every run.
+- **Costly cache**: a cache whose saves take more time than its hits win back. The proof is in the logs of the runs that used it, at least three hits and three misses: a hit wins the install time of a miss, less the restore and install time of the hit; a miss costs its save time. It is a find when, over the runs read, the hits won fewer seconds than the saves took: drop the cache, or save it from one job on main alone.
+- **PR-only caches**: a cache saved on a PR's branch, which only that PR can read, while the repo's caches together hold 8 GB or more. GitHub's default limit is 10 GB, and past it the oldest caches go, main's too. The fix: PRs restore, and only main saves.
 - **Slowest job**: the job that ends the PR result. Split it, or give its tests more cores before more shards: match workers to cores, split a test file over 20s, balance shards from recorded file times, and give each shard its own throwaway database.
-- **Shape**: a required job that waits on another with no need; small checks spread over jobs that could be one job listing every failure.
+- **Shape**: a required job that waits on another with no need; small checks spread over jobs that could be one job listing every failure. In the job that ends the PR result, checks that run one after another, where none writes a file another reads and the PR would end at least 10s sooner: run them at the same time in that job. It waits for each one by its process id, prints each log under its name, and fails when any of them failed.
 - **Old runs**: no `concurrency` group with `cancel-in-progress`, so a new push leaves the old run going.
-- **Skip list**: PRs that change only files no check reads, such as docs. Build the skip list per repo from which checks read which files: a README that a repo check reads keeps that check. The skip goes inside the job, as a first step or a job `if:`, so a required check still reports. A workflow-level `paths` filter leaves a required check waiting forever.
+- **Skip list**: PRs that run a job they cannot affect. Build the skip list per repo from which checks read which files: a README that a repo check reads keeps that check. Two cases:
+  - **No check reads the files**, such as docs: the PR skips the checks, with no full run later.
+  - **A whole job reads none of them**, in a repo with several parts, such as a server job on a PR that changes only the web app. The merged PRs show how often. A part another part uses counts as read. A test can read a file nobody listed, so rule 1 holds as under Test selection: everything runs once before the merge.
+
+  A changed file the list does not name runs every job, and so does a failure to read the diff. The skip goes inside the job, as a first step or a job `if:`, so a required check still reports. A workflow-level `paths` filter leaves a required check waiting forever, and so does an `if:` on a required matrix job: skipped, it reports one check under its unfilled name, as `test (${{ matrix.shard }})`. A matrix job that can skip needs a merge check.
 - **Test selection**: on a PR, run only the tests the diff can reach, and list the inputs that rerun everything (a lockfile, a shared config). Rule 1 holds by what the repo can use. GitHub gives a merge queue to an org repo that is public, or private on Enterprise Cloud or Enterprise Server: there the queue runs the full suite. Any other repo: a draft PR runs the selected tests and a PR marked ready runs the full suite as a required check, with the branch up to date with main. A private org repo: propose the queue only when the user says the org has Enterprise Cloud or Enterprise Server; the grill asks.
 
 ### Honesty
@@ -35,7 +41,8 @@ Look for every kind below. Each find names its goal, its `path:line` or its numb
 - `continue-on-error: true`, `|| true`, `set +e` around a check, or a step that swallows its exit code.
 - Retries: a retry action, a test runner's retry flag, a wider timeout added after a failure.
 - Skipped tests: a test filter in a CI file, as `-k 'not slow'` or `--testPathIgnorePatterns` in a workflow step. A `.skip`, `xit`, or `@skip` in a test file is audit-coding-standards' find, by the test rules.
-- A required check that no job reports, or a job no rule requires.
+- A required check that no job reports, or a job no rule requires. A job the merge check waits for counts as required.
+- **Merge check**: one job that needs every other PR job in its workflow file, and that the branch requires in their place, so jobs can split, skip, or change names with no change to the rules. `needs` reaches no job in another file, so each file with PR jobs keeps its own required check. Look for it only when the branch requires checks and a PR job is a matrix or can skip. None there: propose one. One there: it runs with `if: always()`, since GitHub counts a skipped required job as passed; its `needs` lists every other PR job in its workflow file; and it passes a skipped job only when the skip list said to skip it. A part that is missing is a find.
 - **Flaky runs**: each re-run from the timing script whose `conclusion` is `success`, with the job that failed first. A re-run that failed again is a real failure, not a flaky run. Two or more flaky runs on one job is a big find.
 - **Change detectors**: tests whose fixes in merged PRs changed only the test, never the code, such as a snapshot rewritten on every menu change. Tests of login, privacy, data migrations, or parallel work stay, whatever their history.
 
@@ -58,4 +65,4 @@ Each issue's Done when holds:
 - the time limit set on each job it touches;
 - for a tool swap, the old and new tools run side by side first, and the issue lists what the new one misses;
 - for test selection, a real change hidden from it on purpose turns CI red;
-- at the top, any account, secret, or setting only the user can give.
+- at the top, any account, secret, or setting only the user can give. For a merge check that is the branch rule: once the job has run on main, require it and drop the checks it covers.
