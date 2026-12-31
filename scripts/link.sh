@@ -50,11 +50,9 @@
 # so a chat T3 starts sees the same plugins as a terminal chat.
 #
 # It also writes each harness's rules file from rules/:
-# ~/.claude/CLAUDE.md imports rules/shared.md and
-# rules/claude.md, ~/.gemini/GEMINI.md
-# includes rules/shared.md, and ~/.codex/AGENTS.md
-# holds a copy of rules/shared.md, since Codex cannot
-# include a file. Each loads rules/<harness>.md only when it exists. Each
+# ~/.claude/CLAUDE.md imports rules/shared.md, ~/.gemini/GEMINI.md
+# includes it, and ~/.codex/AGENTS.md holds a copy of it, since Codex cannot
+# include a file. Each loads rules/<harness>.md too when it exists. Each
 # starts with the mark. A file without the mark that holds text stays as it
 # is, with a skip: line. --codex-rules writes the Codex rules file alone, by
 # the same rules; the Codex start hook, hooks/codex-rules.sh, runs it.

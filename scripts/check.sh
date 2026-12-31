@@ -29,8 +29,8 @@
 # once, and core/subagents/harness.md holds each harness's tool. A line that starts
 # with description: is skipped.
 #
-# In tree and --staged mode, two whole-repo checks read the index, so the hook
-# sees what the commit holds. Each `copy` or `heavy adaptation` row in
+# In tree and --staged mode, the whole-repo checks below read the index, so the
+# hook sees what the commit holds. Each `copy` or `heavy adaptation` row in
 # THIRD_PARTY_NOTICES.md needs its upstream's license next to it:
 # `skills/<name>/LICENSE` for a skill, `core/LICENSE-<owner>` for a
 # core file, <owner> from the section's `## <owner>/<repo>` heading.

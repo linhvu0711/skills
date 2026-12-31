@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - name: Look for leaks
+      - name: Check the repo
         run: bash scripts/check.sh
-      - name: Test the checks
+      - name: Run the tests
         run: bash tests/run.sh

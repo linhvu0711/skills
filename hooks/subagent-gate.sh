@@ -26,7 +26,7 @@
 # the usage line on stderr, exit 64.
 #
 # No set -e: a payload jq cannot read prints nothing and lets the call
-# through, as the old gate did, so a broken gate never stops the main work.
+# through, see docs/adr/0066-hooks-fail-open.md
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 repo="$(dirname "$here")"
