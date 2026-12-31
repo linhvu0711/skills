@@ -16,10 +16,12 @@ Each big find gets a card: the change, its goal (speed, honesty, or security), t
 
 What it looks for:
 
-- **Speed.** Machine waits, setup with no cache, the job that ends the PR result, jobs that wait on each other with no need, old runs that keep going after a new push, PRs that change only docs and still run every check, and tests a PR's diff cannot reach.
-- **Honesty.** Steps that hide a failure (`continue-on-error`, `|| true`, retries, a test filter in a CI file that skips tests), runs that passed only on a re-run, and tests whose fixes only ever changed the test. A `.skip` in a test file is left to audit-coding-standards.
+- **Speed.** Machine waits, setup with no cache, the job that ends the PR result, jobs that wait on each other with no need, old runs that keep going after a new push, PRs that change only docs and still run every check, whole jobs a PR cannot affect (the server tests on a web change), and tests a PR's diff cannot reach. Also caches that take longer to save than they win back, and checks in the slowest job that could run at the same time.
+- **Honesty.** Steps that hide a failure (`continue-on-error`, `|| true`, retries, a test filter in a CI file that skips tests), runs that passed only on a re-run, and tests whose fixes only ever changed the test. When jobs can skip or split, it looks for a merge check: one required job that passes only when the others passed or had a reason to skip. A `.skip` in a test file is left to audit-coding-standards.
 - **Security.** Outside actions pinned to a tag, and a CI token with more access than its job needs.
 - **Other.** Workflow files with a job that can never run, work two jobs do twice, and a push hook that does not run what CI runs.
+
+The report lists a problem only when your repo's own files, runs, and PRs show it. A small project with one short job gets a short report.
 
 On a TypeScript or JavaScript repo it also reads a file of TS/JS tool tips (bun, oxlint, the native TypeScript compiler), and each run checks those tips on the web before it proposes them. Other stacks get the web check alone.
 
@@ -31,7 +33,7 @@ It changes no code and no workflow file. It never proposes a retry, a wider time
 
 - `gh`, logged in, with read access to the repo's Actions runs, PRs, and branch rules. Without admin access it reads only the required checks of classic branch protection, and the report says so.
 - `python3`, for the timing script.
-- Sub-agents: explorers for the workflow files, the PR history, and the stack, per the reader job in `../../core/subagents/facts.md`, and one with the web for the tip check, and the gap-checker, a second model that checks the grill's answers when there are two or more finds.
+- Sub-agents: explorers for the workflow files, the PR history, the caches, and the stack, per the reader job in `../../core/subagents/facts.md`, and one with the web for the tip check, and the gap-checker, a second model that checks the grill's answers when there are two or more finds.
 - A browser (`open` on macOS, `xdg-open` on Linux), with `python3`, `curl`, and `lsof` for the local server, and the network for Tailwind. Without a browser, the `to-artifact` skill (not in this repo) publishes the page instead.
 - [grill](../grill/), [file-issue](../file-issue/), and [file-epic](../file-epic/), for the finds.
 - From the core: [health-flow.md](../../core/clean-codebase/health-flow.md), the steps after the report, [facts.md](../../core/subagents/facts.md), [serve.sh](../../core/page/serve.sh), and [gh.py](../../core/github/gh.py), which runs `gh` and reads its error.

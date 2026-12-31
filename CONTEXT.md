@@ -259,8 +259,12 @@ The run time past which a CI job fails, set per job from that job's own past run
 _Avoid_: timeout, budget
 
 **Skip list**:
-The files a repo's PRs may change without running a given check, built per repo from which checks read which files. The skip happens inside the job, so a required check still reports.
+The files a repo's PRs may change without running a given check or a whole job, built per repo from which checks read which files. A changed file it does not name runs everything. The skip happens inside the job, so a required check still reports.
 _Avoid_: paths filter, ignore list
+
+**Merge check**:
+The one CI job a branch requires, which passes only when every other PR job passed or the skip list said to skip it.
+_Avoid_: gate job, final check, summary job
 
 **Change detector**:
 A test that fails on any change to the code it covers, even a correct one, so its fixes change only the test. audit-ci finds them in the fixes of merged PRs.

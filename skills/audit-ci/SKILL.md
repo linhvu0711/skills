@@ -49,16 +49,24 @@ Read `../../core/subagents/facts.md` first: you are the brain, explorers retriev
 
    Done when every job's setup holds every step that prepares the machine and none that checks the code.
 
-3. **Research.** First save the merged PRs to a temp file:
+3. **Research.** First save the merged PRs and the caches to temp files:
 
    ```bash
    gh pr list --state merged -L 100 --json number,title,files,changedFiles,commits > <tmp>/prs.json
+   gh api --paginate repos/<REPO>/actions/caches --jq '.actions_caches[] | [.ref, .key, .size_in_bytes] | @tsv' > <tmp>/caches.tsv
+   ```
+
+   A workflow that uses a cache, its own step or one inside an action, also needs its logs, which say hit or miss and carry a time on each line. Save the cache and install lines of its newest 20 finished runs, four runs at a time, one file per run:
+
+   ```bash
+   gh run view <run> -R <REPO> --log | grep -iE 'cache (hit|restored|saved|not found)|install' > <tmp>/cache-<run>.log
    ```
 
    Then start explorers per `facts.md`, one per concern, in one message. Each brief names the repo's checkout, the playbook's find kinds for its concern pasted in, and the files it reads:
 
-   - **Workflows**: every workflow file, the repo's hook files and hook tool config, `AGENTS.md`, and `rules.jsonl` and `protection.json` for the checks a rule requires. Ask for each honesty, security, and other find, with `path:line`.
-   - **History**: `prs.json` and the re-runs from step 2. Ask for the share of PRs that changed only files no check reads, with the checks that read each such file. `gh` lists at most 100 files per PR: a PR whose `changedFiles` is more than its `files` holds counts as one that changed code. Ask also for the tests whose fixes changed only the test file; and each re-run's failed job.
+   - **Workflows**: every workflow file, the repo's hook files and hook tool config, `AGENTS.md`, and `rules.jsonl` and `protection.json` for the checks a rule requires. Ask for each job that is a matrix or has an `if:`, which files each job reads, the checks the slowest job runs one after another and the files each writes, and each honesty, security, and other find, with `path:line`.
+   - **History**: `prs.json` and the re-runs from step 2. Ask for the share of PRs that changed only files no check reads, with the checks that read each such file, and, in a repo with several parts, the share of PRs that touched no file each job reads. `gh` lists at most 100 files per PR: a PR whose `changedFiles` is more than its `files` holds counts as one that changed code. Ask also for the tests whose fixes changed only the test file; and each re-run's failed job.
+   - **Caches**, when a workflow uses one: `caches.tsv` and the `cache-<run>.log` files. Ask for each cache's hits and misses, with the restore, install, and save seconds of each, the total size, and the size saved on PR branches (`refs/pull/…`).
    - **Stack**: the lockfiles, manifests, and tool configs. Ask for the languages, package manager, test runner, linter, formatter, and typechecker, each with its file.
 
    When the stack has a file under `references/stacks/`, read it (TS/JS: `references/stacks/ts-js.md`); a stack with no file gets the playbook alone. Then one explorer whose brief asks for the web checks each tip against current docs: is the tool still the fastest choice, is the named version current, did a newer tool replace it. A tip the web shows stale is dropped or replaced, with the source. The web check fails or returns nothing: use the file as it is, and the report says the tips were not checked.
