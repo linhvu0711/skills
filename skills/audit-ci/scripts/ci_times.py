@@ -247,7 +247,7 @@ def pr_batches(runs):
 
 def time_pr_results(runs, jobs_by_run, required, no_result):
     batches = [b for b in pr_batches(runs) if b[0]["head_sha"] not in no_result]
-    timed = required & {job["name"] for b in batches for run in b for job in jobs_by_run[run["id"]]}
+    timed = required & {job["name"] for run in runs if run["event"] in PR_EVENTS for job in jobs_by_run[run["id"]]}
     results = []
     for batch in batches:
         jobs = [job for run in batch for job in jobs_by_run[run["id"]] if job.get("completed_at")]
