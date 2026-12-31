@@ -4,7 +4,7 @@ Every harness loads this file: Claude Code, Codex, and Antigravity.
 
 ## Commands the user has to run manually
 
-When you ask the user to run a shell command themselves (a permission prompt blocked you, it needs a credential or an interactive login, or the action is otherwise theirs), **copy the safe command to the clipboard with `pbcopy` in the same turn, without being asked, when `pbcopy` is available.** Do not just print it and wait.
+When you ask the user to run a shell command themselves (a permission prompt blocked you, it needs a credential or an interactive login, or the action is otherwise yours to suggest and theirs to run), **copy the safe command to the clipboard with `pbcopy` in the same turn, without being asked, when `pbcopy` is available.** Do not just print it and wait.
 
 - Copy the command **exactly as it must be executed**, and nothing else: no prose, no markdown fences, no leading `$`, and no leading `!` (that prefix is for the Claude Code prompt and would trigger zsh history expansion in a real shell).
 - Never copy a command that contains a secret, token, password, private key, cookie, signed or private URL, or other unredacted sensitive data. Put a clear placeholder in its place, show what the user must insert, and copy only the redacted command.
