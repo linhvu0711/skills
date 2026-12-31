@@ -233,18 +233,19 @@ You are subscribed to every PR you opened (see above): a review comment, a reply
 Sort each comment with three questions, in order:
 
 1. **True?** Read the code and run it, or a test, to see. A claim that does not hold is a `push back`.
-2. **Ours?** `git blame` the lines against the base branch. The PR wrote or moved them: ours. They were the same before the PR: not ours, and the PR did not cause it. A real problem in code the PR did not write is still a real problem; the answer is only about where it gets fixed.
+2. **Ours?** `git blame` the lines against the base branch. The PR wrote or moved them: `ours`. They were the same before the PR: `old`, and the PR did not cause it. A real problem in code the PR did not write is still a real problem; the answer is only about where it gets fixed.
 3. **Worth it?** `blocker` (wrong result, data loss, a security hole, a red gate), `should` (a real defect or a rule of the repo broken), or `nit` (style, a name, a comment).
 
 Then the verdict:
 
-| True | Ours | Worth | Verdict |
-|---|---|---|---|
-| no | any | any | `push back`: reply with the fact that shows it, a line of code or a test output |
-| yes | yes | any | `fix here`: fix it in this PR, run the tests and the walks that touch the code, push |
-| yes | no | blocker | `fix here` when the fix stays inside the plan's slices and `Out of scope`; else `fix later` |
-| yes | no | should | `fix later` |
-| yes | no | nit | `won't fix`: reply with one line why |
+<!-- include ../review/verdicts.md -->
+
+What each verdict asks of you:
+
+- `push back`: reply with the fact that shows it, a line of code or a test output.
+- `fix here`: fix it in this PR, run the tests and the walks that touch the code, push.
+- `fix later`: file the issue as below, then reply.
+- `won't fix`: reply with one line why.
 
 A comment that asks for one more test is judged by the test rules above, after the repo's own rules. When they give that behavior no new test, as rule 12, Fewest tests, does when the break costs nothing or another test catches it, the verdict is `won't fix`, with the reason in plain words.
 
