@@ -291,7 +291,7 @@ def proof_rows(rows):
             bad.append({"n": cells[0], "cells": len(cells)})
             continue
         walk = re.search(r"walk (\d+)", cells[3])
-        good.append({"n": cells[0], "line": cells[1], "test": None if cells[2] == "none" else cells[2],
+        good.append({"line": cells[1], "test": None if cells[2] == "none" else cells[2],
                      "walk": int(walk.group(1)) if walk else None,
                      "video": None if cells[4] == "none" else cells[4], "artifact": cells[5]})
     return good, bad
@@ -343,8 +343,6 @@ def read(path):
         "size": head.get("size", ""),
         "date": head.get("date", ""),
         "tickets": [int(n) for n in re.findall(r"#(\d+)", head.get("tickets", ""))],
-        # An old plan, from when each ticket got its own PR, holds one; build_page.py refuses it.
-        "stack": "Stack" in top,
         # A chat plan has no issue: its `# Plan:` line has a title and no `#<n>`.
         "chat": bool(h1) and not h1.group(1) and h1.group(2)[:1] not in ("", "#"),
         "facts": key_values(top.get("Facts", []), FACTS),

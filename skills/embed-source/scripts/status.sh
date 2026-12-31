@@ -67,6 +67,6 @@ embed_rows | while IFS='|' read -r lib package _repo ref vfile; do
     [[ "$readme" != "$embedded" ]] && drift="yes"
     echo "$patterns" | grep -qE ":[^ ]+" && echo "$patterns" | tr ' ' '\n' | grep -v '^$' | grep -vq ":$embedded\$" && drift="yes"
 
-    echo "lib=$lib prefix=$prefix synced=$synced embedded=$embedded installed=$installed ref=${ref//\{version\}/$installed} readme=$readme drift=$drift"
+    echo "lib=$lib prefix=$prefix synced=$synced embedded=$embedded installed=$installed ref=$ref readme=$readme drift=$drift"
     if [ -n "$patterns" ]; then echo "  patterns: $patterns"; fi
   done

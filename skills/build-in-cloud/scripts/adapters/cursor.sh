@@ -81,11 +81,10 @@ aid() {
 # api METHOD PATH [JSON]  -> body on stdout, dies on non-2xx
 api() { api_call "$API" "$(key)" '.error | objects | .code + (if .message then " (" + .message + ")" else "" end)' "$@"; }
 
-# summary AGENT_JSON RUN_JSON -> "agent<TAB>run<TAB>run_id<TAB>prs<TAB>url<TAB>last message (one line)"
+# summary AGENT_JSON RUN_JSON -> "run<TAB>run_id<TAB>prs<TAB>url<TAB>last message (one line)"
 summary() {
   jq -rn --argjson a "$1" --argjson r "$2" '
-    [ ($a.status // "unknown"),
-      ($r.status // "none"),
+    [ ($r.status // "none"),
       ($r.id // "-"),
       ( [ $r.git.branches[]? | .prUrl // empty ] | if length == 0 then "-" else join(",") end ),
       $a.url,
@@ -177,7 +176,7 @@ cmd_start() {
   grep -qxF "$repo" <<<"$connected" \
     || die "Connect ${repo#https://github.com/} to Cursor first: cursor.com/dashboard, Integrations, GitHub."
   [[ -z "$title" ]] && title=$(head -c 100 "$file" | head -1)
-  local body res id url worker="" bf
+  local body res worker="" bf
   [[ "$platform" == macos ]] && worker="ho-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')"
   body=$(jq -Rs --arg t "${title:0:100}" --arg repo "$repo" --arg base "$base" --arg model "$model" --arg w "$worker" '
     { prompt: { text: . }, name: $t,
@@ -210,9 +209,9 @@ cmd_poll() {
       || die_usage "$(usage_text)" "--issue must be a GitHub issue URL"
     repo="${BASH_REMATCH[1]}"; num="${BASH_REMATCH[2]}"
   fi
-  local line ast rst rid prs url msg st ghprs all=" " p arr=() out err
+  local line rst rid prs url msg st all=" " p arr=() out
   line=$(fetch "$id")
-  IFS=$'\t' read -r ast rst rid prs url msg <<<"$line"
+  IFS=$'\t' read -r rst rid prs url msg <<<"$line"
   case "$rst" in
     FINISHED|ERROR|CANCELLED|EXPIRED) st=$(tr '[:upper:]' '[:lower:]' <<<"$rst") ;;
     *) st=working ;;
@@ -221,8 +220,7 @@ cmd_poll() {
   if [[ -n "$repo" ]]; then
     gh_or_stop pr list -R "$repo" --state all --limit 50 --json url,headRefName \
       -q ".[] | select(.headRefName | test(\"^[a-z]+/${num}-\")) | .url"
-    ghprs="$out"
-    while IFS= read -r p; do [[ -z "$p" ]] || arr+=("$p"); done <<<"$ghprs"
+    while IFS= read -r p; do [[ -z "$p" ]] || arr+=("$p"); done <<<"$out"
   fi
   for p in ${arr[@]+"${arr[@]}"}; do
     case "$all" in *" $p "*) ;; *) all="$all$p " ;; esac
@@ -259,7 +257,7 @@ cmd_ended() {
   local id; id=$(aid "${1:-}")
   local line rst
   line=$(fetch "$id") || exit 2
-  IFS=$'\t' read -r _ rst _ <<<"$line"
+  IFS=$'\t' read -r rst _ <<<"$line"
   case "$rst" in FINISHED|ERROR|CANCELLED|EXPIRED) return 0 ;; *) return 1 ;; esac
 }
 

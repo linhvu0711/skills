@@ -148,7 +148,6 @@
     nav.tabs, .stat { display: none !important; }
     section[role="tabpanel"] { display: block !important; page-break-inside: avoid; }
     .card { break-inside: avoid; }
-    details { open: true; }
   }
 </style>
 </head>
@@ -387,7 +386,7 @@ const DATA = {};
     for (const p of L.parts) {
       const c = p.change, [ink, soft] = tone(c), x = p.cx - p.w / 2, y = p.cy - p.h / 2;
       const g = sv('g', {});
-      const at = Array.isArray(p.at) ? p.at.join('\n') : (p.at ? `made by ${p.at}` : '');
+      const at = p.at.join('\n');
       g.append(sv('title', {}, `${p.ref} ${p.name}${at ? '\n' + at : ''}`));
       const paint = `fill:${soft};stroke:${ink}`;
       if (p.kind === 'store') {

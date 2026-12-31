@@ -120,8 +120,6 @@ def main():
     ap.add_argument("plan", help="the plan .md")
     path = ap.parse_args().plan
     plan = plan_reader.read(path)
-    if plan["stack"]:
-        sys.exit(f"stop: {os.path.basename(path)} has a ## Stack block, a stack of PRs no skill builds now; plan the work again with /make-plan")
     if not plan["reviews"]:
         sys.exit(f"stop: not a make-plan .md: {os.path.basename(path)}")
     data = page_data(plan)

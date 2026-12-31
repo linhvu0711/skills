@@ -85,7 +85,6 @@ The page builder checks the plan before it writes the page:
 - A walk `Setup` is `none` or a seed or fixture command in backticks, so the walker never clicks in its test data.
 - A slice or a walk can prove several lines, joined by commas, `and`, or both, as in `#1, #2, and #3`. A video shows one walk, as in `shows walk 9`, or several, as in `shows walks 1, 3`. A quoted file location in the map stays whole, even when its path holds a comma.
 - Only the first slice may be headed `Slice 1, deletes dead code: <area>`, with the number 1. It proves no line, the page marks it so, and its Read this first note names slice 2 as where the build starts.
-- A plan that still holds a `## Stack` block, from when several tickets made a stack of PRs, gets one line that says to plan the work again.
 
 ## Needs
 
