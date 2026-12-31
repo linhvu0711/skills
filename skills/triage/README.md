@@ -29,8 +29,6 @@ Then comes the ticket, through [file-issue](../file-issue/). If you described th
 
 The repo is left as it found it, and your machine is yours to change: a local fix comes back as a command on the clipboard.
 
-A `perf` ticket's body now carries a `Baseline:` line (the number, its median, spread, run count, command, and machine) and a `Target:` line, so the number reaches the plan and the PR.
-
 ## Needs
 
 - `git`, for the log and for `git bisect`.
