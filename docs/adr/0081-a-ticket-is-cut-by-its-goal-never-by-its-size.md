@@ -1,5 +1,5 @@
 ---
-status: replaces "XXL is never a ticket" in ADR-0043 and the XL limit in ADR-0071
+status: replaces "XXL is never a ticket" in ADR-0043; replaces "the ticket stays XL or smaller" in ADR-0071
 ---
 
 # A ticket is cut by its goal, never by its size

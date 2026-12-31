@@ -1,5 +1,5 @@
 ---
-status: amended by ADR-0079
+status: amends ADR-0011; amended by ADR-0079
 ---
 
 # A plan with no UI starts no Sandbox

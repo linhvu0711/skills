@@ -1,5 +1,5 @@
 ---
-status: amended by ADR-0023
+status: amends ADR-0020; amended by ADR-0023; superseded by ADR-0100
 ---
 
 # The main chat plans every size, and Fable checks only costly plans

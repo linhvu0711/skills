@@ -1,5 +1,5 @@
 ---
-status: amends ADR-0082
+status: amends ADR-0082; superseded by ADR-0094
 ---
 
 # Opus ship threads stop at high

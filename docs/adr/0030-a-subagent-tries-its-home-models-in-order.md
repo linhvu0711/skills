@@ -1,5 +1,5 @@
 ---
-status: superseded by ADR-0042
+status: amended by ADR-0040; superseded by ADR-0042
 ---
 
 # A subagent tries its home models in order

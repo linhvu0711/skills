@@ -1,5 +1,5 @@
 ---
-status: amended by ADR-0019, ADR-0038
+status: supersedes ADR-0009; amended by ADR-0019; amended by ADR-0038
 ---
 
 # Coding runs on the local machine, the Gates run in the Sandbox

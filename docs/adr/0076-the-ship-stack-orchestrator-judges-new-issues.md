@@ -1,3 +1,7 @@
+---
+status: amends ADR-0013
+---
+
 # The ship-stack orchestrator judges each new issue
 
 In a `ship-set` Run every issue the Run makes joins the Set by itself. A `ship-stack` Run ends as one Stack that merges in one go, so an issue that joins adds a Layer for the reviewer to read and holds the merge until it is built. The orchestrator therefore judges each new issue by one test: does the Stack need it to be right? A piece of the asked work, or a flaw that one of this Run's Layers made, is in. A flaw that was on the base branch before the Run, or a new idea, is out. When the orchestrator cannot tell, it asks the user in one line.

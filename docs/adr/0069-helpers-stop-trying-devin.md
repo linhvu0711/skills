@@ -1,5 +1,5 @@
 ---
-status: supersedes ADR-0043; amends ADR-0042
+status: supersedes ADR-0097; amends ADR-0042; superseded by ADR-0101
 ---
 
 # Helpers stop trying Devin

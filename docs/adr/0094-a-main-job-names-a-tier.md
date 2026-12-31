@@ -1,5 +1,5 @@
 ---
-status: amends ADR-0042, ADR-0082, ADR-0086, ADR-0089
+status: supersedes ADR-0099; amends ADR-0042; amends ADR-0082; amends ADR-0086; amends ADR-0089; superseded by ADR-0101
 ---
 
 # A main job names a tier, and runs in the harness you are in
