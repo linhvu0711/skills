@@ -67,17 +67,7 @@ A failed search: the rows stay as they are, and `not_checked` gets the line `Kno
    ```
 
    It prints `page: <path>`. Problem lines on stderr name each fault in the rows file: fix the file and build again.
-3. Serve it with the shared serve script, which prints its URL:
-
-   ```bash
-   URL=$(../page/serve.sh "$HOME/.agents/artifacts/codebase" "clean-<skill>-<owner>-<repo>.html")
-   ```
-
-   The script exits with an error (no free port, or the server does not give back the file): chat gets its error line and the `.html` path, and the run stops.
-
-   Then open it in the user's browser: `open "$URL?v=$(date +%s)"` on macOS, `xdg-open "$URL?v=$(date +%s)"` on Linux. The `v` makes a rerun on the same repo show the new page, not the cached one.
-
-   **Headless host** (`command -v open xdg-open` finds neither, or the open command exits with an error, as `xdg-open` does on a Linux host with no display): there is no browser to leave the page in. Give no local URL. Publish the page with the `to-artifact` skill and give the artifact link in place of the URL. When the open command failed, chat also gives its error line, so the user can fix the browser setup. Publish fails: say why, give the `.html` path, stop.
+3. Read `../page/open.md` and follow it with the folder `$HOME/.agents/artifacts/codebase` and the page `clean-<skill>-<owner>-<repo>.html`.
 4. Chat gets the URL, or the artifact link, and the page's summary line.
 
 No rows and nothing in `changes`: the page says `I found nothing to change.`, and the run ends there. It asks nothing, files nothing, and writes nothing. No rows with a change, such as Sources table dates the research checked again: the page says `I found nothing to fix.`, and the run goes on to § Health flow, whose grill has no decision.
