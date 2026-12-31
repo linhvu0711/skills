@@ -47,7 +47,7 @@ def find(scope, query):
                          "path": chat.path, "size": chat.size, "modified": chat.last, "notes": chat.notes})
             docs.append({"prompts": "\n".join(prompts), "body": "\n".join(replies)})
 
-    kept, _ = rank.pick(rows, docs, query, WEIGHTS)
+    kept = rank.pick(rows, docs, query, WEIGHTS)
     # agy sets no environment variable with the chat's id, so no row is this session.
     return [adapter_lib.session_row(NAME, id=r["id"], cwd=r["cwd"], title=r["title"],
                                     first_prompt=r["first_prompt"], prompts=r["n_prompts"], score=r["score"],

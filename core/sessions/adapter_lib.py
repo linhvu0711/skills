@@ -82,12 +82,11 @@ class Harness:
 
 @dataclass
 class Scope:
-    """Which sessions a find keeps: those whose cwd is a root, or below one
-    with subdirs (roots None: every project), and whose last activity falls
-    from since to until, in local days, both ends kept."""
+    """Which sessions a find keeps: those whose cwd is a root or below one
+    (roots None: every project), and whose last activity falls from since to
+    until, in local days, both ends kept."""
 
     roots: tuple | None
-    subdirs: bool = False
     since: dt.date | None = None
     until: dt.date | None = None
 
@@ -101,17 +100,11 @@ class Scope:
         if not cwd:
             return False
         c = os.path.normpath(os.path.expanduser(cwd))
-        return any(c == r or (self.subdirs and c.startswith(r.rstrip(os.sep) + os.sep)) for r in self.roots)
+        return any(c == r or c.startswith(r.rstrip(os.sep) + os.sep) for r in self.roots)
 
     def in_window(self, when: float) -> bool:
         d = dt.date.fromtimestamp(when)
         return not (self.since and d < self.since) and not (self.until and d > self.until)
-
-
-def scope_of(args) -> Scope:
-    """A find's scope. Subfolders count, since every adapter asks its finder
-    for them."""
-    return Scope(None if args.all_projects else args.root, True, args.since, args.until)
 
 
 def age(mtime: float) -> str:
@@ -182,7 +175,8 @@ def _day(value: str) -> dt.date:
 
 
 def find_args(p: argparse.ArgumentParser) -> None:
-    """The arguments of a find: where, when, and what."""
+    """The arguments of a find: where, when, and what. --all-projects leaves
+    `root` None, which is every project to a Scope."""
     where = p.add_mutually_exclusive_group(required=True)
     where.add_argument("--root", action="append", help="a project folder; repeat for several, subfolders count")
     where.add_argument("--all-projects", action="store_true")
@@ -245,7 +239,7 @@ def main(h: Harness) -> int:
         print(h.extract(args.path, ExtractOptions(args.summary, args.after_compact, args.max_result_chars)))
         return 0
     try:
-        rows = find(h, scope_of(args), args.query, args.id) if installed(h) else []
+        rows = find(h, Scope(args.root, args.since, args.until), args.query, args.id) if installed(h) else []
     except Failed as e:
         sys.exit(f"stop: {e}")
     print_json(rows)

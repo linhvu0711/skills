@@ -206,7 +206,7 @@ def main():
     since = args.since or dt.date.today() - dt.timedelta(days=WINDOW_DAYS)
     repo = Repo(root)
 
-    found = find_all.collect(lib.Scope(None, True, since, args.until), "", [])
+    found = find_all.collect(lib.Scope(None, since, args.until), "", [])
     adapters = find_all.adapters()
     harness = {h.name: h for h in adapters}
     places = skill_links(adapters)

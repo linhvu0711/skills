@@ -118,10 +118,10 @@ def _summarize_wrapped(input_text, call):
             return "apply_patch: " + "; ".join(files)[:300]
     if call.text is None:
         return f"{call.name}: {input_text[call.end:call.end + 160].strip()}"
-    return f"{call.name}: {summarize_call(call.name, call.text)}"
+    return f"{call.name}: {summarize_call(call.text)}"
 
 
-def summarize_call(name, arguments):
+def summarize_call(arguments):
     """One-line summary of a call's arguments: JSON text, a JS object
     literal, or a dict. Arguments with no key print as they came."""
     inp = call_reader.arguments(arguments)
@@ -220,7 +220,7 @@ def read(rows):
                 n_reasoning += 1
             elif pt == "function_call":
                 messages.append(printer.Message(
-                    "call", f"{p.get('name')}({summarize_call(p.get('name'), p.get('arguments'))})"))
+                    "call", f"{p.get('name')}({summarize_call(p.get('arguments'))})"))
             elif pt == "custom_tool_call":
                 name = p.get("name")
                 if name == "apply_patch":

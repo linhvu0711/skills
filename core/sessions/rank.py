@@ -14,8 +14,7 @@ Each session is a dict of named text fields, as {"title": ..., "prompts": ...,
 A score above 0 means at least one search word is in the session; callers
 such as recall rely on that. A match so weak that it rounds to 0.0 scores 0,
 so it reads as no match. `pick` is the one keep-and-order rule every
-finder uses, and `best_snippet` and `cap` are how the claude and codex
-finders show a hit.
+finder uses, and `cap` is how the claude and codex finders show a prompt.
 """
 
 from __future__ import annotations
@@ -100,10 +99,6 @@ def stem(word: str) -> str:
     return w
 
 
-def words(text: str) -> list[str]:
-    return [stem(w) for w in WORD.findall(text.lower())]
-
-
 def terms(query: str) -> list[str]:
     """The search words that count: whole words, stemmed, filler dropped, each once."""
     seen = []
@@ -150,54 +145,22 @@ def scores(docs: list[dict[str, str]], query: str, weights: dict[str, float]) ->
     return out
 
 
-def pick(sessions: list[dict], docs: list[dict[str, str]], query: str, weights: dict[str, float],
-         list_all: bool = False) -> tuple[list[dict], bool]:
-    """Set each session's "score" and return the ones to show, in order, and
-    whether the search words counted. With words that count and no list_all,
-    only sessions that score above 0 are kept, best first, then newest; else
-    every session is kept, newest first. docs[i] is the text of sessions[i]."""
-    scored = bool(terms(query)) and not list_all
+def pick(sessions: list[dict], docs: list[dict[str, str]], query: str, weights: dict[str, float]) -> list[dict]:
+    """Set each session's "score" and return the ones to show, in order. With
+    search words that count, only sessions that score above 0 are kept, best
+    first, then newest; else every session is kept, newest first. docs[i] is
+    the text of sessions[i]."""
+    scored = bool(terms(query))
     marks = scores(docs, query, weights) if scored else [0] * len(sessions)
     for s, mark in zip(sessions, marks):
         s["score"] = mark
-    if scored:
-        kept = [s for s in sessions if s["score"] > 0]
-        kept.sort(key=lambda s: (s["score"], s["modified"]), reverse=True)
-    else:
-        kept = sorted(sessions, key=lambda s: s["modified"], reverse=True)
-    return kept, scored
+    if not scored:
+        return sorted(sessions, key=lambda s: s["modified"], reverse=True)
+    kept = [s for s in sessions if s["score"] > 0]
+    return sorted(kept, key=lambda s: (s["score"], s["modified"]), reverse=True)
 
 
-def best_line(lines, query: str) -> str:
-    """The line holding the most search words, for a match snippet; '' when none does."""
-    want = set(terms(query))
-    best, hits = "", 0
-    for line in lines:
-        line = line.strip()
-        if not line:
-            continue
-        n = len(want & set(words(line)))
-        if n > hits:
-            best, hits = line, n
-            if hits == len(want):
-                break
-    return best
-
-
-SNIPPET_LEN = 180
 PROMPT_CAP = 500  # a pasted wall of text must not flood a finder's output
-
-
-def best_snippet(session: dict, query: str) -> str:
-    """The line holding the most search words, from the title, prompts, and replies."""
-    lines = [session["title"]] if session.get("title") else []
-    for key in ("first_prompt", "last_prompt"):
-        if session.get(key):
-            lines.extend(session[key].splitlines())
-    lines.extend(session["body"].splitlines())
-    snippet = best_line(lines, query) if query else ""
-    snippet = re.sub(r"\s+", " ", snippet or session.get("first_prompt") or session.get("title") or "").strip()
-    return snippet[:SNIPPET_LEN] + ("…" if len(snippet) > SNIPPET_LEN else "")
 
 
 def cap(text: str | None) -> str | None:

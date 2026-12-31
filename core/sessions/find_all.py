@@ -66,7 +66,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     lib.find_args(ap)
     args = ap.parse_args()
-    lib.print_json(collect(lib.scope_of(args), args.query, args.id))
+    lib.print_json(collect(lib.Scope(args.root, args.since, args.until), args.query, args.id))
 
 
 if __name__ == "__main__":

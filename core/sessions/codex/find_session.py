@@ -305,7 +305,7 @@ def find(scope, query):
 
     sessions, unreadable = collect(paths, scope, idx)
     docs = [{"prompts": "\n".join(s["prompts"]), "body": s["body"]} for s in sessions]
-    ranked, _ = rank.pick(sessions, docs, query, WEIGHTS)
+    ranked = rank.pick(sessions, docs, query, WEIGHTS)
     current = os.environ.get("CODEX_THREAD_ID", "")
     return [adapter_lib.session_row(NAME, id=s.get("id"), cwd=s.get("cwd"), first_prompt=s.get("first_prompt"),
                                     prompts=s.get("n_prompts"), score=s.get("score"), path=s["path"],

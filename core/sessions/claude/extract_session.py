@@ -89,7 +89,7 @@ def parse_slash_command(s):
     return f"[slash command] {label} {a}".rstrip()
 
 
-def summarize_tool_input(name, inp):
+def summarize_tool_input(inp):
     if not isinstance(inp, dict):
         return str(inp)[:200]
     for key in ("command", "file_path", "path", "pattern", "query", "url", "prompt", "description"):
@@ -169,7 +169,7 @@ def read(rows):
                     messages.append(printer.Message("thinking", b.get("thinking", "").strip()))
                 elif bt == "tool_use":
                     messages.append(printer.Message(
-                        "call", f"{b.get('name')}({summarize_tool_input(b.get('name'), b.get('input'))})"))
+                        "call", f"{b.get('name')}({summarize_tool_input(b.get('input'))})"))
 
     return printer.Chat(
         messages=messages, words=WORDS,
