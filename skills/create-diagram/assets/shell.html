@@ -25,12 +25,9 @@
     --node: light-dark(#ffffff, #1e2630);
     --group: light-dark(rgba(12, 107, 118, 0.05), rgba(92, 198, 206, 0.07));
     --lane: light-dark(rgba(26, 34, 45, 0.035), rgba(228, 233, 239, 0.04));
-    --shadow: 0 1px 2px light-dark(rgba(20, 30, 40, 0.08), rgba(0, 0, 0, 0.4)), 0 4px 14px light-dark(rgba(20, 30, 40, 0.06), rgba(0, 0, 0, 0.3));
     --font: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
     --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
   }
-  :root[data-theme="light"] { color-scheme: light; }
-  :root[data-theme="dark"] { color-scheme: dark; }
 
   * { box-sizing: border-box; }
   body {
@@ -596,7 +593,6 @@ const DATA = {};
     applyMode();
   }
 
-  let seqTop = 0;
   function renderSequence() {
     viewport.innerHTML = '';
     nodeEls.clear(); edgeEls.clear(); groupEls.clear();
@@ -607,7 +603,7 @@ const DATA = {};
     const pl = svgEl('g', { class: 'nodes' }, viewport);
     const ml = svgEl('g', { class: 'edges' }, viewport);
     const headH = 44;
-    seqTop = L.pad + headH + 30;
+    const seqTop = L.pad + headH + 30;
     const bottom = seqTop + steps.length * L.rowHeight + 20;
     parts.forEach((p, i) => {
       const cx = L.pad + i * L.colWidth + L.colWidth / 2;
@@ -676,7 +672,7 @@ const DATA = {};
         const sym = s.change === 'add' ? '+' : s.change === 'remove' ? '−' : '~';
         text(el, Math.min(xa, xb) - 14, y + 4, sym, { class: 'badge', 'text-anchor': 'end' });
       }
-      el.addEventListener('click', (ev) => { ev.stopPropagation(); select({ type: 'edge', item: s, index: i }); });
+      el.addEventListener('click', (ev) => { ev.stopPropagation(); select({ type: 'edge', item: s }); });
       el.addEventListener('mouseenter', () => setEdgeColor(el, 'accent'));
       el.addEventListener('mouseleave', () => { if (!el.classList.contains('selected')) setEdgeColor(el, el._col); });
       edgeEls.set(s, el);
@@ -714,7 +710,7 @@ const DATA = {};
     const b = e.target.closest('button'); if (!b) return;
     mode = b.dataset.mode;
     render();
-    if (selected) select(selected, true);
+    if (selected) select(selected);
   });
 
   function hover(id, on) {
@@ -741,7 +737,7 @@ const DATA = {};
     nodeEls.forEach((el, id) => el.classList.toggle('dim', !!searchTerm && !hit.has(id)));
     edgeEls.forEach((el, e) => el.classList.toggle('dim', !!searchTerm && !(hit.has(e.from) || hit.has(e.to))));
   });
-  function select(sel, silent) {
+  function select(sel) {
     selected = sel;
     nodeEls.forEach((el) => el.classList.remove('selected'));
     edgeEls.forEach((el) => { el.classList.remove('selected'); setEdgeColor(el, el._col); });
@@ -873,7 +869,7 @@ const DATA = {};
     if (!drag.moved) return;
     tx = drag.tx + dx; ty = drag.ty + dy; apply();
   });
-  const endDrag = (e) => {
+  const endDrag = () => {
     if (!drag) return;
     dragged = drag.moved;
     drag = null; canvas.classList.remove('dragging');
