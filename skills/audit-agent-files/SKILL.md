@@ -8,7 +8,7 @@ Paths in this skill are relative to its real folder: the one that holds this `SK
 
 Every line of an agent file costs attention on each run that loads it. A line that only repeats the code goes stale, a rule a program could check is a rule the agent can miss, and a file no session opens is read by no one. This skill sweeps the agent files of one repo, puts each line in one of three groups (it repeats the code, a program owns it, or it needs judgment), and shows each file no session opened. After the user's go it files a ticket for each fix. It changes no text: each fix is a ticket.
 
-Read `../../core/subagents/facts.md` first: you are the brain, helpers retrieve, short lookups are yours. Read `../../core/adr/adrs.md` § Status and § Auditing too: they say which ADRs are active and how a row about one reads.
+Read `../../core/subagents/facts.md` first: you are the brain, helpers retrieve, short lookups are yours. Read `../../core/adr/adrs.md` § When to offer an ADR, § Reading the active ADRs, and § Auditing too: they give the bar an ADR has to pass, which ADRs are active, and how a row about one reads.
 
 Then read `../../core/clean-codebase/run.md` and follow it whole. It scans and reports, then hands the rows to the health flow of `../../core/clean-codebase/health-flow.md`: grill, gap check, change list, file, and links. It asks this skill for four things: § Kinds, § Search, § Helper, and § Apply, below. Before the run's Scan, take two steps of your own:
 
@@ -34,7 +34,7 @@ Id `repeats`, title `Repeats the code`. Two kinds of row:
 - **Says what the code says**: a line that only says what code, config, or a file name already shows, as `scripts/check.sh runs the checks` beside that script. Advice `fix`: delete it. One row per file.
 - **No longer true**: a line the code contradicts, as a flag the script no longer takes. Advice `fix`: correct it. One row per file. A README that no longer matches its skill is a No longer true row.
 
-A README is never a row to cut: a line in one is a row only to correct it, or as a row of § A program owns it. An ADR is never a row to cut or to correct in place: a rule in one can be a row of § A program owns it, and an active ADR the code disagrees with is a No longer true row whose `choice` is true: fix the code that drifted, or supersede or deprecate the ADR, per `adrs.md` § Overturning an ADR. Its advice never rewrites the old ADR's body. A proposed, deprecated, or superseded ADR, per `adrs.md` § Status, makes no row.
+A README is never a row to cut: a line in one is a row only to correct it, or as a row of § A program owns it. An ADR is judged whole, as the ADR row of § Needs judgment, and makes no row here.
 
 ### A program owns it
 
@@ -52,6 +52,13 @@ Id `judgment`, title `Needs judgment`. A line only an agent's judgment can apply
 
 - **No-op**: a steering line that changes nothing, one the agent obeys with no line at all, as `write clear code`. Advice `fix`: delete it.
 - **Steering file**: an `AGENTS.md` or `CLAUDE.md` that is large, near its 200-line limit or full of lines another file holds. Advice `fix`: move its steering to standards or checks.
+- **ADR**: an ADR that shows one or more of these signs. One row per ADR, and the reason names each sign with its proof:
+  - it repeats what the code, `CODING_STANDARDS.md`, or `CONTEXT.md` already says;
+  - it fails the deletion test of `adrs.md` § When to offer an ADR;
+  - the code contradicts it;
+  - its legacy `status:` line marks it `proposed`, `deprecated`, or `superseded`, per `adrs.md` § Reading the active ADRs.
+
+  `choice` is always true: an ADR changes only with the user's approval. Advice `fix`, with one of three: edit it in place, delete it, or, when the code drifted from a decision whose reason still holds, fix the code.
 
 ### Never opened
 
@@ -73,8 +80,8 @@ No agent file: the rows file has no rows, and its `not_checked` holds `Agent fil
 
 ## Apply
 
-- **Tickets.** Every row answered `fix`, and every row answered `keep-and-mark` with a ticket, is a ticket row, with its fix as its advice says: `delete the line in skills/demo/SKILL.md:12 that repeats scripts/check.sh`, `scripts/check.sh checks the subject length, its error names the limit, the line in AGENTS.md:40 goes`, or `delete docs/old-guide.md`.
-- **No edits.** The skill changes no text: it gives no doc changes, and the run writes only the Run table line, outside the repo.
+- **Tickets.** Every row answered `fix`, and every row answered `keep-and-mark` with a ticket, is a ticket row, with its fix as its advice says: `delete the line in skills/demo/SKILL.md:12 that repeats scripts/check.sh`, `scripts/check.sh checks the subject length, its error names the limit, the line in AGENTS.md:40 goes`, or `delete docs/old-guide.md`. A fix that edits or deletes an ADR goes under its ticket's `## Docs to write`, per `../../core/github/issue-rules.md` § Docs to write, so a review of the PR finds the approval.
+- **No edits.** The skill changes no text: its only doc entries are the ADR ones on their tickets, and the run writes only the Run table line, outside the repo.
 
 ## Globals
 
