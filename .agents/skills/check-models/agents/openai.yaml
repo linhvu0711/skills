@@ -1,5 +1,5 @@
 interface:
-  display_name: "Check models"
+  display_name: "Check Models"
   short_description: "Print the models that rival our best pick in each tier."
   default_prompt: "$check-models"
 policy:

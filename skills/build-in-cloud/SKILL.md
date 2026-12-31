@@ -1,6 +1,6 @@
 ---
 name: build-in-cloud
-description: "Build the prompt from the plan file /make-plan wrote in this chat (one ticket, or several as one PR), start a Devin session or a Cursor cloud agent by API, and watch it. Devin unless named, or the executor that started the issue. Also sends a follow-up note to the running session. Use when a /make-plan plan from this chat should be built in the cloud, or a running cloud session needs a follow-up."
+description: "Build the prompt from the plan file /make-plan wrote in this chat (one ticket, or several as one PR), start a Devin session or a Cursor cloud agent by API, and watch it. Devin unless named, or the executor that started the issue. Also sends a follow-up note to the running session."
 disable-model-invocation: true
 ---
 

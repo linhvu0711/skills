@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: "Review a pull request on the three fixed axes (logic, scope, standards), with one scope subagent and as many logic and standards subagents as the diff needs, with the repo's Standard and the ADRs about the changed files folded in. Report in chat and to a file. Never posts to GitHub. Use when the user types /review-pr with a PR, or asks for a review of one."
+description: "Review a pull request on the three fixed axes (logic, scope, standards), with one scope subagent and as many logic and standards subagents as the diff needs, with the repo's Standard and the ADRs about the changed files folded in. Report in chat and to a file. Never posts to GitHub."
 disable-model-invocation: true
 ---
 

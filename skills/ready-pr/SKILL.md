@@ -1,6 +1,6 @@
 ---
 name: ready-pr
-description: "Take an open PR to ready-to-merge: watch every check, thread, and sign on the head commit, from CI, review tools, and people alike, until each review tool is done; with no review tool, run /review-pr on L or bigger PRs and on risky smaller ones; look into each red check and judge each finding as it comes; once all are in, judge them together with /validate-pr-reviews, ask every question at once, fix, reply, resolve, rebase on a conflict, push once, and repeat until the status is green with no open thread. Never merges. Use when the user types /ready-pr with a PR, or asks to get a PR ready to merge."
+description: "Take an open PR to ready-to-merge: watch every check, thread, and sign on the head commit, from CI, review tools, and people alike, until each review tool is done; with no review tool, run /review-pr on L or bigger PRs and on risky smaller ones; look into each red check and judge each finding as it comes; once all are in, judge them together with /validate-pr-reviews, ask every question at once, fix, reply, resolve, rebase on a conflict, push once, and repeat until the status is green with no open thread. Never merges."
 disable-model-invocation: true
 ---
 

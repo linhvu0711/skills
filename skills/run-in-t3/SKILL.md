@@ -1,6 +1,6 @@
 ---
 name: run-in-t3
-description: "Start issues or plain text in new T3 Code threads, each with the skill it needs. For an issue, named by number, URL, or words, the shared Router picks /triage, /grill, /ready-pr, /complete-task, or /ship and its effort from the skill the user names, or the issue's labels and PRs; an unlabeled issue gets a proposal and waits for a yes, written to the Label store as a label. A problem or an idea in plain text, or one this chat holds, starts /triage, /ship, or /grill at once, with no issue filed. Stops once the threads run. Use when the user asks to start issues, a problem, or an idea in new T3 Code threads."
+description: "Start issues or plain text in new T3 Code threads, each with the skill it needs. For an issue, named by number, URL, or words, the shared Router picks /triage, /grill, /ready-pr, /complete-task, or /ship and its effort from the skill the user names, or the issue's labels and PRs; an unlabeled issue gets a proposal and waits for a yes, written to the Label store as a label. A problem or an idea in plain text, or one this chat holds, starts /triage, /ship, or /grill at once, with no issue filed. Stops once the threads run."
 disable-model-invocation: true
 ---
 

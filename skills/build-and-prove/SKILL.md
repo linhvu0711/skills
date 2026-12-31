@@ -1,6 +1,6 @@
 ---
 name: build-and-prove
-description: "Build a /make-plan plan on this machine and prove it: Coding runs on the local machine, then one proofbox Sandbox runs the Gates the PR's CI does not run and, for a plan with UI walks, the app, while a walker subagent films the walks like a test user. A plan with no UI starts that Sandbox only when such a Gate is left. Ends at a branch with one commit per slice and a proof folder for /make-pr. Also runs a follow-up on a branch it built, a change or review fixes, and redoes only what the change touches. /ship runs it by default. Use when a /make-plan plan from this chat is ready to build on this machine, or a branch it built needs a follow-up."
+description: "Build a /make-plan plan on this machine and prove it: Coding runs on the local machine, then one proofbox Sandbox runs the Gates the PR's CI does not run and, for a plan with UI walks, the app, while a walker subagent films the walks like a test user. A plan with no UI starts that Sandbox only when such a Gate is left. Ends at a branch with one commit per slice and a proof folder for /make-pr. Also runs a follow-up on a branch it built, a change or review fixes, and redoes only what the change touches. /ship runs it by default."
 disable-model-invocation: true
 ---
 

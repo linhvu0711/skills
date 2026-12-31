@@ -1,6 +1,6 @@
 ---
 name: ship
-description: "Take one issue, several tickets, a whole epic, or work this chat agreed on, from plan to one PR in one run. The PR opens on the base branch, or on the PR or branch named with on. The ship mode sets how far: review waits for your go on the plan page, ready stops at a ready-to-merge PR, merge merges it. Add --review, --ready, or --merge to set it; with none, the agent picks. Add devin or cursor to build in the cloud. Use when the user types /ship with an issue, tickets, an epic, or none for the work agreed in chat."
+description: "Take one issue, several tickets, a whole epic, or work this chat agreed on, from plan to one PR in one run. The PR opens on the base branch, or on the PR or branch named with on. The ship mode sets how far: review waits for your go on the plan page, ready stops at a ready-to-merge PR, merge merges it. Add --review, --ready, or --merge to set it; with none, the agent picks. Add devin or cursor to build in the cloud."
 disable-model-invocation: true
 ---
 

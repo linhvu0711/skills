@@ -1,6 +1,6 @@
 ---
 name: ship-stack
-description: "Run a set of GitHub issues of one repo (a list, an epic, or a rule such as assigned to me) from one T3 Code thread into one stack of PRs, each ready to merge, merging none. Each ticket's /ship thread builds at once and takes its place on the stack when its proof is done; the orchestrator judges each new issue in or out, runs one catch-up pass at the end, and reports how to merge the stack. Also takes /ship-stack check, /ship-stack resume, finish, and the commands of a live run. Use when the user types /ship-stack with issues, an epic, or a rule."
+description: "Run a set of GitHub issues of one repo (a list, an epic, or a rule such as assigned to me) from one T3 Code thread into one stack of PRs, each ready to merge, merging none. Each ticket's /ship thread builds at once and takes its place on the stack when its proof is done; the orchestrator judges each new issue in or out, runs one catch-up pass at the end, and reports how to merge the stack. Also takes /ship-stack check, /ship-stack resume, finish, and the commands of a live run."
 disable-model-invocation: true
 ---
 

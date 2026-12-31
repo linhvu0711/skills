@@ -1,6 +1,6 @@
 ---
 name: check-models
-description: "Print the models that rival our best pick in each tier, by FrontierCode 2.0 score and cost, and change nothing. Use when the user types /check-models or $check-models in this repo."
+description: "Print the models that rival our best pick in each tier, by FrontierCode 2.0 score and cost, and change nothing."
 disable-model-invocation: true
 ---
 
