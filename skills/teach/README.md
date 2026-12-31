@@ -20,4 +20,4 @@ No other skill in this repo calls it, and it calls none.
 
 ## Credits
 
-A copy of `productivity/teach` from [mattpocock/skills](https://github.com/mattpocock/skills), MIT license. The skill text is upstream's, except the `Use when` sentence of the description in `SKILL.md`, which is this repo's own.
+A copy of `productivity/teach` from [mattpocock/skills](https://github.com/mattpocock/skills), MIT license. The skill text is upstream's, except the `Use when` sentence of the description in `SKILL.md`, which is this repo's own. Upstream's `GLOSSARY-FORMAT.md` is left out, since no step reads it.

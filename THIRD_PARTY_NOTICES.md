@@ -103,7 +103,7 @@ SOFTWARE.
 | `skills/file-epic` | `skills/engineering/to-tickets` | heavy adaptation |
 | `core/review/general-rules.md` | `skills/engineering/code-review` | heavy adaptation |
 | `skills/audit-agent-sessions` | `skills/engineering/retro` | heavy adaptation |
-| `skills/teach` | `skills/productivity/teach` | copy |
+| `skills/teach` | `skills/productivity/teach` | copy (without `GLOSSARY-FORMAT.md`) |
 
 ### License text
 
