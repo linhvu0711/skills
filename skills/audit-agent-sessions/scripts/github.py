@@ -5,7 +5,7 @@ A session that worked on a PR already holds its reviews and fixes, so a PR
 is read only when no rendered transcript in scope names it (ADR: retro reads
 only untouched PRs). A PR is touched when a transcript holds its
 `/pull/<n>` URL or its head branch name; an issue, when one holds its
-`/issues/<n>` URL or a PR in scope closes it.
+`/issues/<n>` URL or a PR in scope that gh could read closes it.
 
     github.py list <owner/repo> --transcripts DIR (--since D [--until D] | --issues N...)
     github.py pr <owner/repo> <n>
@@ -112,13 +112,14 @@ def cmd_list(args):
     texts = transcripts(args.transcripts)
     skipped, cut = [], []
     if args.issues:
-        issues, prs = [], {}
+        issues, prs, closed = [], {}, set()
         for n in args.issues:
             i = gh_json(f"read issue #{n} of {repo}", "issue", "view", str(n), "--repo", repo,
                         "--json", "number,url,title,closedByPullRequestsReferences")
             # A closing reference carries no title or head branch, and the touched rule needs the branch.
             # A closer in another repo is that repo's work, not this one's.
-            for ref in i.pop("closedByPullRequestsReferences", []) or []:
+            refs = i.pop("closedByPullRequestsReferences", []) or []
+            for ref in refs:
                 if ref["url"] in prs or any(s["url"] == ref["url"] for s in skipped):
                     continue
                 if not ref["url"].startswith(f"https://github.com/{repo}/pull/"):
@@ -128,8 +129,9 @@ def cmd_list(args):
                     prs[ref["url"]] = json.loads(GH.run("pr", "view", ref["url"], "--json", "number,url,title,headRefName,createdAt"))
                 except GH.GhError as e:
                     skipped.append({"url": ref["url"], "why": str(e)})
+            if any(ref["url"] in prs for ref in refs):
+                closed.add(n)
             issues.append(i)
-        closed = set(args.issues)
         prs = list(prs.values())
     else:
         until = args.until or dt.date.today().isoformat()
