@@ -16,20 +16,6 @@ import adapter_lib as lib  # noqa: E402  # adapter_lib imports only after the sy
 store = lib.load("store", os.path.join(here, "store.py"))
 
 
-def find(scope, query):
-    # Loaded when a find runs: a broken finder is then this harness's find
-    # error, and extract never loads it.
-    finder = lib.load(f"{os.path.basename(here)}_find_session", os.path.join(here, "find_session.py"))
-    return finder.find(scope, query)
-
-
-def extract(path, options):
-    # Loaded when an extract runs, as the finder is: a broken log reader is
-    # then this command's error, and find never loads it.
-    reader = lib.load(f"{os.path.basename(here)}_extract_session", os.path.join(here, "extract_session.py"))
-    return reader.extract(path, options)
-
-
 def uses(path):
     """The files a chat read and the commands it ran, from its type 132 steps."""
     out = lib.Uses([], [], set())
@@ -48,8 +34,8 @@ HARNESS = lib.Harness(
     # No listing here: find-all loads every adapter before any find, so a
     # folder that cannot be listed must fail in find, as this harness's error.
     data=store.roots(),
-    find=find,
-    extract=extract,
+    find=lib.late(here, "find_session.py", "find"),
+    extract=lib.late(here, "extract_session.py", "extract"),
     uses=uses,
     skill_dirs=[os.path.expanduser("~/.gemini/config/skills")],
 )

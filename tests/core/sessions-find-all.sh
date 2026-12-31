@@ -139,8 +139,8 @@ t_fa_finder_runs_once() {
   fa_home
   fa_fake 'def find(scope, query):
     open(os.path.join(here, "runs"), "a").write("run\n")
-    return [lib.session_row("fake", id="f1", cwd="/p/app", title="hi", first_prompt="hi", prompts=1, score=0,
-                            path=os.path.join(here, "f1"), size=0, subagents=[], active=time.time(), current=False)]'
+    return [lib.session_row("fake", {"id": "f1", "cwd": "/p/app", "first_prompt": "hi", "n_prompts": 1, "score": 0,
+                                     "path": os.path.join(here, "f1"), "size": 0, "modified": time.time(), "notes": []}, "")]'
   # When
   run python3 "$T/core/sessions/find_all.py" --root /p/app
   # Then

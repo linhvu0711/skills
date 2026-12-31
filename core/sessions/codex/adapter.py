@@ -18,33 +18,13 @@ import adapter_lib as lib  # noqa: E402  # adapter_lib imports only after the sy
 rollout_io = lib.load("rollout_io", os.path.join(here, "rollout_io.py"))
 
 
-def find(scope, query):
-    # Loaded when a find runs: a broken finder is then this harness's find
-    # error, and extract never loads it.
-    finder = lib.load(f"{os.path.basename(here)}_find_session", os.path.join(here, "find_session.py"))
-    return finder.find(scope, query)
-
-
-def extract(path, options):
-    # Loaded when an extract runs, as the finder is: a broken log reader is
-    # then this command's error, and find never loads it.
-    reader = lib.load(f"{os.path.basename(here)}_extract_session", os.path.join(here, "extract_session.py"))
-    return reader.extract(path, options)
-
-
-def uses(path):
-    # Loaded when a count runs, as the finder is.
-    reader = lib.load(f"{os.path.basename(here)}_uses", os.path.join(here, "uses.py"))
-    return reader.uses(path)
-
-
 HARNESS = lib.Harness(
     name=os.path.basename(here),
     label="Codex",
     data=rollout_io.data_folders(),
-    find=find,
-    extract=extract,
-    uses=uses,
+    find=lib.late(here, "find_session.py", "find"),
+    extract=lib.late(here, "extract_session.py", "extract"),
+    uses=lib.late(here, "uses.py", "uses"),
     skill_dirs=[os.path.expanduser("~/.agents/skills")],
 )
 

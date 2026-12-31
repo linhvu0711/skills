@@ -6,20 +6,16 @@ where <encoded-cwd> is the absolute working directory with every
 non-alphanumeric character replaced by '-'.
 
 find(scope, query) reads those transcripts, keeps the sessions in the scope,
-scores them against the query with ../rank.py, and returns rows in the shared
-shape. Read-only: never modifies any .jsonl. A transcript it cannot open is an
+and returns the rows that match the query in the shared shape. Read-only: never modifies any .jsonl. A transcript it cannot open is an
 unreadable row.
 """
 import glob
 import os
 import re
-import sys
+
+import adapter_lib
 
 here = os.path.dirname(os.path.abspath(__file__))
-# `python3 -I` leaves the script's folder off sys.path, so the sessions folder goes on it here.
-sys.path.insert(0, os.path.dirname(here))
-import adapter_lib  # noqa: E402  # adapter_lib imports only after the sys.path line above
-
 rank = adapter_lib.load("rank", os.path.join(here, "..", "rank.py"))
 chat_log = adapter_lib.load("chat_log", os.path.join(here, "..", "chat_log.py"))
 markers = adapter_lib.load("claude_markers", os.path.join(here, "markers.py"))
@@ -158,7 +154,7 @@ def parse_session(path):
         "subagents": sorted(glob.glob(os.path.join(os.path.dirname(path), sid, "subagents", "*.jsonl"))),
         "prompts": "\n".join(prompt_parts),
         "body": "\n".join(body_parts),
-        "bad_lines": log.bad,
+        "notes": chat_log.skipped_note(log.bad),
     }
 
 
@@ -181,12 +177,5 @@ def find(scope, query):
             continue
         if scope.in_roots(s.get("cwd")) or (not s.get("cwd") and folder_is_root(s, scope.roots)):
             sessions.append(s)
-    ranked = rank.pick(sessions, sessions, query, WEIGHTS)
-    current = os.environ.get("CLAUDE_CODE_SESSION_ID", "")
-    return [adapter_lib.session_row(NAME, id=s["id"], cwd=s["cwd"], title=s["title"],
-                                    first_prompt=s["first_prompt"], prompts=s["n_prompts"],
-                                    score=s["score"], path=s["path"], size=s["size"],
-                                    subagents=s["subagents"], active=s["modified"],
-                                    current=bool(current) and s["id"] == current,
-                                    notes=chat_log.skipped_note(s["bad_lines"]))
-            for s in ranked] + unreadable
+    return adapter_lib.find_rows(NAME, sessions, sessions, query, WEIGHTS, unreadable,
+                                 os.environ.get("CLAUDE_CODE_SESSION_ID", ""))

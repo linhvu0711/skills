@@ -28,12 +28,9 @@ import os
 import re
 import sys
 
+import adapter_lib
 
 here = os.path.dirname(os.path.abspath(__file__))
-# `python3 -I` leaves the script's folder off sys.path, so the sessions folder goes on it here.
-sys.path.insert(0, os.path.dirname(here))
-import adapter_lib  # noqa: E402  # adapter_lib imports only after the sys.path line above
-
 rollout_io = adapter_lib.load("rollout_io", os.path.join(here, "rollout_io.py"))
 printer = adapter_lib.load("printer", os.path.join(here, "..", "printer.py"))
 chat_log = adapter_lib.load("chat_log", os.path.join(here, "..", "chat_log.py"))
@@ -132,10 +129,8 @@ def summarize_call(arguments):
             v = inp[key]
             if isinstance(v, list):
                 v = " ".join(map(str, v))
-            v = str(v).replace("\n", " ")
-            return v[:200] + ("…" if len(v) > 200 else "")
-    v = json.dumps(inp, ensure_ascii=False)
-    return v[:200] + ("…" if len(v) > 200 else "")
+            return printer.clip(str(v).replace("\n", " "), 200)
+    return printer.clip(json.dumps(inp, ensure_ascii=False), 200)
 
 
 def summarize_patch(input_text):
@@ -259,10 +254,9 @@ def extract(session_id, options):
     """The transcript of the rollout the id or path names, per
     ../adapter_lib.py's ExtractOptions. A rollout has no compaction summary,
     so after_compact is left out and the whole session prints."""
-    matches = locate(session_id)
-    if not matches:
-        sys.exit(f"stop: no Codex rollout found for id '{session_id}' under {' or '.join(str(f) for f in rollout_io.data_folders())}: pass the full UUID or a unique prefix; list recent ones with ls -t ~/.codex/sessions/*/*/*/rollout-*.jsonl | head")
-    path = printer.only_match(matches, session_id)
+    path = printer.only_match(
+        locate(session_id), session_id,
+        none=f"stop: no Codex rollout found for id '{session_id}' under {' or '.join(str(f) for f in rollout_io.data_folders())}: pass the full UUID or a unique prefix; list recent ones with ls -t ~/.codex/sessions/*/*/*/rollout-*.jsonl | head")
     try:
         rows = load(path)
     except rollout_io.NoZstd as e:

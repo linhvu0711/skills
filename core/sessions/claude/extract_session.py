@@ -16,13 +16,10 @@ import glob
 import json
 import os
 import re
-import sys
+
+import adapter_lib
 
 here = os.path.dirname(os.path.abspath(__file__))
-# `python3 -I` leaves the script's folder off sys.path, so the sessions folder goes on it here.
-sys.path.insert(0, os.path.dirname(here))
-import adapter_lib  # noqa: E402  # adapter_lib imports only after the sys.path line above
-
 printer = adapter_lib.load("printer", os.path.join(here, "..", "printer.py"))
 chat_log = adapter_lib.load("chat_log", os.path.join(here, "..", "chat_log.py"))
 markers = adapter_lib.load("claude_markers", os.path.join(here, "markers.py"))
@@ -94,10 +91,8 @@ def summarize_tool_input(inp):
         return str(inp)[:200]
     for key in ("command", "file_path", "path", "pattern", "query", "url", "prompt", "description"):
         if key in inp and isinstance(inp[key], str):
-            v = inp[key].replace("\n", " ")
-            return v[:200] + ("…" if len(v) > 200 else "")
-    v = json.dumps(inp, ensure_ascii=False)
-    return v[:200] + ("…" if len(v) > 200 else "")
+            return printer.clip(inp[key].replace("\n", " "), 200)
+    return printer.clip(json.dumps(inp, ensure_ascii=False), 200)
 
 
 def read(rows):
@@ -182,10 +177,9 @@ def read(rows):
 def extract(session_id, options):
     """The transcript of the session the id or path names, per
     ../adapter_lib.py's ExtractOptions."""
-    matches = locate(session_id)
-    if not matches:
-        sys.exit(f"stop: no session file found for id '{session_id}' under {PROJECTS_DIR}: pass the full UUID or a unique prefix; list them with ls ~/.claude/projects/*/*.jsonl")
-    path = printer.only_match(matches, session_id)
+    path = printer.only_match(
+        locate(session_id), session_id,
+        none=f"stop: no session file found for id '{session_id}' under {PROJECTS_DIR}: pass the full UUID or a unique prefix; list them with ls ~/.claude/projects/*/*.jsonl")
     rows = load(path)
     chat = read(rows)
     mode = "summary" if options.summary else "balanced"
