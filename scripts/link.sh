@@ -23,12 +23,6 @@
 # a link it made that now points to nothing, after a rename or delete, is
 # removed. A name already taken by something else stays as it is.
 #
-# An earlier version wrote a "skills" Antigravity plugin in
-# ~/.gemini/config/plugins/skills/. Its agent
-# files with the mark, its plugin.json with the words it wrote, and the
-# subagent-gate key of its hooks.json are removed; a file or key of the
-# user's own there stays.
-#
 # It also wires every hook in hooks/. For each hook line of hooks/<name>.sh,
 # read by scripts/hook-lines.sh, it writes one entry in
 # ~/.claude/settings.json for claude, or
@@ -181,36 +175,6 @@ sweep() {
     [ -n "$s" ] && [ ! -e "$repo/$s" ] || continue
     rm "$f"; printf 'removed %s\n' "$f"
   done
-}
-
-# drop_old_plugin: remove the "skills" Antigravity plugin an earlier version
-# wrote: each agent file with this script's mark, the plugin.json that holds
-# exactly the words it wrote, which has no mark since it is strict JSON, and
-# the subagent-gate key of its hooks.json, the file too when no other key is
-# left. A file or key of the user's own stays.
-drop_old_plugin() {
-  local d="$plugins/skills" f t
-  for f in "$d"/agents/*.md; do
-    [ -n "$(made_from "$f")" ] || continue
-    rm "$f"; printf 'removed %s\n' "$f"
-  done
-  f="$d/plugin.json"
-  if [ -f "$f" ] && [ ! -L "$f" ] && [ "$(cat "$f")" = '{
-  "name": "skills",
-  "description": "The skill agents of the skills repo, written by its scripts/link.sh."
-}' ]; then
-    rm "$f"; printf 'removed %s\n' "$f"
-  fi
-  f="$d/hooks.json"
-  if [ -f "$f" ] && [ ! -L "$f" ] && jq -e 'has("subagent-gate")' "$f" >/dev/null 2>&1; then
-    if jq -e 'keys == ["subagent-gate"]' "$f" >/dev/null; then
-      rm "$f"; printf 'removed %s\n' "$f"
-    else
-      t="$(mktemp "$d/.hooks.json.XXXXXX")"; tmps+=("$t")
-      jq 'del(.["subagent-gate"])' "$f" > "$t"; mv "$t" "$f"; printf 'wrote %s\n' "$f"
-    fi
-  fi
-  rmdir "$d/agents" "$d" 2>/dev/null || true
 }
 
 # agent_folder <harness>: the folder the harness's agent files sit in.
@@ -567,7 +531,6 @@ if [ "$visit" = fix ]; then
   unlink_dead "$antigravity" "$agents"
   sweep "$claude_agents" '*.md'
   sweep "$codex_agents" '*.toml'
-  drop_old_plugin
 fi
 each_target "$visit"
 if [ "$visit" = fix ]; then

@@ -7,9 +7,8 @@
 #   check.sh --commit-msg <file>
 #                          the subject and README checks only, on the index and that message (the commit-msg hook)
 #
-# Checks: an absolute home path, an email address unless it is on the allow
-# list below or in the reserved .invalid domain, and each pattern in the
-# owner's private word list,
+# Checks: an absolute home path, an email address unless it is in the reserved
+# .invalid domain, and each pattern in the owner's private word list,
 # ${PRIVATE_WORDS:-<git common dir>/info/private-words}: one word or regex per
 # line, case-insensitive, blank and `#` lines skipped. The list is local and
 # never tracked; without it that check is skipped. Private words are matched
@@ -99,8 +98,6 @@ report() {
 # digit, so example.com/home/x is not one. The char before it is cut from the match.
 home_re='(^|[^A-Za-z0-9._-])/(Users|home)/[A-Za-z0-9._-]+'
 email_re='[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
-# Public addresses the skills name on purpose, one per line.
-allowed_emails='cursoragent@cursor.com'
 # Paths a skill or a core file names in the user's repo, not in its own
 # folder, as `<skill folder or core folder> <path>`, one per line.
 allowed_paths='skills/embed-source scripts/sync-repos.sh'
@@ -340,10 +337,10 @@ if [ -f "$words_file" ]; then
   [ -s "$tmp/words" ] && words="$tmp/words"
 fi
 
-# scan <kind> <allowed> <grep args>...: add every hit in the files as
-# `<file>:<line>: <kind>: <match>`, except a match listed in <allowed>.
+# scan <kind> <grep args>...: add every hit in the files as
+# `<file>:<line>: <kind>: <match>`.
 scan() {
-  local kind="$1" allowed="$2" hit; shift 2
+  local kind="$1" hit; shift
   [ ${#files[@]} -gt 0 ] || return 0
   local file line match
   while IFS= read -r hit; do
@@ -351,13 +348,12 @@ scan() {
     case "$kind:$match" in "home path:/"[Uh]*) ;; "home path:"*) match="${match:1}" ;; esac
     # RFC 2606 reserves .invalid, so no one can receive mail there; tests write one whole.
     case "$kind:$match" in "email:"*.invalid) continue ;; esac
-    [ -n "$allowed" ] && printf '%s\n' "$allowed" | grep -qxF -e "$match" && continue
     problems+=("$file:$line: $kind: $match")
   done < <(cd "$root" && grep -nHIo "$@" -- "${files[@]}" || true)
 }
 
-scan "home path" "" -E -e "$home_re"
-scan "email" "$allowed_emails" -E -e "$email_re"
+scan "home path" -E -e "$home_re"
+scan "email" -E -e "$email_re"
 
 # Each relative path must exist in the work tree. The text is read from root,
 # so --staged reads only the added lines; the files they name are looked up
@@ -492,7 +488,7 @@ if [ ${#paths[@]} -eq 0 ]; then
   done < <(skill_dirs)
 fi
 if [ -n "$words" ]; then
-  scan "private word" "" -iE -f "$words"
+  scan "private word" -iE -f "$words"
   if [ ${#names[@]} -gt 0 ]; then
     while IFS= read -r hit; do
       problems+=("${names[${hit%%:*} - 1]}: private word in path: ${hit#*:}")
