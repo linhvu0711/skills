@@ -72,7 +72,7 @@ For a grill and the tickets it files.
 
 - Before the first question, read the active ADRs and the open issues' `## Docs to write` entries about the work, per § Reading the active ADRs.
 - A question whose answer would go against one says so: the ADR, its decision, and its reason, and asks whether that reason still holds. Keeping it is one option, overturning it another.
-- Overturned: the ADR's full new text, or its deletion, joins the settled list, then goes under the ticket's `## Docs to write` as one `###` entry. With no code to follow, it ships in a docs PR.
+- Overturned: the ADR's full new text, or its deletion, joins the settled list, then goes under the ticket's `## Docs to write` as one `###` entry. With no code to follow, it ships in a docs PR that closes an issue holding that entry.
 - A ticket names each active ADR about its area under Context `ADRs:`.
 
 ### Planning

@@ -68,7 +68,7 @@ After `Grill done.` and the settled list, place the doc text the grill kept: the
   2. Start the `make-pr` skill, with these caller settings:
      - Branch: `docs/grill-<seed>-<slug>`, or `docs/grill-<slug>` when the grill started from an idea in chat. A caller that ships docs by this rule may name its own branch and issue line. Already on a non-main branch that the user made for this work: that branch.
      - Files: only the grill files, in one `docs:` commit.
-     - Issue line: `Closes #<seed>` for a seed issue, or `Refs #<seed>` when a doc entry waits for an unmerged branch, since the PR does not finish the issue. A grill that started from an idea in chat has no issue, so no line.
+     - Issue line: `Closes #<seed>` for a seed issue, or `Refs #<seed>` when a doc entry waits for an unmerged branch, since the PR does not finish the issue. A grill that started from an idea in chat has no issue, so no line. An overturned ADR always needs an issue, so a review finds the approval: before the PR, add its entry under the seed issue's `## Docs to write`, or, with no seed, file one `docs` issue that holds it with the `file-issue` skill, and close that one.
      - Summary: the settled decisions list.
   3. Print the PR link. Never merge: the merge waits for the user's explicit go-ahead.
 
