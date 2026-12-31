@@ -13,6 +13,7 @@ import json
 import os
 import re
 import sys
+from collections import Counter
 
 # page.py sits in the core, off sys.path, so it is loaded by path.
 _spec = importlib.util.spec_from_file_location("page", os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "page", "page.py"))
@@ -20,7 +21,8 @@ page = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(page)
 
 KEYS = ["skill", "repo", "commit", "date", "scope", "new", "kinds", "changes", "rows"]
-ADVICE = {"fix", "keep-and-mark", "fine"}
+# Each advice with its label on the page, in the order of the page's filters.
+ADVICE = {"fix": "Fix", "keep-and-mark": "Keep and mark", "fine": "Not a bad example"}
 STATES = {"", "known", "came-back"}
 LABELS = {"Seen", "Inferred"}
 VIEWS = {"rows", "cards"}
@@ -40,15 +42,10 @@ SEQUENCE = [rf"participant {ID}( as {SAY})?", rf"{ID}\s*(->>|-->>)\s*{ID}: {SAY}
 
 
 def problems(report):
-    for key in KEYS:
-        if key not in report:
-            yield f'rows file: no "{key}"'
-    if any(key not in report for key in KEYS):
-        return
-    lists = [key for key in ("kinds", "changes", "rows") if not isinstance(report[key], list)]
-    for key in lists:
-        yield f'rows file: "{key}" is not a list'
-    if lists:
+    faults = [f'rows file: no "{key}"' for key in KEYS if key not in report] or [
+        f'rows file: "{key}" is not a list' for key in ("kinds", "changes", "rows") if not isinstance(report[key], list)]
+    if faults:
+        yield from faults
         return
     view = report.get("view", "rows")
     if view not in VIEWS:
@@ -123,12 +120,10 @@ def diagram_problems(source):
             elif word == "end":
                 blocks.pop()
             continue
-        if re.search(r"-\.\s.+\s\.->", line) or re.search(r'-\.->\|[^"]', line):
-            yield n, 'write an arrow label as -.->|"text"|'
-        elif re.search(r"--\s.+\s-->", line) or re.search(r'-->\|[^"]', line):
-            yield n, 'write an arrow label as -->|"text"|'
-        else:
-            yield n, "not a card diagram line, see cards.md"
+        # A label between the arrow's halves, or one after it with no quotes.
+        arrow = next((a for a, label in (("-.->", r"-\.\s.+\s\.->"), ("-->", r"--\s.+\s-->"))
+                      if re.search(label + "|" + re.escape(a) + r'\|[^"]', line)), None)
+        yield n, f'write an arrow label as {arrow}|"text"|' if arrow else "not a card diagram line, see cards.md"
     for n, word in blocks:
         yield n, f"{word} with no end"
 
@@ -140,30 +135,25 @@ def plural(n, one, many):
 def summary(rows, changes):
     if not rows:
         return "I found nothing to fix." if changes else "I found nothing to change."
-    known = [r for r in rows if r["state"] == "known"]
-    open_rows = [r for r in rows if r["state"] != "known"]
-    settled = [r for r in open_rows if not r["choice"]]
-    count = lambda advice: sum(1 for r in settled if r["advice"] == advice)
-    parts = [p for p in (
-        f"fix {count('fix')}" if count("fix") else "",
-        f"keep {count('keep-and-mark')}" if count("keep-and-mark") else "",
-        f"leave {count('fine')} as they are" if count("fine") else "",
-    ) if p]
+    # A Known row asks nothing, so its choice is false.
+    known = sum(1 for r in rows if r["state"] == "known")
+    choice = sum(1 for r in rows if r["choice"])
+    count = Counter(r["advice"] for r in rows if r["state"] != "known" and not r["choice"])
+    parts = [said.format(count[advice]) for advice, said in
+             (("fix", "fix {}"), ("keep-and-mark", "keep {}"), ("fine", "leave {} as they are")) if count[advice]]
     text = f"I found {len(rows)} {plural(len(rows), 'thing', 'things')}."
     if parts:
         said = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
         text += f" I would {said}."
-    choice = sum(1 for r in open_rows if r["choice"])
     if choice:
         text += f" {choice} {plural(choice, 'needs', 'need')} your choice."
     if known:
-        n = len(known)
-        text += f" {n} {plural(n, 'is', 'are')} Known: an open ticket covers {plural(n, 'it', 'them')}."
+        text += f" {known} {plural(known, 'is', 'are')} Known: an open ticket covers {plural(known, 'it', 'them')}."
     return text
 
 
 def page_data(report):
-    data = dict(report)
+    data = {**report, "advice": ADVICE}
     data["rows"] = [{"state": "", "ticket": "", "choice": False, **row,
                      "places": [{"new": False, **p} for p in row["places"]],
                      "count": len(row["places"]),

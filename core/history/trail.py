@@ -56,6 +56,9 @@ ISSUE = "number title url body"
 COMMENT = "author { login } body"
 REVIEW_COMMENT = "path body"
 REVIEW = f"id author {{ login }} state body comments(first: 100) {{ nodes {{ {REVIEW_COMMENT} }} {PAGE} }}"
+# Each list of a PR with the fields it is read for: the first query and the later pages both ask for these.
+LISTS = {"closingIssuesReferences": ISSUE, "reviews": REVIEW, "comments": COMMENT}
+FIRST_PAGES = "\n            ".join(f"{name}(first: 100) {{ nodes {{ {fields} }} {PAGE} }}" for name, fields in LISTS.items())
 QUERY = f"""query($owner: String!, $name: String!, $oid: GitObjectID!) {{
   repository(owner: $owner, name: $name) {{
     object(oid: $oid) {{
@@ -63,9 +66,7 @@ QUERY = f"""query($owner: String!, $name: String!, $oid: GitObjectID!) {{
         associatedPullRequests(first: 1) {{
           nodes {{
             id number title url body
-            closingIssuesReferences(first: 100) {{ nodes {{ {ISSUE} }} {PAGE} }}
-            reviews(first: 100) {{ nodes {{ {REVIEW} }} {PAGE} }}
-            comments(first: 100) {{ nodes {{ {COMMENT} }} {PAGE} }}
+            {FIRST_PAGES}
           }}
         }}
       }}
@@ -184,18 +185,17 @@ def rest(conn, node_id, kind, field, fields):
         conn["pageInfo"] = page["pageInfo"]
 
 
-def pr_of(owner, name, sha):
+def pr_of(owner, repo, sha):
     """The PR GitHub ties to the commit, with each list read to its end, or None."""
-    data = json.loads(GH.run("api", "graphql", "-F", f"owner={owner}", "-F", f"name={name}",
+    data = json.loads(GH.run("api", "graphql", "-F", f"owner={owner}", "-F", f"name={repo}",
                             "-F", f"oid={sha}", "-f", f"query={QUERY}"))["data"]
     obj = (data.get("repository") or {}).get("object") or {}
     nodes = (obj.get("associatedPullRequests") or {}).get("nodes") or []
     if not nodes:
         return None
     pr = nodes[0]
-    rest(pr["closingIssuesReferences"], pr["id"], "PullRequest", "closingIssuesReferences", ISSUE)
-    rest(pr["reviews"], pr["id"], "PullRequest", "reviews", REVIEW)
-    rest(pr["comments"], pr["id"], "PullRequest", "comments", COMMENT)
+    for name, fields in LISTS.items():
+        rest(pr[name], pr["id"], "PullRequest", name, fields)
     for review in pr["reviews"]["nodes"]:
         rest(review["comments"], review["id"], "PullRequestReview", "comments", REVIEW_COMMENT)
     return pr
@@ -228,19 +228,16 @@ def main():
     if known is None or (end or 0) > known:
         print(f"No such code: {target}")
         sys.exit(2)
-    if head is None:
-        print(f"No commits: {target} is not committed yet.")
-        return
-    traced = None
-    if start is not None:
+    traced, changed = None, []
+    if head is not None and start is not None:
         mapped, changed = to_head(path, start, end)
-        if not mapped:
-            print(f"No commits: {target} is not committed yet.")
-            return
-        if changed:
-            print(f"Not committed yet: {path}:{spans(changed)}")
         # One -L per run, so a HEAD line the edit replaced or deleted is not traced.
         traced = runs(mapped)
+    if head is None or traced == []:
+        print(f"No commits: {target} is not committed yet.")
+        return
+    if changed:
+        print(f"Not committed yet: {path}:{spans(changed)}")
     found = commits(path, traced)
     skipped = max(0, len(found) - KEEP)
     if skipped:

@@ -70,7 +70,7 @@ A failed search: the rows stay as they are, and `not_checked` gets the line `Kno
 3. Read `../page/open.md` and follow it with the folder `$HOME/.agents/artifacts/codebase` and the page `clean-<skill>-<owner>-<repo>.html`.
 4. Chat gets the URL, or the artifact link, and the page's summary line.
 
-No rows and nothing in `changes`: the page says `I found nothing to change.`, and the run ends there. It asks nothing, files nothing, and writes nothing. No rows with a change, such as Sources table dates the research checked again: the page says `I found nothing to fix.`, and the run goes on to § Health flow, whose grill has no decision.
+No rows and nothing in `changes`: the page says `I found nothing to change.`, and the run ends there. No rows with a change, such as Sources table dates the research checked again: the page says `I found nothing to fix.`, and the run goes on to § Health flow, whose grill has no decision.
 
 ## Health flow
 
@@ -80,8 +80,6 @@ Read `health-flow.md` and follow it whole, from its step 1. It asks for four thi
 - **Repos**: this repo.
 - **Talk**: the skill's § Talk, when it has one.
 - **Docs**: the doc changes of § Docs ticket, with the rows whose ticket each one links, as the skill's § Apply says.
-
-In no-GitHub mode, the line held at Scan is the error line of the flow's step 3: the change list ends the run there.
 
 ## Docs ticket
 
@@ -111,6 +109,6 @@ Add `| <skill> | <date> | <the run's commit> |`. Only the flow's step 5 adds a l
 
 ## No GitHub
 
-GitHub cannot be reached, issues are off, or the repo is archived. The scan, the report, and the health flow's grill, gap check, and change list run; § Known and Came back is skipped. The change list ends the run at the flow's step 3: nothing is filed.
+GitHub cannot be reached, issues are off, or the repo is archived. The scan, the report, and the health flow's grill, gap check, and change list run; § Known and Came back is skipped. The line held at Scan is the error line of the flow's step 3, where the change list ends the run.
 
 The check cannot see whether the login may file issues. A login that may not is caught when its first filing fails, at the flow's step 4.

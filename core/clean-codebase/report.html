@@ -9,9 +9,8 @@
   /* THEME */
   .wrap { max-width: 1040px; margin: 0 auto; }
   header { padding: 24px 0 8px; }
-  .new { color: var(--muted); font-size: 13px; margin: 0; }
+  .new, .meta { color: var(--muted); font-size: 13px; margin: 0; }
   .sum { font-size: 22px; line-height: 1.3; margin: 8px 0 4px; letter-spacing: -.01em; }
-  .meta { color: var(--muted); font-size: 13px; margin: 0; }
   .warn { color: var(--warn); font-size: 13px; margin: 6px 0 0; }
   .box { background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; margin: 14px 0; }
   .box h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 6px; }
@@ -23,10 +22,12 @@
   .ft-f b { font-weight: 600; }
   section { margin: 0 0 20px; }
   section h2 { font-size: 17px; margin: 0 0 8px; }
-  .tablewrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .tablewrap, .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .tablewrap { overflow-x: auto; }
   table { border-collapse: collapse; width: 100%; font-size: 14px; }
   th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; font-weight: 600; background: var(--neutral-soft); }
+  th, .diagrams figcaption { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+  th { background: var(--neutral-soft); }
   tr.row { cursor: pointer; }
   tr.row:hover td { background: var(--neutral-soft); }
   tr.row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -40,7 +41,7 @@
   .tag { display: inline-block; margin: 0 0 0 6px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--neutral-soft); color: var(--muted); }
   .tag.choice { background: var(--accent); color: var(--accent-ink); }
   .tag.back { background: var(--bad-soft); color: var(--bad); }
-  .tag.known { background: var(--ok-soft); color: var(--ok); }
+  .tag.known, .tag.strong { background: var(--ok-soft); color: var(--ok); }
   .advice { font-size: 12.5px; font-weight: 600; }
   .advice.fix { color: var(--bad); }
   .advice.keep-and-mark { color: var(--warn); }
@@ -50,17 +51,15 @@
   .place code { font-family: var(--mono); font-size: 12.5px; background: var(--neutral-soft); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; margin-right: 6px; }
   .place .how { color: var(--muted); }
   .place .mark { color: var(--accent); font-weight: 600; font-size: 12px; margin-left: 6px; }
-  .tag.strong { background: var(--ok-soft); color: var(--ok); }
   .tag.worth { background: var(--warn-soft); color: var(--warn); }
-  .tag.spec { background: var(--neutral-soft); color: var(--muted); }
-  .card { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid transparent; border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 20px; margin: 0 0 16px; }
+  .card { border-left: 3px solid transparent; padding: 16px 20px; margin: 0 0 16px; }
   .card.choice { border-left-color: var(--accent); background: var(--soft); }
   .card h3 { display: inline; font-size: 16px; margin: 0 0 0 8px; }
   .card p { margin: 8px 0; }
   .card .solution { color: var(--muted); }
   .diagrams { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
   .diagrams figure { margin: 0; border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; overflow-x: auto; background: var(--bg); }
-  .diagrams figcaption { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; font-weight: 600; margin: 0 0 6px; }
+  .diagrams figcaption { margin: 0 0 6px; }
   .diagrams pre { margin: 0; }
   .card ul.wins { margin: 8px 0; padding-left: 20px; }
   .adr { background: var(--warn-soft); border-radius: var(--radius); padding: 6px 10px; }
@@ -88,19 +87,16 @@ const DATA = {};
     for (const kid of kids.flat(Infinity)) if (kid != null) e.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
     return e;
   };
-  const ADVICE = { fix: 'Fix', 'keep-and-mark': 'Keep and mark', fine: 'Not a bad example' };
   const FILTERS = [
     ['all', 'All', () => true],
-    ['fix', 'Fix', (r) => r.advice === 'fix'],
-    ['keep-and-mark', 'Keep and mark', (r) => r.advice === 'keep-and-mark'],
-    ['fine', 'Not a bad example', (r) => r.advice === 'fine'],
+    ...Object.entries(DATA.advice).map(([key, label]) => [key, label, (r) => r.advice === key]),
     ['choice', 'Your choice', (r) => r.choice],
   ];
   const rows = DATA.rows;
   const app = document.getElementById('app');
   let filter = 'all';
 
-  const adviceSpan = (r) => el('span', { class: 'advice ' + r.advice }, ADVICE[r.advice]);
+  const adviceSpan = (r) => el('span', { class: 'advice ' + r.advice }, DATA.advice[r.advice]);
   const rowTags = (r) => {
     const tags = [];
     if (r.choice) tags.push(el('span', { class: 'tag choice' }, 'Your choice'));
@@ -144,7 +140,7 @@ const DATA = {};
       el('thead', {}, el('tr', {}, el('th', {}, 'Advice'), el('th', {}, 'Name'), el('th', {}, 'Reason'), el('th', {}, 'Places'))),
       el('tbody', {}, shown.map(rowLines)))));
 
-  const BADGE = { Strong: 'strong', 'Worth exploring': 'worth', Speculative: 'spec' };
+  const BADGE = { Strong: 'strong', 'Worth exploring': 'worth', Speculative: '' };
   const kindTitle = (id) => (DATA.kinds.find((k) => k.id === id) || {}).title || id;
   const diagram = (caption, source) => {
     const pre = el('pre', { class: 'mermaid' });
