@@ -24,6 +24,10 @@ _Avoid_: subagent config, custom agent, agent file
 How much a subagent's job needs from a model, from 1 to 4: 1 follows clear steps, 2 judges real code against a list, 3 reasons through unclear problems, 4 makes open design calls. `core/subagents/model-tiers.md` names each company's model at each tier.
 _Avoid_: level, model size
 
+**Small-ship switch**:
+The line in `core/subagents/model-tiers.md` that names the harness and model `/ship` work of size XS to M runs on, or `off` for the harness you are in.
+_Avoid_: Neon rule, small ship row
+
 **Try order**:
 The companies a subagent tries, in order, for its tier, its checker line, and the main agent's harness. In T3 each try runs in turn until one starts; outside T3 only the last one runs, the main agent's own company.
 _Avoid_: home models, fallback chain

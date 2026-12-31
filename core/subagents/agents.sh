@@ -8,6 +8,8 @@
 #   agents.sh start <harness> < skills/<name>/agents/<agent>.md
 #   agents.sh tries <harness> < skills/<name>/agents/<agent>.md
 #   agents.sh orders <harness>
+#   agents.sh model <harness> <tier>
+#   agents.sh small-ship
 #   agents.sh in-use
 #   agents.sh tiers
 #
@@ -32,6 +34,9 @@
 # row's tier, and a claude or codex cell ends on that harness, since outside
 # T3 only the last try runs.
 #
+# One line outside the tables, `Small-ship switch: <harness> <model>` or
+# `Small-ship switch: off`, names where small /ship work runs.
+#
 # check: takes the agent file's path and its text on stdin, since check.sh
 # checks the text the commit holds. It holds every agent-file rule: a
 # frontmatter, a `name` equal to the file name without `.md`, a `description`
@@ -50,6 +55,10 @@
 # in table order, one `<tier> <checker> <company> <model> <effort>` line
 # each, exit 0. in-use: each company in use, one per line, exit 0. Neither
 # reads an agent file. sync-harnesses reads both.
+# model: the `<model> <effort>` of a tier in <harness>, exit 0; a tier with no
+# model there prints the reason on stderr, exit 1. small-ship: the switch's
+# value, `<harness> <model>` or `off`, exit 0; a bad switch line prints its
+# problem on stderr, exit 1.
 # tries: the agent's try list for the main agent of <harness>, claude,
 # codex, or antigravity, one `<company> <model> <effort>` line per try, in
 # order, exit 0.
@@ -70,7 +79,7 @@ tiers="${MODEL_TIERS:-$here/model-tiers.md}"
 
 mode="${1:-}"
 case "$mode" in
-  tools|in-use|tiers) harness=""; marker="" ;;
+  tools|in-use|tiers|small-ship) harness=""; marker="" ;;
   check) u='usage: agents.sh check <file>'
          [ $# -eq 2 ] || die_usage "$u"
          harness=""; marker=""; file="$2" ;;
@@ -78,6 +87,10 @@ case "$mode" in
           [ $# -eq 2 ] || die_usage "$u"
           harness="$2"; marker=""
           case "$harness" in claude|codex|antigravity) ;; *) die_usage "$u" "unknown harness: $harness" ;; esac ;;
+  model) u='usage: agents.sh model <harness> <tier>'
+         [ $# -eq 3 ] || die_usage "$u"
+         harness="$2"; marker=""; tier="$3"
+         case "$harness" in claude|codex|antigravity) ;; *) die_usage "$u" "unknown harness: $harness" ;; esac ;;
   render) u='usage: agents.sh render <harness> <marker>'
           [ $# -eq 3 ] || die_usage "$u"
           harness="$2"; marker="$3"
@@ -90,22 +103,23 @@ case "$mode" in
          [ $# -eq 2 ] || die_usage "$u"
          harness="$2"; marker=""
          case "$harness" in claude|codex) ;; *) die_usage "$u" "unknown harness: $harness" ;; esac ;;
-  *) die_usage "usage: agents.sh check <file> | agents.sh render <harness> <marker> | agents.sh tools | agents.sh start <harness> | agents.sh tries <harness> | agents.sh orders <harness> | agents.sh in-use | agents.sh tiers" ;;
+  *) die_usage "usage: agents.sh check <file> | agents.sh render <harness> <marker> | agents.sh tools | agents.sh start <harness> | agents.sh tries <harness> | agents.sh orders <harness> | agents.sh model <harness> <tier> | agents.sh small-ship | agents.sh in-use | agents.sh tiers" ;;
 esac
-# orders, in-use, and tiers read no agent file, so a caller's stdin stays its own.
-case "$mode" in orders|in-use|tiers) exec </dev/null ;; esac
+# These modes read no agent file, so a caller's stdin stays its own.
+case "$mode" in orders|in-use|tiers|model|small-ship) exec </dev/null ;; esac
 
-LC_ALL=C awk -v mode="$mode" -v harness="$harness" -v marker="$marker" -v tiers="$tiers" -v file="${file:-}" -f "$here/../frontmatter.awk" -f <(cat <<'AWK'
+LC_ALL=C awk -v mode="$mode" -v harness="$harness" -v marker="$marker" -v tiers="$tiers" -v file="${file:-}" -v tier="${tier:-}" -f "$here/../frontmatter.awk" -f <(cat <<'AWK'
   function problem(n, s) { probs[++np] = n ": " s }
   # read_tiers: the three tables of the tier file. getline keeps stdin for
   # frontmatter.awk. tt_rows[t] counts the rows of table t, whose header is
   # tt_head[t, i], at line tt_hnr[t], and whose row r is tt_cell[t, r, i], of
-  # tt_n[t, r] cells at line tt_nr[t, r].
+  # tt_n[t, r] cells at line tt_nr[t, r]. The switch's value is switch_to, at
+  # line switch_nr.
   function read_tiers(  line, ln, n, c, k, t, in_t, r) {
     while ((getline line < tiers) > 0) { ln++
       if (line ~ /^```tsv[ \t]*$/) { in_t = 1; t = ""; continue }
       if (in_t && line ~ /^```[ \t]*$/) { in_t = 0; continue }
-      if (!in_t) continue
+      if (!in_t) { if (sub(/^Small-ship switch:[ \t]*/, "", line)) { switch_to = line; switch_nr = ln }; continue }
       k = split(line, c, "\t")
       if (t == "") { t = c[1]; tt_cols[t] = k; tt_hnr[t] = ln; for (n = 1; n <= k; n++) tt_head[t, n] = c[n]; continue }
       r = ++tt_rows[t]; tt_n[t, r] = k; tt_nr[t, r] = ln
@@ -130,6 +144,15 @@ LC_ALL=C awk -v mode="$mode" -v harness="$harness" -v marker="$marker" -v tiers=
     if (place == "antigravity") return m ~ /^gemini-[0-9]+(\.[0-9]+)?-[a-z]+$/
     return 0 }
   function effort_ok(place, e) { return index(" " efforts[place] " ", " " e " ") > 0 }
+  # switch_problem: what is wrong with the switch line, or nothing.
+  function switch_problem(  n, w) {
+    if (!switch_nr) return "no small-ship switch line"
+    if (switch_to == "off") return ""
+    n = split(switch_to, w, " ")
+    if (n != 2) return "small-ship switch: " switch_to " is not off or <harness> <model>"
+    if (!(w[1] in efforts)) return "small-ship switch: unknown harness: " w[1]
+    if (!model_ok(w[1], w[2])) return "small-ship switch: " w[2] " is not a model " w[1] " takes"
+    return "" }
   # tier_problems: the problems of the tier file, each at its row's line.
   # A row with the wrong cell count gets no other check.
   function tier_problems(  t, r, i, n, at, w, k, cs, last, row, rw) {
@@ -169,6 +192,7 @@ LC_ALL=C awk -v mode="$mode" -v harness="$harness" -v marker="$marker" -v tiers=
     for (r = 1; r <= tt_rows["company"]; r++) { if (bad["company", r]) continue
       v = tt_cell["company", r, 2]
       if (v != "yes" && v != "no") problem(tt_nr["company", r], "in use for " tt_cell["company", r, 1] " is yes or no, not " v) }
+    v = switch_problem(); if (v != "") problem(switch_nr ? switch_nr : 1, v)
   }
   # file_problems: the problems that need the file's path, for check alone: a
   # name that is not the file's name, and an empty description, each at its
@@ -216,9 +240,14 @@ LC_ALL=C awk -v mode="$mode" -v harness="$harness" -v marker="$marker" -v tiers=
           efforts["codex"] = "low medium high xhigh max ultra"
           efforts["antigravity"] = "low medium high xhigh" }
   END {
-    if (mode == "orders" || mode == "in-use" || mode == "tiers") { read_tiers()
+    if (mode == "orders" || mode == "in-use" || mode == "tiers" || mode == "model" || mode == "small-ship") { read_tiers()
       if (mode == "tiers") { tier_problems(); for (i = 1; i <= np; i++) print probs[i]; exit 0 }
       if (mode == "in-use") { for (r = 1; r <= tt_rows["company"]; r++) if (tt_cell["company", r, 2] == "yes") print tt_cell["company", r, 1]; exit 0 }
+      if (mode == "small-ship") { v = switch_problem(); if (v != "") { print v > "/dev/stderr"; exit 1 }
+        print switch_to; exit 0 }
+      if (mode == "model") { v = tier_model[tier, harness]
+        if (v == "" || v == "none") { print "no model at tier " tier " for " harness > "/dev/stderr"; exit 1 }
+        print v; exit 0 }
       for (r = 1; r <= tt_rows["row"]; r++) { row = tt_cell["row", r, 1]; split(row, rw, " ")
         n = tries(harness, rw[1], rw[2]); for (i = 1; i <= n; i++) print row, tries_out[i] }
       exit 0 }

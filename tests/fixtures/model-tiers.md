@@ -28,3 +28,5 @@ claude	yes
 codex	no
 antigravity	yes
 ```
+
+Small-ship switch: antigravity gemini-4-neon
