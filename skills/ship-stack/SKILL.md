@@ -12,7 +12,7 @@ The Run ends as one Stack: one line of PRs, each on the PR below it, the bottom 
 
 ## Never
 
-The orchestrator starts threads, judges new issues, and runs the Catch-up pass. It builds nothing and merges nothing: the merge is the user's, of the whole Stack at once. Each thread it starts is the user's from its first turn, as in run.md, but for a Neon thread whose first turn fails at once, which it archives and starts again on Opus, per `../../core/launch/launch-t3.md` step 4, and gets one kind of message: the watcher's `/ready-pr <url> --leave-above`, for a Layer that clashes or whose last run is red. Its GitHub writes are the script's: the Place push, the Catch-up moves, the stack link, and the repair comment; and run.md's labels for answered Proposals, and the epic close of § Finish.
+The orchestrator starts threads, judges new issues, and runs the Catch-up pass. It builds nothing and merges nothing: the merge is the user's, of the whole Stack at once. Each thread it starts is the user's from its first turn, as in run.md, but for a thread with a fallback whose first turn fails at once, which it archives and starts again on that fallback, per `../../core/launch/launch-t3.md` step 4, and gets one kind of message: the watcher's `$ready-pr --here <url> --leave-above`, for a Layer that clashes or whose last run is red. Its GitHub writes are the script's: the Place push, the Catch-up moves, the stack link, and the repair comment; and run.md's labels for answered Proposals, and the epic close of § Finish.
 
 ## Start
 
@@ -48,7 +48,7 @@ A check line's `catch_up` names the Layer the Catch-up pass has reached: it sits
 orchestrate.sh catch-up <owner/repo> --thread <lead>
 ```
 
-`MOVED <url> <old>..<new>`: its last check runs, and a later check moves the pass on. `CLASH <url>: <files>`: the next watcher check sends `$ready-pr <url> --leave-above` to the Layer's thread, and the pass waits there. `SKIP <url>: <why>`: the move needs the user; post it, and say what to do from its reason. Then run § Check again.
+`MOVED <url> <old>..<new>`: its last check runs, and a later check moves the pass on. `CLASH <url>: <files>`: the next watcher check sends `$ready-pr --here <url> --leave-above` to the Layer's thread, and the pass waits there. `SKIP <url>: <why>`: the move needs the user; post it, and say what to do from its reason. Then run § Check again.
 
 ## Done
 

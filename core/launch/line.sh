@@ -23,9 +23,9 @@
 # PR's branch, when that is not the main checkout.
 # slash_command is the step as a report names it, with its ship mode or
 # --ready, as `/ship --merge`; message is the same words with `$`, T3 Code's
-# mark for a skill, in place of `/`, then ` --here` for ship, a space, and
-# the target, as `$ship --merge --here #42` or `$ship --here #70 #12 #14`;
-# --here keeps the thread from moving to another model. The target is a
+# mark for a skill, in place of `/`, then ` --here`, a space, and the
+# target, as `$ship --merge --here #42` or `$triage --here #42`;
+# --here keeps the thread on the model it was started on. The target is a
 # number when gh in the checkout names the issue's repo, else the URL, or
 # the text.
 # Exit 1: a CLI it needs is not installed. Exit 3: no checkout of the repo on
@@ -152,5 +152,4 @@ fi
 
 jq -cn --arg path "$path" --arg worktree "$worktree" --arg command "$step" --arg mode "$mode" --arg target "$target" \
   '($command + (if $mode != "" then " --\($mode)" else "" end)) as $words
-   | (if $command == "ship" then "\($words) --here" else $words end) as $head
-   | {path: $path, worktree: (if $worktree == "" then null else $worktree end), command: $command, mode: $mode, slash_command: "/\($words)", message: "$\($head) \($target)"}'
+   | {path: $path, worktree: (if $worktree == "" then null else $worktree end), command: $command, mode: $mode, slash_command: "/\($words)", message: "$\($words) --here \($target)"}'

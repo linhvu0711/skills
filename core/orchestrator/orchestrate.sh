@@ -44,7 +44,8 @@
 # by the board's rule in next_jq, and link, the thread's link.
 # It also finds each open PR with conflicts whose thread finished its turn,
 # once per head; a watcher check claims it in the state file like a start and
-# sends that thread `$ready-pr <pr-url>` itself. A send that fails keeps its
+# sends that thread `$ready-pr --here <pr-url>` itself, so the thread stays
+# on the model it was started on. A send that fails keeps its
 # claim and saves its error line as the conflict's failed, which the card
 # shows.
 # It lists each ticket to ship that has no Difficulty, the Router's rate,
@@ -790,8 +791,7 @@ observe() {
          | select(.state == "OPEN" and .mergeable == "CONFLICTING")
          | . as $p | select(($S.conflicts // []) | any(.pr == $p.number and .head == $p.headRefOid) | not)
          | select($stack or $owners[$p.url] == $rec.ref)
-         | {ref: $rec.ref, label: $label, pr: .number, url, head: .headRefOid, thread: $rec.thread, link: $rec.link,
-            message: "$ready-pr \(.url)\(if $stack then " --leave-above" else "" end)"}][:1]' <<<"$j")"
+         | {ref: $rec.ref, label: $label, pr: .number, url, head: .headRefOid, thread: $rec.thread, link: $rec.link}][:1]' <<<"$j")"
       sends="$(jq -c --argjson c "$conf" '. + $c' <<<"$sends")"
       sent="$(jq -c --argjson c "$conf" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
         '. + [$c[] | {ref, pr, head, thread, at: $at}]' <<<"$sent")"
@@ -1668,9 +1668,11 @@ cmd_watch() {
     "$good_check_jq$turn_jq"'.conflicts = ((.conflicts // []) + $o.sent) | take_turn($o.holders) | good_check($at)
     | if $o.state.stack then .stack = $o.state.stack else . end' <<<"$S")"
   save "$view" "$obs"
-  local c failed='[]'
+  local c failed='[]' above=""
+  # A Layer's thread leaves the Layers above it to the Run.
+  [ "$(jq -r .skill <<<"$S")" != ship-stack ] || above=" --leave-above"
   while IFS= read -r c; do
-    "$t3" thread send "$(jq -r .thread <<<"$c")" "$(jq -r .message <<<"$c")" >/dev/null 2>"$errf" && continue
+    "$t3" thread send "$(jq -r .thread <<<"$c")" "\$ready-pr --here $(jq -r .url <<<"$c")$above" >/dev/null 2>"$errf" && continue
     printf 'ready-pr send failed: %s PR #%s: %s\n' "$(jq -r .label <<<"$c")" "$(jq -r .pr <<<"$c")" "$(tail -1 "$errf")" >&2
     failed="$(jq -c --argjson c "$c" --arg e "$(tail -1 "$errf")" '. + [{ref: $c.ref, pr: $c.pr, head: $c.head, failed: $e}]' <<<"$failed")"
   done < <(jq -c '.sends[]' <<<"$obs")

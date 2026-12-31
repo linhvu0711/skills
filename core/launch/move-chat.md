@@ -22,4 +22,4 @@ It runs only when all three hold. Otherwise go on to the skill's next step, and 
    Then print `Model: <old model> <old effort> → <model> <effort>`, with ` · <note>` when step 1 held one, and end the turn. The queued line starts the job on the new model, with no word from the user.
 4. **Failed.** The model could not be found, read, or changed, or the line could not be sent. If the model did change, put the old model and options back with `t3_thread_configure`. Print `Model: staying on <old model> <old effort>: <why>`, with ` · <note>` when step 1 held one, and go on to the skill's next step in this turn.
 
-Printed models use their short name, the word in the id: `sonnet` for `claude-sonnet-5-6`, as in `Model: sonnet medium → opus high`. Two versions of one model get their full ids.
+Printed models use their short name: the one word of the id that is not the maker's family name or a number. Two versions of one model get their full ids.

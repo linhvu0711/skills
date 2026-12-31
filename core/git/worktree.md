@@ -43,5 +43,5 @@ In T3, say `T3 panel stays on <shown>: <why>`, with `<shown>` the `branch` the s
 T3 ties a thread to a worktree that is already there only when it starts the thread.
 
 1. `bash checkout.sh <owner/repo> <branch>`. Its `stop:`, as on uncommitted changes, ends the run before a thread starts.
-2. Follow `../launch/launch-t3.md` steps 1 to 3 with this line: `path` is `MAIN`, `worktree` is `HELD`, `thread_title` is `#<n> <the PR's title>`, and `message` is `$ready-pr <the PR's URL>`, with the options the command had, as ` --leave-above`. It has no `model` and no `fallback`. A `stop:` there, or an error: § Plain, and `<why>` is its reason.
+2. Follow `../launch/launch-t3.md` steps 1 to 3 with this line: `path` is `MAIN`, `worktree` is `HELD`, `thread_title` is `#<n> <the PR's title>`, and `message` is `$ready-pr --here <the PR's URL>`, with the other options the command had, as ` --leave-above`. It has no `model` and no `fallback`. A `stop:` there, or an error: § Plain, and `<why>` is its reason.
 3. Follow `../launch/settle-t3.md`. Say `Moved to <link> · <branch> has a worktree there`, then that file's last line, and end the run.

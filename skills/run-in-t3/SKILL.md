@@ -121,11 +121,11 @@ The thread starts as above. The chat's own PR is unfinished work, so do not sett
 
 **User:** `/run-in-t3 12 and 14 together, 15 alone`; #12 is `size/S` and `difficulty/easy`, #14 `size/M` and `difficulty/medium`, #15 `bug`.
 
-`route` gives #12 and #14 `ship`, #15 `triage`. The words group the two tickets and give #15 its own thread: `thread acme/shop ship 12 14` gives `message` `$ship --here #12 #14`, model `gemini-4-neon`, effort `medium`, fallback `claude-opus-5-6` at `medium`, reason `size M of 2 tickets`; `thread acme/shop triage 15` gives `$triage #15` at `medium`. With no words after `12 14 15`, ask first: two steps.
+`route` gives #12 and #14 `ship`, #15 `triage`. The words group the two tickets and give #15 its own thread: `thread acme/shop ship 12 14` gives `message` `$ship --here #12 #14`, model `gemini-4-neon`, effort `medium`, fallback `claude-opus-5-6` at `medium`, reason `size M of 2 tickets`; `thread acme/shop triage 15` gives `$triage --here #15` at `medium`. With no words after `12 14 15`, ask first: two steps.
 
 **User:** `/run-in-t3 44, triage it`; #44 is `size/S`.
 
-`route acme/shop --pick 44=triage 44` gives step `triage`, effort `medium`, reason `you picked /triage`. `thread acme/shop --pick 44=triage triage 44` gives `$triage #44`. With no pick, the size label gives `/ship`.
+`route acme/shop --pick 44=triage 44` gives step `triage`, effort `medium`, reason `you picked /triage`. `thread acme/shop --pick 44=triage triage 44` gives `$triage --here #44`. With no pick, the size label gives `/ship`.
 
 **User:** `/run-in-t3 16`; #16 has no label, and its body says the export button does nothing.
 
@@ -149,7 +149,7 @@ Run only `kickoff.sh route`, which writes nothing, and answer from its line: the
 
 **User:** `/run-in-t3 the export button does nothing when I click it`, in a session about acme/shop that has not looked at it yet.
 
-No issue and no skill named; something is broken today, so the guess is `triage`. Write the user's sentence to the file, with no facts block. `kickoff.sh text acme/shop --title "Export button does nothing" triage <file>` gives `message` `$triage the export button does nothing when I click it`, model `claude-opus-5-6`, effort `medium`. Launch, and say `Export button does nothing → [Export button does nothing](t3-thread://v1/…) · /triage · claude-opus-5-6 medium (default) · my guess: broken today`, then `Archiving this chat.` Stop.
+No issue and no skill named; something is broken today, so the guess is `triage`. Write the user's sentence to the file, with no facts block. `kickoff.sh text acme/shop --title "Export button does nothing" triage <file>` gives `message` `$triage --here the export button does nothing when I click it`, model `claude-opus-5-6`, effort `medium`. Launch, and say `Export button does nothing → [Export button does nothing](t3-thread://v1/…) · /triage · claude-opus-5-6 medium (default) · my guess: broken today`, then `Archiving this chat.` Stop.
 
 **User:** `/run-in-t3 triage that bug, and ship 3388`; this chat saw `pnpm test export` fail, and #3388 is `size/S` and `difficulty/easy`.
 

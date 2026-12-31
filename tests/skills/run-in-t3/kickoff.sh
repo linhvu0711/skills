@@ -123,7 +123,7 @@ t_kt_bug_thread() {
   kt_go thread acme/app triage 42
   # Then
   eq exit 0 "$code"
-  eq stdout "$(kt_thread triage claude-opus-5-5 high null bug "\$triage #42" "#42 Login fails" found)" "$out"
+  eq stdout "$(kt_thread triage claude-opus-5-5 high null bug "\$triage --here #42" "#42 Login fails" found)" "$out"
 }
 
 t_kt_pr_thread() {
@@ -135,7 +135,7 @@ t_kt_pr_thread() {
   kt_go thread acme/app ready-pr 43
   # Then
   eq exit 0 "$code"
-  eq stdout "$(kt_thread ready-pr claude-opus-5-5 high null "open PR https://github.com/acme/app/pull/80" "\$ready-pr #80" "#43 Fix export" found "$T/w")" "$out"
+  eq stdout "$(kt_thread ready-pr claude-opus-5-5 high null "open PR https://github.com/acme/app/pull/80" "\$ready-pr --here #80" "#43 Fix export" found "$T/w")" "$out"
 }
 
 t_kt_ship_thread() {
@@ -350,7 +350,7 @@ t_kt_pick_thread() {
   kt_go thread acme/app --pick 44=triage triage 44
   # Then
   eq exit 0 "$code"
-  eq stdout "$(kt_thread triage claude-opus-5-5 high null "you picked /triage" "\$triage #44" "#44 Export orders" found)" "$out"
+  eq stdout "$(kt_thread triage claude-opus-5-5 high null "you picked /triage" "\$triage --here #44" "#44 Export orders" found)" "$out"
 }
 
 # kt_store <n>: issue <n>'s labels in the store, as show prints them.
@@ -423,7 +423,7 @@ t_kt_text_thread() {
   kt_text acme/app
   # Then
   eq exit 0 "$code"
-  eq stdout "$(kt_thread triage claude-opus-5-5 high null "answer triage" "\$triage $text" "Export button does nothing" found)" "$out"
+  eq stdout "$(kt_thread triage claude-opus-5-5 high null "answer triage" "\$triage --here $text" "Export button does nothing" found)" "$out"
 }
 
 t_kt_text_ship_model() {

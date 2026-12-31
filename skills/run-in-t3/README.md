@@ -55,7 +55,7 @@ Archiving this chat.
 
 When nothing is left in the chat, the agent closes it in T3 so you do not have to. It archives a chat that held only the command (`Archiving this chat.`), and settles one that held a talk, decisions, or other work (`Settling this chat.`). Work that moved to the new threads does not count as left. The chat stays open when no thread started or one failed to start, when a question, an issue, or a text in the report needs you, when the chat has unfinished work such as its own PR, or when you said to keep it open. It also stays open when the agent cannot tell, or when T3 refuses to close it. The last line then gives the reason, as in `Kept open: PR #80 is not merged`. The threads it started run on either way.
 
-The thread gets the command with issue numbers, not URLs: `/ship --here #12 #14`, `/triage #42`, or `/ready-pr #80`. If `gh` in that checkout sees another repo, as a fork clone can, it gets the full URLs.
+The thread gets the command with issue numbers, not URLs: `/ship --here #12 #14`, `/triage --here #42`, or `/ready-pr --here #80`. `--here` keeps the thread on the model it was started on. If `gh` in that checkout sees another repo, as a fork clone can, it gets the full URLs.
 
 The script makes the repo a T3 project if it is not one yet. The agent starts each thread with T3's own tool, because `t3 thread start` cannot set the effort. A short name you give, as `sonnet`, is the newest T3 model of that name. Each thread runs in the permission mode of the chat that starts it. A `/ready-pr` thread starts in the worktree that holds the PR's branch when there is one. Your tree stays as it is: any branch, edits or not.
 
