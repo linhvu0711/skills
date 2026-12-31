@@ -16,11 +16,13 @@ import os
 import shutil
 import subprocess
 import sys
+from decimal import Decimal
 
 # A rival scores within NEAR_POINTS of the best pick and costs at least CHEAPER
-# less, or scores at least NEAR_POINTS more and costs the same or less.
+# less, or scores at least NEAR_POINTS more and costs the same or less. Decimal,
+# as floats would drop a rival that sits exactly on a limit.
 NEAR_POINTS = 3
-CHEAPER = 0.25
+CHEAPER = Decimal("0.25")
 FAMILIES = ("claude", "gpt", "gemini", "grok", "muse")
 
 HARNESSES = ("claude", "codex", "antigravity")
@@ -40,6 +42,8 @@ def key(model):
 
 
 def run(what, *args):
+    if not shutil.which(args[0]):
+        sys.exit(f"stop: could not {what}: {args[0]} is not installed; install it and run again")
     done = subprocess.run(args, capture_output=True, text=True)
     if done.returncode != 0:
         lines = done.stderr.strip().splitlines()
@@ -60,19 +64,17 @@ def read_picks():
 
 
 def is_number(value):
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
+    return isinstance(value, (int, Decimal)) and not isinstance(value, bool)
 
 
 def read_scores():
     """The rows of our families: name, model, effort, score, and cost, with
     effort "" and cost None when Priors lists none."""
-    if not shutil.which("curl"):
-        sys.exit("stop: curl is not installed")
-    text = run("reach Priors", "curl", "-fsS", "--max-time", str(TIME_LIMIT), SCORES_URL)
     try:
+        text = run("reach Priors", "curl", "-fsS", "--max-time", str(TIME_LIMIT), SCORES_URL)
         rows = [
             {"name": r["name"], "model": key(r["model"]), "effort": r.get("effort") or "", "score": r["score"], "cost": r.get("costUsd")}
-            for r in json.loads(text)["scores"]
+            for r in json.loads(text, parse_float=Decimal)["scores"]
         ]
         readable = bool(rows) and all(is_number(r["score"]) and (r["cost"] is None or is_number(r["cost"])) for r in rows)
     except (ValueError, KeyError, TypeError, AttributeError):
