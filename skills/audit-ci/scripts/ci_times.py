@@ -3,13 +3,17 @@
 how long its setup, its work, each step, and the whole job take, how long
 a PR commit waits for its last result, and which runs needed a re-run.
 
-    ci_times.py <owner/repo> [--setup <step name>]...
+    ci_times.py <owner/repo> [--rules <file>] [--protection <file>]
+                [--setup <step name>]...
 
-Reads the last 150 completed runs with `gh`, then each run's
-jobs. Prints one JSON object:
+Reads the last 50 finished runs of each workflow on the default branch with
+`gh`, then each run's jobs, a few calls at a time. A finished run ended
+success, failure, or timed_out. Counted per workflow, so one that runs on
+every comment does not push out the one that runs the tests. Prints one JSON
+object:
 
-    {"repo", "asked", "runs", "from", "to",
-     "pr_result": {"results", "p50", "p95"},
+    {"repo", "per_workflow", "workflows", "runs", "from", "to",
+     "pr_result": {"results", "p50", "p95", "required", "untimed"},
      "jobs": [{"workflow", "workflow_id", "job", "runs", "wait": {"p50", "p95"},
                "setup": {"p50", "p95"}, "work": {"p50", "p95"},
                "total": {"p50", "p95"}, "slowest",
@@ -22,22 +26,34 @@ time it sat in the queue for a machine. Setup is the sum of a run's setup
 steps: `Set up job`, `Complete job`, a step whose name starts with `Post `,
 `Run actions/checkout`, `Run actions/setup-`, or `Run actions/cache`, and
 each step a `--setup` names. Work is the job's total minus its setup, taken
-per run before any percentile, since percentiles do not add. A PR result is
-one batch of pull_request runs on one commit: it runs from the creation of
-its first run to the last update of its last run. A run on the same commit
+per run before any percentile, since percentiles do not add. Skipped and
+cancelled jobs and skipped steps are left out of the job times.
+
+A PR result is one batch of pull request runs on one commit, from the
+creation of its first run to the end of its last required job, or of its last
+job when no check is required. `required` lists the checks the branch
+requires: --rules holds its ruleset rules, one JSON object per line, and
+--protection its classic protection. `untimed` lists each required check that
+no job read here reports, such as another app's. A run on the same commit
 that starts after the batch ends, or a second run of a workflow the batch
-already holds, as when a draft is marked ready, starts a new result. A percentile
-is nearest rank, so each one is a real run's time. Skipped and cancelled
-jobs and skipped steps are left out. With no PR runs, `pr_result` is
-{"results": 0}; with no runs, `runs` is 0 and `jobs` and `reruns` are [].
-A re-run's `failed_first` names the jobs that failed on its first attempt.
-A run's jobs come in pages of 100; every page is read.
+already holds, as when a draft is marked ready, starts a new result. A commit
+gives no result when one of its PR runs was cancelled, waits for approval, or
+was re-run, since the time left would be too short, or would count the hours
+before a person pressed the button. A batch that lacks a required job that
+other runs report gives none either.
+
+A percentile is nearest rank, so each one is a real run's time. With no PR
+result, `pr_result` has no p50 and p95; with no runs, `runs` is 0 and `jobs`
+and `reruns` are []. A re-run's `failed_first` names the jobs that failed on
+its first attempt. Lists come in pages of 100; every page of jobs and
+workflows is read.
 
 A gh call that fails stops with `stop: gh could not <what>: <gh's last
 line>` on stderr and exit 1.
 """
 
 import argparse
+import concurrent.futures
 import datetime as dt
 import importlib.util
 import json
@@ -49,12 +65,16 @@ _spec = importlib.util.spec_from_file_location("gh", os.path.join(os.path.dirnam
 GH = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(GH)
 
-RUN_FIELDS = "databaseId,attempt,createdAt,updatedAt,event,headSha,workflowName,workflowDatabaseId,conclusion"
+FINISHED = {"success", "failure", "timed_out"}
+CUT_SHORT = {"cancelled", "action_required", "stale", "startup_failure"}
+PR_EVENTS = {"pull_request", "pull_request_target"}
 LEFT_OUT = {"skipped", "cancelled"}
 SETUP_NAMES = {"Set up job", "Complete job"}
 SETUP_STARTS = ("Post ", "Run actions/checkout", "Run actions/setup-", "Run actions/cache")
 PAGE = 100
-RUNS = 150
+PER_WORKFLOW = 50
+# GitHub refuses a burst of calls, so only a few run at once.
+AT_ONCE = 6
 
 
 def gh(what, *args):
@@ -78,14 +98,52 @@ def spread(values):
     return {"p50": rank(values, 50), "p95": rank(values, 95)}
 
 
-def jobs_of(repo, path, what):
-    jobs, page = [], 1
+def side_by_side(call, items):
+    with concurrent.futures.ThreadPoolExecutor(AT_ONCE) as pool:
+        return list(pool.map(call, items))
+
+
+def pages(path, key, what):
+    items, page = [], 1
     while True:
-        found = gh(what, "api", f"repos/{repo}/actions/runs/{path}/jobs?per_page={PAGE}&page={page}")["jobs"]
-        jobs += found
+        found = gh(what, "api", f"repos/{path}?per_page={PAGE}&page={page}")[key]
+        items += found
         if len(found) < PAGE:
-            return jobs
+            return items
         page += 1
+
+
+def jobs_of(repo, path, what):
+    return pages(f"{repo}/actions/runs/{path}/jobs", "jobs", what)
+
+
+def workflows_of(repo):
+    """The workflows whose file is on the default branch, and those GitHub
+    runs with no file, such as a default CodeQL setup."""
+    files = {f["path"] for f in gh("list the workflow files", "api", f"repos/{repo}/contents/.github/workflows")}
+    return [
+        w["id"] for w in pages(f"{repo}/actions/workflows", "workflows", "list the workflows")
+        if w["path"] in files or not w["path"].startswith(".github/")
+    ]
+
+
+def newest_runs(repo, workflow):
+    return gh(f"list the runs of workflow {workflow}", "api", f"repos/{repo}/actions/workflows/{workflow}/runs?status=completed&per_page={PAGE}")["workflow_runs"]
+
+
+def required_checks(rules, protection):
+    names = set()
+    if rules:
+        with open(rules) as f:
+            for line in filter(str.strip, f):
+                rule = json.loads(line)
+                if rule["type"] == "required_status_checks":
+                    names |= {c["context"] for c in rule["parameters"]["required_status_checks"]}
+    if protection:
+        with open(protection) as f:
+            classic = (json.load(f) or {}).get("required_status_checks") or {}
+        names |= set(classic.get("contexts") or [])
+    return names
 
 
 def is_setup(name, named):
@@ -95,10 +153,10 @@ def is_setup(name, named):
 def time_jobs(runs, jobs_by_run, named):
     table = {}
     for run in runs:
-        for job in jobs_by_run[run["databaseId"]]:
+        for job in jobs_by_run[run["id"]]:
             if job.get("conclusion") in LEFT_OUT or not job.get("started_at") or not job.get("completed_at"):
                 continue
-            key = (run["workflowDatabaseId"], run["workflowName"], job["name"])
+            key = (run["workflow_id"], run["name"], job["name"])
             row = table.setdefault(key, {"wait": [], "setup": [], "work": [], "total": [], "steps": {}})
             total = seconds(job["started_at"], job["completed_at"])
             setup = 0
@@ -131,40 +189,53 @@ def time_jobs(runs, jobs_by_run, named):
 
 
 
-
-def time_pr_results(runs):
+def pr_batches(runs):
     by_commit = {}
     for run in runs:
-        if run["event"] == "pull_request":
-            by_commit.setdefault(run["headSha"], []).append(run)
-    spans = []
+        if run["event"] in PR_EVENTS:
+            by_commit.setdefault(run["head_sha"], []).append(run)
+    batches = []
     for same in by_commit.values():
-        start = end = None
-        seen = set()
-        for run in sorted(same, key=lambda r: when(r["createdAt"])):
-            if end and (when(run["createdAt"]) > when(end) or run["workflowDatabaseId"] in seen):
-                spans.append(seconds(start, end))
-                start, seen = None, set()
-            seen.add(run["workflowDatabaseId"])
-            if start is None:
-                start, end = run["createdAt"], run["updatedAt"]
-            else:
-                end = max(end, run["updatedAt"], key=when)
-        spans.append(seconds(start, end))
-    if not spans:
-        return {"results": 0}
-    return {"results": len(spans), **spread(spans)}
+        batch, end = [], None
+        for run in sorted(same, key=lambda r: when(r["created_at"])):
+            if batch and (when(run["created_at"]) > when(end) or run["workflow_id"] in {r["workflow_id"] for r in batch}):
+                batches.append(batch)
+                batch = []
+            end = max(end, run["updated_at"], key=when) if batch else run["updated_at"]
+            batch.append(run)
+        batches.append(batch)
+    return batches
+
+
+def time_pr_results(runs, jobs_by_run, required, no_result):
+    batches = [b for b in pr_batches(runs) if b[0]["head_sha"] not in no_result]
+    timed = required & {job["name"] for b in batches for run in b for job in jobs_by_run[run["id"]]}
+    spans = []
+    for batch in batches:
+        jobs = [job for run in batch for job in jobs_by_run[run["id"]] if job.get("completed_at")]
+        if required:
+            jobs = [job for job in jobs if job["name"] in timed]
+            if not timed or {job["name"] for job in jobs} != timed:
+                continue
+        if jobs:
+            spans.append(seconds(batch[0]["created_at"], max((job["completed_at"] for job in jobs), key=when)))
+    return {
+        "results": len(spans),
+        **(spread(spans) if spans else {}),
+        "required": sorted(required),
+        "untimed": sorted(required - timed),
+    }
 
 
 def list_reruns(repo, runs):
     reruns = []
     for run in runs:
-        if run["attempt"] > 1:
-            first = jobs_of(repo, f"{run['databaseId']}/attempts/1", f"list the first attempt of run {run['databaseId']}")
+        if run["run_attempt"] > 1:
+            first = jobs_of(repo, f"{run['id']}/attempts/1", f"list the first attempt of run {run['id']}")
             reruns.append({
-                "run": run["databaseId"],
-                "workflow": run["workflowName"],
-                "attempts": run["attempt"],
+                "run": run["id"],
+                "workflow": run["name"],
+                "attempts": run["run_attempt"],
                 "conclusion": run["conclusion"],
                 "failed_first": [job["name"] for job in first if job.get("conclusion") == "failure"],
             })
@@ -174,19 +245,31 @@ def list_reruns(repo, runs):
 def main():
     parser = argparse.ArgumentParser(description="Time a repo's GitHub Actions runs.")
     parser.add_argument("repo")
+    parser.add_argument("--rules", metavar="FILE")
+    parser.add_argument("--protection", metavar="FILE")
     parser.add_argument("--setup", action="append", default=[], metavar="STEP")
     args = parser.parse_args()
 
-    runs = gh("list runs", "run", "list", "-R", args.repo, "-L", str(RUNS), "--status", "completed", "--json", RUN_FIELDS)
-    jobs_by_run = {run["databaseId"]: jobs_of(args.repo, run["databaseId"], f"list the jobs of run {run['databaseId']}") for run in runs}
-    dates = sorted(run["createdAt"][:10] for run in runs)
+    required = required_checks(args.rules, args.protection)
+    runs, no_result, workflows = [], set(), 0
+    for found in side_by_side(lambda w: newest_runs(args.repo, w), workflows_of(args.repo)):
+        kept = [run for run in found if run["conclusion"] in FINISHED][:PER_WORKFLOW]
+        runs += kept
+        workflows += bool(kept)
+        no_result |= {run["head_sha"] for run in found if run["event"] in PR_EVENTS and (run["conclusion"] in CUT_SHORT or run["run_attempt"] > 1)}
+    jobs_by_run = dict(zip(
+        [run["id"] for run in runs],
+        side_by_side(lambda run: jobs_of(args.repo, run["id"], f"list the jobs of run {run['id']}"), runs),
+    ))
+    dates = sorted(run["created_at"][:10] for run in runs)
     print(json.dumps({
         "repo": args.repo,
-        "asked": RUNS,
+        "per_workflow": PER_WORKFLOW,
+        "workflows": workflows,
         "runs": len(runs),
         "from": dates[0] if dates else None,
         "to": dates[-1] if dates else None,
-        "pr_result": time_pr_results(runs),
+        "pr_result": time_pr_results(runs, jobs_by_run, required, no_result),
         "jobs": time_jobs(runs, jobs_by_run, set(args.setup)),
         "reruns": list_reruns(args.repo, runs),
     }, indent=2))
