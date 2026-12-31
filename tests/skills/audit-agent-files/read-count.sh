@@ -8,8 +8,7 @@ RC="$here/../../../skills/audit-agent-files/scripts/read_count.py"
 # prompt, then one Read of each path.
 rc_claude() {
   local f="$1" cwd="$2"; shift 2
-  mkdir -p "$(dirname "$f")"
-  jq -nc --arg cwd "$cwd" '{type: "user", cwd: $cwd, message: {role: "user", content: "read the docs"}}' > "$f"
+  claude_chat "$f" "$cwd" "read the docs"
   local p
   for p in "$@"; do
     jq -nc --arg cwd "$cwd" --arg p "$p" '{type: "assistant", cwd: $cwd, message: {role: "assistant", content: [{type: "tool_use", name: "Read", input: {file_path: $p}}]}}' >> "$f"
@@ -20,18 +19,13 @@ rc_claude() {
 # each command through exec_command, in <cwd>.
 rc_codex() {
   local id="$1" cwd="$2"; shift 2
-  local d="$HOME/.codex/sessions/$(date +%Y/%m/%d)"; mkdir -p "$d"
-  local f="$d/rollout-2026-12-04T10-00-00-$id.jsonl"
-  jq -nc --arg id "$id" --arg cwd "$cwd" '{type: "session_meta", payload: {id: $id, cwd: $cwd, timestamp: "2026-12-04T10:00:00Z", source: "cli"}}' > "$f"
-  jq -nc '{type: "response_item", payload: {type: "message", role: "user", content: [{type: "input_text", text: "read the docs"}]}}' >> "$f"
+  local f; f="$(codex_log "$id")"
+  codex_chat "$id" "$cwd" "read the docs"
   local c
   for c in "$@"; do
     jq -nc --arg c "$c" --arg cwd "$cwd" '{type: "response_item", payload: {type: "function_call", name: "exec_command", arguments: ({cmd: $c, workdir: $cwd} | tojson)}}' >> "$f"
   done
 }
-
-# rc_old <file>: set the file's mtime 40 days back.
-rc_old() { python3 -c 'import os,sys,time; t=time.time()-40*86400; os.utime(sys.argv[1],(t,t))' "$1"; }
 
 # rc_reads <path>: the reads of one file in the last output.
 rc_reads() { printf '%s' "$out" | jq -r --arg p "$1" '.files[] | select(.path == $p) | .reads'; }
@@ -41,7 +35,7 @@ rc_reads() { printf '%s' "$out" | jq -r --arg p "$1" '.files[] | select(.path ==
 rc_three() {
   repo; mkdir -p docs; printf 'A.\n' > docs/a.md; git add docs; git commit -qm docs
   rc_claude "$HOME/.claude/projects/-repo/s1.jsonl" "$R" "$R/docs/a.md"
-  rc_claude "$HOME/.claude/projects/-repo/s2.jsonl" "$R" "$R/docs/a.md"; rc_old "$HOME/.claude/projects/-repo/s2.jsonl"
+  rc_claude "$HOME/.claude/projects/-repo/s2.jsonl" "$R" "$R/docs/a.md"; aged "$HOME/.claude/projects/-repo/s2.jsonl" 40
   rc_codex c1 "$R" "cat docs/a.md"
   agy_chat "$HOME/.gemini/antigravity-cli/conversations/a1.db" "$R" "read the docs" "done"
   agy_call "$HOME/.gemini/antigravity-cli/conversations/a1.db" read_file "{\"Path\":\"$R/docs/a.md\"}"
@@ -106,7 +100,7 @@ t_rc_skill_runs() {
   rc_claude "$p/c2.jsonl" "$R"
   jq -nc --arg cwd "$R" '{type: "assistant", cwd: $cwd, message: {role: "assistant", content: [{type: "tool_use", name: "Skill", input: {skill: "demo"}}]}}' >> "$p/c2.jsonl"
   rc_codex x1 "$R"
-  jq -nc '{type: "response_item", payload: {type: "message", role: "user", content: [{type: "input_text", text: "$demo tidy the notes"}]}}' >> "$HOME/.codex/sessions/$(date +%Y/%m/%d)/rollout-2026-12-04T10-00-00-x1.jsonl"
+  jq -nc '{type: "response_item", payload: {type: "message", role: "user", content: [{type: "input_text", text: "$demo tidy the notes"}]}}' >> "$(codex_log x1)"
   rc_codex x2 "$R" "cat skills/demo/SKILL.md"
   agy_chat "$HOME/.gemini/antigravity-cli/conversations/a1.db" "$R" "run the demo" "done"
   agy_call "$HOME/.gemini/antigravity-cli/conversations/a1.db" read_file "{\"Path\":\"$R/skills/demo/SKILL.md\"}"
@@ -135,7 +129,7 @@ t_rc_codex_exec() {
   repo; mkdir -p docs; for f in a b c; do printf '%s\n' "$f" > "docs/$f.md"; done; git add docs; git commit -qm docs
   rc_codex x1 "$R"
   local js='const r = await tools.web__run({q:"x"}); const a = await tools.exec_command({cmd:"cat docs/a.md",workdir:"'"$R"'",max_output_tokens:100}); const b = await tools.exec_command({"cmd":"head -n 2 docs/b.md"}); text(a.output);'
-  jq -nc --arg js "$js" '{type: "response_item", payload: {type: "custom_tool_call", name: "exec", input: $js}}' >> "$HOME/.codex/sessions/$(date +%Y/%m/%d)/rollout-2026-12-04T10-00-00-x1.jsonl"
+  jq -nc --arg js "$js" '{type: "response_item", payload: {type: "custom_tool_call", name: "exec", input: $js}}' >> "$(codex_log x1)"
   # When
   run python3 "$RC" --root "$R"
   # Then
