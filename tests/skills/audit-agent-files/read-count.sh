@@ -1,8 +1,8 @@
-# read-count.sh: the cases for the core's sessions/read_count.py.
+# read-count.sh: the cases for audit-agent-files's read_count.py.
 # tests/run.sh sources this file after lib.sh and runs its cases.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-RC="$here/../../../core/sessions/read_count.py"
+RC="$here/../../../skills/audit-agent-files/scripts/read_count.py"
 
 # rc_claude <session file> <cwd> <path>...: a Claude Code session with one
 # prompt, then one Read of each path.
@@ -70,8 +70,9 @@ t_rc_failed_harness() {
   rc_three
   fa_fake 'def find(scope, query):
     raise RuntimeError("boom")'
+  mkdir -p "$T/skills/audit-agent-files/scripts"; cp "$RC" "$T/skills/audit-agent-files/scripts/"
   # When
-  run python3 "$T/sessions/read_count.py" --root "$R"
+  run python3 "$T/skills/audit-agent-files/scripts/read_count.py" --root "$R"
   # Then
   eq failed '0 fake finder failed: RuntimeError: boom 3' "$code $(printf '%s' "$out" | jq -r '.harnesses[] | select(.harness == "fake") | .error') $(rc_reads docs/a.md)"
 }

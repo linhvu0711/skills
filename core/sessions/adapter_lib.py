@@ -26,8 +26,8 @@ compaction summary in a harness that has one, and a harness with none renders
 the whole session. ``uses(path)`` gives the ``Uses`` of one session log: the
 files it read, the shell commands it ran, and the skills it ran. find_all.py,
 next to this file, runs every adapter's find in one call through ``find`` and
-``installed``, and read_count.py counts every adapter's uses. ``load`` loads a sibling
-module by its path, and ``injected`` says whether a user message starts with
+``installed``, and skills/audit-agent-files/scripts/read_count.py counts every
+adapter's uses. ``load`` loads a sibling module by its path, and ``injected`` says whether a user message starts with
 one of a harness's markers.
 """
 

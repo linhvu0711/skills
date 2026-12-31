@@ -414,7 +414,7 @@ A merged PR whose lines a later fix or revert commit changed. `git blame` on the
 _Avoid_: regression, bug (too broad)
 
 **Session adapter**:
-The scripts in `core/sessions/<harness>/` that find, extract, and read the uses of one harness's sessions: the files a session read, the shell commands it ran, and the skills it ran. `core/sessions/find_all.py` runs every adapter's find in one call, and `core/sessions/read_count.py` counts the uses.
+The scripts in `core/sessions/<harness>/` that find, extract, and read the uses of one harness's sessions: the files a session read, the shell commands it ran, and the skills it ran. `core/sessions/find_all.py` runs every adapter's find in one call, and `skills/audit-agent-files/scripts/read_count.py` counts the uses.
 _Avoid_: translator, parser
 
 ## File sweep

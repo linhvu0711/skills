@@ -430,11 +430,11 @@ fa_home() {
   printf '{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"add the flag"}]}}\n' >> "$d/rollout-2026-10-01T10-00-00-c1.jsonl"
 }
 
-# fa_fake <find source>: a copy of the sessions folder at $T/sessions with one
-# more harness, `fake`, whose adapter defines `find(scope, query)` with this
-# source. The find-all and read-count tests both build one.
+# fa_fake <find source>: a copy of the sessions folder at $T/core/sessions with
+# one more harness, `fake`, whose adapter defines `find(scope, query)` with
+# this source. The find-all and read-count tests both build one.
 fa_fake() {
-  cp -R "$tests_dir/../core/sessions" "$T/sessions"; mkdir -p "$T/sessions/fake"
+  mkdir -p "$T/core"; cp -R "$tests_dir/../core/sessions" "$T/core/sessions"; mkdir -p "$T/core/sessions/fake"
   {
     cat <<'EOF'
 import os, sys, time
@@ -444,7 +444,7 @@ import adapter_lib as lib
 EOF
     printf '%s\n' "$1"
     printf '%s\n' 'HARNESS = lib.Harness(name="fake", label="Fake", data=[here], find=find, extract=lambda path, options: "", uses=lambda path: lib.Uses([], [], set()), skill_dirs=[])'
-  } > "$T/sessions/fake/adapter.py"
+  } > "$T/core/sessions/fake/adapter.py"
 }
 
 # days_ago <n>: the local date n days back, YYYY-MM-DD.

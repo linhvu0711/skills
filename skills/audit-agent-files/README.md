@@ -23,7 +23,7 @@ Then it asks about the rows that need you through [grill](../grill/), prints one
 
 ## Needs
 
-- `python3` and `git`, for the read count in [read_count.py](../../core/sessions/read_count.py).
+- `python3` and `git`, for the read count in [read_count.py](scripts/read_count.py).
 - Session logs of at least one harness: Claude Code, Codex, or Antigravity.
 - `gh`, signed in, for the tickets. Without it the run stops at the change list.
 - An agent that can start subagents, for `text-judge`, which reads about ten files at a time.

@@ -142,9 +142,9 @@ t_fa_finder_runs_once() {
     return [lib.session_row("fake", id="f1", cwd="/p/app", title="hi", first_prompt="hi", prompts=1, score=0,
                             path=os.path.join(here, "f1"), size=0, subagents=[], active=time.time(), current=False)]'
   # When
-  run python3 "$T/sessions/find_all.py" --root /p/app
+  run python3 "$T/core/sessions/find_all.py" --root /p/app
   # Then
-  eq runs "1 fake true f1" "$(wc -l < "$T/sessions/fake/runs" | tr -d ' ') $(harnesses | grep '^fake ')"
+  eq runs "1 fake true f1" "$(wc -l < "$T/core/sessions/fake/runs" | tr -d ' ') $(harnesses | grep '^fake ')"
 }
 
 t_fa_failed_harness() {
@@ -153,7 +153,7 @@ t_fa_failed_harness() {
   fa_fake 'def find(scope, query):
     raise RuntimeError("boom")'
   # When
-  run python3 "$T/sessions/find_all.py" --root /p/app
+  run python3 "$T/core/sessions/find_all.py" --root /p/app
   # Then
   eq result '0 {"harness":"fake","label":"Fake","installed":true,"error":"fake finder failed: RuntimeError: boom"} claude true s1' "$code $(printf '%s' "$out" | jq -c '.harnesses[] | select(.harness == "fake")') $(harnesses | grep '^claude ')"
 }

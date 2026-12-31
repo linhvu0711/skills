@@ -103,7 +103,9 @@ email_re='[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
 allowed_emails='cursoragent@cursor.com'
 # Paths a skill or a core file names in the user's repo, not in its own
 # folder, as `<skill folder or core folder> <path>`, one per line.
-allowed_paths='skills/embed-source scripts/sync-repos.sh'
+allowed_paths='skills/audit-agent-files scripts/check.sh
+skills/audit-agent-files scripts/hook-lines.sh
+skills/embed-source scripts/sync-repos.sh'
 
 staged=0; msg=""; paths=()
 while [ $# -gt 0 ]; do

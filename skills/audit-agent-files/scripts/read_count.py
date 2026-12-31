@@ -38,13 +38,13 @@ import shlex
 import subprocess
 import sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-# `python3 -I` leaves the script's folder off sys.path, so it goes on it here.
-sys.path.insert(0, HERE)
+CORE = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "core")
+SESSIONS = os.path.join(CORE, "sessions")
+sys.path.insert(0, SESSIONS)
 import adapter_lib as lib  # noqa: E402  # adapter_lib imports only after the sys.path line above
 
-find_all = lib.load("find_all", os.path.join(HERE, "find_all.py"))
-CHECKOUT = os.path.join(HERE, "..", "git", "checkout.sh")
+find_all = lib.load("find_all", os.path.join(SESSIONS, "find_all.py"))
+CHECKOUT = os.path.join(CORE, "git", "checkout.sh")
 
 WINDOW_DAYS = 30
 SPLIT = ("\n", "&&", "||", ";", "|")
