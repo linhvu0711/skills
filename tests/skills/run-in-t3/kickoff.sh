@@ -376,6 +376,20 @@ t_kt_rate_writes() {
     "$out|$(kt_store 16)"
 }
 
+t_kt_rate_no_model() {
+  # Given: the call that writes #16's rating, with a flag that picks a model
+  kt_setup found
+  : > "$FAKE_GH/issue-comment.json"
+  local flag
+  for flag in --model --effort; do
+    # When
+    kt_go rate acme/app 16 "$flag" high --unknowns low "one file" --stakes high "a saved file format"
+    # Then
+    eq "$flag exit, stop, store" "64|stop: $flag needs a value, with route, thread, or text|{\"16\":[]}" \
+      "$code|$(grep -m1 '^stop:' <<<"$err")|$(kt_store 16)"
+  done
+}
+
 t_kt_label_size() {
   # Given: #16 "Old idea" with no label
   kt_setup found
@@ -458,7 +472,7 @@ cases=(
   "route gives each issue its step|t_kt_route_steps"
   "a grouped thread takes the highest level|t_kt_grouped_level"
   "a grouped thread of total size L takes the hardest tier|t_kt_grouped_total_l"
-  "a bug thread is triage at medium|t_kt_bug_thread"
+  "a bug thread is triage at high|t_kt_bug_thread"
   "a PR thread names the PR|t_kt_pr_thread"
   "a size S thread is ship at medium|t_kt_ship_thread"
   "tickets of one epic go as a run|t_kt_run_of_epic"
@@ -478,6 +492,7 @@ cases=(
   "a picked step beats the size label|t_kt_pick_thread"
   "a yes writes its label through the writer|t_kt_label_writes"
   "rate writes the rating through the writer|t_kt_rate_writes"
+  "rate takes no model and no effort|t_kt_rate_no_model"
   "a ship yes writes its size label|t_kt_label_size"
   "a bad value stops once with the Router's message|t_kt_bad_value"
   "a size with no ship answer stops at the Router|t_kt_size_alone"

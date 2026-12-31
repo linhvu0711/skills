@@ -92,7 +92,7 @@ while [ $# -gt 0 ]; do
       mode="$2"; shift 2 ;;
     --on) [ "$cmd" = thread ] && [ -n "${2:-}" ] || die_usage "$usage" "--on needs a PR number, a PR URL, or a branch name, with thread"; on="$2"; shift 2 ;;
     --harness) one_of 'route|thread|text' "$cmd" && [ -n "${2:-}" ] || die_usage "$usage" "--harness needs a name, with route, thread, or text"; harness="$2"; router_flags+=("$1" "$2"); shift 2 ;;
-    --model|--effort) [ "$cmd" != label ] && [ -n "${2:-}" ] || die_usage "$usage" "$1 needs a value, with route, thread, or text"; router_flags+=("$1" "$2"); shift 2 ;;
+    --model|--effort) one_of 'route|thread|text' "$cmd" && [ -n "${2:-}" ] || die_usage "$usage" "$1 needs a value, with route, thread, or text"; router_flags+=("$1" "$2"); shift 2 ;;
     # The flags that give the Router one input for one issue, each as
     # --<flag> <n>=<value>: kickoff passes each on as given, and the Router
     # checks the value. A new one is a name in this pattern.
