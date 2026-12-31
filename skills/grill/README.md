@@ -6,6 +6,8 @@ An interview that sharpens a plan or a design, one question at a time, and settl
 
 You have a plan with decisions still open, and you want them found and settled before anyone builds. Type `/grill` or say "grill me on this". `/grill #12` starts from a GitHub issue, most often a seed that [capture](../capture/) filed. A plain design chat does not start it; you have to ask.
 
+In T3 Code, typing it moves the chat to the model of this job's tier, [tier 4](../../core/subagents/model-tiers.md), and starts there with no word from you. The chat stays on that model when the job ends. Add `--here`, as in `/grill --here #12`, to keep the chat's model.
+
 ## What you get
 
 One question per message, each with its options and a recommended pick (the clean, long-term option, with any quick fix shown as a labelled fallback), until you agree the plan is understood. Each question explains the problem in plain words, with a small example when the idea is not obvious, and puts the code it rests on in a last `Seen:` line. Each question also comes with a picture that puts its options side by side, with one real example each. T3 Code shows it in the chat, between the question and its options, and other hosts open it in your browser. After you answer, the next message starts with a short `Got it:` line that repeats your pick, then the next question. New terms get a glossary entry, and a decision that is hard to reverse, surprising, and the result of a real trade-off gets an ADR. No doc file changes while you talk.

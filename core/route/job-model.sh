@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # job-model.sh: the model and effort a main job runs on, and the one place
-# that knows each job's tier. The Router asks it for each thread
-# to start.
+# that knows each job's tier. The Router asks it for a thread to start, and
+# ../launch/move-chat.md for a skill typed in a chat.
 #
 # Usage: job-model.sh <harness> <step> [--size XS|S|M|L|XL|XXL] [--difficulty easy|medium|hard]
 #

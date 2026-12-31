@@ -6,6 +6,8 @@ Does a task issue for you: work in a platform outside the repo, such as making a
 
 An issue has the `manual` label, and you want the agent to do it. Type `/complete-task #16` (`$complete-task #16` in Codex), and the agent says what the task is, then starts at once. [run-in-t3](../run-in-t3/) starts it the same way. [ship-set](../ship-set/) starts it as `/complete-task --ready #16`: the thread posts the same message, ending `Send go when you are free.`, and waits for your `go`. Orchestrate runs one task at a time on this Mac.
 
+In T3 Code, typing it moves the chat to the model of this job's tier, [tier 3](../../core/subagents/model-tiers.md), and starts there with no word from you. The chat stays on that model when the job ends. Add `--here`, as in `/complete-task --here #16`, to keep the chat's model.
+
 ## What you get
 
 First, one message says what the task is: what will exist at the end, where, which steps are yours, what to have near you, and about how long it takes.

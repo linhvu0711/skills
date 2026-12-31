@@ -10,10 +10,15 @@ You own one PR until it is ready. The reviewers are the review tools on the PR, 
 
 `scripts/` holds two: `ready.sh`, the readiness module, and `restack.sh`; each prints its usage with no arguments. Each shell command names its folder, since one shell call's folder may not carry to the next: git runs as `git -C "$WT" …`, and `gh` or a test as `cd "$WT" && …`.
 
+## Model
+
+First, before you read anything else, follow `../../core/launch/move-chat.md` with the skill `ready-pr`. In T3 it can move this chat to the model of this job and end the turn; the job then starts again by itself, with `--here`. `--here` right after the skill's name keeps the chat's model.
+
 ## Forms
 
 - `/ready-pr <pr-url|number>`: that PR.
 - `/ready-pr`: the PR of the current branch.
+- `/ready-pr --here <any of these>`: the same, on this chat's model. A thread that a skill starts gets it.
 - `/ready-pr <pr> --leave-above`: a caller's form, from a caller that owns the PRs stacked on this one: step 5 runs no `restack.sh`, and the PRs above stay where they are.
 
 ## Steps
