@@ -33,10 +33,10 @@ def page_review(parts):
     rv["blast"] = {k: blast.get(b, "") for k, b in
                    [("dependency", "Dependency"), ("schema", "Schema"), ("api", "API"), ("config", "Config"), ("ci", "CI")]}
     rv["blast"]["touches"] = blast.get("Touches", [])
-    rv["risks"] = [{"belief": r["belief"], "ifWrong": r["ifWrong"], "proved": r["proved"]} for r in parts.get("Risks", [])]
-    rv["choices"] = [{"ref": c["ref"], "text": c["text"]} for c in parts.get("Choices", [])]
+    rv["risks"] = [pick(r, ("belief", "ifWrong", "proved")) for r in parts.get("Risks", [])]
+    rv["choices"] = [pick(c, ("ref", "text")) for c in parts.get("Choices", [])]
     rv["works"] = [w["text"] for w in parts.get("Works when", [])]
-    rv["newTests"] = [{"file": t["file"], "name": t["name"], "harm": t["harm"]} for t in parts.get("New tests", [])]
+    rv["newTests"] = [pick(t, ("file", "name", "harm")) for t in parts.get("New tests", [])]
     return rv
 
 
@@ -45,9 +45,7 @@ def page_maps(maps):
     for m in maps:
         if m["none"]:
             continue
-        parts = [{"ref": p["ref"], "name": p["name"], "job": p["job"], "change": p["change"], "group": p["group"],
-                  "kind": p["kind"], "at": p["at"], "x": p["x"], "y": p["y"]}
-                 for p in m["parts"]]
+        parts = [pick(p, ("ref", "name", "job", "change", "group", "kind", "at", "x", "y")) for p in m["parts"]]
         flows = [pick(f, ("from", "to", "label", "change")) for f in m["flows"]]
         got.append({"area": m["area"], "parts": parts, "flows": flows})
     return got
@@ -79,7 +77,7 @@ def page_data(plan):
     issue = {"size": plan["size"], "kind": plan["kind"]}
     if number:
         issue = {"number": number, "url": f"https://github.com/{facts.get('repo', '')}/issues/{number}", **issue}
-    proof = [{k: r[k] for k in ("line", "test", "walk", "video", "artifact")} for r in plan["proof"]]
+    proof = [pick(r, ("line", "test", "walk", "video", "artifact")) for r in plan["proof"]]
     gates = plan["gates"]
     data = {"title": plan["title"], "issue": issue, "date": plan["date"], "review": page_review(parts),
             "forks": [pick(c["fork"], ("question", "pick")) for c in parts.get("Choices", []) if c["fork"]],
@@ -89,7 +87,7 @@ def page_data(plan):
             "walks": [page_walk(w) for w in plan["walks"]], "videos": [page_video(v) for v in plan["videos"]],
             "gates": {"slice": gates.get("slice done", ""), "task": gates.get("task done", "")},
             "decided": [pick(d, ("what", "why")) for d in plan["decided"]], "out": plan["out"],
-            "files": [{k: f[k] for k in ("path", "from", "change", "generated", "slices", "note")} for f in plan["files"]]}
+            "files": [pick(f, ("path", "from", "change", "generated", "slices", "note")) for f in plan["files"]]}
     if plan["perf"] is not None:
         data["perf"] = pick(plan["perf"], ("metric", "command", "before", "pass rule"))
     no_map = next((m["none"] for m in plan["maps"] if m["none"]), None)

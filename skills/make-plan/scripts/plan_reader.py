@@ -375,6 +375,10 @@ def grid(cell):
     return tuple(float(x) for x in m.groups()) if m else None
 
 
+def slices_read(plan):
+    # record_problems names a slice heading or a list line the reader could not read; a check against the slices would only repeat it.
+    return not any(block == "Slices" for block, _ in plan["unread"])
+
 
 def review_problems(plan):
     reviews = plan["reviews"]
@@ -428,8 +432,7 @@ def new_test_problems(plan):
     bad = [t["line"] for t in listed if not t["file"]]
     for line in bad:
         yield f'review: a `New tests` line is not `` `<file>` "<case>": <harm> ``: {line[:60]}'
-    # A slice heading or a list line the reader could not read is named once; the match would only repeat it.
-    if bad or any(block == "Slices" for block, _ in plan["unread"]):
+    if bad or not slices_read(plan):
         return
     named = {(t["file"], t["name"]) for t in listed}
     # A delete slice's tests are old ones, or a search.
@@ -449,8 +452,7 @@ def file_problems(plan):
     if not plan["files"]:
         yield "file changes: no file row"
         return
-    # A slice heading the reader could not read is named once by record_problems; its slice refs would only repeat it.
-    check_slices = not any(block == "Slices" for block, _ in plan["unread"])
+    check_slices = slices_read(plan)
     slices = {s["n"]: s for s in plan["slices"]}
     seen = set()
     for f in plan["files"]:
@@ -535,13 +537,14 @@ def map_problems(blocks):
         for t in b["bad"]["flows"]:
             yield f"{name}: a flow line is not `- M1 → M2: what moves (change)`: {t[:60]}"
         for f in b["flows"]:
+            flow = f"{name}: flow {f['from']} → {f['to']}"
             for end in (f["from"], f["to"]):
                 if end not in refs:
-                    yield f"{name}: flow {f['from']} → {f['to']} names {end}, which is not a part of this map"
+                    yield f"{flow} names {end}, which is not a part of this map"
             if not f["label"] or re.fullmatch(r"imports?", f["label"].strip(), re.I):
-                yield f"{name}: flow {f['from']} → {f['to']} must name what moves, not `{f['label']}`"
+                yield f"{flow} must name what moves, not `{f['label']}`"
             elif len(f["label"].strip()) > LABEL_MAX:
-                yield f"{name}: flow {f['from']} → {f['to']} label is {len(f['label'].strip())} characters, the limit is {LABEL_MAX}"
+                yield f"{flow} label is {len(f['label'].strip())} characters, the limit is {LABEL_MAX}"
             if f["change"] != "same":
                 touched.update((f["from"], f["to"]))
         for ref, p in refs.items():
