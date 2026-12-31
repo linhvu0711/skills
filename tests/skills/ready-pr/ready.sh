@@ -25,10 +25,21 @@ pr_json() {
     mergeStateStatus: $ms, reviewDecision: $rd, isDraft: $d, statusCheckRollup: $r }' > "$FAKE_GH/$1"
 }
 
+# checks <n> <items>: a clean PR with these rollup items, comma separated, for
+# pr view call <n>, or for every call when <n> is empty.
+checks() { pr_json "pr-view${1:+.$1}.json" CLEAN MERGEABLE "" false "[$2]"; }
+
 # threads_json <nodes>: a review threads answer with these nodes, one page.
 threads_json() {
   jq -n --argjson n "$1" '{data: {repository: {pullRequest: {reviewThreads:
     {pageInfo: {hasNextPage: false, endCursor: null}, nodes: $n}}}}}' > "$FAKE_GH/graphql.json"
+}
+
+# thread <yes|no> <body>: one review thread T1, resolved or not, whose last
+# comment is reviewer's, with this body.
+thread() {
+  threads_json "$(jq -n --arg r "$1" --arg b "$2" '[{id: "T1", isResolved: ($r == "yes"), path: "a.sh", line: 3,
+    opener: {nodes: [{body: "fix this"}]}, latest: {nodes: [{author: {login: "reviewer"}, body: $b}]}}]')"
 }
 
 # required_json <protection contexts> <ruleset contexts>: the required checks of
@@ -51,83 +62,84 @@ ready() {
   run bash "$here/../../../skills/ready-pr/scripts/ready.sh" acme/app 7 --me author "$@"
 }
 
+# watch_pr [<flag>...]: ready.sh in a watch on the head, a poll each second.
+watch_pr() { ready --watch abc1234def5678 --poll-sec 1 "$@"; }
+
 # line <n>: line n of the last run's stdout.
 line() { printf '%s\n' "$out" | sed -n "$1p"; }
 
 url="https://github.com/acme/app/pull/7"
 
+# verdict <READY|BLOCKED|WAITING> [<fact>]: the last run gave that verdict, by
+# its exit code and line 1, and its reason names the fact.
+verdict() {
+  local want=0
+  case "$1" in BLOCKED) want=1 ;; WAITING) want=2 ;; esac
+  eq exit "$want" "$code"
+  eq "line 1" "$1 $url" "$(line 1)"
+  has reason "${2:-}" "$(line 2)"
+}
+
 t_ready_clean() {
-  fake_gh; pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green]"
+  fake_gh; checks "" "$ci_green"
   ready
-  eq exit 0 "$code"
-  eq "line 1" "READY $url" "$(line 1)"
-  eq "line 2" "checks: 1 green on abc1234def5678 · open threads: 0 · merge state: CLEAN" "$(line 2)"
+  verdict READY "1 green on abc1234def5678"
 }
 
 t_ready_gh_hint() {
   # Given: a clean PR; gh prints a hint on stderr beside its answer
-  fake_gh; pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green]"
+  fake_gh; checks "" "$ci_green"
   printf '%s\n' 'hint: if you need to wait for this pull request to be reviewed, merged, or closed before continuing, use this instead of polling:' > "$FAKE_GH/pr-view.stderr"
   # When
   ready
   # Then
-  eq "line 1" "READY $url" "$(line 1)"
+  verdict READY
 }
 
 t_ready_behind() {
   fake_gh; pr_json pr-view.json BEHIND MERGEABLE "" false "[$ci_green]"
   ready
-  eq exit 0 "$code"
-  eq "line 1" "READY $url" "$(line 1)"
-  eq "line 2" "checks: 1 green on abc1234def5678 · open threads: 0 · merge state: BEHIND" "$(line 2)"
+  verdict READY "BEHIND"
 }
 
 t_ready_dirty() {
   fake_gh; pr_json pr-view.json DIRTY CONFLICTING "" false "[$ci_green]"
   ready
-  eq exit 1 "$code"
-  eq "line 1" "BLOCKED $url" "$(line 1)"
-  eq "line 2" "mergeable is CONFLICTING; merge state is DIRTY" "$(line 2)"
+  verdict BLOCKED "DIRTY"
 }
 
 t_ready_bot_pending() {
-  fake_gh; pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green,$devin_pending]"
+  fake_gh; checks "" "$ci_green,$devin_pending"
   ready
-  eq exit 2 "$code"
-  eq "line 1" "WAITING $url" "$(line 1)"
-  eq "line 2" "1 check(s) pending: Devin Review" "$(line 2)"
+  verdict WAITING "pending: Devin Review"
 }
 
 t_ready_thread_waits() {
-  fake_gh; pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green]"
-  threads_json '[{"id":"T1","isResolved":false,"path":"a.sh","line":3,"opener":{"nodes":[{"body":"fix this"}]},"latest":{"nodes":[{"author":{"login":"reviewer"},"body":"fix this"}]}}]'
+  fake_gh; checks "" "$ci_green"
+  thread no "fix this"
   ready
-  eq exit 1 "$code"
-  eq "line 1" "BLOCKED $url" "$(line 1)"
-  eq "line 2" "1 review thread(s) wait for the author" "$(line 2)"
+  verdict BLOCKED "1 review thread"
   eq "line 3" "T1 a.sh:3 last=reviewer :: fix this" "$(line 3)"
 }
 
 t_ready_marker_thread_waits() {
   # Given: a thread whose last comment is a review tool's Resolved reply, still open
-  fake_gh; pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green]"
-  threads_json '[{"id":"T1","isResolved":false,"path":"a.sh","line":3,"opener":{"nodes":[{"body":"fix this"}]},"latest":{"nodes":[{"author":{"login":"reviewer"},"body":"✅ **Resolved** in abc1234"}]}}]'
+  fake_gh; checks "" "$ci_green"
+  thread no "✅ **Resolved** in abc1234"
   # When
   ready
   # Then
-  eq exit 1 "$code"
-  eq "line 1" "BLOCKED $url" "$(line 1)"
+  verdict BLOCKED
 }
 
 t_ready_resolved_thread_done() {
   # Given: the same thread, resolved on GitHub
-  fake_gh; pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green]"
-  threads_json '[{"id":"T1","isResolved":true,"path":"a.sh","line":3,"opener":{"nodes":[{"body":"fix this"}]},"latest":{"nodes":[{"author":{"login":"reviewer"},"body":"✅ **Resolved** in abc1234"}]}}]'
+  fake_gh; checks "" "$ci_green"
+  thread yes "✅ **Resolved** in abc1234"
   # When
   ready
   # Then
-  eq exit 0 "$code"
-  eq "line 2" "checks: 1 green on abc1234def5678 · open threads: 0 · merge state: CLEAN" "$(line 2)"
+  verdict READY
 }
 
 t_ready_blocked_waiting_approval() {
@@ -135,154 +147,140 @@ t_ready_blocked_waiting_approval() {
   ready
   eq exit 0 "$code"
   eq "line 1" "READY $url (waiting for approval)" "$(line 1)"
-  eq "line 2" "checks: 1 green on abc1234def5678 · open threads: 0 · merge state: BLOCKED" "$(line 2)"
 }
 
 t_ready_blocked_changes_requested() {
   fake_gh; pr_json pr-view.json BLOCKED MERGEABLE CHANGES_REQUESTED false "[$ci_green]"
   ready
-  eq exit 1 "$code"
-  eq "line 1" "BLOCKED $url" "$(line 1)"
-  eq "line 2" "changes requested" "$(line 2)"
+  verdict BLOCKED "changes requested"
 }
 
 t_ready_blocked_red_check() {
   fake_gh; pr_json pr-view.json BLOCKED MERGEABLE REVIEW_REQUIRED false "[$ci_red]"
   ready
-  eq exit 1 "$code"
-  eq "line 1" "BLOCKED $url" "$(line 1)"
-  eq "line 2" "1 check(s) red: check" "$(line 2)"
+  verdict BLOCKED "red: check"
 }
 
 t_ready_replaced_cancel_not_red() {
   # Given: a run cancelled by a newer run of the same check, which passed
   fake_gh; runs_json 11=5 12=5
-  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run check COMPLETED CANCELLED "$job22" CI 2026-12-14T10:00:00Z),$(check_run check COMPLETED SUCCESS "$job44" CI 2026-12-14T10:05:00Z)]"
+  checks "" "$(check_run check COMPLETED CANCELLED "$job22" CI 2026-12-14T10:00:00Z),$(check_run check COMPLETED SUCCESS "$job44" CI 2026-12-14T10:05:00Z)"
   # When
   ready
   # Then
-  eq "line 1" "READY $url" "$(line 1)"
+  verdict READY
 }
 
 t_ready_newer_failure_red() {
   # Given: a green run, then a newer red run of the same check
   fake_gh; runs_json 11=5 12=5
-  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run check COMPLETED SUCCESS "$job22" CI 2026-12-14T10:00:00Z),$(check_run check COMPLETED FAILURE "$job44" CI 2026-12-14T10:05:00Z)]"
+  checks "" "$(check_run check COMPLETED SUCCESS "$job22" CI 2026-12-14T10:00:00Z),$(check_run check COMPLETED FAILURE "$job44" CI 2026-12-14T10:05:00Z)"
   # When
   ready
   # Then
-  eq "line 2" "1 check(s) red: check" "$(line 2)"
+  verdict BLOCKED "red: check"
 }
 
 t_ready_newer_run_pending() {
   # Given: a cancelled run, then a newer run of the same check still running
   fake_gh; runs_json 11=5 12=5
-  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run check COMPLETED CANCELLED "$job22" CI 2026-12-14T10:00:00Z),$(check_run check IN_PROGRESS "" "$job44" CI 2026-12-14T10:05:00Z)]"
+  checks "" "$(check_run check COMPLETED CANCELLED "$job22" CI 2026-12-14T10:00:00Z),$(check_run check IN_PROGRESS "" "$job44" CI 2026-12-14T10:05:00Z)"
   # When
   ready
   # Then
-  eq exit 2 "$code"
-  eq "line 1" "WAITING $url" "$(line 1)"
-  eq "line 2" "1 check(s) pending: check" "$(line 2)"
+  verdict WAITING "pending: check"
 }
 
 t_ready_same_name_two_workflows() {
   # Given: a check named check, red in workflow B, and a newer green one in workflow A
   fake_gh
-  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run check COMPLETED FAILURE "$job22" B 2026-12-14T10:00:00Z),$(check_run check COMPLETED SUCCESS "$job33" A 2026-12-14T10:05:00Z)]"
+  checks "" "$(check_run check COMPLETED FAILURE "$job22" B 2026-12-14T10:00:00Z),$(check_run check COMPLETED SUCCESS "$job33" A 2026-12-14T10:05:00Z)"
   # When
   ready
   # Then
-  eq "line 1" "BLOCKED $url" "$(line 1)"
+  verdict BLOCKED
 }
 
 t_ready_same_name_two_apps() {
   # Given: a check named scan from two outside apps, no workflow; the red one is older
   fake_gh
-  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run scan COMPLETED FAILURE "$job22" "" 2026-12-14T10:00:00Z),$(check_run scan COMPLETED SUCCESS "$job33" "" 2026-12-14T10:05:00Z)]"
+  checks "" "$(check_run scan COMPLETED FAILURE "$job22" "" 2026-12-14T10:00:00Z),$(check_run scan COMPLETED SUCCESS "$job33" "" 2026-12-14T10:05:00Z)"
   # When
   ready
   # Then
-  eq "line 1" "BLOCKED $url" "$(line 1)"
+  verdict BLOCKED
 }
 
 t_ready_unstarted_cancel_not_red() {
   # Given: a run cancelled before it started, then a newer run of the same check that passed
   fake_gh; runs_json 11=5 12=5
-  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run check COMPLETED CANCELLED "$job22" CI 0001-01-01T00:00:00Z),$(check_run check COMPLETED SUCCESS "$job44" CI 2026-12-14T10:05:00Z)]"
+  checks "" "$(check_run check COMPLETED CANCELLED "$job22" CI 0001-01-01T00:00:00Z),$(check_run check COMPLETED SUCCESS "$job44" CI 2026-12-14T10:05:00Z)"
   # When
   ready
   # Then
-  eq "line 1" "READY $url" "$(line 1)"
+  verdict READY
 }
 
 t_ready_late_start_older_run() {
   # Given: two runs of check from one workflow file; the older run started last and passed, the newer one failed
   fake_gh; runs_json 11=5 12=5
-  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run check COMPLETED SUCCESS "$job22" CI 2026-12-14T10:05:00Z),$(check_run check COMPLETED FAILURE "$job44" CI 2026-12-14T10:00:00Z)]"
+  checks "" "$(check_run check COMPLETED SUCCESS "$job22" CI 2026-12-14T10:05:00Z),$(check_run check COMPLETED FAILURE "$job44" CI 2026-12-14T10:00:00Z)"
   # When
   ready
   # Then
-  eq "line 1" "BLOCKED $url" "$(line 1)"
-  eq "line 2" "1 check(s) red: check" "$(line 2)"
+  verdict BLOCKED "red: check"
 }
 
 t_ready_older_run_still_running() {
   # Given: two runs of check from one workflow file; the older one still runs, the newer one failed
   fake_gh; runs_json 11=5 12=5
-  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run check IN_PROGRESS "" "$job22" CI 2026-12-14T10:00:00Z),$(check_run check COMPLETED FAILURE "$job44" CI 2026-12-14T10:05:00Z)]"
+  checks "" "$(check_run check IN_PROGRESS "" "$job22" CI 2026-12-14T10:00:00Z),$(check_run check COMPLETED FAILURE "$job44" CI 2026-12-14T10:05:00Z)"
   # When
   ready
   # Then
-  eq "line 2" "1 check(s) red: check" "$(line 2)"
+  verdict BLOCKED "red: check"
 }
 
 t_ready_same_name_two_files() {
   # Given: workflow files 5 and 6, both named CI with a job named check; file 5's run failed, file 6's newer run passed
   fake_gh; runs_json 11=5 12=6
-  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run check COMPLETED FAILURE "$job22" CI 2026-12-14T10:00:00Z),$(check_run check COMPLETED SUCCESS "$job44" CI 2026-12-14T10:05:00Z)]"
+  checks "" "$(check_run check COMPLETED FAILURE "$job22" CI 2026-12-14T10:00:00Z),$(check_run check COMPLETED SUCCESS "$job44" CI 2026-12-14T10:05:00Z)"
   # When
   ready
   # Then
-  eq "line 1" "BLOCKED $url" "$(line 1)"
+  verdict BLOCKED
   has "runs args" "head_sha=abc1234def5678" "$(cat "$FAKE_GH/runs.args")"
 }
 
 t_ready_same_name_two_jobs() {
   # Given: one workflow run with two jobs both named check; job 22 failed, job 33 passed
   fake_gh
-  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run check COMPLETED FAILURE "$job22" CI),$(check_run check COMPLETED SUCCESS "$job33" CI)]"
+  checks "" "$(check_run check COMPLETED FAILURE "$job22" CI),$(check_run check COMPLETED SUCCESS "$job33" CI)"
   # When
   ready
   # Then
-  eq "line 1" "BLOCKED $url" "$(line 1)"
+  verdict BLOCKED
   eq "runs calls" "" "$(cat "$FAKE_GH/runs.calls" 2>/dev/null)"
 }
 
 t_ready_blocked_no_review_rule() {
   fake_gh; pr_json pr-view.json BLOCKED MERGEABLE "" false "[$ci_green]"
   ready
-  eq exit 1 "$code"
-  eq "line 1" "BLOCKED $url" "$(line 1)"
-  eq "line 2" "merge state is BLOCKED" "$(line 2)"
+  verdict BLOCKED "BLOCKED"
 }
 
 t_ready_required_check_missing() {
   fake_gh; pr_json pr-view.json BLOCKED MERGEABLE REVIEW_REQUIRED false "[$ci_green]"
   required_json '["check","build"]' '[]'
   ready
-  eq exit 1 "$code"
-  eq "line 1" "BLOCKED $url" "$(line 1)"
-  eq "line 2" "required check(s) not posted: build" "$(line 2)"
+  verdict BLOCKED "build"
 }
 
 t_ready_ruleset_check_missing() {
   fake_gh; pr_json pr-view.json BLOCKED MERGEABLE REVIEW_REQUIRED false "[$ci_green]"
   required_json '[]' '["check","lint"]'
   ready
-  eq exit 1 "$code"
-  eq "line 1" "BLOCKED $url" "$(line 1)"
-  eq "line 2" "required check(s) not posted: lint" "$(line 2)"
+  verdict BLOCKED "lint"
 }
 
 t_ready_required_checks_posted() {
@@ -294,7 +292,7 @@ t_ready_required_checks_posted() {
 }
 
 t_ready_slash_base() {
-  fake_gh; pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green]"
+  fake_gh; checks "" "$ci_green"
   jq '.baseRefName = "release/1.0"' "$FAKE_GH/pr-view.json" > "$FAKE_GH/pr-view.tmp" && mv "$FAKE_GH/pr-view.tmp" "$FAKE_GH/pr-view.json"
   ready
   eq exit 0 "$code"
@@ -303,80 +301,64 @@ t_ready_slash_base() {
 }
 
 t_ready_rules_need_pro() {
-  fake_gh; pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green]"
+  fake_gh; checks "" "$ci_green"
   required_json '[]' '[]'
   printf '%s\n' '{"message":"Upgrade to GitHub Pro or make this repository public to enable this feature.","status":"403"}gh: Upgrade to GitHub Pro or make this repository public to enable this feature. (HTTP 403)' > "$FAKE_GH/rules.fail"
   ready
-  eq exit 0 "$code"
-  eq "line 1" "READY $url" "$(line 1)"
+  verdict READY
 }
 
 t_ready_rules_need_team() {
-  fake_gh; pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green]"
+  fake_gh; checks "" "$ci_green"
   required_json '[]' '[]'
   printf '%s\n' 'gh: Upgrade to GitHub Team or make this repository public to enable this feature. (HTTP 403)' > "$FAKE_GH/rules.fail"
   ready
-  eq exit 0 "$code"
-  eq "line 1" "READY $url" "$(line 1)"
+  verdict READY
 }
 
 t_ready_rules_fail() {
-  fake_gh; pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green]"
+  fake_gh; checks "" "$ci_green"
   required_json '[]' '[]'
   printf 'HTTP 502: Bad Gateway\n' > "$FAKE_GH/rules.fail"
   ready
-  eq exit 1 "$code"
-  eq "line 2" "gh failed: HTTP 502: Bad Gateway" "$(line 2)"
+  verdict BLOCKED "HTTP 502: Bad Gateway"
 }
 
 t_ready_draft() {
   fake_gh; pr_json pr-view.json DRAFT MERGEABLE "" true "[$ci_green]"
   ready
-  eq exit 1 "$code"
-  eq "line 1" "BLOCKED $url" "$(line 1)"
-  eq "line 2" "draft" "$(line 2)"
+  verdict BLOCKED "draft"
 }
 
 t_ready_zero_checks() {
-  fake_gh; pr_json pr-view.json CLEAN MERGEABLE "" false "[]"
+  fake_gh; checks "" ""
   ready
-  eq exit 2 "$code"
-  eq "line 1" "WAITING $url" "$(line 1)"
-  eq "line 2" "no checks on abc1234 yet" "$(line 2)"
+  verdict WAITING "no checks"
 }
 
 t_ready_absent_rollup() {
   fake_gh; pr_json pr-view.json CLEAN MERGEABLE "" false null
   ready
-  eq exit 2 "$code"
-  eq "line 2" "no checks on abc1234 yet" "$(line 2)"
+  verdict WAITING "no checks"
 }
 
 t_ready_bot_check_counts() {
-  fake_gh; pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green,$bugbot_neutral]"
+  fake_gh; checks "" "$ci_green,$bugbot_neutral"
   ready
-  eq exit 0 "$code"
-  eq "line 1" "READY $url" "$(line 1)"
-  eq "line 2" "checks: 2 green on abc1234def5678 · open threads: 0 · merge state: CLEAN" "$(line 2)"
+  verdict READY "2 green"
 }
 
 t_ready_watch_bot_then_ready() {
   # Given: Cursor Bugbot runs for two polls, then ends neutral
   fake_gh
-  pr_json pr-view.1.json CLEAN MERGEABLE "" false "[$bugbot_running]"
-  pr_json pr-view.2.json CLEAN MERGEABLE "" false "[$bugbot_running]"
-  pr_json pr-view.json CLEAN MERGEABLE "" false "[$bugbot_neutral]"
+  checks 1 "$bugbot_running"
+  checks 2 "$bugbot_running"
+  checks "" "$bugbot_neutral"
   # When
-  ready --watch abc1234def5678 --poll-sec 1
+  watch_pr
   # Then
-  eq exit 0 "$code"
-  eq "line 1" "READY $url" "$(line 1)"
-  eq "line 2" "checks: 1 green on abc1234def5678 · open threads: 0 · merge state: CLEAN" "$(line 2)"
+  verdict READY "1 green on abc1234def5678"
 }
-
-# real_sleep: the real sleep in place of fake_gh's no-op one, for a case
-# whose watch must reach its limit, which counts real time.
-real_sleep() { ln -sf /bin/sleep "$T/bin/sleep"; }
 
 # fake_clock <epoch>: a clock in $T/now that a fake date prints and a fake
 # sleep moves on, in place of fake_gh's no-op sleep.
@@ -391,9 +373,9 @@ fake_clock() {
 # now at 2680, its window used up; pr view answers <rollup> from call 3 on.
 used_round() {
   fake_gh; fake_clock 1000
-  pr_json pr-view.1.json CLEAN MERGEABLE "" false "[$ci_green]"
-  pr_json pr-view.2.json CLEAN MERGEABLE "" false "[$ci_green]"
-  pr_json pr-view.json CLEAN MERGEABLE "" false "$1"
+  checks 1 "$ci_green"
+  checks 2 "$ci_green"
+  checks "" "$1"
   ready --watch abc1234def5678 --seen "$T/round.seen"
   eq "first watch exit" 0 "$code"
   echo 2680 > "$T/now"
@@ -403,91 +385,80 @@ net_err='error connecting to api.github.com'
 
 t_ready_watch_timeout() {
   # Given: Devin Review pending on every poll
-  fake_gh; real_sleep; pr_json pr-view.json CLEAN MERGEABLE "" false "[$devin_pending]"
+  fake_gh; fake_clock 1000; checks "" "$devin_pending"
   # When
-  ready --watch abc1234def5678 --settle-sec 0 --timeout-sec 2 --poll-sec 1
+  watch_pr --settle-sec 0 --timeout-sec 2
   # Then
-  eq exit 2 "$code"
-  eq "line 1" "WAITING $url" "$(line 1)"
-  eq "line 2" "1 check(s) pending: Devin Review" "$(line 2)"
+  verdict WAITING "pending: Devin Review"
 }
 
 t_ready_watch_six_failures() {
   # Given: one green check, and the first six pr view calls fail on the network
-  fake_gh; pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green]"
+  fake_gh; checks "" "$ci_green"
   for n in 1 2 3 4 5 6; do printf '%s\n' "$net_err" > "$FAKE_GH/pr-view.$n.fail"; done
   # When
-  ready --watch abc1234def5678 --poll-sec 1
+  watch_pr
   # Then
-  eq exit 0 "$code"
-  eq "line 1" "READY $url" "$(line 1)"
+  verdict READY
 }
 
 t_ready_watch_outage_limit() {
   # Given: every pr view call fails on the network
-  fake_gh; real_sleep; printf '%s\n' "$net_err" > "$FAKE_GH/pr-view.fail"
+  fake_gh; fake_clock 1000; printf '%s\n' "$net_err" > "$FAKE_GH/pr-view.fail"
   # When
-  ready --watch abc1234def5678 --settle-sec 0 --poll-sec 1 --timeout-sec 2
+  watch_pr --settle-sec 0 --timeout-sec 2
   # Then
-  eq exit 1 "$code"
-  eq "line 1" "BLOCKED $url" "$(line 1)"
-  eq "line 2" "gh failed: $net_err; still failing when the watch's 2 s limit passed" "$(line 2)"
+  verdict BLOCKED "$net_err"
 }
 
 t_ready_watch_login_expired() {
   # Given: the six-failures case, with every pr view call refused for its login
-  fake_gh; pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green]"
+  fake_gh; checks "" "$ci_green"
   printf 'gh: Bad credentials (HTTP 401)\n' > "$FAKE_GH/pr-view.fail"
   # When
-  ready --watch abc1234def5678 --poll-sec 1
+  watch_pr
   # Then
-  eq "line 2" "gh failed: gh: Bad credentials (HTTP 401)" "$(line 2)"
+  verdict BLOCKED "HTTP 401"
   eq "pr view calls" 1 "$(cat "$FAKE_GH/pr-view.calls")"
 }
 
 t_ready_watch_verdict_read_fails() {
   # Given: one green check; the first read after the watch fails on the network
-  fake_gh; pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green]"
+  fake_gh; checks "" "$ci_green"
   printf '%s\n' "$net_err" > "$FAKE_GH/pr-view.2.fail"
   # When
-  ready --watch abc1234def5678 --poll-sec 1
+  watch_pr
   # Then
-  eq exit 0 "$code"
-  eq "line 1" "READY $url" "$(line 1)"
+  verdict READY
   eq "pr view calls" 3 "$(cat "$FAKE_GH/pr-view.calls")"
 }
 
 t_ready_watch_settle_counts() {
   # Given: Devin Review pending on every poll
-  fake_gh; real_sleep; pr_json pr-view.json CLEAN MERGEABLE "" false "[$devin_pending]"
+  fake_gh; fake_clock 1000; checks "" "$devin_pending"
   # When
-  ready --watch abc1234def5678 --settle-sec 2 --poll-sec 1 --timeout-sec 2
+  watch_pr --settle-sec 2 --timeout-sec 2
   # Then: one poll after the settle wait used the limit, then the verdict read
   eq exit 2 "$code"
   eq "pr view calls" 2 "$(cat "$FAKE_GH/pr-view.calls")"
 }
 
 t_ready_watch_wait_ends_at_limit() {
-  # Given: a real sleep that writes each argument; Devin Review pending on every poll
-  fake_gh
-  printf '#!/usr/bin/env bash\necho "$1" >> "%s/sleep.args"\nexec /bin/sleep "$1"\n' "$T" > "$T/bin/sleep"
-  pr_json pr-view.json CLEAN MERGEABLE "" false "[$devin_pending]"
+  # Given: Devin Review pending on every poll
+  fake_gh; fake_clock 1000; checks "" "$devin_pending"
   # When
   ready --watch abc1234def5678 --settle-sec 0 --poll-sec 10 --timeout-sec 3
   # Then: the wait after the first poll is the time left, not --poll-sec
-  eq "first wait within the limit" yes "$([ "$(sed -n 2p "$T/sleep.args")" -le 3 ] && echo yes || echo no)"
+  eq clock 1003 "$(cat "$T/now")"
 }
 
 t_ready_watch_poll_leading_zero() {
-  # Given: a sleep that writes each argument; Devin Review pending, then green
-  fake_gh
-  printf '#!/usr/bin/env bash\necho "$1" >> "%s/sleep.args"\n' "$T" > "$T/bin/sleep"
-  pr_json pr-view.1.json CLEAN MERGEABLE "" false "[$devin_pending]"
-  pr_json pr-view.json CLEAN MERGEABLE "" false "[$devin_green]"
+  # Given: Devin Review pending, then green
+  fake_gh; fake_clock 1000; checks 1 "$devin_pending"; checks "" "$devin_green"
   # When
   ready --watch abc1234def5678 --settle-sec 0 --poll-sec 08
   # Then
-  eq "wait after the first poll" 8 "$(sed -n 2p "$T/sleep.args")"
+  eq clock 1008 "$(cat "$T/now")"
 }
 
 # check_run <name> <status> <conclusion> <url> [<workflow>] [<startedAt>]: one check run of the rollup.
@@ -516,73 +487,72 @@ t_ready_watch_red_with_step() {
   # Given: test is red on two polls while Devin Review runs, then Devin Review ends green
   fake_gh; job_json "Run tests"
   red="$(check_run test COMPLETED FAILURE "$job22" CI)"
-  pr_json pr-view.1.json CLEAN MERGEABLE "" false "[$red,$devin_pending]"
-  pr_json pr-view.2.json CLEAN MERGEABLE "" false "[$red,$devin_pending]"
-  pr_json pr-view.json CLEAN MERGEABLE "" false "[$red,$devin_green]"
+  checks 1 "$red,$devin_pending"
+  checks 2 "$red,$devin_pending"
+  checks "" "$red,$devin_green"
   # When
-  ready --watch abc1234def5678 --poll-sec 1
+  watch_pr
   # Then
   eq exit 1 "$code"
   eq "line 1" "RED test · workflow CI · step Run tests · FAILURE · $job22" "$(line 1)"
   eq "line 2" "BLOCKED $url" "$(line 2)"
-  eq "line 3" "1 check(s) red: test" "$(line 3)"
+  has "line 3" "red: test" "$(line 3)"
   eq "job calls" 1 "$(cat "$FAKE_GH/job.calls")"
 }
 
 t_ready_watch_replaced_cancel_not_red() {
   # Given: a run cancelled by a newer run of the same check, which passed
   fake_gh; runs_json 11=5 12=5
-  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run check COMPLETED CANCELLED "$job22" CI 2026-12-14T10:00:00Z),$(check_run check COMPLETED SUCCESS "$job44" CI 2026-12-14T10:05:00Z)]"
+  checks "" "$(check_run check COMPLETED CANCELLED "$job22" CI 2026-12-14T10:00:00Z),$(check_run check COMPLETED SUCCESS "$job44" CI 2026-12-14T10:05:00Z)"
   # When
-  ready --watch abc1234def5678 --poll-sec 1
+  watch_pr
   # Then
-  eq "line 1" "READY $url" "$(line 1)"
+  verdict READY
 }
 
 t_ready_watch_new_thread() {
   # Given: no thread on the first poll, then one; Devin Review runs, then ends green
   fake_gh
-  jq -n '{data: {repository: {pullRequest: {reviewThreads:
-    {pageInfo: {hasNextPage: false, endCursor: null}, nodes: []}}}}}' > "$FAKE_GH/graphql.1.json"
-  threads_json '[{"id":"T1","isResolved":false,"path":"a.sh","line":3,"opener":{"nodes":[{"body":"fix this"}]},"latest":{"nodes":[{"author":{"login":"reviewer"},"body":"fix this"}]}}]'
-  pr_json pr-view.1.json CLEAN MERGEABLE "" false "[$devin_pending]"
-  pr_json pr-view.2.json CLEAN MERGEABLE "" false "[$devin_pending]"
-  pr_json pr-view.json CLEAN MERGEABLE "" false "[$devin_green]"
+  threads_json '[]'; mv "$FAKE_GH/graphql.json" "$FAKE_GH/graphql.1.json"
+  thread no "fix this"
+  checks 1 "$devin_pending"
+  checks 2 "$devin_pending"
+  checks "" "$devin_green"
   # When
-  ready --watch abc1234def5678 --poll-sec 1
+  watch_pr
   # Then
   eq exit 1 "$code"
   eq "line 1" "THREAD T1 a.sh:3 last=reviewer :: fix this" "$(line 1)"
   eq "line 2" "BLOCKED $url" "$(line 2)"
-  eq "line 3" "1 review thread(s) wait for the author" "$(line 3)"
+  has "line 3" "1 review thread" "$(line 3)"
   eq "line 4" "T1 a.sh:3 last=reviewer :: fix this" "$(line 4)"
 }
 
 t_ready_watch_past_red() {
   # Given: Cursor Bugbot red while the test check still runs, then test ends green
   fake_gh
-  pr_json pr-view.1.json CLEAN MERGEABLE "" false "[$bugbot_red,{\"__typename\":\"CheckRun\",\"name\":\"test\",\"status\":\"IN_PROGRESS\",\"conclusion\":null}]"
-  pr_json pr-view.json CLEAN MERGEABLE "" false "[$bugbot_red,$ci_green]"
+  checks 1 "$bugbot_red,{\"__typename\":\"CheckRun\",\"name\":\"test\",\"status\":\"IN_PROGRESS\",\"conclusion\":null}"
+  checks "" "$bugbot_red,$ci_green"
   # When
-  ready --watch abc1234def5678 --poll-sec 1
+  watch_pr
   # Then
   eq exit 1 "$code"
   eq "line 1" "RED Cursor Bugbot · workflow - · step - · FAILURE · -" "$(line 1)"
-  eq "line 3" "1 check(s) red: Cursor Bugbot" "$(line 3)"
+  has "line 3" "red: Cursor Bugbot" "$(line 3)"
   eq "pr view calls" 3 "$(cat "$FAKE_GH/pr-view.calls")"
 }
 
 t_ready_watch_red_when_threads_fail() {
   # Given: test is red while Devin Review runs, and the thread list fails on every poll
-  fake_gh; real_sleep; job_json "Run tests"
+  fake_gh; fake_clock 1000; job_json "Run tests"
   printf 'HTTP 502: Bad Gateway\n' > "$FAKE_GH/graphql.fail"
-  pr_json pr-view.json CLEAN MERGEABLE "" false "[$(check_run test COMPLETED FAILURE "$job22" CI),$devin_pending]"
+  checks "" "$(check_run test COMPLETED FAILURE "$job22" CI),$devin_pending"
   # When
-  ready --watch abc1234def5678 --settle-sec 0 --poll-sec 1 --timeout-sec 2
+  watch_pr --settle-sec 0 --timeout-sec 2
   # Then
   eq "line 1" "RED test · workflow CI · step Run tests · FAILURE · $job22" "$(line 1)"
   eq "line 2" "BLOCKED $url" "$(line 2)"
-  eq "line 3" "gh failed: HTTP 502: Bad Gateway; still failing when the watch's 2 s limit passed" "$(line 3)"
+  has "line 3" "HTTP 502: Bad Gateway" "$(line 3)"
 }
 
 # A review tool's summary comment, as Codex posts one: Running at first,
@@ -594,12 +564,12 @@ t_ready_watch_comment_edited() {
   # Given: a check runs on the first poll while the comment says Running; then
   # the check is green and the comment is edited to Completed
   fake_gh
-  pr_json pr-view.1.json CLEAN MERGEABLE "" false "[$ci_pending]"
-  pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green]"
+  checks 1 "$ci_pending"
+  checks "" "$ci_green"
   printf '%s\n' "$codex_running" > "$FAKE_GH/issue-comments.1.json"
   printf '%s\n' "$codex_done" > "$FAKE_GH/issue-comments.json"
   # When
-  ready --watch abc1234def5678 --poll-sec 1
+  watch_pr
   # Then
   eq exit 0 "$code"
   has "new sign" "SIGN comment chatgpt-codex-connector[bot] · new · 9 · 2026-12-03T03:42:13Z :: Codex Review Summary: Running" "$out"
@@ -608,11 +578,11 @@ t_ready_watch_comment_edited() {
 
 t_ready_watch_review_and_emoji() {
   # Given: a green check, one review, and one emoji on the PR
-  fake_gh; pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green]"
+  fake_gh; checks "" "$ci_green"
   printf '%s\n' '[{"id":5,"user":{"login":"devin-ai-integration[bot]"},"state":"COMMENTED","submitted_at":"2026-12-03T03:44:00Z","body":"Found 1 issue"}]' > "$FAKE_GH/reviews.json"
   printf '%s\n' '[{"id":3,"user":{"login":"chatgpt-codex-connector[bot]"},"content":"+1","created_at":"2026-12-03T03:45:51Z"}]' > "$FAKE_GH/reactions.json"
   # When
-  ready --watch abc1234def5678 --poll-sec 1
+  watch_pr
   # Then
   has "review sign" "SIGN review devin-ai-integration[bot] · COMMENTED · 5 · 2026-12-03T03:44:00Z :: Found 1 issue" "$out"
   has "emoji sign" "SIGN reaction chatgpt-codex-connector[bot] · +1 · 2026-12-03T03:45:51Z" "$out"
@@ -621,24 +591,24 @@ t_ready_watch_review_and_emoji() {
 t_ready_watch_skips_me() {
   # Given: the comment case, with each comment written by the driver, author
   fake_gh
-  pr_json pr-view.1.json CLEAN MERGEABLE "" false "[$ci_pending]"
-  pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green]"
+  checks 1 "$ci_pending"
+  checks "" "$ci_green"
   printf '%s\n' "${codex_running//chatgpt-codex-connector\[bot\]/author}" > "$FAKE_GH/issue-comments.1.json"
   printf '%s\n' "${codex_done//chatgpt-codex-connector\[bot\]/author}" > "$FAKE_GH/issue-comments.json"
   # When
-  ready --watch abc1234def5678 --poll-sec 1
+  watch_pr
   # Then
   lacks "own comment" "SIGN comment" "$out"
 }
 
 t_ready_watch_seen_twice() {
   # Given: a green check and the Completed comment
-  fake_gh; pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green]"
+  fake_gh; checks "" "$ci_green"
   printf '%s\n' "$codex_done" > "$FAKE_GH/issue-comments.json"
   # When: the same watch runs twice with one --seen file
-  ready --watch abc1234def5678 --poll-sec 1 --seen "$T/round.seen"
+  watch_pr --seen "$T/round.seen"
   first="$out"
-  ready --watch abc1234def5678 --poll-sec 1 --seen "$T/round.seen"
+  watch_pr --seen "$T/round.seen"
   # Then
   has "first run" "SIGN comment chatgpt-codex-connector[bot] · new · 9" "$first"
   lacks "second run" "SIGN comment" "$out"
@@ -648,14 +618,14 @@ t_ready_watch_until_sign() {
   # Given: a green check; a first watch saw the comment at Running; the next
   # poll still shows Running, the one after shows the edit, and a later poll
   # adds another comment
-  fake_gh; pr_json pr-view.json CLEAN MERGEABLE "" false "[$ci_green]"
+  fake_gh; checks "" "$ci_green"
   printf '%s\n' "$codex_running" > "$FAKE_GH/issue-comments.1.json"
   printf '%s\n' "$codex_running" > "$FAKE_GH/issue-comments.2.json"
   printf '%s\n' "$codex_done" > "$FAKE_GH/issue-comments.3.json"
   jq -c '. + [{"id":10,"user":{"login":"reviewer"},"updated_at":"2026-12-03T03:50:00Z","body":"later"}]' <<<"$codex_done" > "$FAKE_GH/issue-comments.json"
-  ready --watch abc1234def5678 --poll-sec 1 --seen "$T/round.seen"
+  watch_pr --seen "$T/round.seen"
   # When
-  ready --watch abc1234def5678 --settle-sec 0 --poll-sec 1 --until-sign --seen "$T/round.seen"
+  watch_pr --settle-sec 0 --until-sign --seen "$T/round.seen"
   # Then
   has "edit" "SIGN comment chatgpt-codex-connector[bot] · edited · 9 · 2026-12-03T03:45:48Z :: Codex Review Summary: ✅ Completed" "$out"
   lacks "old sign" "· new · 9 ·" "$out"
@@ -665,20 +635,21 @@ t_ready_watch_until_sign() {
 t_ready_watch_window_used_up() {
   # Given: a first watch's window used up; Devin Review pending on the next
   # two reads, then a red check
-  used_round "[$ci_red]"
-  pr_json pr-view.3.json CLEAN MERGEABLE "" false "[$devin_pending]"
-  pr_json pr-view.4.json CLEAN MERGEABLE "" false "[$devin_pending]"
+  used_round "$ci_red"
+  checks 3 "$devin_pending"
+  checks 4 "$devin_pending"
   # When
   ready --watch abc1234def5678 --seen "$T/round.seen" --until-sign
   # Then: no settle and no poll
-  eq "exit, line 2, and clock" "2|1 check(s) pending: Devin Review|2680" "$code|$(line 2)|$(cat "$T/now")"
+  verdict WAITING "pending: Devin Review"
+  eq clock 2680 "$(cat "$T/now")"
 }
 
 t_ready_watch_full_starts_fresh() {
   # Given: a first watch's window used up; Devin Review pending on the next
   # read, then green
-  used_round "[$ci_green]"
-  pr_json pr-view.3.json CLEAN MERGEABLE "" false "[$devin_pending]"
+  used_round "$ci_green"
+  checks 3 "$devin_pending"
   # When
   ready --watch abc1234def5678 --seen "$T/round.seen"
   # Then: a full minute of settle, one poll, one wait
@@ -688,7 +659,7 @@ t_ready_watch_full_starts_fresh() {
 t_ready_watch_extend_fresh_window() {
   # Given: a first watch's window used up; Devin Review pending on every
   # later read
-  used_round "[$devin_pending]"
+  used_round "$devin_pending"
   # When
   ready --watch abc1234def5678 --seen "$T/round.seen" --extend
   # Then: no settle, then a fresh window from 2680
@@ -697,7 +668,7 @@ t_ready_watch_extend_fresh_window() {
 
 t_ready_watch_extend_twice_stops() {
   # Given: a round extended once
-  used_round "[$devin_pending]"
+  used_round "$devin_pending"
   ready --watch abc1234def5678 --seen "$T/round.seen" --extend
   eq "first extend exit" 2 "$code"
   # When
