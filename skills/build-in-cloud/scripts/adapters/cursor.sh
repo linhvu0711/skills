@@ -35,8 +35,8 @@
 # Key: CURSOR_API_KEY from the env, read at each call. A key added to
 # ~/.zshrc reaches the script only after a new shell or an app restart.
 # Never printed.
-# A wrong command line: `stop: <why>` when there is one, then the usage lines
-# on stderr, exit 64.
+# A wrong command line: `stop: <why>` when there is one, then this header on
+# stderr, exit 64.
 set -euo pipefail
 
 API="${CURSOR_API_URL:-https://api.cursor.com}/v1"
@@ -47,21 +47,8 @@ SELF="$here/$(basename "${BASH_SOURCE[0]}")"
 . "$here/../../../../core/github/gh.sh"
 . "$here/../../../../core/die.sh"
 . "$here/../api.sh"
+. "$here/../common.sh"
 scratch="$(mktemp -d)"; trap 'rm -rf "$scratch"' EXIT
-
-usage_text() {
-  cat <<'EOF'
-cursor.sh start <prompt-file> --repo <owner/name or URL> [--base REF] [--title T] [--model ID] [--platform linux|macos]
-cursor.sh poll <agent> [--issue URL]
-cursor.sh say <agent> <note-file>
-cursor.sh facts
-cursor.sh release <agent>
-cursor.sh interval
-cursor.sh ended <agent>    (mac.sh runs these three)
-cursor.sh create <body-file> <worker>
-cursor.sh send <agent> <note-file>
-EOF
-}
 
 key() {
   local k="${CURSOR_API_KEY:-}"

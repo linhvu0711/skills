@@ -33,8 +33,8 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 . "$here/../../../../core/die.sh"
 . "$here/../api.sh"
+. "$here/../common.sh"
 scratch="$(mktemp -d)"; trap 'rm -rf "$scratch"' EXIT
-usage_text() { awk 'NR > 1 && !/^#/ { exit } NR > 1 { sub(/^# ?/, ""); print }' "$0"; }
 
 key() {
   local k="${DEVIN_API_KEY:-}"

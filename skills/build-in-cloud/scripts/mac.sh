@@ -44,7 +44,7 @@
 # agent, worker, worker ID, repo, base, and Mac (`-` when none), sit in
 # ~/.config/build-in-cloud/cursor-macs.tsv; only mac.sh writes them.
 # Why: see docs/adr/0063-a-rented-mac-takes-the-old-cursor-workers-id.md
-# A wrong command line: `stop: <why>` when there is one, then the usage on
+# A wrong command line: `stop: <why>` when there is one, then this header on
 # stderr, exit 64. The command's own exit code passes through.
 set -euo pipefail
 
@@ -54,8 +54,8 @@ MACS="$HOME/.config/build-in-cloud/cursor-macs.tsv"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 . "$here/../../../core/die.sh"
 . "$here/../../../core/github/gh.sh"
+. "$here/common.sh"
 scratch="$(mktemp -d)"; tmps=(); trap 'rm -rf "$scratch" ${tmps[@]+"${tmps[@]}"}' EXIT
-usage_text() { awk 'NR > 1 && !/^#/ { exit } NR > 1 { sub(/^# ?/, ""); print }' "$0"; }
 
 # need_tools -> dies when a tool a Mac step needs is missing. Only a step that
 # touches a Mac runs it, so an agent with no Mac needs no nsc.
