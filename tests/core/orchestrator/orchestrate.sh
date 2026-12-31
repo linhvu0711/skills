@@ -846,7 +846,7 @@ t_fs_check_writes_nothing() {
   fs_go check acme/app
   # Then
   eq exit 0 "$code"
-  eq writes "" "$(cat "$FAKE_GH"/*.args | grep -vE '^(api graphql|issue view|pr view|repo view|api repos/[^ ]*/issues\?state=open)' || true)"
+  eq writes "" "$(cat "$FAKE_GH"/*.args | grep -vE '^(api graphql|pr view|repo view|api repos/[^ ]*/issues\?state=open)' || true)"
 }
 
 t_fs_two_prs_waits() {
@@ -1669,7 +1669,7 @@ t_fs_close_answer() {
   has stdout '"propose":[]' "$out"
   has stdout '"answer":"close"' "$out"
   has stdout '"done":false' "$out"
-  eq writes "" "$(cat "$FAKE_GH"/*.args | grep -vE '^(api graphql|issue view|repo view|api repos/[^ ]*/issues\?state=open)' || true)"
+  eq writes "" "$(cat "$FAKE_GH"/*.args | grep -vE '^(api graphql|repo view|api repos/[^ ]*/issues\?state=open)' || true)"
   lacks stdout '"wake"' "$out"
 }
 

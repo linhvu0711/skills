@@ -8,7 +8,6 @@ RT="$here/../../core/route/router.sh"
 
 # PR nodes as GitHub gives them.
 pr80='{"url":"https://github.com/acme/app/pull/80","state":"OPEN"}'
-pr81='{"url":"https://github.com/acme/app/pull/81","state":"OPEN"}'
 
 # rr_go <labels-json> [state] [subs-json] [prs-json] [-- flags...]: the
 # Router on issue #42 of acme/app with these labels, open, with no

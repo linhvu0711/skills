@@ -4,9 +4,9 @@
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
 # gp_run <code>: run <code> with the module gh.py loaded by path as `gh`, as a
-# caller loads it. A case that sets gp_path runs python3 with that PATH.
+# caller loads it.
 gp_run() {
-  run env ${gp_path:+PATH="$gp_path"} python3 -I -c '
+  run python3 -I -c '
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("gh", sys.argv[1])
 gh = importlib.util.module_from_spec(spec)

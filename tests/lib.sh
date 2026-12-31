@@ -78,16 +78,15 @@ agent() {
 
 # fake_gh: a fake gh and a no-op sleep first on PATH, in the temp folder T
 # (made when T is not set yet). The gh answers from fixture files in
-# $FAKE_GH, by route: `pr list` is pr-list, `pr view` pr-view, `issue view`
-# issue-view, `issue list` issue-list, `issue close` issue-close, `issue edit` issue-edit, `issue comment` issue-comment, `label create` label-create, `label list` label-list, `run view` run-view, `run list` run-list, `repo view` repo-view, `api graphql` graphql, `api user` user, `auth token` auth-token,
+# $FAKE_GH, by route: `pr list` is pr-list, `pr view` pr-view, `issue list`
+# issue-list, `issue close` issue-close, `issue edit` issue-edit, `issue comment` issue-comment, `label create` label-create, `label list` label-list, `run list` run-list, `repo view` repo-view, `api graphql` graphql, `api user` user, `auth token` auth-token,
 # `api repos/…/rules/branches/…` rules, `api repos/…/branches/…` branch,
-# `api repos/…/status` status, `api repos/…/check-runs` check-runs,
 # `api repos/…/actions/jobs/…` job, `api repos/…/attempts/…/jobs` attempt-jobs,
 # `api repos/…/actions/runs?…` runs,
 # `api repos/…/actions/workflows` workflows,
 # `api repos/…/actions/workflows/…/runs` workflow-runs,
-# `api repos/…/actions/runs/…/jobs` run-jobs, `api repos/…/labels/…` label,
-# `api repos/…/stacks…` stacks, `api repos/…/commits?…` commits,
+# `api repos/…/actions/runs/…/jobs` run-jobs, `api repos/…/stacks…` stacks,
+# `api repos/…/commits?…` commits,
 # `api repos/…/commits/<sha>/pulls` commit-pulls,
 # `api repos/…/contents/…?ref=<ref>` contents, any other `api repos/…` repo, `pr merge`
 # pr-merge, and `pr comment` pr-comment. Each
@@ -128,14 +127,12 @@ done
 case "$args" in
   " pr list"*) key=pr-list ;;
   " pr view"*) key=pr-view ;;
-  " issue view"*) key=issue-view ;;
   " issue list"*) key=issue-list ;;
   " issue close"*) key=issue-close ;;
   " issue edit"*) key=issue-edit ;;
   " issue comment"*) key=issue-comment ;;
   " label create"*) key=label-create ;;
   " label list"*) key=label-list ;;
-  " run view"*) key=run-view ;;
   " run list"*) key=run-list ;;
   " repo view"*) key=repo-view ;;
   " api graphql"*) key=graphql ;;
@@ -144,15 +141,12 @@ case "$args" in
   " auth token"*) key=auth-token ;;
   " api repos/"*/rules/branches/*) key=rules ;;
   " api repos/"*/branches/*) key=branch ;;
-  " api repos/"*/status*) key=status ;;
-  " api repos/"*/check-runs*) key=check-runs ;;
   " api repos/"*/actions/jobs/*) key=job ;;
   " api repos/"*/attempts/*/jobs*) key=attempt-jobs ;;
   " api repos/"*/actions/runs/*/jobs*) key=run-jobs ;;
   " api repos/"*/actions/runs\?*) key=runs ;;
   " api repos/"*/actions/workflows/*/runs*) key=workflow-runs ;;
   " api repos/"*/actions/workflows*) key=workflows ;;
-  " api repos/"*/labels/*) key=label ;;
   " api repos/"*/issues/*/comments*) key=issue-comments ;;
   " api repos/"*/issues/*/reactions*) key=reactions ;;
   " api repos/"*/pulls/*/reviews*) key=reviews ;;

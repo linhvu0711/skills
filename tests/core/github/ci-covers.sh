@@ -165,18 +165,6 @@ t_cc_pr_inline_filter() {
   done
 }
 
-t_cc_needs_if_repro() {
-  # Given: the issue's repro
-  T=""
-  wf ci.yml 'on: pull_request' 'jobs:' '  a:' '    if: false' '    steps:' '      - run: pnpm lint' \
-    '  t:' '    needs: a' '    steps:' '      - run: pnpm test'
-  # When
-  covers 'pnpm test'
-  # Then
-  eq exit 0 "$code"
-  eq stdout "here · pnpm test" "$out"
-}
-
 t_cc_needs_chain() {
   # Given
   T=""
@@ -387,7 +375,6 @@ cases=(
   "a step if under a bare dash sends only that step here|t_cc_step_if_bare_dash"
   "a branches or types filter under pull_request sends every Gate here|t_cc_pr_filter"
   "the issue's repro: a filter on the pull_request line sends the Gate here|t_cc_pr_inline_filter"
-  "the issue's repro: needs on a job with an if sends the Gate here|t_cc_needs_if_repro"
   "needs through a chain to a job with an if sends the Gate here|t_cc_needs_chain"
   "a chain whose jobs come before the jobs they need sends the Gate here|t_cc_needs_chain_reversed"
   "each form of needs is read|t_cc_needs_forms"

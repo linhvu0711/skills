@@ -518,8 +518,7 @@ board='
     elif (.stage == "ticket" or .stage == "task" or .stage == "waiting" or .stage == "pr") then "build"
     else "shape" end;
   def rank($xs): . as $x | $xs | index([$x]);
-  ($S | run_part($limit)) + {checked_at: $S.timer.checked_at,
-   issues: [$rows | to_entries[] | .key as $i | .value | select(.stage != "epic")
+  ($S | run_part($limit)) + {issues: [$rows | to_entries[] | .key as $i | .value | select(.stage != "epic")
      | .ref as $r
      | ([$S.threads[] | select(.ref == $r)] | last) as $rec
      | (if $rec.thread then $ts[$rec.thread] // {} else {} end) as $t
@@ -625,9 +624,9 @@ cmd_start() {
 # joined, statuses, starts, claims, sends, sent, rows, gone_rows, cards,
 # propose, settles, done, holders, and task_turn; and for a ship-stack Run
 # judge, the issues that wait for a judgment, left, the ones this read left
-# out, layer_prs, each Layer's PR, catch_up, the Layer due to catch up, or
-# null, and board_stack, the board's Stack part. A read that fails stops it,
-# with the reason as the last line on stderr.
+# out, catch_up, the Layer due to catch up, or null, and board_stack, the
+# board's Stack part. A read that fails stops it, with the reason as the last
+# line on stderr.
 observe() {
   # The set first, then each round of issues it brings: the open sub-issues
   # of an issue in it, and the follow-ups a PR that closes one lists.
@@ -867,7 +866,7 @@ observe() {
     --argjson claims "$claims" --argjson sends "$sends" --argjson sent "$sent" --argjson rows "$rows" \
     --argjson gone_rows "$gone_rows" --argjson cards "$cards" --argjson propose "$propose" --argjson settles "$settles" \
     --argjson done "$done" --argjson holders "$holders" --argjson task_turn "$task_turn" \
-    --argjson judge "$judge" --argjson left "$left" --argjson layer_prs "$layer_prs" --argjson catch_up "$catch_up" --argjson board_stack "$board_stack" \
+    --argjson judge "$judge" --argjson left "$left" --argjson catch_up "$catch_up" --argjson board_stack "$board_stack" \
     --argjson rate "$rate" \
     '$ARGS.named'
 }

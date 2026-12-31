@@ -251,7 +251,7 @@ stack_pass() {
     while IFS= read -r pr; do
       [ "$(stack_ready "$pr")" = READY ] || { jq -cn --argjson state "$S" '{state: $state, catch_up: null, sends: [], sent: []}'; return 0; }
     done < <(jq -r --argjson lp "$3" '.stack.layers[] | $lp[.ref].number' <<<"$S")
-    state="$(jq -c '.stack.pass = {at: 0, moved: {}, clash: {}}' <<<"$state")"
+    state="$(jq -c '.stack.pass = {at: 0, clash: {}}' <<<"$state")"
   fi
   path="$(jq -r .path <<<"$S")"
   at="$(jq '.stack.pass.at' <<<"$state")"
@@ -335,8 +335,7 @@ stack_catch_up() {
     MOVED*)
       read -r _ url tips _ base <<<"$line"
       new="${tips#*..}"
-      state="$(jq -c --arg r "$ref" --argjson i "$at" --arg new "$new" --arg on "$base" \
-        '.stack.pass.moved[$r] = $new | .stack.layers[$i].on = $on' <<<"$S")"
+      state="$(jq -c --argjson i "$at" --arg on "$base" '.stack.layers[$i].on = $on' <<<"$S")"
       line="MOVED $url ${tips:0:7}..${new:0:7}" ;;
     CLASH*) state="$(jq -c --arg r "$ref" --arg h "$head" '.stack.pass.clash[$r] = $h' <<<"$S")" ;;
   esac
