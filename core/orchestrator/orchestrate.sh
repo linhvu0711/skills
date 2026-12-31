@@ -628,12 +628,6 @@ observe() {
   # of an issue in it, and the follow-ups a PR that closes one lists.
   local got todo new t3list issues joined statuses step stack=false layer_prs="{}" left="[]" followups="[]"
   issues="{}"; joined="[]"
-  # A proposal that names a route no longer on the list, as `xxl` before cut
-  # replaced it, is dropped, so its issue is proposed again.
-  S="$(jq -c --arg l "$route_list" '($l | split("|")) as $ok | if .proposals then
-    .proposals |= with_entries(select(
-      (.value.route | . == null or . == "unsure" or IN($ok[]))
-      and (.value.answer | . == null or . == "skip" or IN($ok[])))) else . end' <<<"$S")"
   # A ship-stack Run joins no issue by itself: each new one, and each
   # follow-up a Layer's PR lists, waits for the orchestrator's judgment.
   if [ "$(jq -r .skill <<<"$S")" = ship-stack ]; then
@@ -827,10 +821,9 @@ observe() {
     $rows != [] and all($rows[];
       (.stage == "done" or (.stage == "epic" and ready(.ref)))
       and all(.prs[]; .state != "OPEN"))' <<<"null")"
-  # propose: the unlabeled issues with no proposal yet, and those answered
-  # ship with no size, as a run saved them before a ship answer needed one.
+  # propose: the unlabeled issues with no proposal yet.
   propose="$(jq -c --argjson rows "$rows" '. as $S | [$rows[] | select(.stage == "unlabeled"
-    and (($S.proposals // {})[.ref] | . == null or (.answer == "ship" and .size == null))) | .ref]' <<<"$S")"
+    and ($S.proposals // {})[.ref] == null) | .ref]' <<<"$S")"
   # settles: the /grill and /triage threads whose issue moved to a new stage,
   # once they finished or failed, while T3 shows them not settled. A thread
   # the run settled stays the user's after that; one it kept waits for a new
