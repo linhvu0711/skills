@@ -1,6 +1,6 @@
 ---
 name: audit-agent-sessions
-description: "Look back over coding sessions from every harness, and PRs no session touched, find where the agent struggled and what worked, and file the patterns as issues for shared fixes to the repo's agent setup, with no file in the repo changed. One session by default; a time range, session IDs, a topic, or a ship-set run reads many. Use when the user asks for a retro, or where agents struggled in past sessions."
+description: "Look back over coding sessions from every harness, and PRs no session touched, find where the agent struggled and what worked, and file the patterns as issues for shared fixes to the repo's agent setup, with no file in the repo changed. One session by default; a time range, session IDs, a topic, or a ship-set run reads many."
 disable-model-invocation: true
 ---
 

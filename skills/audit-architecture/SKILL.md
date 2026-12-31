@@ -1,6 +1,6 @@
 ---
 name: audit-architecture
-description: "Find design problems in a repo: modules too thin, parts that leak their inside, code hard to test, and parts heavier than their job. Show each as a card with a before and after diagram, talk through your choices, and after your go file the redesigns as tickets, with the ADRs and rules in a docs ticket, and no file in the repo changed. Use when the user asks where a repo's design is weak or what to redesign."
+description: "Find design problems in a repo: modules too thin, parts that leak their inside, code hard to test, and parts heavier than their job. Show each as a card with a before and after diagram, talk through your choices, and after your go file the redesigns as tickets, with the ADRs and rules in a docs ticket, and no file in the repo changed."
 disable-model-invocation: true
 ---
 

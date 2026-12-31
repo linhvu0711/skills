@@ -1,6 +1,6 @@
 ---
 name: triage
-description: "Find the root cause of a bug, or the hot spot behind a slow thing, then file the fix ticket: at once from an issue, which becomes the ticket, and from plain words only after the user says `file`. No code fix. Picks the fix itself and runs the grill skill only when the choice is the user's. Use when the user says 'triage', 'diagnose', 'debug this', 'why is X broken', or 'why is X slow'."
+description: "Find the root cause of a bug, or the hot spot behind a slow thing, then file the fix ticket: at once from an issue, which becomes the ticket, and from plain words only after the user says `file`. No code fix. Picks the fix itself and runs the grill skill only when the choice is the user's."
 disable-model-invocation: true
 ---
 

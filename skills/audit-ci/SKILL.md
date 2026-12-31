@@ -1,6 +1,6 @@
 ---
 name: audit-ci
-description: "Audit a repo's GitHub Actions CI from its past runs, merged PRs, and workflow files: what makes it slow, what lets it lie, what leaves it unsafe. Show the finds in a visual report with real times, then grill the choices at once and file the fixes as one issue or an epic, with no file in the repo changed. Use when the user asks why CI is slow, flaky, or unsafe, or to audit it."
+description: "Audit a repo's GitHub Actions CI from its past runs, merged PRs, and workflow files: what makes it slow, what lets it lie, what leaves it unsafe. Show the finds in a visual report with real times, then grill the choices at once and file the fixes as one issue or an epic, with no file in the repo changed."
 disable-model-invocation: true
 ---
 

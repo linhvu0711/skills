@@ -1,6 +1,6 @@
 ---
 name: audit-tech-debt
-description: "Find what teaches agents bad habits in a repo: bad comments, unused code, copies, and hacks. Show them on a report page, talk through your choices, and after your go file tickets, with the comment edits and rules in a docs ticket, and no file in the repo changed. Use when the user asks what in a repo teaches agents bad habits."
+description: "Find what teaches agents bad habits in a repo: bad comments, unused code, copies, and hacks. Show them on a report page, talk through your choices, and after your go file tickets, with the comment edits and rules in a docs ticket, and no file in the repo changed."
 disable-model-invocation: true
 ---
 
