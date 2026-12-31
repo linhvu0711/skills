@@ -1,5 +1,5 @@
 ---
-status: amended by ADR-0015, ADR-0024, ADR-0039, ADR-0076, ADR-0086, ADR-0087
+status: amended by ADR-0015; amended by ADR-0024; amended by ADR-0039; amended by ADR-0076; amended by ADR-0086; amended by ADR-0087
 ---
 
 # The orchestrator only starts threads

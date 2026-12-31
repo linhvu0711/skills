@@ -1,5 +1,5 @@
 ---
-status: amends ADR-0013, ADR-0046, ADR-0082
+status: amends ADR-0013; amends ADR-0046; amends ADR-0082
 ---
 
 # Labels live on this computer, not on GitHub

@@ -1,5 +1,5 @@
 ---
-status: amended by ADR-0021, ADR-0025, ADR-0042
+status: amended by ADR-0021; amended by ADR-0025; amended by ADR-0042
 ---
 
 # A different model checks the plan, with fresh eyes

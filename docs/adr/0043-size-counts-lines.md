@@ -1,5 +1,5 @@
 ---
-status: replaces the facts table in shared/size.md
+status: amends ADR-0031
 ---
 
 # Size counts changed lines

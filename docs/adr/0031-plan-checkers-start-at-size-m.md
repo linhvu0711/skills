@@ -1,5 +1,5 @@
 ---
-status: amends ADR-0023, amended by ADR-0043
+status: amends ADR-0023; amended by ADR-0043
 ---
 
 # Plan checkers start at size M
