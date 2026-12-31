@@ -121,8 +121,27 @@ old_run_jq='def old_run: any((.set // [])[], (.removed // [])[]; type == "number
 # shellcheck disable=SC2016 # the $ names are jq variables
 label_jq='def ref_label($home): split("#") as [$r, $n] | if $r == $home then "#\($n)" else "\($r | split("/")[1])#\($n)" end;'
 
+# uniq: the list with each later copy of an entry dropped.
+# shellcheck disable=SC2016 # the $ names are jq variables
+uniq_jq='def uniq: reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end);'
+
+# rec_of($r): on the state, ref $r's newest thread record, or null.
+# shellcheck disable=SC2016 # the $ names are jq variables
+rec_jq='def rec_of($r): [.threads[] | select(.ref == $r)] | last;'
+
+# now: the time as the state keeps it.
+now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+
 # label_of <ref>: the ref's label in this run.
 label_of() { jq -rn --arg r "$1" --arg h "$slug" "$label_jq"'$r | ref_label($h)'; }
+
+# need_in_set <ref>: stop on a ref that is not in the set.
+need_in_set() {
+  [ "$(jq --arg r "$1" '.set | index([$r]) != null' <<<"$S")" = true ] || die "$(label_of "$1") is not in the set"
+}
+
+# need_stack <command>: stop when the Run is no ship-stack Run.
+need_stack() { [ "$(jq -r .skill <<<"$S")" = ship-stack ] || die "$1 is only for a ship-stack Run"; }
 
 # known_harness <name>: stop, before a run is made or changed, on a harness
 # the Router has no model for: every later check would stop on it.
@@ -272,6 +291,21 @@ read_issues() {
   done < <(printf '%s\n' "$@" | sed 's/#.*//' | awk -v h="$slug" '!s[$0]++ { if ($0 == h) print; else o = o $0 "\n" } END { printf "%s", o }')
   printf '%s\n' "$all"
 }
+
+# issue_in <issues> <ref>: the ref's issue in what read_issues printed, set
+# in j. An issue the read did not give returns 1, with the reason in why.
+issue_in() {
+  j="$(jq -c --arg r "$2" '.[$r]' <<<"$1")"
+  ! why="$(jq -er 'if . == null then "not found" else .error // empty end' <<<"$j")"
+}
+
+# read_issue <ref>: one issue read now, set as issue_in sets it.
+read_issue() {
+  local got
+  got="$(read_issues "$1")" || { why="$(tail -1 "$errf")"; return 1; }
+  issue_in "$got" "$1"
+}
+
 # obsf holds the Run read's own stop line: inside it, read_issues and
 # launch_for write their stderr to errf.
 errf="$(mktemp)"; obsf="$(mktemp)"; locked=(); tmps=(); trap 'rm -f "$errf" "$obsf" ${tmps[@]+"${tmps[@]}"}; [ ${#locked[@]} -eq 0 ] || rm -rf "${locked[@]}"' EXIT
@@ -372,12 +406,11 @@ followups_jq='
     elif .in and ($l | test("^\\s*(?:[-*]\\s+)?#[0-9]+:")) then .out += [$l | capture("#(?<n>[0-9]+):").n]
     else . end) | .out[];'
 # shellcheck disable=SC2016 # the $ names are jq variables
-joins="$followups_jq"'
+joins="$followups_jq$uniq_jq"'
   [ .[] | select(.error == null) | (.subIssues.nodes[] | select(.state == "OPEN") | "\(.repository.nameWithOwner)#\(.number)"),
           (.closedByPullRequestsReferences.nodes[] | (.url | capture("github\\.com/(?<r>[^/]+/[^/]+)/pull/").r) as $pr
            | .body // "" | followups | "\($pr)#\(.)") ]
-  | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end)
-  | map(select(. as $x | ($S.set | index([$x]) | not) and ($S.removed | index([$x]) | not)))'
+  | uniq | map(select(. as $x | ($S.set | index([$x]) | not) and ($S.removed | index([$x]) | not)))'
 
 # thread_link <name> <thread-id>: the orchestrator thread's link, as T3 writes a
 # thread's link once the thread has the title `🧭 <name>`.
@@ -394,13 +427,12 @@ turn_jq='def take_turn($holders): .task_turn = $holders; def free_turn($r): .tas
 # thread from before threads named their folder has no path, and is in the
 # run's own.
 # shellcheck disable=SC2016 # the $ names are jq variables
-run_repos_jq='def run_repos: [{repo, path}] + [.threads[] | select(.path != null and .status != "failed") | {repo, path}]
-  | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end);'
+run_repos_jq="$uniq_jq"'def run_repos: [{repo, path}] + [.threads[] | select(.path != null and .status != "failed") | {repo, path}] | uniq;'
 
 # turn_holders <stages>: the task issues of this run that hold the turn.
 turn_holders() {
-  jq -c --argjson st "$1" '. as $S | [.set[] | select($st[.] == "task") | . as $i
-    | ([$S.threads[] | select(.ref == $i)] | last) as $r
+  jq -c --argjson st "$1" "$rec_jq"'. as $S | [.set[] | select($st[.] == "task") | . as $i
+    | ($S | rec_of($i)) as $r
     | select($r != null and $r.stage == "task" and ($r.status == "pending" or $r.status == "started"))]' <<<"$S"
 }
 
@@ -450,16 +482,17 @@ board_run_jq='def run_part($limit): {repo, name, status, timer: {fails: (.timer.
 # next_jq: the one rule for who acts next on an issue and the one action,
 # which the board's card and the check's row both show. Its defs read the
 # state as $S, T3's threads as $ts, keyed by id, and the cards as $cards,
-# keyed by ref, so a program binds them before it. owner names its rule's mark and action; next finds the issue's
-# last thread record and its thread first. An epic is no card, so only the
-# check's rows meet the epic rule.
+# keyed by ref, so a program binds them before it. owner names its rule's
+# mark and action; acts gives a row's newest thread record as rec, T3's word
+# on that thread as t, and what owner says of them as act; next is act alone.
+# An epic is no card, so only the check's rows meet the epic rule.
 # A `you` that no thread of the issue tells the user carries wake: true, so
 # the watcher wakes the orchestrator thread for it: lone marks it when the
 # issue has no thread, and a failed /ready-pr send always, since its thread
 # never got the message. A row the user's own answer made, or one its thread
 # shows, carries none.
 # shellcheck disable=SC2016 # the $ names are jq variables
-next_jq='
+next_jq="$rec_jq"'
   def you($a): {mark: "you", action: $a};
   def agent($a): {mark: "agent", action: $a};
   def held($a): {mark: "blocked", action: $a};
@@ -501,8 +534,9 @@ next_jq='
       elif .stage == "unlabeled" and .answer == "skip" then held("skipped")
       elif $S.status == "paused" then held("paused: starts on resume")
       else held("starts at the next check") end;
-  def next: .ref as $r | ([$S.threads[] | select(.ref == $r)] | last) as $rec
-    | (if $rec.thread then $ts[$rec.thread] // {} else {} end) as $t | owner($rec; $t);'
+  def acts: .ref as $r | ($S | rec_of($r)) as $rec
+    | (if $rec.thread then $ts[$rec.thread] // {} else {} end) as $t | {$rec, $t, act: owner($rec; $t)};
+  def next: acts.act;'
 
 # board: a jq program on null, with the state as $S and the check's rows as
 # $rows, what only the board needs as $cards, keyed by ref, and T3's
@@ -515,12 +549,10 @@ board='
     else "shape" end;
   def rank($xs): . as $x | $xs | index([$x]);
   ($S | run_part($limit)) + {issues: [$rows | to_entries[] | .key as $i | .value | select(.stage != "epic")
-     | .ref as $r
-     | ([$S.threads[] | select(.ref == $r)] | last) as $rec
-     | (if $rec.thread then $ts[$rec.thread] // {} else {} end) as $t
+     | .ref as $r | acts as {$rec, $t, $act}
      | {number, ref, label, title, url, column: column,
         chip: $cards[$r].chip, since: null}
-       + owner($rec; $t)
+       + ($act | del(.wake))
        + {thread: (if $rec.thread then {id: $rec.thread, url: "t3code://threads/\($S.env)/\($rec.thread)", status: $t.status} else null end),
           pr: (.prs | map(select(.state == "OPEN")) | first | if . then {number, url} else null end),
           blocked_by: (.blocked_by | map(ref_label($S.repo))), order: $i, stage, skill, model: $rec.model, effort: $rec.effort,
@@ -592,7 +624,7 @@ cmd_start() {
   run="$runs/$(date -u +%Y%m%dT%H%M%SZ)"
   mkdir -p "$runs"; mkdir "$run" || die "a run of $slug started this second; try again"
   S="$(jq -n --arg repo "$slug" --arg skill "$skill" --arg name "$name" --arg env "$env" --arg harness "$harness" --arg thread "$thread" --arg link "$(thread_link "$name" "$thread")" --arg path "$path" \
-    --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --argjson set "$(printf '%s\n' "${refs[@]}" | jq -Rcs 'split("\n") | map(select(. != "")) | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end)')" \
+    --arg at "$(now)" --argjson set "$(printf '%s\n' "${refs[@]}" | jq -Rcs "$uniq_jq"'split("\n") | map(select(. != "")) | uniq')" \
     '{repo: $repo, skill: $skill, name: $name, env: $env, harness: $harness, thread: $thread, link: $link, path: $path, started_at: $at, status: "running",
       set: $set, removed: [], made: [], ship: {}, use: {}, proposals: {},
       threads: [], timer: {every: 5, fails: 0}}
@@ -644,9 +676,8 @@ observe() {
     issues="$(jq -c --argjson g "$got" '. + $g' <<<"$issues")"
     new="$(jq -c --argjson S "$S" "$joins" <<<"$got")"
     if [ "$stack" = true ]; then
-      run_step step stack_judge "$(jq -c --argjson S "$S" --argjson f "$followups" '. + $f
-        | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end)
-        | map(select(. as $x | ($S.set | index([$x]) | not) and ($S.removed | index([$x]) | not) and ($S.stack.judging | has($x) | not)))' <<<"$new")" \
+      run_step step stack_judge "$(jq -c --argjson S "$S" --argjson f "$followups" "$uniq_jq"'. + $f
+        | uniq | map(select(. as $x | ($S.set | index([$x]) | not) and ($S.removed | index([$x]) | not) and ($S.stack.judging | has($x) | not)))' <<<"$new")" \
         "$issues" "$layer_prs"
       left="$(jq -c --argjson s "$step" '. + $s.left' <<<"$left")"
       new="[]"; followups="[]"
@@ -704,7 +735,7 @@ observe() {
     j="$(jq -c --arg r "$r" '.[$r]' <<<"$issues")"
     [ "$gone" = false ] || [ "$j" != null ] || continue
     st="$(jq -r --arg r "$r" '.[$r]' <<<"$stages")"
-    rec="$(jq -c --arg r "$r" '[.threads[] | select(.ref == $r)] | last' <<<"$S")"
+    rec="$(jq -c --arg r "$r" "$rec_jq"'rec_of($r)' <<<"$S")"
     # An issue its repo would not give: the user must settle it, and it
     # starts nothing until a check reads it.
     if [ "$st" = unread ]; then
@@ -762,7 +793,7 @@ observe() {
          + {model: $x.model, model_from: $x.model_from, effort: $x.effort, effort_from: $x.effort_from, reason: $x.reason, pr: $x.pr}
          + ($l | del(.command, .mode)) + {thread_title: "#\($j.number) \($j.title)", fallback: $x.fallback}')"
       starts="$(jq -c --argjson i "$item" '. + [$i]' <<<"$starts")"
-      claims="$(jq -c --arg r "$r" --arg st "$st" --argjson l "$item" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+      claims="$(jq -c --arg r "$r" --arg st "$st" --argjson l "$item" --arg at "$(now)" \
         '. + [{ref: $r, repo: ($r | split("#")[0]), path: $l.path, stage: $st, thread: null, link: null, status: "pending", why: null,
                at: $at, command: $l.command, mode: $l.mode, model: $l.model, effort: $l.effort}]' <<<"$claims")"
     fi
@@ -783,7 +814,7 @@ observe() {
          | select($stack or $owners[$p.url] == $rec.ref)
          | {ref: $rec.ref, label: $label, pr: .number, url, head: .headRefOid, thread: $rec.thread, link: $rec.link}][:1]' <<<"$j")"
       sends="$(jq -c --argjson c "$conf" '. + $c' <<<"$sends")"
-      sent="$(jq -c --argjson c "$conf" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+      sent="$(jq -c --argjson c "$conf" --arg at "$(now)" \
         '. + [$c[] | {ref, pr, head, thread, at: $at}]' <<<"$sent")"
     fi
     # The head goes in the card, not the row: a row change posts a chat line,
@@ -922,7 +953,7 @@ cmd_check() {
   # seen: the rows and status of this check, so the next one can tell the
   # timer whether anything moved. A run from before it has none: all changed.
   seen="$(jq -c '.seen // {}' <<<"$S")"
-  S="$(jq -cn --argjson o "$obs" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+  S="$(jq -cn --argjson o "$obs" --arg at "$(now)" \
     "$good_check_jq$turn_jq"'$o.state | .threads += $o.claims | take_turn($o.task_turn) | good_check($at)
      | if $o.done then .status = "done" else . end
      | .seen = {status: .status, issues: ($o.rows | map({key: .ref, value: .}) | from_entries)}')"
@@ -940,7 +971,7 @@ cmd_check() {
     | . + {changed: (any($marked[]; .changed) or $joined != [] or .propose != [] or $settles != [] or $done or $seen.status != $S.status
         or .rate != [] or .judge != [] or .left != [] or .catch_up != null)}
     + if $done then {summary: [$rows[] | .ref as $r | {ref, label, number, title,
-        stages: (reduce ($S.threads[] | select(.ref == $r) | .stage) as $x ([]; if index([$x]) then . else . + [$x] end)),
+        stages: ([$S.threads[] | select(.ref == $r) | .stage] | uniq),
         prs, threads: [$S.threads[] | select(.ref == $r and .link != null) | .link]}],
         paths: ($S | run_repos | map(.path))}
         + if $o.board_stack then {stack: ($o.board_stack | {layers: [.layers[] | {label, title, pr: .pr.url, repairs}],
@@ -987,8 +1018,8 @@ cmd_place() {
   led_run
   local r step was
   r="$(to_ref "$1")" || exit
-  [ "$(jq -r .skill <<<"$S")" = ship-stack ] || die "place is only for a ship-stack Run"
-  [ "$(jq --arg r "$r" '.set | index([$r]) != null' <<<"$S")" = true ] || die "$(label_of "$r") is not in the set"
+  need_stack place
+  need_in_set "$r"
   was="$S"
   run_step step stack_place "$r" "$2" "$3"
   jq -en --argjson a "$was" --argjson b "$S" '$a == $b' >/dev/null || save
@@ -1001,7 +1032,7 @@ cmd_place() {
 cmd_finish() {
   [ $# -eq 0 ] || die_usage "usage: orchestrate.sh finish <owner/repo> --thread <thread-id>"
   led_run
-  [ "$(jq -r .skill <<<"$S")" = ship-stack ] || die "finish is only for a ship-stack Run"
+  need_stack finish
   local layer_prs open
   layer_prs="$(stack_prs)"
   open="$(jq -r --argjson lp "$layer_prs" '.stack.layers[] | $lp[.ref] | select(. != null and .state != "MERGED") | "open \(.url)"' <<<"$S")"
@@ -1015,7 +1046,7 @@ cmd_finish() {
 cmd_catch_up() {
   [ $# -eq 0 ] || die_usage "usage: orchestrate.sh catch-up <owner/repo> --thread <thread-id>"
   led_run
-  [ "$(jq -r .skill <<<"$S")" = ship-stack ] || die "catch-up is only for a ship-stack Run"
+  need_stack catch-up
   local prs step
   prs="$(stack_prs)"
   run_step step stack_catch_up "$prs"
@@ -1053,7 +1084,7 @@ rating_of() {
   [ $# -eq 6 ] && [ "$1" = --unknowns ] && [ "$4" = --stakes ] && one_of 'low|high' "$2" && one_of 'low|high' "$5" \
     && [ -n "$3" ] && [ -n "$6" ] || return 1
   jq -cn --arg l "$(difficulty_level "$2" "$5")" --arg u "$2" --arg uw "$3" --arg s "$5" --arg sw "$6" \
-    --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    --arg at "$(now)" \
     '{level: $l, unknowns: {answer: $u, why: $uw}, stakes: {answer: $s, why: $sw}, at: $at}'
 }
 
@@ -1074,29 +1105,23 @@ rate_issue() {
 cmd_rated() {
   local rusage="usage: orchestrate.sh rated <owner/repo> --thread <thread-id> <issue> --unknowns low|high <why> --stakes low|high <why> | --failed <why>"
   [ $# -ge 1 ] || die_usage "$rusage"
-  local word="$1" r g got j
+  local word="$1" r g j why
   shift
   if [ "${1:-}" = --failed ]; then
     [ $# -eq 2 ] && [ -n "$2" ] || die_usage "$rusage"
-    g="$(jq -cn --arg w "$2" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '{failed: $w, at: $at}')"
+    g="$(jq -cn --arg w "$2" --arg at "$(now)" '{failed: $w, at: $at}')"
   else
     g="$(rating_of "$@")" || die_usage "$rusage"
   fi
   led_run
   r="$(to_ref "$word")" || exit
-  [ "$(jq --arg r "$r" '.set | index([$r]) != null' <<<"$S")" = true ] || die "$(label_of "$r") is not in the set"
+  need_in_set "$r"
   S="$(jq -c --arg r "$r" --argjson g "$g" '.ratings[$r] = $g' <<<"$S")"
   save
   if [ "$(jq -r '.failed // empty' <<<"$g")" != "" ]; then
     echo "not rated $(label_of "$r"): $(jq -r .failed <<<"$g")"; return
   fi
-  if ! got="$(read_issues "$r")"; then
-    echo "not labeled $(label_of "$r"): $(tail -1 "$errf")"; return
-  fi
-  j="$(jq -c --arg r "$r" '.[$r]' <<<"$got")"
-  if [ "$j" = null ] || jq -e .error <<<"$j" >/dev/null; then
-    echo "not labeled $(label_of "$r"): $(jq -r '.error // "not found"' <<<"$j")"; return
-  fi
+  if ! read_issue "$r"; then echo "not labeled $(label_of "$r"): $why"; return; fi
   rate_issue "$r" "$j" || exit 1
 }
 
@@ -1110,7 +1135,7 @@ cmd_settled() {
   local id="$1" upd
   [ "$(jq --arg t "$id" '[.threads[] | select(.thread == $t and .status == "started" and (.command == "grill" or .command == "triage"))] | length' <<<"$S")" -gt 0 ] \
     || die "$id is no grill or triage thread of this run"
-  upd="$(jq -cn --arg run "$2" --arg why "${4:-}" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+  upd="$(jq -cn --arg run "$2" --arg why "${4:-}" --arg at "$(now)" \
     '{verdict: (if $why == "" then "settled" else "kept" end), run: $run, why: (if $why == "" then null else $why end), at: $at}')"
   S="$(jq -c --arg t "$id" --argjson u "$upd" '
     (.threads | map(.thread == $t) | rindex(true)) as $i
@@ -1128,7 +1153,7 @@ cmd_settled() {
 cmd_proposed() {
   local pusage="usage: orchestrate.sh proposed <owner/repo> --thread <thread-id> <issue> $route_list|unsure [--size $size_list] [--unknowns low|high <why> --stakes low|high <why>]"
   [ $# -ge 2 ] && [[ "$2" =~ ^($route_list|unsure)$ ]] || die_usage "$pusage"
-  local word="$1" r route="$2" size="" got j line why="" g=""
+  local word="$1" r route="$2" size="" j line why="" g=""
   shift 2
   if [ "${1:-}" = --size ]; then
     [ $# -ge 2 ] || die_usage "$pusage"
@@ -1143,25 +1168,16 @@ cmd_proposed() {
   esac
   led_run
   r="$(to_ref "$word")" || exit
-  [ "$(jq --arg r "$r" '.set | index([$r]) != null' <<<"$S")" = true ] || die "$(label_of "$r") is not in the set"
+  need_in_set "$r"
   S="$(jq -c --arg i "$r" --arg r "$route" --arg z "$size" \
     '((.proposals // {})[$i] // {}) as $p | .proposals[$i] = {route: $r, answer: $p.answer}
        + (if $p.labeled then {labeled: $p.labeled} else {} end) + (if $z == "" then {} else {size: $z} end)' <<<"$S")"
   [ -z "$g" ] || S="$(jq -c --arg i "$r" --argjson g "$g" '.ratings[$i] = $g' <<<"$S")"
   save
   line="null"
-  if one_of "$route_list" "$route"; then
-    if ! got="$(read_issues "$r")"; then
-      why="$(tail -1 "$errf")"
-    else
-      j="$(jq -c --arg r "$r" '.[$r]' <<<"$got")"
-      if [ "$j" = null ]; then why="not found"
-      elif jq -e .error <<<"$j" >/dev/null; then why="$(jq -r .error <<<"$j")"
-      else
-        line="$(route_for "$r" "$j" "$route")"
-        [ "$(jq -r .stop <<<"$line")" != true ] || why="$(jq -r .reason <<<"$line")"
-      fi
-    fi
+  if one_of "$route_list" "$route" && read_issue "$r"; then
+    line="$(route_for "$r" "$j" "$route")"
+    [ "$(jq -r .stop <<<"$line")" != true ] || why="$(jq -r .reason <<<"$line")"
   fi
   jq -cn --arg i "$r" --arg label "$(label_of "$r")" --arg r "$route" --arg z "$size" --argjson l "$line" --arg why "$why" \
     --arg d "$(jq -r '.level // empty' <<<"${g:-null}")" \
@@ -1178,7 +1194,7 @@ cmd_proposed() {
 # writer's line for each ref, and `not labeled <label>: <why>` for an issue
 # the read did not give; the thread starts either way.
 label_answers() {
-  local refs=() r got j old answer size flags out
+  local refs=() r got j why old answer size flags out
   while IFS= read -r r; do refs+=("$r"); done <<<"$2"
   if ! got="$(read_issues "${refs[@]}")"; then
     for r in "${refs[@]}"; do echo "not labeled $(label_of "$r"): $(tail -1 "$errf")"; done
@@ -1187,11 +1203,7 @@ label_answers() {
   for r in "${refs[@]}"; do
     # Only the label this run wrote comes off: one a teammate added stays.
     old="$(jq -r --arg r "$r" '.[$r].labeled // empty' <<<"$1")"
-    j="$(jq -c --arg r "$r" '.[$r]' <<<"$got")"
-    if [ "$j" = null ] || jq -e .error <<<"$j" >/dev/null; then
-      echo "not labeled $(label_of "$r"): $(jq -r '.error // "not found"' <<<"$j")"
-      continue
-    fi
+    if ! issue_in "$got" "$r"; then echo "not labeled $(label_of "$r"): $why"; continue; fi
     # A label the run wrote that is gone from the issue is no longer the
     # run's: one put back later is a teammate's.
     if [ -n "$old" ] && ! jq -e --arg o "$old" 'any(.labels[]?; ascii_downcase == ($o | ascii_downcase))' <<<"$j" >/dev/null; then
@@ -1320,7 +1332,7 @@ cmd_change() {
           else . end))' <<<"$S")"
       else
         r="$(to_ref "$2")" || exit
-        [ "$(jq --arg r "$r" '.set | index([$r]) != null' <<<"$S")" = true ] || die "$(label_of "$r") is not in the set"
+        need_in_set "$r"
         if [ "$word" = yes ]; then
           word="$(jq -r --arg r "$r" '(.proposals // {})[$r].route // "unsure"' <<<"$S")"
           [ "$word" != unsure ] || die "$(label_of "$r") has no proposal to say yes to; name a skill"
@@ -1568,8 +1580,8 @@ watch_loop() {
     sleep $((every * 60))
     rc=0; line="$(bash "$here/orchestrate.sh" watch "$slug" --thread "$thread" --once --token "$token")" || rc=$?
     [ "$rc" -ne 3 ] || exit 0
-    if [ "$rc" -ne 0 ]; then printf '%s exit %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$rc"
-    elif jq -e '.woke or .sent != []' <<<"$line" >/dev/null; then printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$line"; fi
+    if [ "$rc" -ne 0 ]; then printf '%s exit %s\n' "$(now)" "$rc"
+    elif jq -e '.woke or .sent != []' <<<"$line" >/dev/null; then printf '%s %s\n' "$(now)" "$line"; fi
   done
 }
 
@@ -1645,7 +1657,7 @@ cmd_watch() {
   [ $# -eq 1 ] || [ "$(jq -r '.timer.watcher.token // ""' <<<"$S")" = "$3" ] || exit 3
   local obs at view reasons woke=false marked
   read_run watch_at_limit
-  at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  at="$(now)"
   view="$(jq -c --arg at "$at" "$good_check_jq"'.state | good_check($at)' <<<"$obs")"
   # A conflict is claimed before it is sent, so a failed send is never tried
   # again; its error line goes on the conflict as failed, for the board. The
