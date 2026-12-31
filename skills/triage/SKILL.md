@@ -6,6 +6,12 @@ disable-model-invocation: true
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
+## Model
+
+First, before you read anything else, follow `../../core/launch/move-chat.md` with the skill `triage`. In T3 it can move this chat to the model of this job and end the turn; the job then starts again by itself, with `--here`. `--here` right after the skill's name keeps the chat's model.
+
+## What you do
+
 Read `references/method.md` and `references/categories.md` first. This file is the order of operations.
 
 You find what is true. You do not fix it. The output is a cause with a `file:line`, or a hot spot with a number, then a ticket a worker can pick up cold. The repo is left exactly as you found it.

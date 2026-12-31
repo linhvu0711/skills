@@ -75,7 +75,8 @@ kt_issues() {
 }
 
 # kt_go [off-path] <args...>: kickoff from T, inside T3 Code, with the search root
-# and the repo map inside T.
+# and the repo map inside T, asked from Claude Code, on the test tier file or
+# the one TIERS names.
 # `off-path` moves the fake t3 out of PATH and drops every PATH folder that
 # holds a t3, so only T3CODE_CLI_PATH names it and the real T3 app is never
 # reached.
@@ -90,7 +91,8 @@ kt_go() {
     done < <(tr ':' '\n' <<<"$PATH")
   fi
   cd "$T"
-  run env -u T3CODE_CLI_PATH PATH="$path" "$t3" KICKOFF_DEV_ROOT="$T/dev" KICKOFF_REPO_MAP="$T/map.tsv" bash "$K" "$@"
+  case "$1" in route|thread|text) set -- "$1" "$2" --harness claude "${@:3}" ;; esac
+  run env -u T3CODE_CLI_PATH PATH="$path" MODEL_TIERS="${TIERS:-$tests_dir/fixtures/model-tiers.md}" "$t3" KICKOFF_DEV_ROOT="$T/dev" KICKOFF_REPO_MAP="$T/map.tsv" bash "$K" "$@"
 }
 
 # kt_thread <step> <model> <effort> <fallback-json> <reason> <message> <title> <project> [worktree]:
@@ -109,9 +111,9 @@ t_kt_route_steps() {
   kt_go route acme/app 42 43 44
   # Then
   eq exit 0 "$code"
-  eq stdout '{"number":42,"title":"Login fails","parent":null,"stage":"bug","step":"triage","stop":false,"model":"opus","model_from":"default","effort":"medium","effort_from":"default","reason":"bug","pr":null}
-{"number":43,"title":"Fix export","parent":null,"stage":"pr","step":"ready-pr","stop":false,"model":"opus","model_from":"default","effort":"medium","effort_from":"default","reason":"open PR https://github.com/acme/app/pull/80","pr":"https://github.com/acme/app/pull/80"}
-{"number":44,"title":"Export orders","parent":null,"stage":"ticket","step":"ship","stop":false,"model":"gemini-4-neon","model_from":"default","effort":"medium","effort_from":"default","reason":"size S","pr":null,"fallback":{"model":"opus","effort":"medium"},"size":"S"}' "$out"
+  eq stdout '{"number":42,"title":"Login fails","parent":null,"stage":"bug","step":"triage","stop":false,"model":"claude-opus-5-5","model_from":"default","effort":"high","effort_from":"default","reason":"bug","pr":null}
+{"number":43,"title":"Fix export","parent":null,"stage":"pr","step":"ready-pr","stop":false,"model":"claude-opus-5-5","model_from":"default","effort":"high","effort_from":"default","reason":"open PR https://github.com/acme/app/pull/80","pr":"https://github.com/acme/app/pull/80"}
+{"number":44,"title":"Export orders","parent":null,"stage":"ticket","step":"ship","stop":false,"model":"gemini-4-neon","model_from":"default","effort":"medium","effort_from":"default","reason":"size S","pr":null,"fallback":{"model":"claude-opus-5-5","effort":"high"},"size":"S","tier":3}' "$out"
 }
 
 t_kt_bug_thread() {
@@ -121,7 +123,7 @@ t_kt_bug_thread() {
   kt_go thread acme/app triage 42
   # Then
   eq exit 0 "$code"
-  eq stdout "$(kt_thread triage opus medium null bug "\$triage #42" "#42 Login fails" found)" "$out"
+  eq stdout "$(kt_thread triage claude-opus-5-5 high null bug "\$triage --here #42" "#42 Login fails" found)" "$out"
 }
 
 t_kt_pr_thread() {
@@ -133,7 +135,7 @@ t_kt_pr_thread() {
   kt_go thread acme/app ready-pr 43
   # Then
   eq exit 0 "$code"
-  eq stdout "$(kt_thread ready-pr opus medium null "open PR https://github.com/acme/app/pull/80" "\$ready-pr #80" "#43 Fix export" found "$T/w")" "$out"
+  eq stdout "$(kt_thread ready-pr claude-opus-5-5 high null "open PR https://github.com/acme/app/pull/80" "\$ready-pr --here #80" "#43 Fix export" found "$T/w")" "$out"
 }
 
 t_kt_ship_thread() {
@@ -143,7 +145,7 @@ t_kt_ship_thread() {
   kt_go thread acme/app ship 44
   # Then
   eq exit 0 "$code"
-  eq stdout "$(kt_thread ship gemini-4-neon medium '{"model":"opus","effort":"medium"}' "size S" "\$ship --here #44" "#44 Export orders" found)" "$out"
+  eq stdout "$(kt_thread ship gemini-4-neon medium '{"model":"claude-opus-5-5","effort":"high"}' "size S" "\$ship --here #44" "#44 Export orders" found)" "$out"
 }
 
 t_kt_adds_project_once() {
@@ -154,8 +156,8 @@ t_kt_adds_project_once() {
   kt_go thread acme/app ship 44
   # Then
   eq "project add calls" "project add $T/dev/app" "$(grep '^project add' "$T/t3.log")"
-  eq "run 1" "$(kt_thread ship gemini-4-neon medium '{"model":"opus","effort":"medium"}' "size S" "\$ship --here #44" "#44 Export orders" added)" "$first"
-  eq "run 2" "$(kt_thread ship gemini-4-neon medium '{"model":"opus","effort":"medium"}' "size S" "\$ship --here #44" "#44 Export orders" found)" "$out"
+  eq "run 1" "$(kt_thread ship gemini-4-neon medium '{"model":"claude-opus-5-5","effort":"high"}' "size S" "\$ship --here #44" "#44 Export orders" added)" "$first"
+  eq "run 2" "$(kt_thread ship gemini-4-neon medium '{"model":"claude-opus-5-5","effort":"high"}' "size S" "\$ship --here #44" "#44 Export orders" found)" "$out"
 }
 
 t_kt_t3_off_path() {
@@ -166,7 +168,7 @@ t_kt_t3_off_path() {
   kt_go off-path thread acme/app ship 44
   # Then
   eq exit 0 "$code"
-  eq stdout "$(kt_thread ship gemini-4-neon medium '{"model":"opus","effort":"medium"}' "size S" "\$ship --here #44" "#44 Export orders" added)" "$out"
+  eq stdout "$(kt_thread ship gemini-4-neon medium '{"model":"claude-opus-5-5","effort":"high"}' "size S" "\$ship --here #44" "#44 Export orders" added)" "$out"
 }
 
 t_kt_run_of_epic() {
@@ -186,17 +188,18 @@ t_kt_grouped_level() {
   # When
   kt_go thread acme/app --difficulty 12=hard ship 12 14
   # Then
-  eq stdout "$(kt_thread ship gemini-4-neon high '{"model":"opus","effort":"high"}' "size M of 2 tickets" "\$ship --here #70 #12 #14" "#12 #14 Add CSV" found)" "$out"
+  eq stdout "$(kt_thread ship gemini-4-neon high '{"model":"claude-fable-5-2","effort":"high"}' "size M of 2 tickets" "\$ship --here #70 #12 #14" "#12 #14 Add CSV" found)" "$out"
 }
 
 t_kt_grouped_total_l() {
-  # Given: #12 (size/M, difficulty/easy) and #14 (size/M, difficulty/medium) of epic #70
+  # Given: the switch off, so both tickets start at the effort high; #12 (size/M, difficulty/easy) and #14 (size/M, difficulty/hard) of epic #70
   kt_setup found
-  fake_labels acme/app 12 size/M difficulty/easy
+  fake_labels acme/app 12 size/M difficulty/easy; fake_labels acme/app 14 size/M difficulty/hard
+  sed 's/^Small-ship switch: .*/Small-ship switch: off/' "$tests_dir/fixtures/model-tiers.md" > "$T/tiers.md"
   # When
-  kt_go thread acme/app ship 12 14
+  TIERS="$T/tiers.md" kt_go thread acme/app ship 12 14
   # Then
-  eq stdout "$(kt_thread ship opus medium null "size L of 2 tickets" "\$ship --here #70 #12 #14" "#12 #14 Add CSV" found)" "$out"
+  eq stdout "$(kt_thread ship claude-fable-5-2 high null "size L of 2 tickets" "\$ship --here #70 #12 #14" "#12 #14 Add CSV" found)" "$out"
 }
 
 t_kt_whole_epic() {
@@ -347,7 +350,7 @@ t_kt_pick_thread() {
   kt_go thread acme/app --pick 44=triage triage 44
   # Then
   eq exit 0 "$code"
-  eq stdout "$(kt_thread triage opus medium null "you picked /triage" "\$triage #44" "#44 Export orders" found)" "$out"
+  eq stdout "$(kt_thread triage claude-opus-5-5 high null "you picked /triage" "\$triage --here #44" "#44 Export orders" found)" "$out"
 }
 
 # kt_store <n>: issue <n>'s labels in the store, as show prints them.
@@ -420,7 +423,7 @@ t_kt_text_thread() {
   kt_text acme/app
   # Then
   eq exit 0 "$code"
-  eq stdout "$(kt_thread triage opus medium null "answer triage" "\$triage $text" "Export button does nothing" found)" "$out"
+  eq stdout "$(kt_thread triage claude-opus-5-5 high null "answer triage" "\$triage --here $text" "Export button does nothing" found)" "$out"
 }
 
 t_kt_text_ship_model() {
@@ -454,7 +457,7 @@ t_kt_text_no_checkout() {
 cases=(
   "route gives each issue its step|t_kt_route_steps"
   "a grouped thread takes the highest level|t_kt_grouped_level"
-  "a grouped thread of total size L runs on Opus|t_kt_grouped_total_l"
+  "a grouped thread of total size L takes the hardest tier|t_kt_grouped_total_l"
   "a bug thread is triage at medium|t_kt_bug_thread"
   "a PR thread names the PR|t_kt_pr_thread"
   "a size S thread is ship at medium|t_kt_ship_thread"

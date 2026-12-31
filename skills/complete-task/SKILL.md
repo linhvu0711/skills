@@ -10,7 +10,11 @@ Paths in this skill are relative to its real folder: the one that holds this `SK
 
 Do a task issue for the user, so they do the least: only their own steps, each one written out. You do all the rest.
 
-Input: `[--ready] <issue number or URL>`. The repo is the URL's, or this checkout's (`gh repo view --json nameWithOwner`).
+Input: `[--ready] [--here] <issue number or URL>`, the two flags in either order. `--here` keeps this chat's model (§ Model). The repo is the URL's, or this checkout's (`gh repo view --json nameWithOwner`).
+
+## Model
+
+First, before you read anything else, follow `../../core/launch/move-chat.md` with the skill `complete-task`. In T3 it can move this chat to the model of this job and end the turn; the job then starts again by itself, with `--here`.
 
 ## Your step
 

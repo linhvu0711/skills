@@ -6,6 +6,8 @@ Finds the root cause of a bug, or the hot spot behind something slow, then files
 
 Something is broken or slow, and you don't know why yet. Type `/triage` with what you see, as in `/triage the CSV export shows dates as big numbers`. You can also name an issue, as in `/triage #42` or its URL; it reads the issue and its comments. It needs the symptom and nothing else; "something is off" gets one question back.
 
+In T3 Code, typing it moves the chat to the model of this job's tier, [tier 3](../../core/subagents/model-tiers.md), and starts there with no word from you. The chat stays on that model when the job ends. Add `--here`, as in `/triage --here #42`, to keep the chat's model.
+
 ## What you get
 
 A short report in chat that a worker can pick up cold:

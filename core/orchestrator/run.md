@@ -13,8 +13,10 @@ This thread is the orchestrator. A script, `orchestrate.sh`, owns the run's stat
 3. **Run.**
 
    ```bash
-   orchestrate.sh start <owner/repo> --thread <lead> --skill <set-skill> --name "<name>" --env <environmentId> <issue>...
+   orchestrate.sh start <owner/repo> --thread <lead> --skill <set-skill> --name "<name>" --env <environmentId> --harness <harness> <issue>...
    ```
+
+   `<harness>` is the one this chat runs in: `claude`, `codex`, or `antigravity`. The run starts its threads there.
 
    Its stops: `not inside T3 Code`, `this thread leads the live Run <link>` (show the link: start the new run in another thread), `<name> has no open issue`, and the checkout resolver's.
 4. **Watcher.** `orchestrate.sh watch <owner/repo> --thread <lead>`. A stop from it: post its line; the run has no checks until `resume`.
@@ -114,7 +116,7 @@ Proposals. Answer in one reply: all yes, <label> <skill>, <label> yes, or skip <
 <label> <title> · not sure: /<a> (<reason a>) or /<b> (<reason b>) · <size line> · "<quote>"
 ```
 
-`<what>` is `/<skill>`, `yours` for `task`, `close it` for `close`, or `Cut it with /file-epic` for `cut`, as `#42 Export orders · Cut it with /file-epic`. `<size line>` is step 2's estimate line; no size, leave it out. `<level>` is step 3's `difficulty`; none, leave it out. `<model> <effort>` is from step 3's line, as `opus medium`; `null`: `no model: <why>`; `task`, `close`, or `cut`: leave it out. `<quote>` is at most 12 words from the issue that back the reason.
+`<what>` is `/<skill>`, `yours` for `task`, `close it` for `close`, or `Cut it with /file-epic` for `cut`, as `#42 Export orders · Cut it with /file-epic`. `<size line>` is step 2's estimate line; no size, leave it out. `<level>` is step 3's `difficulty`; none, leave it out. `<model> <effort>` is from step 3's line, as `claude-opus-5-6 medium`; `null`: `no model: <why>`; `task`, `close`, or `cut`: leave it out. `<quote>` is at most 12 words from the issue that back the reason.
 
 ## Commands
 
@@ -139,5 +141,5 @@ A live run takes these, said in this thread. Each runs one `orchestrate.sh` call
 `/<set-skill> resume`, in any thread of the repo's project.
 
 1. Rename this thread to `🧭 resume` and hold `<lead>` and the `environmentId`, as § Start step 2.
-2. `orchestrate.sh resume <owner/repo> --thread <lead> --env <environmentId>`. It prints the run's `run`, `name`, and `every`, and puts the newest board page in the run folder. Rename this thread to `🧭 <name>`. A stop that lists several unfinished runs: post it as is, ask the user which, then run this step again with `--run <run-id>` at the end.
+2. `orchestrate.sh resume <owner/repo> --thread <lead> --env <environmentId> --harness <harness>`, with the harness of this chat, as § Start step 3: the run's next threads start there. It prints the run's `run`, `name`, and `every`, and puts the newest board page in the run folder. Rename this thread to `🧭 <name>`. A stop that lists several unfinished runs: post it as is, ask the user which, then run this step again with `--run <run-id>` at the end.
 3. Every run: the watcher as § Start step 4, then serve, post, and open the board, § Check, and § Snooze, as § Start step 5.

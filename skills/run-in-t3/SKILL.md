@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
-The Router, `../../core/route/router.sh`, reads one issue and gives the step its thread runs and the effort, or no step and the reason; its header lists its rows. `scripts/kickoff.sh` reads the issues, asks the Router for each, and builds each thread's line; you group the issues and start the threads with T3's tools. Every `kickoff.sh` call takes the repo as `<owner/repo>`. Exit 1, 2, 3, or 64 from it: show its `stop:` lines as they are, and stop. Nothing of that batch (step 1) started.
+The Router, `../../core/route/router.sh`, reads one issue and gives the step its thread runs, with the model and effort of that step's tier in your harness, or no step and the reason; its header lists its rows. `scripts/kickoff.sh` reads the issues, asks the Router for each, and builds each thread's line; you group the issues and start the threads with T3's tools. Every `kickoff.sh` call takes the repo as `<owner/repo>`. Exit 1, 2, 3, or 64 from it: show its `stop:` lines as they are, and stop. Nothing of that batch (step 1) started.
 
 A **text** is a problem or an idea with no issue, in the user's words or held by this chat. It starts a thread as it is: this skill never files an issue to get a number.
 
@@ -20,12 +20,12 @@ A **text** is a problem or an idea with no issue, in the user's words or held by
 2. **Route.**
 
    ```bash
-   scripts/kickoff.sh route <owner/repo> [--model M] [--effort E] [--pick <n>=<skill>]... [--difficulty <n>=<level>]... <n>...
+   scripts/kickoff.sh route <owner/repo> --harness <harness> [--model M] [--effort E] [--pick <n>=<skill>]... [--difficulty <n>=<level>]... <n>...
    ```
 
-   `--pick` is a skill the user named for that issue: it beats the labels. `--difficulty` is the level step 4 rated for that issue.
+   `<harness>` is the one this chat runs in: `claude`, `codex`, or `antigravity`. Each thread runs there, but for small `/ship` work that the small-ship switch of `../../core/subagents/model-tiers.md` sends elsewhere. `--pick` is a skill the user named for that issue: it beats the labels. `--difficulty` is the level step 4 rated for that issue.
 
-   It prints one JSON line per issue: `number`, `title`, `parent`, and the Router's `stage`, `step`, `stop`, `model`, `model_from`, `effort`, `effort_from`, `reason`, and `pr`, with `fallback` and `size` on a `ship` line, plus `rate: true` for a ticket with no Difficulty. Hold them.
+   It prints one JSON line per issue: `number`, `title`, `parent`, and the Router's `stage`, `step`, `stop`, `model`, `model_from`, `effort`, `effort_from`, `reason`, and `pr`, with `fallback`, `size`, and `tier` on a `ship` line, plus `rate: true` for a ticket with no Difficulty. Hold them.
 3. **Propose.** Each line at stage `unlabeled` and with no step: read the issue (`gh issue view <n> --repo <owner/repo> --json number,title,body,comments`) and guess its route and size per `../../core/route/propose.md`; a `ship` also gets its Difficulty, per `../../core/github/issue-rules.md` § Difficulty, from what this step read. Run `route` again for those issues with `--answer <n>=<route>` and, for `ship`, `--size <n>=<size>` and `--difficulty <n>=<level>`, for the model and effort the thread would get. Post one list, and wait. No issue starts before the answer:
 
    ```
@@ -63,7 +63,7 @@ A **text** is a problem or an idea with no issue, in the user's words or held by
 6. **Lines.** For each thread, before its batch launches:
 
    ```bash
-   scripts/kickoff.sh thread <owner/repo> [--heading H] [--mode M] [--model M] [--effort E] [--pick <n>=<skill>]... [--answer <n>=<word>]... [--size <n>=<size>]... [--difficulty <n>=<level>]... [--on <pr-n|pr-url|branch>] <step> <n>...
+   scripts/kickoff.sh thread <owner/repo> --harness <harness> [--heading H] [--mode M] [--model M] [--effort E] [--pick <n>=<skill>]... [--answer <n>=<word>]... [--size <n>=<size>]... [--difficulty <n>=<level>]... [--on <pr-n|pr-url|branch>] <step> <n>...
    ```
 
    A `ship` thread names all its tickets, or one epic alone; `--on` names the base of the ticket's PR: a PR number, a PR URL, or a branch name. Pass the `--pick`, `--answer`, `--size`, and `--difficulty` of the issues the thread counts: its own, or the epic's tickets. Pass `--mode` only to a `ship` thread. Hold each JSON line whole: step 7 starts the thread from it. A stop on any line starts no thread of its batch.
@@ -102,16 +102,18 @@ One thread per text.
 4. **Line.**
 
    ```bash
-   scripts/kickoff.sh text <owner/repo> --title <title> [--mode M] [--model M] [--effort E] [--size <size> --difficulty <level>] <step> <file>
+   scripts/kickoff.sh text <owner/repo> --harness <harness> --title <title> [--mode M] [--model M] [--effort E] [--size <size> --difficulty <level>] <step> <file>
    ```
 
    `<title>` is the thread name the user gave, else the text in a few words. `--mode`, `--size`, and `--difficulty` go only with `ship`, which needs `--size`. Hold the JSON line, in the shape of step 6, for its batch.
 
 ## Examples
 
+In each example the harness is `claude`, so each `route`, `thread`, and `text` call also holds `--harness claude`.
+
 **User:** `/run-in-t3 https://github.com/acme/shop/issues/42`, in a T3 chat; #42 is `size/S` and `difficulty/easy`.
 
-`kickoff.sh route acme/shop 42` gives step `ship`, model `gemini-4-neon`, effort `medium`, and fallback `opus` at `medium`. `kickoff.sh thread acme/shop ship 42` gives `message` `$ship --here #42`. T3's model list holds `gemini-4-neon` under Antigravity, with effort option `thought_level`, and the project with that `workspaceRoot` is found. One thread launch, and its first turn still runs after the wait. Nothing is left and the chat held only the command, so archive it. Say `#42 Export orders as CSV → [#42 Export orders as CSV](t3-thread://v1/…) · /ship · gemini-4-neon medium (default) · size S`, then `Archiving this chat.` Stop.
+`kickoff.sh route acme/shop 42` gives step `ship`, model `gemini-4-neon`, effort `medium`, and fallback `claude-opus-5-6` at `medium`. `kickoff.sh thread acme/shop ship 42` gives `message` `$ship --here #42`. T3's model list holds `gemini-4-neon` under Antigravity, with effort option `thought_level`, and the project with that `workspaceRoot` is found. One thread launch, and its first turn still runs after the wait. Nothing is left and the chat held only the command, so archive it. Say `#42 Export orders as CSV → [#42 Export orders as CSV](t3-thread://v1/…) · /ship · gemini-4-neon medium (default) · size S`, then `Archiving this chat.` Stop.
 
 **User:** `/run-in-t3 42`, in a T3 chat that opened PR #80, which is not merged yet.
 
@@ -119,15 +121,15 @@ The thread starts as above. The chat's own PR is unfinished work, so do not sett
 
 **User:** `/run-in-t3 12 and 14 together, 15 alone`; #12 is `size/S` and `difficulty/easy`, #14 `size/M` and `difficulty/medium`, #15 `bug`.
 
-`route` gives #12 and #14 `ship`, #15 `triage`. The words group the two tickets and give #15 its own thread: `thread acme/shop ship 12 14` gives `message` `$ship --here #12 #14`, model `gemini-4-neon`, effort `medium`, fallback `opus` at `medium`, reason `size M of 2 tickets`; `thread acme/shop triage 15` gives `$triage #15` at `medium`. With no words after `12 14 15`, ask first: two steps.
+`route` gives #12 and #14 `ship`, #15 `triage`. The words group the two tickets and give #15 its own thread: `thread acme/shop ship 12 14` gives `message` `$ship --here #12 #14`, model `gemini-4-neon`, effort `medium`, fallback `claude-opus-5-6` at `medium`, reason `size M of 2 tickets`; `thread acme/shop triage 15` gives `$triage --here #15` at `medium`. With no words after `12 14 15`, ask first: two steps.
 
 **User:** `/run-in-t3 44, triage it`; #44 is `size/S`.
 
-`route acme/shop --pick 44=triage 44` gives step `triage`, effort `medium`, reason `you picked /triage`. `thread acme/shop --pick 44=triage triage 44` gives `$triage #44`. With no pick, the size label gives `/ship`.
+`route acme/shop --pick 44=triage 44` gives step `triage`, effort `medium`, reason `you picked /triage`. `thread acme/shop --pick 44=triage triage 44` gives `$triage --here #44`. With no pick, the size label gives `/ship`.
 
 **User:** `/run-in-t3 16`; #16 has no label, and its body says the export button does nothing.
 
-`route` gives stage `unlabeled`. The body names something broken today, so the guess is `triage`. `route acme/shop --answer 16=triage 16` gives effort `medium`. Post `Proposals. …` and `#16 Export button · /triage · opus medium · broken today · "clicking Export does nothing"`, and wait. The user says `all yes`: `kickoff.sh label acme/shop 16 triage` writes `bug` to the Label store and prints `labeled #16 bug`, and `route` now gives step `triage` from the label.
+`route` gives stage `unlabeled`. The body names something broken today, so the guess is `triage`. `route acme/shop --answer 16=triage 16` gives effort `medium`. Post `Proposals. …` and `#16 Export button · /triage · claude-opus-5-6 medium · broken today · "clicking Export does nothing"`, and wait. The user says `all yes`: `kickoff.sh label acme/shop 16 triage` writes `bug` to the Label store and prints `labeled #16 bug`, and `route` now gives step `triage` from the label.
 
 **User:** `/run-in-t3 42 with sonnet xhigh`, in a session about acme/shop.
 
@@ -147,7 +149,7 @@ Run only `kickoff.sh route`, which writes nothing, and answer from its line: the
 
 **User:** `/run-in-t3 the export button does nothing when I click it`, in a session about acme/shop that has not looked at it yet.
 
-No issue and no skill named; something is broken today, so the guess is `triage`. Write the user's sentence to the file, with no facts block. `kickoff.sh text acme/shop --title "Export button does nothing" triage <file>` gives `message` `$triage the export button does nothing when I click it`, model `opus`, effort `medium`. Launch, and say `Export button does nothing → [Export button does nothing](t3-thread://v1/…) · /triage · opus high (default) · my guess: broken today`, then `Archiving this chat.` Stop.
+No issue and no skill named; something is broken today, so the guess is `triage`. Write the user's sentence to the file, with no facts block. `kickoff.sh text acme/shop --title "Export button does nothing" triage <file>` gives `message` `$triage --here the export button does nothing when I click it`, model `claude-opus-5-6`, effort `medium`. Launch, and say `Export button does nothing → [Export button does nothing](t3-thread://v1/…) · /triage · claude-opus-5-6 medium (default) · my guess: broken today`, then `Archiving this chat.` Stop.
 
 **User:** `/run-in-t3 triage that bug, and ship 3388`; this chat saw `pnpm test export` fail, and #3388 is `size/S` and `difficulty/easy`.
 
@@ -155,7 +157,7 @@ One text and one issue, and no question: one batch. The file says what fails and
 
 **User:** `/run-in-t3 do the CSV change we agreed on`, after a chat that settled it with no issue.
 
-It passes the readiness gate, so the guess is `ship`. The file holds what the chat agreed on, with each done line. The code it touches gives `S: about 20 lines, 2 files` and `easy`: `kickoff.sh text acme/shop --title "Export orders as CSV" --size S --difficulty easy ship <file>` gives `gemini-4-neon` at `medium`, with fallback `opus` at `medium`. The reason is `my guess: decided, size S`. Nothing is left after the talk, so the report ends `Settling this chat.`.
+It passes the readiness gate, so the guess is `ship`. The file holds what the chat agreed on, with each done line. The code it touches gives `S: about 20 lines, 2 files` and `easy`: `kickoff.sh text acme/shop --title "Export orders as CSV" --size S --difficulty easy ship <file>` gives `gemini-4-neon` at `medium`, with fallback `claude-opus-5-6` at `medium`. The reason is `my guess: decided, size S`. Nothing is left after the talk, so the report ends `Settling this chat.`.
 
 **User:** `/run-in-t3 something is off`
 

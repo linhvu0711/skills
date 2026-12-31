@@ -2,17 +2,19 @@
 # kickoff.sh: read issues, ask the Router what each one's thread runs, and
 # build the line that starts a thread, for run-in-t3.
 #
-# Usage: kickoff.sh route <owner/repo> [--model M] [--effort E] [--pick <n>=<step>]...
+# Usage: kickoff.sh route <owner/repo> --harness H [--model M] [--effort E] [--pick <n>=<step>]...
 #                   [--answer <n>=<word>]... [--size <n>=<size>]... [--difficulty <n>=<level>]... <n>...
-#        kickoff.sh thread <owner/repo> [--heading H] [--mode review|ready|merge]
+#        kickoff.sh thread <owner/repo> --harness H [--heading H] [--mode review|ready|merge]
 #                   [--model M] [--effort E] [--pick <n>=<step>]...
 #                   [--answer <n>=<word>]... [--size <n>=<size>]... [--difficulty <n>=<level>]...
 #                   [--on <pr-n|pr-url|branch>] <step> <n>...
-#        kickoff.sh text <owner/repo> --title <title> [--mode review|ready|merge]
+#        kickoff.sh text <owner/repo> --harness H --title <title> [--mode review|ready|merge]
 #                   [--model M] [--effort E] [--size <size>] [--difficulty <level>] <step> <file>
 #        kickoff.sh label <owner/repo> <n> <word> [--size <size>]
 #        kickoff.sh rate <owner/repo> <n> --unknowns low|high <why> --stakes low|high <why>
 #
+# --harness is the one the asking chat runs in, claude, codex, or
+# antigravity: the Router gives each thread that harness's model.
 # --pick, --answer, --size, and --difficulty each take <n>=<value> and pass
 # --<flag> <value> to the Router, core/route/router.sh, for issue <n> only;
 # the Router checks the value and says what each means. Each <n> must be an
@@ -31,8 +33,10 @@
 # under it, else as a set in the order given, and one epic named alone is
 # the whole epic. One issue named alone that is closed stops the run. A
 # ship thread skips a ticket that is a task, waits, or is done, as /ship's
-# plan lists tasks itself. The thread's model and effort are the Router's for the ticket of the highest effort, at the total size of the tickets. --on <pr-n|pr-url|branch> names the base of one
-# ticket's PR: that PR's branch, and the PR must be open, or that branch.
+# plan lists tasks itself. The thread's model and effort are the Router's for
+# the ticket of the highest tier, at the total size of the tickets. --on
+# <pr-n|pr-url|branch> names the base of one ticket's PR: that PR's branch,
+# and the PR must be open, or that branch.
 # text: the same line for work with no issue: the file holds the problem or
 # the idea, and the title names the thread. <step> is ship, triage, or grill,
 # and ship needs --size. The Router gets an issue with no label, and the step
@@ -61,9 +65,9 @@ core="$here/../../../core"
 . "$core/github/gh.sh"
 . "$core/launch/on.sh"
 . "$core/die.sh"
-usage="usage: kickoff.sh route <owner/repo> [--model M] [--effort E] [--pick <n>=<step>]... [--answer <n>=<word>]... [--size <n>=<size>]... [--difficulty <n>=<level>]... <n>...
-       kickoff.sh thread <owner/repo> [--heading H] [--mode $ship_mode_list] [--model M] [--effort E] [--pick <n>=<step>]... [--answer <n>=<word>]... [--size <n>=<size>]... [--difficulty <n>=<level>]... [--on <pr-n|pr-url|branch>] <step> <n>...
-       kickoff.sh text <owner/repo> --title <title> [--mode $ship_mode_list] [--model M] [--effort E] [--size <size>] [--difficulty <level>] $text_list <file>
+usage="usage: kickoff.sh route <owner/repo> --harness H [--model M] [--effort E] [--pick <n>=<step>]... [--answer <n>=<word>]... [--size <n>=<size>]... [--difficulty <n>=<level>]... <n>...
+       kickoff.sh thread <owner/repo> --harness H [--heading H] [--mode $ship_mode_list] [--model M] [--effort E] [--pick <n>=<step>]... [--answer <n>=<word>]... [--size <n>=<size>]... [--difficulty <n>=<level>]... [--on <pr-n|pr-url|branch>] <step> <n>...
+       kickoff.sh text <owner/repo> --harness H --title <title> [--mode $ship_mode_list] [--model M] [--effort E] [--size <size>] [--difficulty <level>] $text_list <file>
        kickoff.sh label <owner/repo> <n> <word> [--size <size>]
        kickoff.sh rate <owner/repo> <n> --unknowns low|high <why> --stakes low|high <why>"
 
@@ -77,7 +81,7 @@ slug="${1:-}"
 [[ "$slug" =~ ^[^/[:space:]]+/[^/[:space:]]+$ ]] || die_usage "$usage" "first argument must be <owner/repo>, got: ${slug:-nothing}"
 shift
 
-heading=""; mode=""; on=""; ON_PR=""; ON_BRANCH=""; router_flags=(); nums=(); given=(); rate_flags=(); label_size=""; title=""
+harness=""; heading=""; mode=""; on=""; ON_PR=""; ON_BRANCH=""; router_flags=(); nums=(); given=(); rate_flags=(); label_size=""; title=""
 # given: the per-issue flags, three words each: the issue, --<flag>, the value.
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -87,6 +91,7 @@ while [ $# -gt 0 ]; do
       one_of 'thread|text' "$cmd" && one_of "$ship_mode_list" "${2:-}" || die_usage "$usage" "--mode must be $(spelled "$ship_mode_list"), with thread or text, got: ${2:-nothing}"
       mode="$2"; shift 2 ;;
     --on) [ "$cmd" = thread ] && [ -n "${2:-}" ] || die_usage "$usage" "--on needs a PR number, a PR URL, or a branch name, with thread"; on="$2"; shift 2 ;;
+    --harness) one_of 'route|thread|text' "$cmd" && [ -n "${2:-}" ] || die_usage "$usage" "--harness needs a name, with route, thread, or text"; harness="$2"; router_flags+=("$1" "$2"); shift 2 ;;
     --model|--effort) [ "$cmd" != label ] && [ -n "${2:-}" ] || die_usage "$usage" "$1 needs a value, with route, thread, or text"; router_flags+=("$1" "$2"); shift 2 ;;
     # The flags that give the Router one input for one issue, each as
     # --<flag> <n>=<value>: kickoff passes each on as given, and the Router
@@ -115,10 +120,12 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+! one_of 'route|thread|text' "$cmd" || [ -n "$harness" ] || die_usage "$usage" "name the harness you run in with --harness: claude, codex, or antigravity"
+
 step=""
 if [ "$cmd" = thread ]; then
   step="${nums[0]:-}"
-  one_of 'ship|triage|grill|ready-pr|complete-task' "$step" || die_usage "$usage" "step must be ship, triage, grill, ready-pr, or complete-task, got: ${step:-nothing}"
+  one_of "$step_list" "$step" || die_usage "$usage" "step must be $(spelled "$step_list"), got: ${step:-nothing}"
   nums=("${nums[@]:1}")
   [ "${#nums[@]}" -le 1 ] || [ "$step" = ship ] || die_usage "$usage" "only ship takes several issues"
   [ -z "$mode" ] || [ "$step" = ship ] || die_usage "$usage" "--mode goes only with ship"
@@ -269,17 +276,7 @@ else
   counted=("${nums[@]}")
 fi
 
-# rank <effort>: its place on effort_list, so the highest wins. An effort off
-# the list stops the run.
-rank() {
-  local i=0 e
-  for e in ${effort_list//|/ }; do
-    i=$((i+1)); [ "$e" != "$1" ] || { echo "$i"; return 0; }
-  done
-  die "the Router gave effort ${1:-nothing}; expected $(spelled "$effort_list")"
-}
-
-top=""; top_issue=""; top_rank=0; k=0; parents=(); sizes=()
+top=""; top_issue=""; top_tier=0; k=0; parents=(); sizes=()
 for n in "${counted[@]}"; do
   i="$(issue_of "$issues" "$n")"
   r="$(route_one "$i")"
@@ -291,8 +288,8 @@ for n in "${counted[@]}"; do
   k=$((k+1))
   parents+=("$(jq -r '.parent // "none"' <<<"$r")")
   sizes+=("$(jq -r '.size // ""' <<<"$r")")
-  e="$(rank "$(jq -r .effort <<<"$r")")" || exit 1
-  if [ -z "$top" ] || [ "$e" -gt "$top_rank" ]; then top="$r"; top_issue="$i"; top_rank="$e"; fi
+  tier="$(jq -r '.tier // 0' <<<"$r")"
+  if [ -z "$top" ] || [ "$tier" -gt "$top_tier" ]; then top="$r"; top_issue="$i"; top_tier="$tier"; fi
 done
 [ "$k" -gt 0 ] || die "#${nums[0]} has no open ticket for /ship"
 check_given "${counted[@]}"

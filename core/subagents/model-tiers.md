@@ -1,6 +1,6 @@
 # Model tiers
 
-Each subagent's file names a tier, 1 to 4, and a checker line, yes or no. The tables below give the model it runs on. `core/subagents/agents.sh` reads the fenced tables; change a model or an order here, in one cell.
+Each subagent's file names a tier, 1 to 4, and a checker line, yes or no. Each main job, `/grill`, `/triage`, `/ship`, `/ready-pr`, and `/complete-task`, has a tier too. The tables below give the model it runs on. `core/subagents/agents.sh` reads the fenced tables and the small-ship switch; change a model or an order here, in one cell.
 
 ## Tiers
 
@@ -44,6 +44,10 @@ tier	claude	codex	antigravity
 4	claude-opus-5-6 high	gpt-6.3-astra high	gemini-4-neon high
 ```
 
+`/ship` work of size XS to M runs on the harness and model the next line names, or, when it says `off`, in the harness you are in at the job's tier.
+
+Small-ship switch: antigravity gemini-4-neon
+
 ## Try order
 
 Each cell lists the companies a subagent tries, in order, for its tier and checker line, by the main agent's harness. In T3 each try runs in turn until one starts. Outside T3, only the last one runs. From Claude and Codex, the last one is the main agent's own company, so a helper fails only when the main agent fails.
@@ -71,6 +75,6 @@ codex	yes
 antigravity	yes
 ```
 
-**Main agent: Claude Code.** Antigravity can run as the main agent in T3, but a tier-1 subagent then has no Antigravity model to fall back on: it runs only when Claude is on. When Gemini has a tier-1 model, fill that cell and end the Antigravity tier-1 rows on `antigravity`.
+Antigravity can run as the main agent in T3, but a tier-1 subagent then has no Antigravity model to fall back on: it runs only when Claude is on. When Gemini has a tier-1 model, fill that cell and end the Antigravity tier-1 rows on `antigravity`.
 
 Devin had a tier-2 model until the owner stopped paying for Devin. [ADR 0069](../../docs/adr/0069-helpers-stop-trying-devin.md) says how to add it back.

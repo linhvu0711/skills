@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # orchestrate.sh: the orchestrator's check, and the one writer of a run's state file.
 #
-# Usage: orchestrate.sh start <owner/repo> --thread <thread-id> --skill <name> --name <words> --env <environment-id> <n>...
+# Usage: orchestrate.sh start <owner/repo> --thread <thread-id> --skill <name> --name <words> --env <environment-id> --harness <name> <n>...
 #        orchestrate.sh check <owner/repo> --thread <thread-id>
 #        orchestrate.sh started <owner/repo> --thread <thread-id> <n> <stage> <thread-id> <link> [--model M --effort E]
 #        orchestrate.sh started <owner/repo> --thread <thread-id> <n> <stage> --failed <why>
@@ -12,7 +12,7 @@
 #                          | ship review|ready|merge <n>|all | use <n>|all [--model M] [--effort E]
 #                          | answer <n>|all yes|skip|grill|triage|ship|ready-pr|task|close|cut [--size S]
 #        orchestrate.sh timer <owner/repo> --thread <thread-id> --every <min> | pause | resume | stop
-#        orchestrate.sh resume <owner/repo> --thread <thread-id> --env <environment-id> [--run <run-id>]
+#        orchestrate.sh resume <owner/repo> --thread <thread-id> --env <environment-id> --harness <name> [--run <run-id>]
 #        orchestrate.sh sync <owner/repo> --thread <thread-id>
 #        orchestrate.sh close-epics <owner/repo> --thread <thread-id>
 #        orchestrate.sh watch <owner/repo> --thread <thread-id> [--once [--token <t>] | --loop <run-dir> <token>]
@@ -44,7 +44,8 @@
 # by the board's rule in next_jq, and link, the thread's link.
 # It also finds each open PR with conflicts whose thread finished its turn,
 # once per head; a watcher check claims it in the state file like a start and
-# sends that thread `$ready-pr <pr-url>` itself. A send that fails keeps its
+# sends that thread `$ready-pr --here <pr-url>` itself, so the thread stays
+# on the model it was started on. A send that fails keeps its
 # claim and saves its error line as the conflict's failed, which the card
 # shows.
 # It lists each ticket to ship that has no Difficulty, the Router's rate,
@@ -137,6 +138,10 @@ label_jq='def ref_label($home): split("#") as [$r, $n] | if $r == $home then "#\
 
 # label_of <ref>: the ref's label in this run.
 label_of() { jq -rn --arg r "$1" --arg h "$slug" "$label_jq"'$r | ref_label($h)'; }
+
+# known_harness <name>: stop, before a run is made or changed, on a harness
+# the Router has no model for: every later check would stop on it.
+known_harness() { bash "$core/route/job-model.sh" "$1" ship >/dev/null || exit 1; }
 
 # issue_url <ref>: the issue's page on GitHub.
 issue_url() { printf 'https://github.com/%s/issues/%s' "${1%#*}" "${1##*#}"; }
@@ -306,11 +311,14 @@ good_check_jq='def good_check($at): .timer.fails = 0 | .timer.alerted = false | 
 ship_mode() { jq -r --arg n "$1" "$ship_mode_jq"' ship_mode($n)' <<<"$S"; }
 
 # route_for <ref> <issue json> [<answer>]: the Router's line for the issue,
-# with the model and effort the user set, the level the run rated, and the
-# answer: the one given, else the proposal's when it names a route. A ship
-# answer goes with the proposal's size; one with no size counts as none.
+# with the harness the run is led from, the model and effort the user set, the
+# level the run rated, and the answer: the one given, else the proposal's when
+# it names a route. A ship answer goes with the proposal's size; one with no
+# size counts as none.
 route_for() {
   local flags=() model effort answer="${3:-}" size level
+  # A run saved before runs kept their harness was led from Claude Code.
+  flags+=(--harness "$(jq -r '.harness // "claude"' <<<"$S")")
   model="$(jq -r --arg r "$1" '.use[$r].model // .use.all.model // empty' <<<"$S")"
   effort="$(jq -r --arg r "$1" '.use[$r].effort // .use.all.effort // empty' <<<"$S")"
   [ -n "$answer" ] || answer="$(jq -r --arg r "$1" '(.proposals // {})[$r].answer // empty' <<<"$S")"
@@ -323,7 +331,7 @@ route_for() {
   [ -z "$level" ] || flags+=(--difficulty "$level")
   [ -z "$answer" ] || flags+=(--answer "$answer")
   [ "$answer" != ship ] || flags+=(--size "$size")
-  run_prs "$2" "$answer" | bash "$core/route/router.sh" ${flags[@]+"${flags[@]}"}
+  run_prs "$2" "$answer" | bash "$core/route/router.sh" "${flags[@]}"
 }
 
 # run_prs <issue json> [<answer>]: the issue with the PRs the Router counts,
@@ -564,18 +572,20 @@ lead_free() {
 }
 
 cmd_start() {
-  local skill="" name="" env="" refs=() a
+  local skill="" name="" env="" harness="" refs=() a
   while [ $# -gt 0 ]; do
     case "$1" in
       --skill) skill="${2:-}"; shift 2 ;;
       --name) name="${2:-}"; shift 2 ;;
       --env) env="${2:-}"; shift 2 ;;
-      -*) die_usage "usage: orchestrate.sh start <owner/repo> --thread <thread-id> --skill <name> --name <words> --env <environment-id> <n>..." "unexpected argument: $1" ;;
+      --harness) harness="${2:-}"; shift 2 ;;
+      -*) die_usage "usage: orchestrate.sh start <owner/repo> --thread <thread-id> --skill <name> --name <words> --env <environment-id> --harness <name> <n>..." "unexpected argument: $1" ;;
       *) a="$(to_ref "$1")" || exit; refs+=("$a"); shift ;;
     esac
   done
-  [ -n "$skill" ] && [ -n "$name" ] && [ -n "$env" ] && [ "${#refs[@]}" -gt 0 ] \
-    || die_usage "usage: orchestrate.sh start <owner/repo> --thread <thread-id> --skill <name> --name <words> --env <environment-id> <n>..."
+  [ -n "$skill" ] && [ -n "$name" ] && [ -n "$env" ] && [ -n "$harness" ] && [ "${#refs[@]}" -gt 0 ] \
+    || die_usage "usage: orchestrate.sh start <owner/repo> --thread <thread-id> --skill <name> --name <words> --env <environment-id> --harness <name> <n>..."
+  known_harness "$harness"
   in_t3
   lead_free ""
   local found path got
@@ -586,9 +596,9 @@ cmd_start() {
   path="${found#* MAIN=}"
   run="$runs/$(date -u +%Y%m%dT%H%M%SZ)"
   mkdir -p "$runs"; mkdir "$run" || die "a run of $slug started this second; try again"
-  S="$(jq -n --arg repo "$slug" --arg skill "$skill" --arg name "$name" --arg env "$env" --arg thread "$thread" --arg link "$(thread_link "$name" "$thread")" --arg path "$path" \
+  S="$(jq -n --arg repo "$slug" --arg skill "$skill" --arg name "$name" --arg env "$env" --arg harness "$harness" --arg thread "$thread" --arg link "$(thread_link "$name" "$thread")" --arg path "$path" \
     --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --argjson set "$(printf '%s\n' "${refs[@]}" | jq -Rcs 'split("\n") | map(select(. != "")) | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end)')" \
-    '{repo: $repo, skill: $skill, name: $name, env: $env, thread: $thread, link: $link, path: $path, started_at: $at, status: "running",
+    '{repo: $repo, skill: $skill, name: $name, env: $env, harness: $harness, thread: $thread, link: $link, path: $path, started_at: $at, status: "running",
       set: $set, removed: [], made: [], ship: {}, use: {}, proposals: {},
       threads: [], timer: {every: 5, fails: 0}}
     + if $skill == "ship-stack" then {ship: {default: "ready"},
@@ -782,8 +792,7 @@ observe() {
          | select(.state == "OPEN" and .mergeable == "CONFLICTING")
          | . as $p | select(($S.conflicts // []) | any(.pr == $p.number and .head == $p.headRefOid) | not)
          | select($stack or $owners[$p.url] == $rec.ref)
-         | {ref: $rec.ref, label: $label, pr: .number, url, head: .headRefOid, thread: $rec.thread, link: $rec.link,
-            message: "$ready-pr \(.url)\(if $stack then " --leave-above" else "" end)"}][:1]' <<<"$j")"
+         | {ref: $rec.ref, label: $label, pr: .number, url, head: .headRefOid, thread: $rec.thread, link: $rec.link}][:1]' <<<"$j")"
       sends="$(jq -c --argjson c "$conf" '. + $c' <<<"$sends")"
       sent="$(jq -c --argjson c "$conf" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
         '. + [$c[] | {ref, pr, head, thread, at: $at}]' <<<"$sent")"
@@ -1367,20 +1376,22 @@ cmd_timer() {
   jq -c '{status, every: .timer.every}' <<<"$S"
 }
 
-# resume --env <id> [--run <run-id>]: the repo's unfinished run, one that is
-# not done, goes on from this thread; with several, --run names it. Prints
+# resume --env <id> --harness <name> [--run <run-id>]: the repo's unfinished
+# run, one that is not done, goes on from this thread; with several, --run names it. Prints
 # the run's name, which the thread takes as its title, and the check interval.
 cmd_resume() {
-  local rusage="usage: orchestrate.sh resume <owner/repo> --thread <thread-id> --env <environment-id> [--run <run-id>]"
-  local env="" pick="" d found=() list=""
+  local rusage="usage: orchestrate.sh resume <owner/repo> --thread <thread-id> --env <environment-id> --harness <name> [--run <run-id>]"
+  local env="" harness="" pick="" d found=() list=""
   while [ $# -gt 0 ]; do
     case "$1" in
       --env) env="${2:-}"; shift 2 ;;
+      --harness) harness="${2:-}"; shift 2 ;;
       --run) pick="${2:-}"; shift 2 ;;
       *) die_usage "$rusage" "unexpected argument: $1" ;;
     esac
   done
-  [ -n "$env" ] || die_usage "$rusage"
+  [ -n "$env" ] && [ -n "$harness" ] || die_usage "$rusage"
+  known_harness "$harness"
   in_t3
   for d in "$runs"/*/; do
     [ -f "$d/state.json" ] && [ "$(jq -r .status "$d/state.json")" != done ] || continue
@@ -1396,8 +1407,8 @@ cmd_resume() {
   lead_free "$run"
   lock_run
   S="$(jq -c "$to_refs_jq"'to_refs(.repo)' "$run/state.json")"
-  S="$(jq -c --arg l "$(thread_link "$(jq -r .name <<<"$S")" "$thread")" --arg thread "$thread" --arg env "$env" \
-    '.thread = $thread | .link = $l | .env = $env | .status = "running" | .timer.fails = 0 | .timer.alerted = false' <<<"$S")"
+  S="$(jq -c --arg l "$(thread_link "$(jq -r .name <<<"$S")" "$thread")" --arg thread "$thread" --arg env "$env" --arg harness "$harness" \
+    '.thread = $thread | .link = $l | .env = $env | .harness = $harness | .status = "running" | .timer.fails = 0 | .timer.alerted = false' <<<"$S")"
   save
   copy_page
   jq -cn --arg run "$run" --argjson S "$S" '{run: $run, name: $S.name, every: $S.timer.every}'
@@ -1658,9 +1669,11 @@ cmd_watch() {
     "$good_check_jq$turn_jq"'.conflicts = ((.conflicts // []) + $o.sent) | take_turn($o.holders) | good_check($at)
     | if $o.state.stack then .stack = $o.state.stack else . end' <<<"$S")"
   save "$view" "$obs"
-  local c failed='[]'
+  local c failed='[]' above=""
+  # A Layer's thread leaves the Layers above it to the Run.
+  [ "$(jq -r .skill <<<"$S")" != ship-stack ] || above=" --leave-above"
   while IFS= read -r c; do
-    "$t3" thread send "$(jq -r .thread <<<"$c")" "$(jq -r .message <<<"$c")" >/dev/null 2>"$errf" && continue
+    "$t3" thread send "$(jq -r .thread <<<"$c")" "\$ready-pr --here $(jq -r .url <<<"$c")$above" >/dev/null 2>"$errf" && continue
     printf 'ready-pr send failed: %s PR #%s: %s\n' "$(jq -r .label <<<"$c")" "$(jq -r .pr <<<"$c")" "$(tail -1 "$errf")" >&2
     failed="$(jq -c --argjson c "$c" --arg e "$(tail -1 "$errf")" '. + [{ref: $c.ref, pr: $c.pr, head: $c.head, failed: $e}]' <<<"$failed")"
   done < <(jq -c '.sends[]' <<<"$obs")

@@ -44,7 +44,7 @@ t_ll_ready_pr() {
   ll_run https://github.com/acme/app/issues/42 ready-pr --pr https://github.com/acme/app/pull/80
   # Then
   eq exit 0 "$code"
-  eq "message and worktree" "\$ready-pr #80|$T/w one" "$(jq -r '"\(.message)|\(.worktree)"' <<<"$out")"
+  eq "message and worktree" "\$ready-pr --here #80|$T/w one" "$(jq -r '"\(.message)|\(.worktree)"' <<<"$out")"
 }
 
 t_ll_complete_task() {
@@ -53,7 +53,7 @@ t_ll_complete_task() {
   # When
   ll_run https://github.com/acme/app/issues/42 complete-task
   # Then
-  has stdout '"mode":"","slash_command":"/complete-task","message":"$complete-task #42"' "$out"
+  has stdout '"mode":"","slash_command":"/complete-task","message":"$complete-task --here #42"' "$out"
 }
 
 t_ll_complete_task_ready() {
@@ -63,7 +63,7 @@ t_ll_complete_task_ready() {
   ll_run https://github.com/acme/app/issues/42 complete-task --mode ready
   # Then
   eq exit 0 "$code"
-  has stdout '"mode":"ready","slash_command":"/complete-task --ready","message":"$complete-task --ready #42"' "$out"
+  has stdout '"mode":"ready","slash_command":"/complete-task --ready","message":"$complete-task --ready --here #42"' "$out"
 }
 
 t_ll_ship_run() {

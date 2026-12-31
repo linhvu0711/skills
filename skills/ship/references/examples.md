@@ -4,9 +4,13 @@
 
 make-plan runs its short path and writes the plan. Step 2 picks `ready`: `small fix, no schema or API, no risk in the plan`. Summary printed, no page, no wait. `Route: local (no UI)`. build-and-prove: worktree `~/development/worktrees/acme/shop/fix-57-export-date-iso` from `main`, no Sandbox in Coding, this session builds, every slice test on the local machine. CI runs `pnpm test`, so it is left to CI; `pnpm lint` runs in a Sandbox started for it. `BUILT fix/57-export-date-iso`, `Walks: none (no UI)`. make-pr opens PR 61 with the proof folder's `Proof` part. ready-pr: `READY https://github.com/acme/shop/pull/61`. Report, with `Ship mode: ready · small fix, no schema or API, no risk in the plan` above the `READY` line.
 
-**User:** `/ship #88` in a T3 thread on Opus xhigh; #88 has no labels.
+**User:** `/ship #88` in a T3 thread on Opus xhigh; #88 has no labels, and the small-ship switch names Neon in Antigravity.
 
-§ Model sizes it S and rates it medium, writes `labeled #88 size/S` and the rating, and the Router gives gemini-4-neon medium. The thread differs, so it starts `#88 Export orders` on Neon with `/ship --here #88`, archives the old thread since it held only the command, prints `Moved to <link> · gemini-4-neon medium · size S` and `Archiving this chat.`, and ends. Nothing is planned in the first thread.
+§ Model sizes it S and rates it medium, writes `labeled #88 size/S` and the rating, and the Router gives gemini-4-neon medium. Antigravity is another place, so it starts `#88 Export orders` on Neon with `/ship --here #88`, archives the old thread since it held only the command, prints `Moved to <link> · gemini-4-neon medium · size S` and `Archiving this chat.`, and ends. Nothing is planned in the first thread.
+
+**User:** `/ship #90` in the same kind of thread, on Sonnet medium in Claude; #90 is `size/L` and `difficulty/hard`.
+
+The Router gives claude-opus-5-6 high, in the same place. § Model changes this chat's model, queues `$ship --here #90` in it, prints `Model: sonnet medium → opus high`, and ends the turn. The next turn starts by itself on Opus high, reads the whole chat, and plans #90. The chat stays on Opus high when the run ends.
 
 **User:** `/ship --ready https://github.com/acme/shop/issues/42` on Sonnet; the plan has three UI walks and two videos.
 
