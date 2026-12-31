@@ -31,8 +31,7 @@ The board shows the stack above the columns: the PRs bottom first with their sta
 
 ## Needs
 
-- What [ship-set](../ship-set/) needs: a T3 Code chat, `gh` signed in, `git`, `jq`, `python3`, and a main checkout of the repo.
-- The [ship](../ship/), [ready-pr](../ready-pr/), and [clean-worktrees](../clean-worktrees/) skills, and [grill](../grill/) and [triage](../triage/) for issues that need shaping first.
+- What [ship-set](../ship-set/) needs: a T3 Code chat, `gh` signed in, `git`, `jq`, `python3`, a main checkout of the repo, and the skills its threads run.
 - GitHub's stacked PRs API on the repo, for the link. Without it, the run goes on unlinked, and you merge the PRs bottom up.
 
 ## Fits with

@@ -18,7 +18,7 @@ It also adds voice back: opinions, varied rhythm, specific detail.
 
 It also flags jargon and stiff prose: metaphor nouns like "substrate" or "north star", lines about how a thing feels instead of what it does, dense sentences, passive voice, adverbs, fancy words, mannered prose, and notes compressed past reading. Parentheses stay allowed.
 
-A bold lead-in that ends in a period or a colon and is followed by new detail stays; only a bold label that repeats its line becomes prose. It no longer asks for first person or for a little mess in the structure.
+A bold lead-in that ends in a period or a colon and is followed by new detail stays; only a bold label that repeats its line becomes prose.
 
 ## Needs
 
@@ -26,7 +26,9 @@ Nothing beyond Claude Code or Codex. No tools, no other skills.
 
 ## Fits with
 
-- [grill](../grill/) runs this skill on its ADR and glossary prose before it commits them.
+- [grill](../grill/) runs it on its ADR and glossary prose before it commits them.
+- [make-pr](../make-pr/) runs it on a PR's title and body.
+- [make-plan](../make-plan/) reads it before it writes doc text for people, and the builders of [build-and-prove](../build-and-prove/) and [build-in-cloud](../build-in-cloud/) follow it for READMEs and docs.
 
 ## Credits
 

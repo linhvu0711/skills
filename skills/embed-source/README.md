@@ -33,4 +33,5 @@ The sync script defines the manifest columns and the `.embed-source-ref` marker.
 
 ## Fits with
 
-- No other skill calls it; you run it.
+- No other skill calls it; you run it, or the agent does when you ask in words.
+- [read-source](../read-source/) reads the copy in `repos/<lib>/` when it is at the version the project uses.

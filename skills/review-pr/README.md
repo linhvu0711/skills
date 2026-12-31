@@ -4,7 +4,7 @@ Reviews a pull request on three separate checks (logic, scope, standards): one s
 
 ## Use it when
 
-You want a review before you merge. `/review-pr 42` reviews PR 42; `/review-pr` with no number reviews the PR of the current branch, or the branch against the default branch when there is no PR. It only runs when you call it.
+You want a review before you merge. `/review-pr 42` reviews PR 42; `/review-pr` with no number reviews the PR of the current branch, or the branch against the default branch when there is no PR. It runs when you call it, or when [ready-pr](../ready-pr/) does.
 
 ## What you get
 
@@ -16,8 +16,6 @@ Verdict: request changes. To post: gh pr review 42 --request-changes -F ~/.claud
 
 The logic check also flags a test that would still pass if every function it imports returned `undefined`, a test that breaks when only the inside of the code changes, a test that checks which of the repo's own functions the code called or mocks a part the repo owns, a test the repo rules say not to write, a missing test it asks for only when the test would catch a real bug in a behavior the shared test rules give a test and no other test catches that bug, a bad new test with its fix (fold it into an existing test, delete it, or move it to the right layer), a new test far longer than the bug or behaviour it guards when a shorter test fails on the same bug (saying what to cut or fold), a fix that hides a failure instead of fixing its cause, and a guard for a state that should never happen. Its regression check also looks for the names grep misses: keys in data formats, database columns, and flags. The standards check adds eighteen possible smells: split state, two ways to do one job, code the change made unused but left in, importable internals, hand-synced lists, code that could be simpler, a check in the wrong place or outside data with no parse, an if/else chain that grows by one branch per case, two true/false values that must stay in sync, a comment that says what the code does instead of why, a step that is not safe to run twice or after a crash, code that works around a data shape that does not fit, a new case added at the side instead of in the model, two kinds of ID that can be mixed up, a type copied by hand from a schema, a lock where each writer could have its own target, a shared part whose callers still run the same steps around the call, and one thing decided in two places by rules of their own. Every helper agent it starts is told it changes nothing: no file edits, no commits, no `gh` writes, since it reads PR text from anyone.
 
-Each fact it states now carries an evidence label (Seen, Inferred, Guess, or Unknown), and it tries to see a fact itself, by safe reads, searches, and runs, before it calls it a guess, per the shared `facts.md`.
-
 ## Needs
 
 - `git` and `gh`, signed in.
@@ -27,7 +25,7 @@ Each fact it states now carries an evidence label (Seen, Inferred, Guess, or Unk
 ## Fits with
 
 - Reads the Standard that [audit-coding-standards](../audit-coding-standards/) writes. With no Standard, the report suggests running it.
-- Nothing calls this skill; you run it.
+- Called by [ready-pr](../ready-pr/) on a PR with no review tool that is L or bigger, or smaller with a risky change.
 
 ## Credits
 
