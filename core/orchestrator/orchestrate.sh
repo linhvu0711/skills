@@ -113,24 +113,9 @@ in_t3() { t3="$(bash "$core/subagents/t3-cli.sh")" || exit 1; }
 # A ref names one issue in any repo: owner/repo#n. The state keys every issue
 # by its ref, since a run can hold issues of several repos.
 #
-# to_refs($repo): a state from before refs, with $repo's bare numbers made
-# refs. It changes only numbers and keys of digits, so a state that holds
-# refs already passes through unchanged.
-# shellcheck disable=SC2016 # the $ names are jq variables
-to_refs_jq='def to_refs($repo):
-  def r: if type == "number" then "\($repo)#\(.)" else . end;
-  def rk: with_entries(if (.key | test("^[0-9]+$")) then .key = "\($repo)#\(.key)" else . end);
-  def rec: if (.number != null and .ref == null) then (.ref = "\($repo)#\(.number)" | del(.number)) else . end;
-  (if .set then .set |= map(r) else . end)
-  | (if .removed then .removed |= map(r) else . end)
-  | (if .made then .made |= map(r) else . end)
-  | (if .task_turn then .task_turn |= map(r) else . end)
-  | (if .threads then .threads |= map(rec) else . end)
-  | (if .conflicts then .conflicts |= map(rec) else . end)
-  | (if .proposals then .proposals |= rk else . end)
-  | (if .ship then .ship |= rk else . end)
-  | (if .use then .use |= rk else . end)
-  | (if .seen.issues then .seen.issues |= rk else . end);'
+# old_run: a jq def on the state: true for one saved before refs, which names
+# its issues by bare numbers.
+old_run_jq='def old_run: any((.set // [])[], (.removed // [])[]; type == "number");'
 
 # ref_label($home): how a person reads a ref: #n in the run repo, else repo#n.
 # shellcheck disable=SC2016 # the $ names are jq variables
@@ -190,7 +175,16 @@ led_run() {
   done
   run="${lead:-$newest}"
   [ -n "$run" ] || die "this thread leads no Run in $slug; live Runs: ${links:-none}"
-  lock_run; S="$(jq -c "$to_refs_jq"'to_refs(.repo)' "$run/state.json")"
+  load_run
+}
+
+# load_run: the Run in `run`, locked and read into S. An old run stops here,
+# before any write: its bare numbers name no repo.
+load_run() {
+  lock_run
+  S="$(jq -c . "$run/state.json")"
+  ! jq -e "$old_run_jq"'old_run' <<<"$S" >/dev/null \
+    || die "$run was saved before issues were named owner/repo#n, and this version cannot read it; start a new run of its issues"
 }
 
 # take_lock <dir> <busy line>: a lock held until this script exits. mkdir
@@ -417,11 +411,13 @@ turn_holders() {
 # lists, per ref, each live run (running or paused) that holds it: its link,
 # its start, and whether it has a thread for it that did not fail to launch.
 # Another run's file that does not parse stops the check: the run it hides
-# could hold an issue this run would take.
+# could hold an issue this run would take. An old run is skipped: no command
+# can go on with it, so it takes nothing.
 other_runs() {
   local f one pid turn="" owners="{}"
   while IFS= read -r -d '' f; do
-    one="$(jq -c "$to_refs_jq"'to_refs(.repo)' "$f")" || die "$f does not parse as JSON; fix it or remove it, then run check again"
+    one="$(jq -c "$old_run_jq"'select(old_run | not)' "$f")" || die "$f does not parse as JSON; fix it or remove it, then run check again"
+    [ -n "$one" ] || continue
     if [ -z "$turn" ]; then
       read -r turn pid < <(jq -r 'select(.status == "running" and ((.task_turn // []) != []))
         | "\(.task_turn[0]) \(.timer.watcher.pid // "")"' <<<"$one") || turn=""
@@ -1404,8 +1400,7 @@ cmd_resume() {
   fi
   run="${found[0]}"
   lead_free "$run"
-  lock_run
-  S="$(jq -c "$to_refs_jq"'to_refs(.repo)' "$run/state.json")"
+  load_run
   S="$(jq -c --arg l "$(thread_link "$(jq -r .name <<<"$S")" "$thread")" --arg thread "$thread" --arg env "$env" --arg harness "$harness" \
     '.thread = $thread | .link = $l | .env = $env | .harness = $harness | .status = "running" | .timer.fails = 0 | .timer.alerted = false' <<<"$S")"
   save

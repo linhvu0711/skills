@@ -226,7 +226,7 @@ fs_at() {
 fs_record() {
   local f; f="$(ls -1d "$T"/orchestrate/acme-app/*/ | sort | tail -1)state.json"
   jq --argjson n "$1" --arg s "$2" --arg id "$3" --arg cmd "${4:-}" --arg at "${5:-}" \
-    '.threads += [{number: $n, stage: $s, thread: $id, link: "[i\($n)](t3-thread://v1/\($id))", status: "started", why: null}
+    '.threads += [{ref: "acme/app#\($n)", stage: $s, thread: $id, link: "[i\($n)](t3-thread://v1/\($id))", status: "started", why: null}
       + (if $cmd == "" then {} else {command: $cmd} end) + (if $at == "" then {} else {at: $at} end)]' \
     "$f" > "$f.new" && mv "$f.new" "$f"
 }
@@ -447,12 +447,15 @@ t_fs_second_task_waits() {
 
 # fs_other_run <status> [watcher-pid]: a run of acme/web whose state holds the
 # task turn for #7, with its watcher's pid. The status `broken` writes a state
-# file that does not parse.
+# file that does not parse, and `old` a running run saved before refs.
 fs_other_run() {
   local f="$T/orchestrate/acme-web/20260101T000000Z/state.json"
   mkdir -p "$(dirname "$f")"
-  if [ "$1" = broken ]; then echo '{"repo":' > "$f"; return; fi
-  jq -cn --arg s "$1" --arg p "${2:-}" '{repo: "acme/web", status: $s, task_turn: [7],
+  case "$1" in
+    broken) echo '{"repo":' > "$f"; return ;;
+    old) echo '{"repo": "acme/web", "status": "running", "set": [7], "threads": [{"number": 7, "status": "started"}]}' > "$f"; return ;;
+  esac
+  jq -cn --arg s "$1" --arg p "${2:-}" '{repo: "acme/web", status: $s, task_turn: ["acme/web#7"],
     timer: {watcher: (if $p == "" then null else {pid: ($p | tonumber)} end)}}' > "$f"
 }
 
@@ -489,6 +492,15 @@ t_fs_broken_run_stops() {
   # Then
   eq exit 1 "$code"
   lacks stdout '/complete-task' "$out"
+}
+
+t_fs_old_other_run_skipped() {
+  # Given: a run of #42, open and manual; another run was saved before refs
+  fs_setup; fs_issue 42 OPEN '["manual"]'; fs_start 42; fs_other_run old
+  # When
+  fs_go check acme/app
+  # Then
+  eq result '0 ["acme/app#42"]' "$code $(jq -c '[.starts[] | .ref]' <<<"$out")"
 }
 
 t_fs_failed_task_launch_frees_turn() {
@@ -1351,6 +1363,19 @@ t_fs_resume_one() {
   eq exit 0 "$code"
   has stdout '"name":"#42","every":5}' "$out"
   eq state '{"status":"running","link":"[🧭 #42](t3-thread://v1/f2)"}' "$(fs_state '{status, link}')"
+}
+
+t_fs_old_run_refused() {
+  # Given: a stopped run of #42, saved before refs
+  fs_setup; fs_issue 42 OPEN '["size/S","difficulty/easy"]'; fs_start 42
+  fs_go timer acme/app stop; fs_set_state '.set = [42]'
+  cp "$(fs_run)/state.json" "$T/before.json"
+  # When
+  fs_in f2 resume acme/app --env e1
+  # Then
+  eq exit 1 "$code"
+  has stderr "$(fs_run)" "$err"
+  cmp "$T/before.json" "$(fs_run)/state.json"
 }
 
 # fs_two_stopped: run A of #42 led by f1, stopped, its folder
@@ -2495,6 +2520,7 @@ cases=(
   "a task in another live run holds the turn|t_fs_other_run_holds_turn"
   "a run whose watcher is gone holds no turn|t_fs_dead_watcher_no_turn"
   "a broken state file in another run stops the check|t_fs_broken_run_stops"
+  "another run saved before refs is skipped|t_fs_old_other_run_skipped"
   "a failed task launch frees the turn|t_fs_failed_task_launch_frees_turn"
   "a closed task frees the turn|t_fs_closed_task_frees_turn"
   "an unlabeled issue waits|t_fs_unlabeled_waits"
@@ -2553,6 +2579,7 @@ cases=(
   "the watcher loop ends when the run is not running|t_fs_watch_loop_ends"
   "stop keeps the state file|t_fs_stop_keeps_state"
   "resume takes the one unfinished run|t_fs_resume_one"
+  "resume refuses a run saved before refs|t_fs_old_run_refused"
   "resume with several unfinished runs stops and changes nothing|t_fs_resume_several_stops"
   "resume --run takes the named run|t_fs_resume_named"
   "resume clears the failure alert|t_fs_resume_clears_alert"
