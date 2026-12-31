@@ -33,8 +33,10 @@
 # under it, else as a set in the order given, and one epic named alone is
 # the whole epic. One issue named alone that is closed stops the run. A
 # ship thread skips a ticket that is a task, waits, or is done, as /ship's
-# plan lists tasks itself. The thread's model and effort are the Router's for the ticket of the highest tier, at the total size of the tickets. --on <pr-n|pr-url|branch> names the base of one
-# ticket's PR: that PR's branch, and the PR must be open, or that branch.
+# plan lists tasks itself. The thread's model and effort are the Router's for
+# the ticket of the highest tier, at the total size of the tickets. --on
+# <pr-n|pr-url|branch> names the base of one ticket's PR: that PR's branch,
+# and the PR must be open, or that branch.
 # text: the same line for work with no issue: the file holds the problem or
 # the idea, and the title names the thread. <step> is ship, triage, or grill,
 # and ship needs --size. The Router gets an issue with no label, and the step

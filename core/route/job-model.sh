@@ -45,7 +45,8 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-# tier_file <agents.sh args...>: what the tier file's reader prints, or a stop with its reason.
+# tier_file <agents.sh args...>: what the tier file's reader prints, or a
+# stop with its reason.
 tier_file() {
   local got
   got="$(bash "$here/../subagents/agents.sh" "$@" 2>&1)" || die "$(head -1 <<<"$got" | sed 's/^stop: //')"

@@ -311,9 +311,10 @@ good_check_jq='def good_check($at): .timer.fails = 0 | .timer.alerted = false | 
 ship_mode() { jq -r --arg n "$1" "$ship_mode_jq"' ship_mode($n)' <<<"$S"; }
 
 # route_for <ref> <issue json> [<answer>]: the Router's line for the issue,
-# with the harness the run is led from, the model and effort the user set, the level the run rated, and the
-# answer: the one given, else the proposal's when it names a route. A ship
-# answer goes with the proposal's size; one with no size counts as none.
+# with the harness the run is led from, the model and effort the user set, the
+# level the run rated, and the answer: the one given, else the proposal's when
+# it names a route. A ship answer goes with the proposal's size; one with no
+# size counts as none.
 route_for() {
   local flags=() model effort answer="${3:-}" size level
   # A run saved before runs kept their harness was led from Claude Code.
@@ -1375,8 +1376,8 @@ cmd_timer() {
   jq -c '{status, every: .timer.every}' <<<"$S"
 }
 
-# resume --env <id> --harness <name> [--run <run-id>]: the repo's unfinished run, one that is
-# not done, goes on from this thread; with several, --run names it. Prints
+# resume --env <id> --harness <name> [--run <run-id>]: the repo's unfinished
+# run, one that is not done, goes on from this thread; with several, --run names it. Prints
 # the run's name, which the thread takes as its title, and the check interval.
 cmd_resume() {
   local rusage="usage: orchestrate.sh resume <owner/repo> --thread <thread-id> --env <environment-id> --harness <name> [--run <run-id>]"

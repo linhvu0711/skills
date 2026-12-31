@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# router.sh: the Router. It reads one issue and gives the step its next
-# thread runs, on which model and effort, or no step and the reason. run-in-t3 and the
-# orchestrator ask it; it never calls GitHub, so a caller that holds many
+# router.sh: the Router. It reads one issue and gives the step its next thread
+# runs, on which model and effort, or no step and the reason. run-in-t3 and
+# the orchestrator ask it; it never calls GitHub, so a caller that holds many
 # issues reads them once and asks for each.
 #
 # Usage: router.sh [--harness claude|codex|antigravity] [--pick <step>] [--answer <word>] [--size XS|S|M|L|XL|XXL] [--total XS|S|M|L|XL|XXL|none] [--difficulty easy|medium|hard] [--model M] [--effort E] < <issue json>
@@ -22,9 +22,9 @@
 # --effort are the user's, and win over the job's own, which job-model.sh
 # gives for --harness, the harness the asking chat runs in. A caller that asks
 # only for the stage or the step names no harness, and gets a null model,
-# effort, and fallback. --total is the size of the
-# work a /ship thread runs, given by a caller that groups tickets; none means
-# a ticket's size is unknown.
+# effort, and fallback. --total is the size of the work a /ship thread runs,
+# given by a caller that groups tickets; none means a ticket's size is
+# unknown.
 #
 # The rows, the first that holds:
 #   closed                      done      no step
@@ -42,8 +42,7 @@
 # Exit 0: one JSON line: stage, step, stop, model, model_from, effort,
 # effort_from, reason, pr; fallback, size, and tier on a ship line only:
 # fallback is null or the model and effort to run on when the model cannot,
-# and tier is job-model.sh's; and
-# rate: true, only then, for a sized ticket to ship that has no Difficulty
+# and tier is job-model.sh's; and rate: true, only then, for a sized ticket to ship that has no Difficulty
 # and no set effort, so the caller rates it first. A null step has null model and effort. stop is
 # true when a step should run and cannot, so the caller shows the reason as
 # a wait: two or more open PRs, or a ready-pr pick or answer with no open PR.
