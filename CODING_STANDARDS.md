@@ -1,5 +1,5 @@
 This file is the Standard: the rules for how code is written in this repo. Read it before you write or review code. Rules a tool checks live in its config (`scripts/check.sh`, `scripts/git-hooks/commit-msg`, `.editorconfig`), not here.
-`(name)` after a rule names its source, listed in `docs/standards/sources.md`. `[tool, after #61]` means a tool will check the rule once ticket #61 turns its check on; until then, this line is the rule.
+`(name)` after a rule names its source, listed in `docs/standards/sources.md`.
 `Old way:` names a way that existing code still uses. Add no new use of it.
 
 ## One way for each job
@@ -8,19 +8,19 @@ This file is the Standard: the rules for how code is written in this repo. Read 
 - Call GitHub: `core/github/gh.sh` in shell, `core/github/gh.py` in Python.
 - Find a script's own folder: `cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P`.
 - Read JSON in shell: `jq`. Old way: `grep -o`, kept only in `skills/build-in-cloud/scripts/mac-setup.sh`, which runs on a Mac, where `jq` may be missing.
-- Write JSON in shell: literal text for a fixed fixture, `jq -n --arg` when a value comes from a variable. Old way: a hand-written string with a variable in it (#409), kept only in `skills/build-in-cloud/scripts/mac-setup.sh`, where `jq` may be missing.
+- Write JSON in shell: literal text for a fixed fixture, `jq -n --arg` when a value comes from a variable. Old way: a hand-written string with a variable in it, kept only in `skills/build-in-cloud/scripts/mac-setup.sh`, where `jq` may be missing.
 - Clean up temp files: a `trap … EXIT` in shell, `try`/`finally` in Python (bash-manual). Old way: `rm` after use, kept only in `gh_out` of `core/github/gh.sh`, where a trap would replace its caller's.
 - Replace a file: write a temp file in the same folder, then `mv`; Python: `os.replace`.
 - Write a page that a builder makes from a shell: `fill()` and `write()` of `core/page/page.py`.
 - Loop over a command's output lines: `while IFS= read -r`.
 - Test a condition in shell: `[ ]` with quoted values for a plain test, `[[ ]]` for `=~` and patterns.
-- Name a Python file: snake_case, since only a snake_case module can be imported (pep-8). Old way: dashes, as `build-report.py` (#410).
-- Parse command-line arguments: `argparse` in Python, `util.parseArgs` in Node. Old way: `sys.argv` or `process.argv` read by hand (#410).
-- Work with file paths in Python: `os.path`. Old way: `pathlib` (#410).
+- Name a Python file: snake_case, since only a snake_case module can be imported (pep-8).
+- Parse command-line arguments: `argparse` in Python, `util.parseArgs` in Node.
+- Work with file paths in Python: `os.path`.
 - Limit a CI workflow: `timeout-minutes` on each job, a `concurrency` group that cancels the older run of the same ref, and `push` on `main` only (github-actions-workflow-syntax, github-actions-events).
-- Do a job every session adapter needs (load a sibling module, skip injected context by the harness's own markers, keep the project's sessions in a find's scope, build a find row): a helper in `core/sessions/adapter_lib.py`. Old way: an adapter's own `load()` or its own injected-context check (#410).
-- Set up a git repo in a test: `repo` from `tests/lib.sh`. Old way: own setup code (#408).
-- Check a result in a test: `eq`, `has`, and `lacks` from `tests/lib.sh`. Old way: a bare `[ -e … ] || exit 1` check (#408).
+- Do a job every session adapter needs (load a sibling module, skip injected context by the harness's own markers, keep the project's sessions in a find's scope, build a find row): a helper in `core/sessions/adapter_lib.py`.
+- Set up a git repo in a test: `repo` from `tests/lib.sh`.
+- Check a result in a test: `eq`, `has`, and `lacks` from `tests/lib.sh`.
 - Start another skill from skill text: "start the `<name>` skill"; `core/subagents/harness.md` names each harness's way.
 - Lay out Markdown: one line per paragraph, list item, or table row.
 
@@ -108,7 +108,7 @@ This file is the Standard: the rules for how code is written in this repo. Read 
   Why: `docs/adr/0101-one-tier-table-picks-every-model.md`.
 - A new subagent's tier and checker line come from the user: ask with your pick and its reason, per `core/subagents/model-tiers.md` § How to pick.
   Why: `docs/adr/0101-one-tier-table-picks-every-model.md`.
-- A skill description starts with a command verb, as "Find a past session…", and ends with a "Use when …" sentence (agentskills-descriptions).
+- A skill description starts with a command verb, as "Find a past session…". In a skill the agent can start by itself, it ends with a "Use when …" sentence; a skill with `disable-model-invocation: true` needs none (agentskills-descriptions).
 - `SKILL.md` says when to read each reference file, and a reference over 100 lines opens with a table of contents (anthropic-skill-best-practices).
 
 ### Bash
