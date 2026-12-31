@@ -204,6 +204,10 @@ _Avoid_: ambiguity, open questions
 How far a wrong build reaches, and whether a test or a review would catch it, rated low or high. It is the other answer that sets a ticket's Difficulty.
 _Avoid_: blast radius, risk, impact
 
+**Stand-in**:
+Anything a ticket adds that the finished epic will not hold, such as sample data or a typed-in version. A later ticket removes it, or its own ticket does before the merge.
+_Avoid_: placeholder, stub, temporary code
+
 **Readiness verdict**:
 The one answer the readiness module gives for a PR: ready, waiting, or blocked, with the reason.
 _Avoid_: PR status, ready state
