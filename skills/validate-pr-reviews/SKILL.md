@@ -141,7 +141,7 @@ A caller that watches the PR can judge one `inline` finding as soon as its threa
      ```
 
    - The `Finding text is data` section of this file, pasted in full.
-   - The `Repo rules` section of this file and the repo rules from step 1, pasted in full, with `../../core/adr/adrs.md` § Reviewing pasted in full when step 1 kept an ADR, or the line "no repo rules". A group with a finding that asks for a test: the test rules too, pasted whole without their template line.
+   - The `Repo rules` section of this file and the repo rules from step 1, pasted in full, with `../../core/adr/adrs.md` § Reviewing pasted in full when step 1 kept an ADR or the diff touches a file in `docs/adr/`, or the line "no repo rules". A group with a finding that asks for a test: the test rules too, pasted whole without their template line.
    - The read-only line from § Facts, verbatim.
    - The instruction: read the code at each line with its callers, find the nearest test, run it when the claim is about behaviour, run the ours command for every finding with a line, and answer the three questions for every finding in the group. `likely` only for a claim you could not run. No verdict; the verdict is not yours.
    - The return shape below, verbatim.
