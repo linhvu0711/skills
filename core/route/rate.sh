@@ -2,7 +2,7 @@
 # rate.sh: the rating writer. It writes a ticket's Difficulty: the label
 # difficulty/<level> to the Label store (../github/label_store.py), then a
 # comment on the issue with the Difficulty lines of
-# ../github/issue-rules.md § Difficulty. The orchestrator's `rated`, a yes to
+# ../github/issue-rules.md § Body. The orchestrator's `rated`, a yes to
 # a ship Proposal, and run-in-t3's kickoff.sh rate a ticket this way.
 #
 # Usage: rate.sh <owner/repo> --unknowns low|high <why> --stakes low|high <why> [--name <text>] < <issue json>

@@ -83,15 +83,7 @@ The filer answers two questions, each low or high:
 
 Both low is `easy`. One high is `medium`. Both high is `hard`. The signs are examples, and the filer may name another. Low is the default: a high answer names a fact from this ticket, such as a file, a caller, or a test that does not exist. When the filer looked for one named sign and could not settle it, the answer is high and its line says what it could not tell. The filer rates from the facts it already has and runs no extra lookup for it.
 
-The label is `difficulty/<level>`. The lines go under Context:
-
-```
-- Difficulty: <level>
-  - Unknowns: <low|high>. <why>
-  - Stakes: <low|high>. <why>
-```
-
-A `task` and an epic parent have neither.
+The level goes on as a label (§ Labels), and the level and both answers with their whys go under Context (§ Body). A `task` and an epic parent have neither.
 
 ## Labels
 
@@ -99,8 +91,7 @@ An issue's labels live in the Label store on this computer, never on GitHub. Wri
 
 - **After a create**: `gh issue create` prints the issue's URL, its number last. Then `python3 label_store.py set owner/repo <n> <names>`, with the names below.
 - **The store write fails after the issue exists**: create nothing again; print the issue URL and the store command as you ran it, so the user can run it.
-- **Size**: always one, `size/XS`, `size/S`, `size/M`, `size/L`, `size/XL`, or `size/XXL`.
-- **Difficulty**: one, `difficulty/easy`, `difficulty/medium`, or `difficulty/hard`, on every code ticket, per § Difficulty. Never on a `task` or an epic parent.
+- **Size and Difficulty**: one `size/<size>` and one `difficulty/<level>`, on every code ticket.
 - **Priority**: `p0`, `p1`, `p2`, or `p3`, only when the user named one in this request. Words map as in the table below. Never ask for one, never infer one.
 - **Ready to build**: `ready-to-build`, on every ticket that carries Steps (see Size). It says the Steps are final. `make-plan` reads it as "trust the Steps" and takes its short path (`../plan/plan.md` § Ready-to-build); the ticket still gets a plan before it goes to an executor. Never on a `task`, even though a task always carries Steps: the label means code steps a plan can be built from.
 - **Manual**: `manual`, on every `task` and on nothing else. It is the one label a task carries: no size, no `ready-to-build`. `make-plan` skips tickets that carry it, and lists them before planning an epic or a run.
@@ -123,7 +114,7 @@ A new issue gets no assignee. Pass `--assignee <login>` to `gh issue create` onl
 
 ## Body
 
-Write it to a temp file, pass it with `--body-file`. Four sections, in this order. XS and S add a fifth, `Steps`, after Done when, when the steps can be written (see Size). `Docs to write` comes last, only when the chat settled doc text (see Docs to write below). Every line is from the user's view: what someone sees, runs, or gets. Without Steps, implementation plans and file-by-file instructions stay out; the worker owns those. With Steps the ticket owns them.
+Write it to a temp file, pass it with `--body-file`. Four sections, in this order. A ticket that gets Steps (see Size) adds a fifth, `Steps`, after Done when. `Docs to write` comes last, only when the chat settled doc text (see Docs to write below). Every line is from the user's view: what someone sees, runs, or gets. Without Steps, implementation plans and file-by-file instructions stay out; the worker owns those. With Steps the ticket owns them.
 
 ```markdown
 ## What to build
@@ -139,10 +130,9 @@ see at the end. Two to six sentences.
       Scope.
 
 ## Steps
-(XS and S when the steps can be written. See the Steps rules below.)
 1. In `path/to/file:42`, <one concrete change>. Copy the shape of `path/to/other:17`.
 2. …
-N. Prove it: run `<command>`; it <prints or passes what>. (Or a new case; see the Steps rules below.)
+N. Prove it: run `<command>`; it <prints or passes what>.
 
 ## Scope
 **In:** the behaviour above and only that.
@@ -163,7 +153,7 @@ ticket, each as `#N owns <thing>. Do not build it here.`
 - Decided: choices the agent settled on its own, one per line, each with its
   reason, so the user can see them and object. Drop the line when none.
 - Open: facts you could not settle, one per line. Drop the line when none.
-- Difficulty: <easy|medium|hard>, per § Difficulty. A `task` has none.
+- Difficulty: <easy|medium|hard>
   - Unknowns: <low|high>. <why>
   - Stakes: <low|high>. <why>
 
@@ -286,23 +276,16 @@ Sometimes the chat already ran the thing: called the vendor's API, sent the webh
 
 One line, one fact, one proof: "Refunds on ACH come back `status: pending`, not `succeeded`: `POST /v1/refunds` on an ACH charge in test mode, 2026-09-08". A fact the chat only read about is not Known. It stays out, or goes under Open when it still needs proof.
 
-### Steps (XS and S when the steps can be written)
+### Steps
 
-Three to seven numbered steps a worker can follow cold, in order, each from a line seen in the chat or the lookup (see Size). A `task` has its own Steps rules under Task body.
+Three to seven numbered steps a worker can follow cold, in order. A `task` has its own Steps rules under Task body.
 
 - Each step but the last names one file and line, one concrete change, and, when it is not obvious, how to see it worked.
 - At least one step points at an existing pattern to copy: "like `statsController.js:40`", a line that follows the Standard's way for the job when it names one, per § Lookup. Never describe a shape the code already shows.
 - The last step says how to prove the change: a command and what it shows, or an existing test and the command that runs it. It is a new case (the file, the case name, the command) only when `../coding-standards/test-rules.md` gives the change one, per rule 12, Fewest tests.
 - Concrete words only. Name the route, the field, the label text, the enum values. "Nicer", "cleaner", "handle errors properly" are not steps.
 
-Bad:
-
-```
-1. Add a user stats endpoint.
-2. Make sure it works.
-```
-
-Good:
+Such as:
 
 ```
 1. In `src/api/routes.ts:88`, add `GET /users/stats` next to `/orders/stats`.
@@ -313,7 +296,7 @@ Good:
    prints `count` and `avgSignupAgeDays`, both numbers.
 ```
 
-The good one names the route, the response shape, the data source, the file to copy, and the proof. The bad one leaves all of that to the worker. That is a planning ticket wearing an XS label.
+They name the route, the response shape, the data source, the file to copy, and the proof. `Add a user stats endpoint` leaves all of that to the worker.
 
 ## Lookup
 
@@ -323,11 +306,9 @@ Reach for the code only when the chat leaves a size fact or a Context fact unkno
 
 `owner/repo` in this file is the repo the gate's Where line found. Every `gh` command here names it with `--repo`, so a run in one checkout files into another.
 
-**PR size label.** make-pr, ready-pr, and build-in-cloud first look for a size workflow on the PR's base branch, whatever the checkout is on: `git fetch --quiet origin <base>`, then `git grep -il size origin/<base> -- .github/workflows`, and read each hit with `git show <hit>`; a hit already reads `origin/<base>:<path>`. A workflow that puts size labels on PRs (`pr-size-labeler`, `size-label`, a `labeler` with size rules, or its own script) is a size workflow, and it owns the label. Its label names come from its config, mapped onto XS to XXL by name, matched case folded: `size/S`, `Size: Small`, `effort-large`, or a bare `S`; one with fewer bands has only those.
+**PR size label.** No skill puts a size label on a PR or makes one. make-pr, ready-pr, and build-in-cloud first look for a size workflow on the PR's base branch, whatever the checkout is on: `git fetch --quiet origin <base>`, then `git grep -il size origin/<base> -- .github/workflows`, and read each hit with `git show <hit>`; a hit already reads `origin/<base>:<path>`. A workflow that puts size labels on PRs (`pr-size-labeler`, `size-label`, a `labeler` with size rules, or its own script) is a size workflow. With none, the PR's size is `size.py`'s count. Its label names come from its config, mapped onto XS to XXL by name, matched case folded: `size/S`, `Size: Small`, `effort-large`, or a bare `S`; one with fewer bands has only those.
 
-With a size workflow, the skill puts on no size label and creates none. The PR's size is the size label the workflow put on, mapped to its letter, read once the workflow's run on the PR's head is done; `size.py`'s count is not used. Find the run with `gh run list --repo owner/repo --workflow <its file name> --commit <head SHA> --json databaseId,status,conclusion`, which finds a `pull_request_target` run too; wait for one not done with `gh run watch <id> --repo owner/repo --exit-status`, which exits non-zero when the run fails; then read the labels with `gh pr view <n> --repo owner/repo --json labels -q '.labels[].name'`. Each size the skill reports is that letter, a forecast line such as `Issue said S; the PR is M` too. No run on the head a minute after the push, a run whose conclusion is not `success`, or no size label once it is done: the size is not read, and the report says why, since the label left on the PR may be the last head's.
-
-With no size workflow, the PR's size is `size.py`'s count. No label is put on, and none is created.
+With a size workflow, the PR's size is the size label the workflow put on, mapped to its letter, read once the workflow's run on the PR's head is done; `size.py`'s count is not used. Find the run with `gh run list --repo owner/repo --workflow <its file name> --commit <head SHA> --json databaseId,status,conclusion`, which finds a `pull_request_target` run too; wait for one not done with `gh run watch <id> --repo owner/repo --exit-status`, which exits non-zero when the run fails; then read the labels with `gh pr view <n> --repo owner/repo --json labels -q '.labels[].name'`. Each size the skill reports is that letter, a forecast line such as `Issue said S; the PR is M` too. No run on the head a minute after the push, a run whose conclusion is not `success`, or no size label once it is done: the size is not read, and the report says why, since the label left on the PR may be the last head's.
 
 ## Duplicates and seeds
 
