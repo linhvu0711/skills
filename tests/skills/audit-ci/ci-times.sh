@@ -46,8 +46,11 @@ t_ct_required_check_stops_clock() {
 }
 
 t_ct_no_required_check() {
-  # Given
+  # Given: a label, added an hour after CI ended, runs the preview again for 10 seconds
   ct_repo
+  ct_run 2 13 aaa success 1 01T11:00:10 preview
+  jq '(.workflow_runs[] | select(.id == 13)).created_at = "2026-12-01T11:00:00Z"' "$FAKE_GH/workflow-runs.2.json" > "$T/preview.json"
+  mv "$T/preview.json" "$FAKE_GH/workflow-runs.2.json"
   # When
   run python3 "$CT" acme/app
   # Then
@@ -77,9 +80,29 @@ t_ct_rerun_gives_no_result() {
   eq "result and re-runs" '1 420 [[21,["Check"]]]' "$(ct_pr) $(jq -c '[.reruns[] | [.run, .failed_first]]' <<<"$out")"
 }
 
+t_ct_unfinished_or_unread_ci_gives_no_result() {
+  # Given: commit bbb's CI still runs, and commit ccc is older than the 50 newest CI runs, so only its preview is read
+  ct_repo
+  ct_run 1 21 bbb success 1 01T10:01:00 Check
+  ct_run 2 22 bbb success 1 01T10:00:10 preview
+  ct_run 2 32 ccc success 1 01T10:00:10 preview
+  jq '(.workflow_runs[] | select(.id == 21)) |= (.status = "in_progress" | .conclusion = null)
+    | .workflow_runs += [range(100; 150) as $id | .workflow_runs[0] | .id = $id | .event = "push" | .head_sha = "main"]' \
+    "$FAKE_GH/workflow-runs.1.json" > "$T/ci.json"
+  mv "$T/ci.json" "$FAKE_GH/workflow-runs.1.json"
+  jq '(.workflow_runs[] | select(.id == 32)).created_at = "2026-12-01T09:00:00Z"' "$FAKE_GH/workflow-runs.2.json" > "$T/preview.json"
+  mv "$T/preview.json" "$FAKE_GH/workflow-runs.2.json"
+  for id in $(seq 100 149); do echo '{"jobs":[]}' > "$FAKE_GH/run-jobs.run-$id.json"; done
+  # When
+  run python3 "$CT" acme/app
+  # Then
+  eq "result" "1 420" "$(ct_pr)"
+}
+
 cases=(
   "PR clock stops at the last required check|t_ct_required_check_stops_clock"
   "PR clock with no required check|t_ct_no_required_check"
   "cancelled run gives no PR time|t_ct_cancelled_run_gives_no_result"
   "re-run gives no PR time|t_ct_rerun_gives_no_result"
+  "unfinished or unread CI gives no PR time|t_ct_unfinished_or_unread_ci_gives_no_result"
 )

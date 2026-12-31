@@ -6,9 +6,9 @@ a PR commit waits for its last result, and which runs needed a re-run.
     ci_times.py <owner/repo> [--rules <file>] [--protection <file>]
                 [--setup <step name>]...
 
-Reads the last 50 finished runs of each workflow on the default branch with
-`gh`, then each run's jobs, a few calls at a time. A finished run ended
-success, failure, or timed_out. Counted per workflow, so one that runs on
+Reads up to 50 finished runs of each workflow on the default branch, from its
+newest 100 runs, with `gh`, then each run's jobs, a few calls at a time. A
+finished run ended success, failure, or timed_out. Counted per workflow, so one that runs on
 every comment does not push out the one that runs the tests. Prints one JSON
 object:
 
@@ -37,10 +37,13 @@ requires: --rules holds its ruleset rules, one JSON object per line, and
 no job read here reports, such as another app's. A run on the same commit
 that starts after the batch ends, or a second run of a workflow the batch
 already holds, as when a draft is marked ready, starts a new result. A commit
-gives no result when one of its PR runs was cancelled, waits for approval, or
-was re-run, since the time left would be too short, or would count the hours
-before a person pressed the button. A batch that lacks a required job that
-other runs report gives none either.
+gives no result when one of its PR runs was cancelled, has not ended, waits
+for approval, or was re-run, since the time left would be too short, or would
+count the hours before a person pressed the button. A batch that lacks a
+required job that other runs report gives none either. With no required
+check, a commit gives one result, its longest batch, since a label or an edit
+runs only small workflows again; and a commit older than the runs read of any
+PR workflow gives none, since that workflow's part of it was not read.
 
 A percentile is nearest rank, so each one is a real run's time. With no PR
 result, `pr_result` has no p50 and p95; with no runs, `runs` is 0 and `jobs`
@@ -66,7 +69,8 @@ GH = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(GH)
 
 FINISHED = {"success", "failure", "timed_out"}
-CUT_SHORT = {"cancelled", "action_required", "stale", "startup_failure"}
+# None is a run that has not ended.
+CUT_SHORT = {"cancelled", "action_required", "stale", "startup_failure", None}
 PR_EVENTS = {"pull_request", "pull_request_target"}
 LEFT_OUT = {"skipped", "cancelled"}
 SETUP_NAMES = {"Set up job", "Complete job"}
@@ -128,7 +132,14 @@ def workflows_of(repo):
 
 
 def newest_runs(repo, workflow):
-    return gh(f"list the runs of workflow {workflow}", "api", f"repos/{repo}/actions/workflows/{workflow}/runs?status=completed&per_page={PAGE}")["workflow_runs"]
+    return gh(f"list the runs of workflow {workflow}", "api", f"repos/{repo}/actions/workflows/{workflow}/runs?per_page={PAGE}")["workflow_runs"]
+
+
+def read_since(found, kept):
+    """When the runs read of a workflow start, or None when all were read."""
+    if len(kept) == PER_WORKFLOW:
+        return kept[-1]["created_at"]
+    return found[-1]["created_at"] if len(found) == PAGE else None
 
 
 def required_checks(rules, protection):
@@ -210,7 +221,7 @@ def pr_batches(runs):
 def time_pr_results(runs, jobs_by_run, required, no_result):
     batches = [b for b in pr_batches(runs) if b[0]["head_sha"] not in no_result]
     timed = required & {job["name"] for b in batches for run in b for job in jobs_by_run[run["id"]]}
-    spans = []
+    results = []
     for batch in batches:
         jobs = [job for run in batch for job in jobs_by_run[run["id"]] if job.get("completed_at")]
         if required:
@@ -218,7 +229,8 @@ def time_pr_results(runs, jobs_by_run, required, no_result):
             if not timed or {job["name"] for job in jobs} != timed:
                 continue
         if jobs:
-            spans.append(seconds(batch[0]["created_at"], max((job["completed_at"] for job in jobs), key=when)))
+            results.append((batch[0]["head_sha"], seconds(batch[0]["created_at"], max((job["completed_at"] for job in jobs), key=when))))
+    spans = [span for _, span in results] if required else list(dict(sorted(results, key=lambda r: r[1])).values())
     return {
         "results": len(spans),
         **(spread(spans) if spans else {}),
@@ -251,12 +263,19 @@ def main():
     args = parser.parse_args()
 
     required = required_checks(args.rules, args.protection)
-    runs, no_result, workflows = [], set(), 0
+    runs, pr_runs, starts, workflows = [], [], [], 0
     for found in side_by_side(lambda w: newest_runs(args.repo, w), workflows_of(args.repo)):
         kept = [run for run in found if run["conclusion"] in FINISHED][:PER_WORKFLOW]
         runs += kept
         workflows += bool(kept)
-        no_result |= {run["head_sha"] for run in found if run["event"] in PR_EVENTS and (run["conclusion"] in CUT_SHORT or run["run_attempt"] > 1)}
+        found_pr = [run for run in found if run["event"] in PR_EVENTS]
+        if found_pr:
+            pr_runs += found_pr
+            starts.append(read_since(found, kept))
+    no_result = {run["head_sha"] for run in pr_runs if run["conclusion"] in CUT_SHORT or run["run_attempt"] > 1}
+    since = max(filter(None, starts), key=when, default=None)
+    if since and not required:
+        no_result |= {run["head_sha"] for run in pr_runs if when(run["created_at"]) < when(since)}
     jobs_by_run = dict(zip(
         [run["id"] for run in runs],
         side_by_side(lambda run: jobs_of(args.repo, run["id"], f"list the jobs of run {run['id']}"), runs),
