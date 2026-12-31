@@ -183,6 +183,10 @@ AWK
 )
 }
 
+# frontmatter_value <awk expression>: the value the expression reads from the
+# frontmatter on stdin.
+frontmatter_value() { LC_ALL=C awk -f "$scripts/../core/frontmatter.awk" -f <(printf 'END { print %s }\n' "$1"); }
+
 # subject_problems <file>: `commit subject too long` when the subject of the
 # message <file> is over 50 characters, git's limit. The subject is the first
 # line that is not blank or a `#` comment; git strips trailing blanks on save.
@@ -407,17 +411,42 @@ if [ ${#paths[@]} -eq 0 ]; then
     in_index "$lic" || problems+=("THIRD_PARTY_NOTICES.md:$line: missing license: $lic")
   done <<< "$rows"
 
+  # One pass over the skills: each one's README, its frontmatter, and who may
+  # start it.
   while IFS= read -r skill; do
-    if ! in_index "$skill/README.md"; then
-      problems+=("$skill: missing file: README.md"); continue
+    if in_index "$skill/README.md"; then
+      headings=("Use it when" "What you get" "Needs" "Fits with")
+      awk -F '\t' -v s="$skill" '$3 == s || index($3, s "/") == 1 { f = 1 } END { exit !f }' <<<"$rows" \
+        && headings+=("Credits")
+      readme="$(git show ":$skill/README.md")"
+      # Not a pipe: grep -q stops at its hit, and pipefail then fails the pipe
+      # when printf still writes.
+      for h in "${headings[@]}"; do
+        grep -qxF -e "## $h" <<<"$readme" || problems+=("$skill/README.md: missing heading: ## $h")
+      done
+    else
+      problems+=("$skill: missing file: README.md")
     fi
-    headings=("Use it when" "What you get" "Needs" "Fits with")
-    printf '%s\n' "$rows" | awk -F '\t' -v s="$skill" '$3 == s || index($3, s "/") == 1 { f = 1 } END { exit !f }' \
-      && headings+=("Credits")
-    readme="$(git show ":$skill/README.md")"
-    for h in "${headings[@]}"; do
-      printf '%s\n' "$readme" | grep -qxF -e "## $h" || problems+=("$skill/README.md: missing heading: ## $h")
-    done
+
+    git show ":$skill/SKILL.md" > "$tmp/SKILL.md"
+    while IFS= read -r p; do problems+=("$skill/SKILL.md: $p"); done < <(frontmatter_problems "${skill##*/}" < "$tmp/SKILL.md")
+
+    # Claude Code and Antigravity read disable-model-invocation in SKILL.md, and
+    # Codex reads policy.allow_implicit_invocation in agents/openai.yaml, so the two must agree.
+    yaml="$skill/agents/openai.yaml"
+    lock="$(frontmatter_value 'fm["disable-model-invocation"]' < "$tmp/SKILL.md")"
+    codex=""
+    if in_index "$yaml"; then
+      # One frontmatter reader for both files, see docs/adr/0050-one-frontmatter-reader-reads-openai-yaml.md
+      codex="$({ printf -- '---\n'; git show ":$yaml"; } | frontmatter_value 'fm_map["policy", "allow_implicit_invocation"]')"
+    elif [ "$lock" = true ]; then
+      problems+=("$yaml: missing file: SKILL.md sets disable-model-invocation: true"); continue
+    fi
+    if [ "$lock" = true ] && [ "$codex" != false ]; then
+      problems+=("$yaml: allow_implicit_invocation is not false, but SKILL.md sets disable-model-invocation: true")
+    elif [ "$lock" != true ] && [ "$codex" = false ]; then
+      problems+=("$yaml: allow_implicit_invocation is false, but SKILL.md does not set disable-model-invocation: true")
+    fi
   done < <(skill_dirs)
 
   # rules/shared.md holds the rules every harness loads, so it must have text.
@@ -448,9 +477,6 @@ if [ ${#paths[@]} -eq 0 ]; then
     case "/${f#"$top"/}" in */tests/*) problems+=("$f: test file in a skill folder, core/, agents/, or hooks/; tests go in the top-level tests/ folder") ;; esac
   done < <(git -c core.quotePath=false ls-files)
 
-  while IFS= read -r skill; do
-    while IFS= read -r p; do problems+=("$skill/SKILL.md: $p"); done < <(git show ":$skill/SKILL.md" | frontmatter_problems "${skill##*/}")
-  done < <(skill_dirs)
   export MODEL_TIERS="$tmp/model-tiers.md"
   if in_index core/subagents/model-tiers.md; then
     git show ":core/subagents/model-tiers.md" > "$MODEL_TIERS"
@@ -467,25 +493,6 @@ if [ ${#paths[@]} -eq 0 ]; then
   while IFS= read -r f; do
     while IFS= read -r p; do problems+=("$f:$p"); done < <(git show ":$f" | bash "$scripts/hook-lines.sh" check)
   done < <(hook_files)
-
-  # Claude Code and Antigravity read disable-model-invocation in SKILL.md, and
-  # Codex reads policy.allow_implicit_invocation in agents/openai.yaml, so the two must agree.
-  while IFS= read -r skill; do
-    yaml="$skill/agents/openai.yaml"
-    lock="$(git show ":$skill/SKILL.md" | LC_ALL=C awk -f "$scripts/../core/frontmatter.awk" -f <(printf '%s\n' 'END { print fm["disable-model-invocation"] }'))"
-    codex=""
-    if in_index "$yaml"; then
-      # One frontmatter reader for both files, see docs/adr/0050-one-frontmatter-reader-reads-openai-yaml.md
-      codex="$({ printf -- '---\n'; git show ":$yaml"; } | LC_ALL=C awk -f "$scripts/../core/frontmatter.awk" -f <(printf '%s\n' 'END { print fm_map["policy", "allow_implicit_invocation"] }'))"
-    fi
-    if [ "$lock" = true ] && ! in_index "$yaml"; then
-      problems+=("$yaml: missing file: SKILL.md sets disable-model-invocation: true")
-    elif [ "$lock" = true ] && [ "$codex" != false ]; then
-      problems+=("$yaml: allow_implicit_invocation is not false, but SKILL.md sets disable-model-invocation: true")
-    elif [ "$lock" != true ] && [ "$codex" = false ]; then
-      problems+=("$yaml: allow_implicit_invocation is false, but SKILL.md does not set disable-model-invocation: true")
-    fi
-  done < <(skill_dirs)
 fi
 if [ -n "$words" ]; then
   scan "private word" -iE -f "$words"
