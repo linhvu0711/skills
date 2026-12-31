@@ -10,10 +10,10 @@ linked() {
   mkdir -p "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.claude/agents" "$HOME/.codex/agents" "$HOME/.gemini/config/skills"
 }
 
-link_sh() { run bash "${1:-scripts/link.sh}" "${@:2}"; }
+link_sh() { run bash scripts/link.sh "$@"; }
 
-# with_gate: this checkout's hooks/ in the repo, so link.sh wires its hooks.
-with_gate() { cp -R "$scripts_dir/../hooks" hooks; }
+# settled: one more run changes nothing and says nothing.
+settled() { link_sh; eq "second run" "" "$out$err"; }
 
 # hook <name> <line>...: hooks/<name>.sh with one `# hook: <line>` per line.
 hook() {
@@ -29,8 +29,7 @@ t_link_links_new_skill() {
   eq "agents link" "$R/skills/demo" "$(readlink "$HOME/.agents/skills/demo")"
   eq "claude link" "$HOME/.agents/skills/demo" "$(readlink "$HOME/.claude/skills/demo")"
   eq "antigravity link" "$HOME/.agents/skills/demo" "$(readlink "$HOME/.gemini/config/skills/demo")"
-  link_sh
-  eq "second run" "" "$out$err"
+  settled
 }
 
 t_link_follows_rename() {
@@ -96,8 +95,7 @@ t_link_writes_claude_form() {
     'model: claude-haiku-5-5' 'effort: high' '---' 'Review the diff.' 'Match \d+ in "x".')" \
     "$(cat "$HOME/.claude/agents/helper.md")"
   eq "ls cagents" helper.md "$(ls "$HOME/.claude/agents")"
-  link_sh
-  eq "second run" "" "$out$err"
+  settled
 }
 
 t_link_writes_codex_form() {
@@ -113,8 +111,7 @@ t_link_writes_codex_form() {
     'name = "helper"' 'description = "Reviews one \"demo\" diff."' 'model = "gpt-6.1-terra"' \
     'model_reasoning_effort = "low"' 'developer_instructions = """' 'Review the diff.' \
     'Match \\d+ in "x".' '"""')" "$(cat "$HOME/.codex/agents/helper.toml")"
-  link_sh
-  eq "second run" "" "$out$err"
+  settled
 }
 
 t_link_leaves_other_codex_agent() {
@@ -154,10 +151,10 @@ t_link_writes_codex_form_when_claude_try_fails() {
 
 t_link_status_names_codex_form_it_cannot_render() {
   # Given: everything linked, then the tier-1 Codex model set to none
-  linked demo; agent demo helper; with_gate; link_sh
+  linked demo; agent demo helper; link_sh
   tier_row 1 '1\tclaude-haiku-5-5 high\tnone\tnone'
   # When
-  link_sh scripts/link.sh --status
+  link_sh --status
   # Then
   eq "agent lines" "$(printf 'ok\tagent\tclaude\thelper\t%s\t%s\n' "$HOME/.claude/agents/helper.md" "$HOME/.claude/agents"
     printf 'stale\tagent\tcodex\thelper\t%s\t%s\t%s\n' "$HOME/.codex/agents/helper.toml" "$HOME/.codex/agents" "skills/demo/agents/helper.md:5: tier 1 for codex: none is no model it can run")" \
@@ -190,8 +187,7 @@ t_link_writes_shared_agent_forms() {
   has stdout "wrote $HOME/.codex/agents/explorer.toml" "$out"
   eq "mark" "# Made by scripts/link.sh from agents/explorer.md. Edit that file, not this one." \
     "$(sed -n 2p "$HOME/.claude/agents/explorer.md")"
-  link_sh
-  eq "second run" "" "$out$err"
+  settled
 }
 
 t_link_leaves_other_agent() {
@@ -259,7 +255,7 @@ t_link_status_names_each_rules_file() {
   linked demo; link_sh
   printf 'Rule two.\n' >> rules/shared.md; rm "$HOME/.gemini/GEMINI.md"
   # When
-  link_sh scripts/link.sh --status
+  link_sh --status
   # Then
   eq "rules lines" "$(status_lines "ok rules claude CLAUDE.md $HOME/.claude/CLAUDE.md $HOME/.claude" "stale rules codex AGENTS.md $HOME/.codex/AGENTS.md $HOME/.codex" \
     "missing rules antigravity GEMINI.md $HOME/.gemini/GEMINI.md $HOME/.gemini")" "$(grep "$(printf '\trules\t')" <<<"$out")"
@@ -330,7 +326,7 @@ t_link_status_and_fix_agree_on_shared_group() {
   jq -n --arg c "bash '$R/hooks/demo.sh' claude" \
     '{hooks: {PreToolUse: [{matcher: "Bash", hooks: [{type: "command", command: "mine.sh"}, {type: "command", command: $c, timeout: 5}]}]}}' > "$HOME/.claude/settings.json"
   # When
-  link_sh scripts/link.sh --status; local st; st="$(awk -F '\t' '$2 == "hook" && $3 == "claude" { print $1 }' <<<"$out")"
+  link_sh --status; local st; st="$(awk -F '\t' '$2 == "hook" && $3 == "claude" { print $1 }' <<<"$out")"
   link_sh
   # Then
   eq "status|fix" "stale|wrote $HOME/.claude/settings.json" "$st|$(grep -Fx "wrote $HOME/.claude/settings.json" <<<"$out")"
@@ -349,7 +345,7 @@ t_link_leaves_settings_not_json() {
 
 t_link_claude_prompt_entry_prints_turn_reminder() {
   # Given: this checkout's hooks, linked
-  linked demo; with_gate; link_sh
+  linked demo; cp -R "$scripts_dir/../hooks" hooks; link_sh
   local cmd; cmd="$(jq -r '.hooks.UserPromptSubmit[].hooks[].command | select(contains("/turn-reminder.sh"))' "$HOME/.claude/settings.json")"
   # When
   run bash -c "$cmd" <<<'{"prompt":"hi"}'
@@ -422,17 +418,6 @@ t_link_removes_unasked_antigravity_plugin() {
     "$([ -e "$HOME/.gemini/config/plugins/skills-hooks" ] && echo there || echo gone)|$(grep '^removed .*skills-hooks' <<<"$out")"
 }
 
-# old_plugin: the "skills" Antigravity plugin an earlier link.sh wrote, with
-# helper's agent file, the plugin.json, and the gate's hooks.json.
-old_plugin() {
-  mkdir -p "$HOME/.gemini/config/plugins/skills/agents"
-  printf -- '---\n# Made by scripts/link.sh from skills/demo/agents/helper.md. Edit that file, not this one.\nname: helper\n---\n' \
-    > "$HOME/.gemini/config/plugins/skills/agents/helper.md"
-  printf '%s\n' '{' '  "name": "skills",' \
-    '  "description": "The skill agents of the skills repo, written by its scripts/link.sh."' '}' > "$HOME/.gemini/config/plugins/skills/plugin.json"
-  printf '%s' '{"subagent-gate":{"PreToolUse":[]}}' > "$HOME/.gemini/config/plugins/skills/hooks.json"
-}
-
 t_link_writes_no_antigravity_plugin() {
   # Given: a skill with one agent file, and a hook with no antigravity line
   linked demo; agent demo helper; hook demo 'claude Stop'
@@ -455,16 +440,14 @@ no_jq() {
 }
 
 t_link_stops_without_jq() {
-  # Given: the old skills plugin, and no jq on PATH
-  linked demo; agent demo helper; with_gate; old_plugin; no_jq
+  # Given: no jq on PATH
+  linked demo; no_jq
   # When
   PATH="$T/nojq" link_sh
   # Then
   eq exit 1 "$code"
   has stderr jq "$err"
-  eq files "$HOME/.gemini/config/plugins/skills/agents/helper.md
-$HOME/.gemini/config/plugins/skills/hooks.json
-$HOME/.gemini/config/plugins/skills/plugin.json" "$(find "$HOME/.gemini/config/plugins/skills" -type f | sort)"
+  eq "ls agents" "" "$(ls "$HOME/.agents/skills")"
 }
 
 t_link_links_plugins_into_each_t3() {
@@ -477,8 +460,7 @@ t_link_links_plugins_into_each_t3() {
   eq "p1 plugins" "$HOME/.gemini/config/plugins" "$(readlink "$HOME/.t3/userdata/providers/antigravity/p1/config/plugins")"
   eq "p2 plugins" "$HOME/.gemini/config/plugins" "$(readlink "$HOME/.t3/userdata/providers/antigravity/p2/config/plugins")"
   [ -d "$HOME/.gemini/config/plugins" ] || eq "gplugins" "a folder" "missing"
-  link_sh
-  eq "second run" "" "$out$err"
+  settled
 }
 
 # status_lines <line>...: the lines, each with its spaces read as tabs.
@@ -488,7 +470,7 @@ t_link_status_names_every_target_ok() {
   # Given: a skill, an agent, and a hook, all linked
   linked demo; agent demo helper; hook demo 'claude PreToolUse Bash' 'codex Stop' 'antigravity Stop'; link_sh
   # When
-  link_sh scripts/link.sh --status
+  link_sh --status
   # Then
   eq exit 0 "$code"
   eq stderr "" "$err"
@@ -505,7 +487,7 @@ t_link_status_names_missing_and_held() {
   linked demo; agent demo helper; hook demo 'claude PreToolUse Bash' 'codex Stop'; link_sh
   rm "$HOME/.claude/skills/demo"; printf 'mine\n' > "$HOME/.codex/agents/helper.toml"; printf 'not json\n' > "$HOME/.claude/settings.json"
   # When
-  link_sh scripts/link.sh --status
+  link_sh --status
   # Then
   eq "lines 2, 5, 6" "$(printf 'missing\tskill\tclaude\tdemo\t%s\t%s\n' "$HOME/.claude/skills/demo" "$HOME/.claude/skills"
     printf 'stale\tagent\tcodex\thelper\t%s\t%s\t%s\n' "$HOME/.codex/agents/helper.toml" "$HOME/.codex/agents" "$HOME/.codex/agents/helper.toml is not this repo's helper.toml"
@@ -515,10 +497,10 @@ t_link_status_names_missing_and_held() {
 
 t_link_status_names_agent_it_cannot_render() {
   # Given: everything linked, then a second agent with no tier line
-  linked demo; agent demo helper; with_gate; link_sh
+  linked demo; agent demo helper; link_sh
   agent demo helper2; grep -v '^tier: 1$' skills/demo/agents/helper2.md > skills/demo/agents/helper2.md.new; mv skills/demo/agents/helper2.md.new skills/demo/agents/helper2.md
   # When
-  link_sh scripts/link.sh --status
+  link_sh --status
   # Then
   eq "helper2 lines" "$(for l in "claude $HOME/.claude/agents/helper2.md $HOME/.claude/agents" "codex $HOME/.codex/agents/helper2.toml $HOME/.codex/agents"; do
       read -r h p f <<<"$l"; printf 'missing\tagent\t%s\thelper2\t%s\t%s\tskills/demo/agents/helper2.md:6: no tier line\n' "$h" "$p" "$f"; done)" \
@@ -531,7 +513,7 @@ t_link_status_names_held_link_under_held_shared() {
   linked demo; link_sh
   rm "$HOME/.agents/skills/demo" "$HOME/.claude/skills/demo"; mkdir "$HOME/.agents/skills/demo" "$HOME/.claude/skills/demo"
   # When
-  link_sh scripts/link.sh --status
+  link_sh --status
   # Then
   eq claude "$(printf 'stale\tskill\tclaude\tdemo\t%s\t%s\t%s' "$HOME/.claude/skills/demo" "$HOME/.claude/skills" "$HOME/.claude/skills/demo is not this repo's demo")" \
     "$(awk -F '\t' '$2 == "skill" && $3 == "claude"' <<<"$out")"
@@ -543,7 +525,7 @@ t_link_status_names_no_holder_for_own_dangling_link() {
   linked demo; link_sh
   rm "$HOME/.agents/skills/demo"; ln -s "$T/gone/skills/demo" "$HOME/.agents/skills/demo"
   # When
-  link_sh scripts/link.sh --status
+  link_sh --status
   # Then
   eq "skill lines" "$(printf 'stale\tskill\tshared\tdemo\t%s\t%s\t%s\n' "$HOME/.agents/skills/demo" "$HOME/.agents/skills" "$HOME/.agents/skills/demo is a link to nothing, not made here"
     status_lines "stale skill claude demo $HOME/.claude/skills/demo $HOME/.claude/skills" "stale skill antigravity demo $HOME/.gemini/config/skills/demo $HOME/.gemini/config/skills")" \
@@ -556,7 +538,7 @@ t_link_status_names_no_holder_for_relative_dangling_link() {
   linked demo; link_sh
   rm "$HOME/.agents/skills/demo" "$HOME/.claude/skills/demo"; ln -s ../../.agents/skills/demo "$HOME/.claude/skills/demo"
   # When
-  link_sh scripts/link.sh --status
+  link_sh --status
   # Then
   eq claude "$(status_lines "stale skill claude demo $HOME/.claude/skills/demo $HOME/.claude/skills")" \
     "$(awk -F '\t' '$2 == "skill" && $3 == "claude"' <<<"$out")"
@@ -567,7 +549,7 @@ t_link_status_names_no_holder_for_dangling_t3_plugins_link() {
   linked demo; link_sh
   rm -rf "$HOME/.gemini/config/plugins"
   # When
-  link_sh scripts/link.sh --status
+  link_sh --status
   # Then
   eq plugins "$(status_lines "stale plugins antigravity plugins $HOME/.t3/userdata/providers/antigravity/p1/config/plugins $HOME/.t3/userdata/providers/antigravity/p1")" \
     "$(awk -F '\t' '$2 == "plugins"' <<<"$out")"
@@ -578,19 +560,25 @@ t_link_status_names_missing_hook_entry() {
   # or plugin
   linked demo; hook demo 'claude Stop' 'antigravity Stop'
   # When
-  link_sh scripts/link.sh --status
+  link_sh --status
   # Then
   eq "hook lines" "$(printf 'missing\thook\tclaude\tdemo\t%s\t%s\n' "$HOME/.claude/settings.json" "$HOME/.claude"
     printf 'missing\thook\tantigravity\tdemo\t%s\t%s' "$HOME/.gemini/config/plugins/skills-hooks/hooks.json" "$HOME/.gemini/config/plugins")" \
     "$(awk -F '\t' '$2 == "hook"' <<<"$out")"
 }
 
+# broken_plugin: a skill and an antigravity hook, linked, then the plugin's
+# hooks.json, in the folder p, not JSON.
+broken_plugin() {
+  linked demo; hook demo 'antigravity Stop'; link_sh
+  p="$HOME/.gemini/config/plugins/skills-hooks"; printf 'not json\n' > "$p/hooks.json"
+}
+
 t_link_status_names_plugin_hooks_not_json() {
   # Given: everything linked, then the plugin's hooks.json not JSON
-  linked demo; hook demo 'antigravity Stop'; link_sh
-  local p="$HOME/.gemini/config/plugins/skills-hooks"; printf 'not json\n' > "$p/hooks.json"
+  broken_plugin
   # When
-  link_sh scripts/link.sh --status
+  link_sh --status
   # Then
   eq "hook line" "$(printf 'stale\thook\tantigravity\tdemo\t%s\t%s\t%s' "$p/hooks.json" "$HOME/.gemini/config/plugins" "$p/hooks.json is not JSON")" \
     "$(awk -F '\t' '$2 == "hook"' <<<"$out")"
@@ -598,8 +586,7 @@ t_link_status_names_plugin_hooks_not_json() {
 
 t_link_writes_plugin_hooks_not_json_again() {
   # Given: everything linked, then the plugin's hooks.json not JSON
-  linked demo; hook demo 'antigravity Stop'; link_sh
-  local p="$HOME/.gemini/config/plugins/skills-hooks"; printf 'not json\n' > "$p/hooks.json"
+  broken_plugin
   # When
   link_sh
   # Then
@@ -609,11 +596,10 @@ t_link_writes_plugin_hooks_not_json_again() {
 
 t_link_status_names_unasked_plugin_hooks_not_json() {
   # Given: the plugin written, its hooks.json then not JSON, and the hook's only line moved to claude
-  linked demo; hook demo 'antigravity Stop'; link_sh
-  local p="$HOME/.gemini/config/plugins/skills-hooks"; printf 'not json\n' > "$p/hooks.json"
+  broken_plugin
   hook demo 'claude Stop'
   # When
-  link_sh scripts/link.sh --status
+  link_sh --status
   # Then
   eq "plugin line" "$(printf 'stale\thook\tantigravity\tskills-hooks\t%s\t%s\t%s' "$p/hooks.json" "$HOME/.gemini/config/plugins" "$p/hooks.json is not JSON")" \
     "$(awk -F '\t' '$2 == "hook" && $3 == "antigravity"' <<<"$out")"
@@ -621,8 +607,7 @@ t_link_status_names_unasked_plugin_hooks_not_json() {
 
 t_link_removes_unasked_plugin_hooks_not_json() {
   # Given: the plugin written, its hooks.json then not JSON, and the hook's only line moved to claude
-  linked demo; hook demo 'antigravity Stop'; link_sh
-  local p="$HOME/.gemini/config/plugins/skills-hooks"; printf 'not json\n' > "$p/hooks.json"
+  broken_plugin
   hook demo 'claude Stop'
   # When
   link_sh
@@ -633,10 +618,10 @@ t_link_removes_unasked_plugin_hooks_not_json() {
 
 t_link_status_writes_nothing() {
   # Given: everything linked, then Claude Code's skill link gone
-  linked demo; agent demo helper; with_gate; link_sh
+  linked demo; agent demo helper; link_sh
   rm "$HOME/.claude/skills/demo"
   # When
-  link_sh scripts/link.sh --status
+  link_sh --status
   # Then
   [ ! -e "$HOME/.claude/skills/demo" ] && [ ! -L "$HOME/.claude/skills/demo" ] || eq "claude/demo" "absent" "present"
 }
