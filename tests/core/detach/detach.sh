@@ -40,8 +40,27 @@ t_dt_launchd_job() {
   eq job yes "$(launchctl list | awk -v p="$out" '$1 == p {print "yes"}')"
 }
 
+t_dt_own_scope() {
+  # Given: a temp folder T with a readiness pipe on a Linux host with a
+  # systemd user manager
+  T="$(cd "$(mktemp -d)" && pwd -P)"
+  mkfifo "$T/ready"; exec 3<>"$T/ready"
+  # When
+  run bash "$F" "$T/log" sh -c "echo up > '$T/ready'; exec sleep 30"
+  trap "dt_end $out" EXIT
+  read -t 10 -r -u 3 _
+  # Then
+  local same="no"
+  [ "$(cat "/proc/$out/cgroup")" != "$(cat /proc/self/cgroup)" ] || same="yes"
+  eq same no "$same"
+}
+
 cases=(
   "a detached command keeps the caller's folder and environment|t_dt_keeps_folder_env"
 )
 # launchd is macOS's, and CI runs on Linux.
 [ "$(uname -s)" != Darwin ] || cases+=("a detached command runs as a launchd job|t_dt_launchd_job")
+# systemd user scopes are Linux's, when a user manager answers.
+if [ "$(uname -s)" = Linux ] && command -v systemd-run >/dev/null && systemd-run --user --scope --quiet true >/dev/null 2>&1; then
+  cases+=("a detached command runs in its own systemd scope|t_dt_own_scope")
+fi

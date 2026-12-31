@@ -7,8 +7,9 @@
 # The command runs in the current folder with the current environment, stdin
 # from /dev/null, and stdout and stderr appended to <log>. On macOS it runs
 # as a launchd job in the user's gui domain, since T3 ends every process an
-# idle session started, and a launchd job is not one of them. Elsewhere it
-# runs under nohup.
+# idle session started, and a launchd job is not one of them. On Linux with
+# a systemd user manager it runs in its own systemd scope, so it outlives a
+# T3 Code restart. Elsewhere it runs under nohup.
 #
 # Exit 1: launchd did not start it; the reason is the last line on stderr.
 # Exit 64: a wrong command line, its usage on stderr.
@@ -21,8 +22,12 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 log="$1"; shift
 
 if [ "$(uname -s)" != Darwin ]; then
-  nohup "$@" </dev/null >>"$log" 2>&1 &
-  echo $!
+  if command -v systemd-run >/dev/null && systemd-run --user --scope --quiet true >/dev/null 2>&1; then
+    nohup systemd-run --user --scope --quiet --collect "$@" </dev/null >>"$log" 2>&1 &
+  else
+    nohup "$@" </dev/null >>"$log" 2>&1 &
+  fi
+  echo "$!"
   exit 0
 fi
 
