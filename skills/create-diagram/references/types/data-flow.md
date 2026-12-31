@@ -24,11 +24,8 @@ Answers: where data comes from, what transforms it, where it rests, and where it
 
 Sources on the left, sinks on the right. Stores on a row below the processes they serve. Each flow moves rightward; a backward flow is a signal to reconsider the level.
 
-## Budget
-
-6 to 16 nodes. Every process has at least one flow in and one out; a process with only inputs is really a store or a sink.
-
 ## Pitfalls
 
 - Labelling flows with verbs. Verbs belong to sequence diagrams; here the label is a noun.
 - Mixing levels: one process opened up beside others left closed. Open one, or open none.
+- A process with only inputs is really a store or a sink. Every process has at least one flow in and one out.

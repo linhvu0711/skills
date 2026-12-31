@@ -26,11 +26,7 @@ Edges: plain arrows in step order. Label a hand-off with what crosses: "approval
 
 ## Layout
 
-Lanes as columns (`x: 0, 1, 2 ...`), time runs top to bottom (`y` increases). A step sits in the column of its owner. Parallel branches share the same `y` range in different columns.
-
-## Budget
-
-6 to 16 steps, 2 to 5 lanes.
+Lanes as columns (`x: 0, 1, 2 ...`), time runs top to bottom (`y` increases). A step sits in the column of its owner. Parallel branches share the same `y` range in different columns. Keep to 2 to 5 lanes.
 
 ## Pitfalls
 

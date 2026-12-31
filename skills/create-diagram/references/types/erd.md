@@ -24,11 +24,7 @@ Legend: `dashed` "optional". Put the cardinality reading in `guide`: "Labels rea
 
 ## Layout
 
-The root entity (the one most others reference) in the center or top-left. Children fan out. Lookup and enum tables on the outer edge. Keep tables that share many FKs adjacent.
-
-## Budget
-
-4 to 12 tables. Over that, draw the cluster around the tables the question names.
+The root entity (the one most others reference) in the center or top-left. Children fan out. Lookup and enum tables on the outer edge. Keep tables that share many FKs adjacent. Too many tables: draw the cluster around the tables the question names.
 
 ## Pitfalls
 

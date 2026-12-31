@@ -23,11 +23,7 @@ Answers: what the modules of one system are, what each provides, and what each n
 
 ## Layout
 
-Entry points (UI, API, CLI) on the left or top. Domain components in the middle. Infrastructure on the right or bottom. Edges point in the direction of dependency, from the one that needs to the one that provides. Aim for all edges to point one way; a backward edge is a finding.
-
-## Budget
-
-6 to 16 components. Beyond that, group into zones and draw the zones as components in a second overview page.
+Entry points (UI, API, CLI) on the left or top. Domain components in the middle. Infrastructure on the right or bottom. Edges point in the direction of dependency, from the one that needs to the one that provides. Aim for all edges to point one way; a backward edge is a finding. Too many components: group them into zones, and draw the zones as components in a second overview page.
 
 ## Pitfalls
 

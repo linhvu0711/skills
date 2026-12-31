@@ -22,11 +22,7 @@ Edges: actor to use case, no head (`head: "none"`) or plain arrow. `include` and
 
 ## Layout
 
-Primary actors on `x: 0`, use cases in one or two columns (`x: 1`, `x: 2`), external systems on the far right. Group use cases so those an actor touches sit near each other.
-
-## Budget
-
-6 to 14 use cases. Past that, split by actor.
+Primary actors on `x: 0`, use cases in one or two columns (`x: 1`, `x: 2`), external systems on the far right. Group use cases so those an actor touches sit near each other. Too many use cases: split by actor.
 
 ## Pitfalls
 

@@ -295,7 +295,7 @@
 </div>
 
 <script>
-/* DIAGRAM_DATA: replace this object. Schema: references/page.md in the diagram skill. */
+/* DIAGRAM_DATA: replace this object. Schema: references/page.md in the create-diagram skill. */
 const DATA = {};
 </script>
 
@@ -369,10 +369,25 @@ const DATA = {};
     if (item.change === 'remove') return mode !== 'planned';
     return true;
   };
+  const nodeList = D.nodes || D.participants || [];
+  const nodeById = (id) => nodeList.find((n) => n.id === id);
   const changeClass = (item) => (item && item.change && mode !== 'current' ? ` ${item.change}` : '');
+
+  const CHANGE_MARK = { add: '+', remove: '−', modify: '~' };
 
   let selected = null;
   const nodeEls = new Map(), edgeEls = new Map(), groupEls = new Map();
+  function wireNode(el, item, pick) {
+    el.addEventListener('click', (e) => { e.stopPropagation(); pick(); });
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+    nodeEls.set(item.id, el);
+  }
+  function wireEdge(el, item) {
+    el.addEventListener('click', (e) => { e.stopPropagation(); select({ type: 'edge', item }); });
+    el.addEventListener('mouseenter', () => setEdgeColor(el, 'accent'));
+    el.addEventListener('mouseleave', () => { if (!el.classList.contains('hot') && !el.classList.contains('selected')) setEdgeColor(el, el._col); });
+    edgeEls.set(item, el);
+  }
 
   const geo = new Map();
   // check_data.py refuses an unknown ref; a page that skipped it fails here, by name.
@@ -472,15 +487,11 @@ const DATA = {};
       if (n.sub) text(el, w / 2, start + (ls.length - 1) * 15 + 15, n.sub, { 'text-anchor': 'middle', class: 'sub' });
     }
     if (n.change && mode !== 'current') {
-      const sym = n.change === 'add' ? '+' : n.change === 'remove' ? '−' : '~';
-      text(el, w - 4, 11, sym, { class: 'badge', 'text-anchor': 'end' });
+      text(el, w - 4, 11, CHANGE_MARK[n.change], { class: 'badge', 'text-anchor': 'end' });
     }
-    const pick = () => { if (n.href) window.open(n.href, '_blank', 'noopener'); else select({ type: 'node', item: n }); };
-    el.addEventListener('click', (e) => { e.stopPropagation(); pick(); });
-    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+    wireNode(el, n, () => { if (n.href) window.open(n.href, '_blank', 'noopener'); else select({ type: 'node', item: n }); });
     el.addEventListener('mouseenter', () => hover(n.id, true));
     el.addEventListener('mouseleave', () => hover(n.id, false));
-    nodeEls.set(n.id, el);
   }
 
   function anchor(a, b, offset) {
@@ -532,10 +543,7 @@ const DATA = {};
       else text(el, p.mid.x, p.mid.y + 4, e.label, { 'text-anchor': 'middle' });
     }
     el._line = line; el._head = head; el._tail = e.tail; el._col = col;
-    el.addEventListener('click', (ev) => { ev.stopPropagation(); select({ type: 'edge', item: e }); });
-    el.addEventListener('mouseenter', () => setEdgeColor(el, 'accent'));
-    el.addEventListener('mouseleave', () => { if (!el.classList.contains('hot') && !el.classList.contains('selected')) setEdgeColor(el, el._col); });
-    edgeEls.set(e, el);
+    wireEdge(el, e);
   }
   function setEdgeColor(el, col) {
     el._line.setAttribute('marker-end', markerUrl(el._head, col) || '');
@@ -603,6 +611,7 @@ const DATA = {};
     const pl = svgEl('g', { class: 'nodes' }, viewport);
     const ml = svgEl('g', { class: 'edges' }, viewport);
     const headH = 44;
+    const LABEL = { 'text-anchor': 'middle', class: 'label', style: 'font-weight:500' };
     const seqTop = L.pad + headH + 30;
     const bottom = seqTop + steps.length * L.rowHeight + 20;
     parts.forEach((p, i) => {
@@ -614,20 +623,17 @@ const DATA = {};
       if (k === 'actor') {
         svgEl('circle', { class: 'head', cx: w / 2, cy: 9, r: 7 }, el);
         svgEl('path', { class: 'shape', d: `M${w / 2},16 V30 M${w / 2 - 11},22 H${w / 2 + 11} M${w / 2},30 L${w / 2 - 9},42 M${w / 2},30 L${w / 2 + 9},42`, style: 'fill:none;stroke-width:1.5;stroke-linecap:round' }, el);
-        text(el, w / 2, 56, p.label, { 'text-anchor': 'middle', class: 'label', style: 'font-weight:500' });
+        text(el, w / 2, 56, p.label, LABEL);
       } else if (k === 'store') {
         svgEl('path', { class: 'shape', d: `M0,7 A${w / 2},7 0 0 1 ${w},7 V${headH - 7} A${w / 2},7 0 0 1 0,${headH - 7} z` }, el);
         svgEl('path', { class: 'shape', d: `M0,7 A${w / 2},7 0 0 0 ${w},7`, style: 'fill:none' }, el);
-        text(el, w / 2, headH / 2 + 8, p.label, { 'text-anchor': 'middle', class: 'label', style: 'font-weight:500' });
+        text(el, w / 2, headH / 2 + 8, p.label, LABEL);
       } else {
         svgEl('rect', { class: 'shape', width: w, height: headH, rx: 6 }, el);
-        text(el, w / 2, headH / 2 + (p.sub ? 0 : 4), p.label, { 'text-anchor': 'middle', class: 'label', style: 'font-weight:500' });
+        text(el, w / 2, headH / 2 + (p.sub ? 0 : 4), p.label, LABEL);
         if (p.sub) text(el, w / 2, headH / 2 + 15, p.sub, { 'text-anchor': 'middle', class: 'sub' });
       }
-      const pick = () => select({ type: 'node', item: p });
-      el.addEventListener('click', (e) => { e.stopPropagation(); pick(); });
-      el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
-      nodeEls.set(p.id, el);
+      wireNode(el, p, () => select({ type: 'node', item: p }));
     });
     (D.frames || []).forEach((f) => {
       const cols = (f.participants || parts.map((p) => p.id)).map((id) => known(geo, id, 'frame participant').cx);
@@ -669,13 +675,9 @@ const DATA = {};
       el.insertBefore(line, el.firstChild.nextSibling);
       el._line = line; el._head = head; el._col = col;
       if (s.change && mode !== 'current') {
-        const sym = s.change === 'add' ? '+' : s.change === 'remove' ? '−' : '~';
-        text(el, Math.min(xa, xb) - 14, y + 4, sym, { class: 'badge', 'text-anchor': 'end' });
+        text(el, Math.min(xa, xb) - 14, y + 4, CHANGE_MARK[s.change], { class: 'badge', 'text-anchor': 'end' });
       }
-      el.addEventListener('click', (ev) => { ev.stopPropagation(); select({ type: 'edge', item: s }); });
-      el.addEventListener('mouseenter', () => setEdgeColor(el, 'accent'));
-      el.addEventListener('mouseleave', () => { if (!el.classList.contains('selected')) setEdgeColor(el, el._col); });
-      edgeEls.set(s, el);
+      wireEdge(el, s);
     });
     (D.notes || []).forEach((nt) => {
       const x = known(geo, nt.at, 'note at').cx;
@@ -692,7 +694,7 @@ const DATA = {};
     modesBox.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
     const hiddenNodes = new Set();
     nodeEls.forEach((el, id) => {
-      const item = (D.nodes || D.participants || []).find((n) => n.id === id);
+      const item = nodeById(id);
       const v = visibleIn(item);
       el.classList.toggle('hidden', !v);
       if (!v) hiddenNodes.add(id);
@@ -728,9 +730,8 @@ const DATA = {};
   let searchTerm = '';
   $('#search').addEventListener('input', (e) => {
     searchTerm = e.target.value.trim().toLowerCase();
-    const list = D.nodes || D.participants || [];
     const hit = new Set();
-    if (searchTerm) list.forEach((n) => {
+    if (searchTerm) nodeList.forEach((n) => {
       const hay = [n.label, n.sub, n.path, n.tag, (n.sections || []).flat().join(' ')].join(' ').toLowerCase();
       if (hay.includes(searchTerm)) hit.add(n.id);
     });
@@ -751,7 +752,7 @@ const DATA = {};
   const chg = (item) => item && item.change ? `<span class="kind chg ${item.change}">${item.change === 'add' ? 'added by plan' : item.change === 'remove' ? 'removed by plan' : 'changed by plan'}</span> ` : '';
   const pathHtml = (p) => p ? [].concat(p).map((x) => `<span class="path">${esc(x)}</span>`).join('') : '';
   const nodeLink = (id) => {
-    const n = (D.nodes || D.participants || []).find((x) => x.id === id);
+    const n = nodeById(id);
     return n ? `<button class="link" data-node="${esc(id)}">${esc(lines(n.label).join(' '))}</button>` : esc(id);
   };
   function renderPanel() {
@@ -798,23 +799,24 @@ const DATA = {};
     }
     const back = $('#back'); if (back) back.addEventListener('click', () => select(null));
     panel.querySelectorAll('[data-node]').forEach((b) => b.addEventListener('click', () => {
-      const n = (D.nodes || D.participants || []).find((x) => x.id === b.dataset.node);
+      const n = nodeById(b.dataset.node);
       if (n) { select({ type: 'node', item: n }); focusNode(n.id); }
     }));
   }
 
+  const legendLine = (x2, dash) => `<line x1="0" y1="7" x2="${x2}" y2="7" stroke="currentColor" stroke-width="1.5"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`;
   function renderLegend() {
     const rows = (D.legend || []).slice();
     if (hasChange) rows.push({ mark: 'add', label: 'Added by plan' }, { mark: 'modify', label: 'Changed by plan' }, { mark: 'remove', label: 'Removed by plan' });
     legendBox.innerHTML = rows.map((r) => {
       let sw = '';
       const m = r.mark || 'solid';
-      if (m === 'solid') sw = '<line x1="0" y1="7" x2="22" y2="7" stroke="currentColor" stroke-width="1.5"/><path d="M22,3 L28,7 L22,11 z" fill="currentColor"/>';
-      else if (m === 'dashed') sw = '<line x1="0" y1="7" x2="22" y2="7" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 3"/><path d="M22,3 L28,7 L22,11" fill="none" stroke="currentColor" stroke-width="1.5"/>';
-      else if (m === 'dotted') sw = '<line x1="0" y1="7" x2="26" y2="7" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 3"/>';
-      else if (m === 'open') sw = '<line x1="0" y1="7" x2="18" y2="7" stroke="currentColor" stroke-width="1.5"/><path d="M18,2 L28,7 L18,12 z" fill="var(--surface)" stroke="currentColor" stroke-width="1.3"/>';
-      else if (m === 'diamond') sw = '<line x1="0" y1="7" x2="16" y2="7" stroke="currentColor" stroke-width="1.5"/><path d="M16,7 L22,2 L28,7 L22,12 z" fill="var(--surface)" stroke="currentColor" stroke-width="1.3"/>';
-      else if (m === 'fdiamond') sw = '<line x1="0" y1="7" x2="16" y2="7" stroke="currentColor" stroke-width="1.5"/><path d="M16,7 L22,2 L28,7 L22,12 z" fill="currentColor"/>';
+      if (m === 'solid') sw = legendLine(22) + '<path d="M22,3 L28,7 L22,11 z" fill="currentColor"/>';
+      else if (m === 'dashed') sw = legendLine(22, '5 3') + '<path d="M22,3 L28,7 L22,11" fill="none" stroke="currentColor" stroke-width="1.5"/>';
+      else if (m === 'dotted') sw = legendLine(26, '2 3');
+      else if (m === 'open') sw = legendLine(18) + '<path d="M18,2 L28,7 L18,12 z" fill="var(--surface)" stroke="currentColor" stroke-width="1.3"/>';
+      else if (m === 'diamond') sw = legendLine(16) + '<path d="M16,7 L22,2 L28,7 L22,12 z" fill="var(--surface)" stroke="currentColor" stroke-width="1.3"/>';
+      else if (m === 'fdiamond') sw = legendLine(16) + '<path d="M16,7 L22,2 L28,7 L22,12 z" fill="currentColor"/>';
       else if (m === 'external') sw = '<rect x="1" y="1" width="26" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="4 3"/>';
       else if (m === 'box') sw = '<rect x="1" y="1" width="26" height="12" rx="3" fill="var(--node)" stroke="currentColor" stroke-width="1.3"/>';
       else if (m === 'group') sw = '<rect x="1" y="1" width="26" height="12" rx="3" fill="var(--group)" stroke="currentColor" stroke-width="1.2" stroke-dasharray="5 3"/>';

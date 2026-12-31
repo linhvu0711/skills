@@ -24,7 +24,7 @@ Collect facts with read-only explorer agents when the repository's instructions 
 
 Planned mode: read the plan and mark what it adds, removes, or changes, by the rules in `references/change-mode.md`.
 
-Done when every node has a path, every edge has a verb, and the list fits the type card's node budget. Over budget: cut in the catalog's order (single-edge nodes, then collapse a cluster, then split into two pages).
+Done when every node has a path, every edge has a verb, and the list fits the node budget in `references/catalog.md`. Over budget: cut in the order given there, by the type card's own way to split when it has one.
 
 ## 3. Lay out
 

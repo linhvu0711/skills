@@ -26,11 +26,8 @@ Answers: what states one thing can be in, what moves it between them, and what c
 
 Initial state at the left or top. Happy path along one row. Failure and cancel states below it. Terminal states at the far end. Backward transitions (retry, reopen) use the row above.
 
-## Budget
-
-6 to 14 states. More than that means two machines are tangled together; split by the field that owns them.
-
 ## Pitfalls
 
 - The status enum drawn, but not every write site found. The transition list is what this diagram is for; a missing transition is the bug the reader was looking for.
 - Guards written as prose. Copy the condition from the code.
+- Too many states means two machines are tangled together. Split by the field that owns them.

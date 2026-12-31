@@ -27,11 +27,8 @@ Edges: label the two edges out of a decision `yes` / `no` (or the enum values). 
 
 Top to bottom. One column for the happy path, `x: 1`. Failure exits on `x: 2`, alternate branches on `x: 0`. Decision outcomes go down (main) and sideways (other). Loop-back edges return on the outer column.
 
-## Budget
-
-6 to 14 nodes. Past that, the function is doing two jobs; draw the outer one and make the inner one its own diagram.
-
 ## Pitfalls
 
 - A decision with one outgoing edge is a step, not a decision.
 - Draw the decisions a product person would recognize, not the language's control flow (every `if`).
+- Too many nodes means the function does two jobs. Draw the outer one, and make the inner one its own diagram.
