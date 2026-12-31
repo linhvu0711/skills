@@ -40,7 +40,7 @@ A README is never a row to cut: a line in one is a row only to correct it, or as
 
 Id `program`, title `A program owns it`. Three kinds of row:
 
-- **A program checks it**: a rule a script, a blocking hook, a CI job, or a lint setting already enforces. Advice `fix`: the program takes over, its error says the fix, the line goes.
+- **A program checks it**: a rule a script, a blocking hook, a CI job, or a lint setting already enforces. Advice `fix`: the program takes over, its error says the fix, the line goes; in an ADR the line stays.
 - **A program could check it**: a rule with a fixed shape, as a path, a name, a line count, or a banned word, that no program checks yet, from any file, ADRs and READMEs included. Advice `fix`: a check whose error says the fix, then the line goes; in an ADR or a README the line stays.
 - **Error does not say the fix**: a check that owns a rule but prints an error that does not say what to change, as `scripts/hook-lines.sh` prints only `bad hook line`. One row per check. Advice `fix`: an error that names what to change.
 
@@ -58,7 +58,7 @@ Id `judgment`, title `Needs judgment`. A line only an agent's judgment can apply
   - the code contradicts it;
   - its legacy `status:` line marks it `proposed`, `deprecated`, or `superseded`, per `adrs.md` § Reading the active ADRs.
 
-  `choice` is always true: an ADR changes only with the user's approval. Advice `fix`, with one of three: edit it in place, delete it, or, when the code drifted from a decision whose reason still holds, fix the code.
+  `choice` is always true, since an ADR changes only with the user's approval; a Known row alone asks nothing, per the run, and files nothing. Advice `fix`, with one of three: edit it in place, delete it, or, when the code drifted from a decision whose reason still holds, fix the code.
 
 ### Never opened
 
