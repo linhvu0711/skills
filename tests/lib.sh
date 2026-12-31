@@ -22,6 +22,9 @@ scripts_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd -P)"
 # The tests/ folder, which holds the test tier file in fixtures/.
 tests_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
+# temp_folder: a new empty temp folder T, its path with no link in it.
+temp_folder() { T="$(cd "$(mktemp -d)" && pwd -P)"; }
+
 # repo: a fresh repo in a temp folder with scripts/; all of core/, which its
 # scripts run, kept out of git so check.sh reads none of its links to docs/;
 # the test tier file as core/subagents/model-tiers.md, the one core file git
@@ -30,7 +33,7 @@ tests_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 # file of its own adds it with `git add -f`.
 # Sets T (the temp folder) and R (the repo, a physical path).
 repo() {
-  T="$(cd "$(mktemp -d)" && pwd -P)"; R="$T/repo"
+  temp_folder; R="$T/repo"
   mkdir -p "$R"; cd "$R"
   git init -q
   git config user.email t@example.invalid; git config user.name t
@@ -78,16 +81,15 @@ agent() {
 
 # fake_gh: a fake gh and a no-op sleep first on PATH, in the temp folder T
 # (made when T is not set yet). The gh answers from fixture files in
-# $FAKE_GH, by route: `pr list` is pr-list, `pr view` pr-view, `issue view`
-# issue-view, `issue list` issue-list, `issue close` issue-close, `issue edit` issue-edit, `issue comment` issue-comment, `label create` label-create, `label list` label-list, `run view` run-view, `run list` run-list, `repo view` repo-view, `api graphql` graphql, `api user` user, `auth token` auth-token,
+# $FAKE_GH, by route: `pr list` is pr-list, `pr view` pr-view, `issue list`
+# issue-list, `issue close` issue-close, `issue edit` issue-edit, `issue comment` issue-comment, `label create` label-create, `label list` label-list, `run list` run-list, `repo view` repo-view, `api graphql` graphql, `api user` user, `auth token` auth-token,
 # `api repos/…/rules/branches/…` rules, `api repos/…/branches/…` branch,
-# `api repos/…/status` status, `api repos/…/check-runs` check-runs,
 # `api repos/…/actions/jobs/…` job, `api repos/…/attempts/…/jobs` attempt-jobs,
 # `api repos/…/actions/runs?…` runs,
 # `api repos/…/actions/workflows` workflows,
 # `api repos/…/actions/workflows/…/runs` workflow-runs,
-# `api repos/…/actions/runs/…/jobs` run-jobs, `api repos/…/labels/…` label,
-# `api repos/…/stacks…` stacks, `api repos/…/commits?…` commits,
+# `api repos/…/actions/runs/…/jobs` run-jobs, `api repos/…/stacks…` stacks,
+# `api repos/…/commits?…` commits,
 # `api repos/…/commits/<sha>/pulls` commit-pulls,
 # `api repos/…/contents/…?ref=<ref>` contents, any other `api repos/…` repo, `pr merge`
 # pr-merge, and `pr comment` pr-comment. Each
@@ -112,7 +114,7 @@ agent() {
 # It also points the Label store at $T/labels.json and fixes its day, so
 # every case has its own store and a clock that does not move.
 fake_gh() {
-  [ -n "${T:-}" ] || T="$(cd "$(mktemp -d)" && pwd -P)"
+  [ -n "${T:-}" ] || temp_folder
   mkdir -p "$T/bin" "$T/gh"
   cat > "$T/bin/gh" <<'EOF'
 #!/usr/bin/env bash
@@ -128,14 +130,12 @@ done
 case "$args" in
   " pr list"*) key=pr-list ;;
   " pr view"*) key=pr-view ;;
-  " issue view"*) key=issue-view ;;
   " issue list"*) key=issue-list ;;
   " issue close"*) key=issue-close ;;
   " issue edit"*) key=issue-edit ;;
   " issue comment"*) key=issue-comment ;;
   " label create"*) key=label-create ;;
   " label list"*) key=label-list ;;
-  " run view"*) key=run-view ;;
   " run list"*) key=run-list ;;
   " repo view"*) key=repo-view ;;
   " api graphql"*) key=graphql ;;
@@ -144,15 +144,12 @@ case "$args" in
   " auth token"*) key=auth-token ;;
   " api repos/"*/rules/branches/*) key=rules ;;
   " api repos/"*/branches/*) key=branch ;;
-  " api repos/"*/status*) key=status ;;
-  " api repos/"*/check-runs*) key=check-runs ;;
   " api repos/"*/actions/jobs/*) key=job ;;
   " api repos/"*/attempts/*/jobs*) key=attempt-jobs ;;
   " api repos/"*/actions/runs/*/jobs*) key=run-jobs ;;
   " api repos/"*/actions/runs\?*) key=runs ;;
   " api repos/"*/actions/workflows/*/runs*) key=workflow-runs ;;
   " api repos/"*/actions/workflows*) key=workflows ;;
-  " api repos/"*/labels/*) key=label ;;
   " api repos/"*/issues/*/comments*) key=issue-comments ;;
   " api repos/"*/issues/*/reactions*) key=reactions ;;
   " api repos/"*/pulls/*/reviews*) key=reviews ;;
@@ -236,7 +233,7 @@ fake_labels() {
 # after=<c> answers <route>.after-<c>.json when there is one, so a test can
 # serve each page of a paged answer.
 fake_curl() {
-  [ -n "${T:-}" ] || T="$(cd "$(mktemp -d)" && pwd -P)"
+  [ -n "${T:-}" ] || temp_folder
   mkdir -p "$T/bin" "$T/curl"
   cat > "$T/bin/curl" <<'EOF'
 #!/usr/bin/env bash
@@ -301,18 +298,10 @@ EOF
   printf 'gho_secret\n' > "$FAKE_GH/auth-token.json"
 }
 
-# agy_chat <file> <cwd> <prompt> <reply> [<days ago>] [<title>]: an Antigravity
-# chat file, in the shape agy 1.5.12 writes: SQLite with protobuf blobs, its
-# id the file's stem, one prompt and one reply <days ago> days back (default
-# 0). <cwd> is one path or several joined by `,`. An empty prompt writes a chat
-# with no steps. A title also goes in conversation_summaries.db beside the
-# conversations folder. Shared, since the session adapter's tests and recall's
-# both build chats.
-agy_chat() {
-  mkdir -p "$(dirname "$1")"
-  python3 -I - "$@" <<'EOF'
-import os, sqlite3, sys, time
-
+# agy_python <word>...: run the Python on stdin with these words, after
+# varint and field, which write the protobuf an Antigravity chat holds.
+agy_python() {
+  { cat <<'EOF'
 def varint(n):
     out = b""
     while True:
@@ -326,6 +315,22 @@ def field(num, value):
         return varint(num << 3) + varint(value)
     data = value.encode() if isinstance(value, str) else value
     return varint(num << 3 | 2) + varint(len(data)) + data
+EOF
+    cat
+  } | python3 -I - "$@"
+}
+
+# agy_chat <file> <cwd> <prompt> <reply> [<days ago>] [<title>]: an Antigravity
+# chat file, in the shape agy 1.5.12 writes: SQLite with protobuf blobs, its
+# id the file's stem, one prompt and one reply <days ago> days back (default
+# 0). <cwd> is one path or several joined by `,`. An empty prompt writes a chat
+# with no steps. A title also goes in conversation_summaries.db beside the
+# conversations folder. Shared, since the session adapter's tests and recall's
+# both build chats.
+agy_chat() {
+  mkdir -p "$(dirname "$1")"
+  agy_python "$@" <<'EOF'
+import os, sqlite3, sys, time
 
 path, cwd, prompt, reply = sys.argv[1:5]
 days = int(sys.argv[5]) if len(sys.argv) > 5 and sys.argv[5] else 0
@@ -395,20 +400,8 @@ hook_check() {
 # 132, a tool call: the tool name at payload field 5, then 4, then 2, and its
 # JSON args at 5, then 4, then 3, as agy 1.5.12 stores them.
 agy_call() {
-  python3 -I - "$@" <<'PY'
+  agy_python "$@" <<'PY'
 import sqlite3, sys
-
-def varint(n):
-    out = b""
-    while True:
-        b = n & 0x7F; n >>= 7
-        out += bytes([b | (0x80 if n else 0)])
-        if not n:
-            return out
-
-def field(num, value):
-    data = value.encode() if isinstance(value, str) else value
-    return varint(num << 3 | 2) + varint(len(data)) + data
 
 path, tool, args = sys.argv[1:4]
 db = sqlite3.connect(path)
@@ -453,7 +446,7 @@ codex_chat() {
 # /p/app, both changed today, and no Antigravity folder. The find-all and
 # extract tests both build one.
 fa_home() {
-  T="$(cd "$(mktemp -d)" && pwd -P)"; export HOME="$T/home"
+  temp_folder; export HOME="$T/home"
   claude_chat "$HOME/.claude/projects/-p-app/s1.jsonl" /p/app "fix the export"
   codex_chat c1 /p/app "add the flag"
 }

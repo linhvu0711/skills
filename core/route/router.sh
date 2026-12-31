@@ -71,14 +71,10 @@ while [ $# -gt 0 ]; do
     --answer)
       one_of "$route_list" "${2:-}" || die_usage "$usage" "--answer must be $(spelled "$route_list"), got: ${2:-nothing}"
       answer="$2"; shift 2 ;;
-    --size)
-      size="$(printf '%s' "${2:-}" | tr '[:lower:]' '[:upper:]')"
-      one_of "$size_list" "$size" || die_usage "$usage" "--size must be $(spelled "$size_list"), got: ${2:-nothing}"
-      shift 2 ;;
+    --size) size="$(size_arg "$usage" --size "${2:-}")" || exit; shift 2 ;;
     --total)
-      total="$(printf '%s' "${2:-}" | tr '[:upper:]' '[:lower:]')"
-      [ "$total" = none ] || { total="$(printf '%s' "$total" | tr '[:lower:]' '[:upper:]')"; one_of "$size_list" "$total"; } \
-        || die_usage "$usage" "--total must be $(spelled "$size_list|none"), got: ${2:-nothing}"
+      total="$(lower "${2:-}")"
+      [ "$total" = none ] || total="$(size_arg "$usage" --total "${2:-}" none)" || exit
       shift 2 ;;
     --difficulty)
       one_of "$difficulty_list" "${2:-}" || die_usage "$usage" "--difficulty must be $(spelled "$difficulty_list"), got: ${2:-nothing}"
@@ -90,12 +86,9 @@ while [ $# -gt 0 ]; do
     *) die_usage "$usage" "unexpected argument: $1" ;;
   esac
 done
-[ "$answer" != ship ] || [ -n "$size" ] || die_usage "$usage" "--answer ship needs --size $size_list"
-[ -z "$size" ] || [ "$answer" = ship ] || die_usage "$usage" "--size goes only with --answer ship"
+answer_size "$usage" "$answer" "$size"
 
-issue="$(cat)"
-jq -e 'type == "object" and has("number") and has("state")' <<<"$issue" >/dev/null 2>&1 \
-  || die_usage "$usage" "stdin must be one issue as JSON"
+issue="$(one_issue "$usage")" || exit
 number="$(jq -r .number <<<"$issue")"
 labels="$(jq -r '(.labels // [])[] | ascii_downcase' <<<"$issue")"
 has() { grep -qxF "$1" <<<"$labels"; }
@@ -138,13 +131,16 @@ out() {
   exit 0
 }
 
+# out_many <stage>: the stop for an issue with two or more open PRs.
+out_many() { out "$1" "" "#$number has $pr_count open PRs: $(tr '\n' ' ' <<<"$prs" | sed 's/ $//')" true; }
+
 [ "$(jq -r .state <<<"$issue")" != CLOSED ] || out done "" closed
 [ "$(jq '(.subIssues.nodes // []) | length' <<<"$issue")" -eq 0 ] || out epic "" "has sub-issues: the caller routes its open ones"
 case "$pick" in
   triage|grill) out picked "$pick" "you picked /$pick" ;;
   ready-pr)
     if [ "$pr_count" -eq 1 ]; then out picked ready-pr "you picked /ready-pr: open PR $prs" false "$prs"; fi
-    if [ "$pr_count" -gt 1 ]; then out picked "" "#$number has $pr_count open PRs: $(tr '\n' ' ' <<<"$prs" | sed 's/ $//')" true; fi
+    if [ "$pr_count" -gt 1 ]; then out_many picked; fi
     out picked "" "#$number has no open PR" true ;;
 esac
 if [ "$kind" = task ]; then
@@ -152,7 +148,7 @@ if [ "$kind" = task ]; then
   out task complete-task manual
 fi
 if [ "$pr_count" -eq 1 ]; then out pr ready-pr "open PR $prs" false "$prs"; fi
-if [ "$pr_count" -gt 1 ]; then out pr "" "#$number has $pr_count open PRs: $(tr '\n' ' ' <<<"$prs" | sed 's/ $//')" true; fi
+if [ "$pr_count" -gt 1 ]; then out_many pr; fi
 case "$kind" in
   bug) out bug triage bug ;;
   seed) out seed grill seed ;;

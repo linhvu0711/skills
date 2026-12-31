@@ -1,14 +1,13 @@
-# route-router.sh: the cases for the core's route/router.sh, the Router
+# router.sh: the cases for the core's route/router.sh, the Router
 # that run-in-t3 and the orchestrator ask for each issue's step. tests/run.sh
 # sources this file after lib.sh and runs its cases.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
-RT="$here/../../core/route/router.sh"
+RT="$here/../../../core/route/router.sh"
 
 # PR nodes as GitHub gives them.
 pr80='{"url":"https://github.com/acme/app/pull/80","state":"OPEN"}'
-pr81='{"url":"https://github.com/acme/app/pull/81","state":"OPEN"}'
 
 # rr_go <labels-json> [state] [subs-json] [prs-json] [-- flags...]: the
 # Router on issue #42 of acme/app with these labels, open, with no

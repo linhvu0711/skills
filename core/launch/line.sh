@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # line.sh: the launch line for one thread: the checkout it runs in and its
-# first message. The orchestrator asks it after the Router picked the step;
-# launch-t3.md then starts the thread from the line.
+# first message. The orchestrator and run-in-t3's kickoff.sh ask it after the
+# Router picked the step; launch-t3.md then starts the thread from the line.
 #
 # Usage: line.sh <issue-url> <step> [#n ...] [on <pr|branch>] [--mode review|ready|merge] [--pr <pr-url>] [--place <command>]
 #        line.sh <owner/repo> <step> --text <file> [--mode review|ready|merge]
@@ -41,7 +41,6 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 . "$here/../die.sh"
 usage="usage: line.sh <issue-url> $step_list [#n ...] [on <pr|branch>] [--mode $ship_mode_list] [--pr <pr-url>] [--place <command>]
        line.sh <owner/repo> $text_list --text <file> [--mode $ship_mode_list]"
-lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
 
 for c in git gh jq; do command -v "$c" >/dev/null || die "$c is not installed"; done
 

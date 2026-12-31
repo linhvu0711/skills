@@ -41,9 +41,7 @@ Exit 1: post the `stop:` line in this thread as it is. One that says `You must a
 Exit 0: one JSON line. For the items of `starts`, in order:
 
 1. Follow `../launch/launch-t3.md` steps 1 to 3 with each item as its line, then its step 4 once for them all. Its stop lines end that item only.
-2. Started: `orchestrate.sh started <owner/repo> --thread <lead> <ref> <stage> <threadId> "<link>"`, with ` --model <model> --effort <effort>` added when launch-t3 started the item on its fallback.
-   Not started: `orchestrate.sh started <owner/repo> --thread <lead> <ref> <stage> --failed "<the stop line>"`.
-   `<ref>` is the item's `ref`.
+2. Record it: `orchestrate.sh started <owner/repo> --thread <lead> <ref> <stage> <threadId> "<link>"`, with `<ref>` and `<stage>` from the item, and ` --model <model> --effort <effort>` added when launch-t3 started it on its fallback. Not started: `--failed "<the stop line>"` in place of the thread and its link.
 
 Then § Settle, for each item of `settles`. When `rate` is not empty: § Rate, then this check once more, its `starts` launched as above.
 
@@ -65,7 +63,7 @@ One line per issue, set order. An issue's `ref` is `owner/repo#n`; its label is 
 
 Each item of `settles` is a /grill or /triage thread that finished or failed, is not settled, and whose issue moved to a new stage. For each, in order:
 
-1. **Read.** `status` is `failed`: the problem is `thread failed`; go to step 3. Else `"$T3CODE_CLI_PATH" thread show <thread> --messages 5 --json`: its latest messages. `t3_thread_read` starts at the first message, so it misses the last turn.
+1. **Read.** `status` is `failed`: the problem is `thread failed`; go to step 3. Else `"$(bash ../subagents/t3-cli.sh)" thread show <thread> --messages 5 --json`: its latest messages. `t3_thread_read` starts at the first message, so it misses the last turn.
 2. **Judge.** A problem is anything that still needs the user: a question or a choice left for them, an error or a `stop:` line the thread did not get past, work it says it left undone, or a step it asks the user to do. Judge by reading; no fixed words.
 3. **Act.** No problem: `t3_thread_organize` with `action: settle` and the thread as `threadId`, then `orchestrate.sh settled <owner/repo> --thread <lead> <thread> <run>`. A problem, or the settle failed: `orchestrate.sh settled <owner/repo> --thread <lead> <thread> <run> --kept "<why in a few words>"`.
 
@@ -93,12 +91,10 @@ The second form is for a ticket not rated. Post each line it prints: `labeled #n
 
 A snoozed thread leaves the user's thread list until it wakes, so the user sees the board, not this thread. T3 unsnoozes it when the user sends a message. Every turn in this thread ends with the first case below that holds, before you post: the watcher's checks, § Start, § Resume, the commands, and any talk with the user.
 
-- The talk is still open: this turn asks the user a question or leaves a choice for them, or the user is partway through a request across turns. Judge by reading the talk; no fixed words. For example, "#72 can be archived, or kept for later. Which?" is open. `t3_thread_organize` with `action: unsnooze`, no `threadId`. This holds in a done run too, so the user sees the question.
-- The run is done: the last check this thread ran printed `"done": true`, in this turn or an earlier one. A new run started here has its own checks, so its first check with `"done": false` ends this case. `t3_thread_organize` with `action: unsnooze`, no `threadId`, and never settle this thread: it stays at the top of the user's thread list, and T3 shows it finished when the turn ends. It holds for every later turn too: after "close it" is done and said, unsnooze again.
+- The talk is still open: this turn asks the user a question or leaves a choice for them, or the user is partway through a request across turns. For example, "#72 can be archived, or kept for later. Which?" is open. `t3_thread_organize` with `action: unsnooze`, no `threadId`. This holds in a done run too, so the user sees the question.
+- The run is done: the last check this thread ran printed `"done": true`, in this turn or an earlier one. A new run's first check ends this case. `t3_thread_organize` with `action: unsnooze`, no `threadId`, and never settle this thread: it stays at the top of the user's thread list. Every later turn unsnoozes it too.
 - The run needs the user: a `stop:` line, an issue at `unlabeled` with no `answer` (a proposal to make or one not answered yet), an issue whose `claim` is `failed`, a start recorded `--failed`, or an issue of the last check that holds `"wake": true`. Each waits on words said only in this thread, so a later turn with none of them new still keeps it in view. Unsnooze, as above.
-- Any other turn: `t3_thread_organize` with `action: snooze`, no `threadId`, and `snoozedUntil` 24 hours from now, in UTC ISO form. A request done and reported in full is such a turn: after "archive #72's thread" is done and said, snooze.
-
-T3 still alerts on a turn in a snoozed thread today; once it stops, the quiet turns are silent too.
+- Any other turn: `t3_thread_organize` with `action: snooze`, no `threadId`, and `snoozedUntil` 24 hours from now, in UTC ISO form. A request done and reported in full is such a turn.
 
 ## Propose
 

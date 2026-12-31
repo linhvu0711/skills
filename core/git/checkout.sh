@@ -17,8 +17,9 @@
 # A new worktree goes to
 # ${WORKTREES_ROOT:-$HOME/development/worktrees}/<owner>/<repo>/<branch>, with
 # every `/` in the branch written as `-`. Shared by /build-and-prove, /grill,
-# and /ready-pr through worktree.md, /run-in-t3, restack.sh,
-# prune-worktrees.sh, orchestrate.sh, and audit-agent-sessions's github.py.
+# and /ready-pr through worktree.md, launch-t3.md, line.sh, move-branch.sh,
+# orchestrate.sh, the read count, and the skills clean-worktrees,
+# explain-why, and audit-agent-sessions.
 #
 # - A worktree of the repo is on the branch, clean, in any folder: reused.
 # - The branch exists locally: the worktree checks it out.
@@ -285,31 +286,42 @@ default_branch() {
   exit 1
 }
 
+# form <words> <form> <given>...: stop unless the form got one word that is not
+# empty for each of <words>.
+form() {
+  local words="$1" name="$2" a ok=1
+  shift 2
+  [ $# -eq "$(wc -w <<<"$words")" ] || ok=0
+  for a in "$@"; do [ -n "$a" ] || ok=0; done
+  [ "$ok" -eq 1 ] || die_usage "usage: checkout.sh $name${words:+ $words}"
+}
+
 # The forms that make no worktree.
 case "${1:-}" in
   slug)
-    [ $# -eq 2 ] && [ -n "$2" ] || die_usage "usage: checkout.sh slug <dir>"
+    form "<dir>" "$@"
     s="$(origin_slug "$2")"
     [ -n "$s" ] || die "$2 has no GitHub remote"
     printf '%s\n' "$s"; exit 0 ;;
   worktrees)
-    [ $# -eq 2 ] && [ -n "$2" ] || die_usage "usage: checkout.sh worktrees <dir>"
+    form "<dir>" "$@"
     worktrees "$2"; exit 0 ;;
   holder)
-    [ $# -eq 3 ] && [ -n "$2" ] && [ -n "$3" ] || die_usage "usage: checkout.sh holder <dir> <branch>"
+    form "<dir> <branch>" "$@"
     listed="$(worktrees "$2")" || exit 1
     held_by "$listed" "$3"; exit 0 ;;
   branch-at)
-    [ $# -eq 3 ] && [ -n "$2" ] && [ -n "$3" ] || die_usage "usage: checkout.sh branch-at <dir> <branch>"
+    form "<dir> <branch>" "$@"
     branch_at "$2" "$3"; exit 0 ;;
   root-worktrees)
-    [ $# -eq 1 ] || die_usage "usage: checkout.sh root-worktrees"
+    form "" "$@"
     root_worktrees; exit 0 ;;
   folders)
-    [ $# -eq 2 ] && [ -n "$2" ] || die_usage "usage: checkout.sh folders <dir>"
+    form "<dir>" "$@"
     folders "$2"; exit 0 ;;
   main)
-    [ $# -eq 2 ] && [[ "$2" =~ ^[^/]+/[^/]+$ ]] || die_usage "usage: checkout.sh main <owner/repo>"
+    form "<owner/repo>" "$@"
+    [[ "$2" =~ ^[^/]+/[^/]+$ ]] || die_usage "usage: checkout.sh main <owner/repo>"
     find_main "$2"
     printf 'FROM=%s MAIN=%s\n' "$main_from" "$main"; exit 0 ;;
 esac
@@ -439,27 +451,22 @@ if [ "$from" = nowhere ]; then
   [ -n "$base" ] || die "branch $branch exists nowhere and no --base was given"
   from="base:$base"
 fi
+# new and track: the flags for a branch this checkout has not; at: where the
+# branch starts, or the branch itself.
+new=1; track=""; at="origin/$base"
 case "$from" in
-  origin) git -C "$main" fetch --quiet origin "$branch" ;;
-  base:*) git -C "$main" fetch --quiet origin "$base" || die "could not fetch origin/$base" ;;
+  local) new=""; at="$branch" ;;
+  origin) git -C "$main" fetch --quiet origin "$branch"; track=1; at="origin/$branch" ;;
+  *) git -C "$main" fetch --quiet origin "$base" || die "could not fetch origin/$base" ;;
 esac
 
 if [ -n "$into" ]; then
-  case "$from" in
-    local)  git -C "$into" switch --quiet "$branch" ;;
-    origin) git -C "$into" switch --quiet --track -c "$branch" "origin/$branch" ;;
-    base:*) git -C "$into" switch --quiet -c "$branch" "origin/$base" ;;
-  esac
-  copy_included "$into"
-  done_line "$into" switched "$from"
-  exit 0
+  dir="$into"; state=switched
+  git -C "$dir" switch --quiet ${track:+--track} ${new:+-c "$branch"} "$at"
+else
+  state=created
+  mkdir -p "$(dirname "$dir")"
+  git -C "$main" worktree add --quiet ${track:+--track} ${new:+-b "$branch"} "$dir" "$at"
 fi
-
-mkdir -p "$(dirname "$dir")"
-case "$from" in
-  local)  git -C "$main" worktree add --quiet "$dir" "$branch" ;;
-  origin) git -C "$main" worktree add --quiet --track -b "$branch" "$dir" "origin/$branch" ;;
-  base:*) git -C "$main" worktree add --quiet -b "$branch" "$dir" "origin/$base" ;;
-esac
 copy_included "$dir"
-done_line "$dir" created "$from"
+done_line "$dir" "$state" "$from"

@@ -13,7 +13,8 @@
 # `<!-- include <path> -->` is replaced by that file, path relative to
 # this directory; its `<!-- template` lines go too.
 # `{{app}}`, `{{me}}`, `{{session}}`, `{{here}}`, and `{{caller}}` are
-# words that differ per executor; see the case below. `{{skills}}` is the
+# words that differ per executor; see the case below. Only cloud blocks
+# hold `{{app}}`, so local has no word for it. `{{skills}}` is the
 # absolute path of the skills folder, for a rendered prompt that is read
 # outside any skill folder.
 set -euo pipefail
@@ -29,7 +30,7 @@ case "$f" in rules|prompt) ;; *) die_usage "$usage" ;; esac
 case "$ex" in
   devin)  app=Devin;       session=session; here="in the session";      caller=/build-in-cloud ;;
   cursor) app=Cursor;      session=run;     here="in your reply";       caller=/build-in-cloud ;;
-  local)  app="Claude Code"; session=session; here="in your last message"; caller=/build-and-prove ;;
+  local)  session=session; here="in your last message"; caller=/build-and-prove ;;
 esac
 
 awk -v ex="$ex" -v dir="$dir" '
@@ -49,4 +50,4 @@ awk -v ex="$ex" -v dir="$dir" '
   !skip                         { print }
   END                           { if (bad) exit 1 }
 ' "$dir/$f.md" \
-| sed -e "s/{{app}}/$app/g" -e "s/{{me}}/$ex/g" -e "s/{{session}}/$session/g" -e "s/{{here}}/$here/g" -e "s#{{caller}}#$caller#g" -e "s#{{skills}}#$skills#g"
+| sed -e "s/{{app}}/${app:-}/g" -e "s/{{me}}/$ex/g" -e "s/{{session}}/$session/g" -e "s/{{here}}/$here/g" -e "s#{{caller}}#$caller#g" -e "s#{{skills}}#$skills#g"

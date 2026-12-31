@@ -2,7 +2,7 @@
 # rate.sh: the rating writer. It writes a ticket's Difficulty: the label
 # difficulty/<level> to the Label store (../github/label_store.py), then a
 # comment on the issue with the Difficulty lines of
-# ../github/issue-rules.md § Difficulty. The orchestrator's `rated`, a yes to
+# ../github/issue-rules.md § Body. The orchestrator's `rated`, a yes to
 # a ship Proposal, and run-in-t3's kickoff.sh rate a ticket this way.
 #
 # Usage: rate.sh <owner/repo> --unknowns low|high <why> --stakes low|high <why> [--name <text>] < <issue json>
@@ -51,21 +51,15 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$unknowns" ] && [ -n "$stakes" ] || die_usage "$usage" "name both --unknowns and --stakes"
 
-issue="$(cat)"
-jq -e 'type == "object" and has("number") and has("state")' <<<"$issue" >/dev/null 2>&1 \
-  || die_usage "$usage" "stdin must be one issue as JSON"
+issue="$(one_issue "$usage")" || exit
 number="$(jq -r .number <<<"$issue")"
 [ -n "$name" ] || name="#$number"
-
-errf="$(mktemp)"; trap 'rm -f "$errf"' EXIT
 
 # reply <level> <line>...: the one JSON line.
 reply() {
   local level="$1"; shift
   jq -cn --arg l "$level" '{level: $l, lines: $ARGS.positional}' --args ${@+"$@"}
 }
-# last_err: the last line of stderr, without its `stop: `.
-last_err() { local e; e="$(tail -1 "$errf")"; printf '%s' "${e#stop: }"; }
 
 rated="$(difficulty_of "$issue")"
 if [ -n "$rated" ]; then reply "$rated"; exit 0; fi
@@ -73,11 +67,7 @@ if [ -n "$rated" ]; then reply "$rated"; exit 0; fi
 level="$(difficulty_level "$unknowns" "$stakes")"
 label="difficulty/$level"
 lines=()
-if python3 "$here/../github/label_store.py" add "$slug" "$number" "$label" >/dev/null 2>"$errf"; then
-  lines+=("labeled $name $label")
-else
-  lines+=("not labeled $name: $(last_err)")
-fi
+if failed="$(store_labels "$name" add "$slug" "$number" "$label")"; then lines+=("labeled $name $label"); else lines+=("$failed"); fi
 body="$(printf -- '- Difficulty: %s\n  - Unknowns: %s. %s\n  - Stakes: %s. %s' "$level" "$unknowns" "$unknowns_why" "$stakes" "$stakes_why")"
 gh_out issue comment "$number" --repo "$slug" --body "$body" || lines+=("not commented $name: $err")
 reply "$level" "${lines[@]}"

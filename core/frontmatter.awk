@@ -15,7 +15,6 @@
 #                 optional `-` or `+`
 #   fm_map[k, s]  the value, by val, of an indented `s: value` line under a
 #                 key k with no value of its own
-#   fm_keys[n]    each `k SUBSEP s` of fm_map in file order, fm_nkeys of them
 #   fm_body[n]    each line under the closing `---`, fm_nbody of them
 #   fm_end        the line number of the closing `---`
 #
@@ -50,7 +49,7 @@ fm_bk != "" && /^[ \t]/ {
   if (fm_mk == "") next
   fm_line = $0; sub(/^[ \t]+/, "", fm_line)
   fm_sub = fm_line; sub(/:.*$/, "", fm_sub)
-  fm_map[fm_mk, fm_sub] = val(fm_line); fm_keys[++fm_nkeys] = fm_mk SUBSEP fm_sub; next
+  fm_map[fm_mk, fm_sub] = val(fm_line); next
 }
 { fm_mk = "" }
 $0 == "---" { fm_closed = 1; fm_end = NR; next }

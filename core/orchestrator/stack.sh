@@ -9,6 +9,12 @@
 # die.
 # No EXIT trap, since this file is sourced, see docs/adr/0051-a-sourced-helper-sets-no-trap.md
 
+# state_only <state>: the answer of a step that sets nothing but the state.
+state_only() { jq -c '{state: .}' <<<"$1"; }
+
+# What a step that sends nothing gives for its sends.
+no_sends='{"sends":[],"sent":[]}'
+
 # stack_default: the repo's default branch, from GitHub.
 stack_default() {
   gh_out repo view "$slug" --json defaultBranchRef -q .defaultBranchRef.name || die "gh could not name the default branch: $err"
@@ -44,7 +50,7 @@ stack_place() {
     || die "could not push $branch: $(tail -1 "$errf")"
   if [ -z "$placed" ]; then
     on="$(git -C "$wt" rev-parse "origin/$top")"
-    state="$(jq -c --arg r "$ref" --arg b "$branch" --arg t "$top" --arg on "$on" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    state="$(jq -c --arg r "$ref" --arg b "$branch" --arg t "$top" --arg on "$on" --arg at "$(now)" \
       '.stack.layers += [{ref: $r, branch: $b, base: $t, on: $on, at: $at}]' <<<"$S")"
   fi
   jq -cn --argjson state "$state" --arg a "BASE $top" '{state: $state, answer: $a}'
@@ -80,8 +86,7 @@ stack_prs() {
 # and <layer prs> each Layer's PR, as stack_prs prints them.
 stack_facts() {
   local lines blame='{"in_diff":null,"layer_pr":null}'
-  lines="$(jq -c '[.body // "" | scan("[A-Za-z0-9_./-]+\\.[A-Za-z0-9]+:[0-9]+")]
-    | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end)' <<<"$2")"
+  lines="$(jq -c "$uniq_jq"'[.body // "" | scan("[A-Za-z0-9_./-]+\\.[A-Za-z0-9]+:[0-9]+")] | uniq' <<<"$2")"
   if [ "$lines" != "[]" ] && [ "$(jq '.stack.layers | length' <<<"$S")" -gt 0 ]; then blame="$(stack_blame "$lines" "$4")"; fi
   jq -c --arg r "$1" --arg label "$(label_of "$1")" --argjson S "$S" --argjson is "$3" --argjson lines "$lines" --argjson b "$blame" \
     '{label: $label, title, lines: $lines,
@@ -164,7 +169,7 @@ stack_link() {
       state="$(jq -c --arg w "$err" --argjson c "$count" '.stack.link.why = $w | .stack.link.tried = $c' <<<"$S")"
     fi
   fi
-  jq -cn --argjson state "$state" '{state: $state}'
+  state_only "$state"
 }
 
 # stack_comment <layer prs>: one comment, `Repairs <pr>`, on the open PR of
@@ -178,7 +183,7 @@ stack_comment() {
     state="$(jq -c --arg u "$url" '.stack.commented += [$u]' <<<"$state")"
   done < <(jq -r --argjson lp "$1" '.stack as $st | $st.layers[] | .ref as $r | ($st.repairs[$r] // empty) as $rep
     | $lp[$r] | select(. != null and .state == "OPEN" and (.url as $u | $st.commented | index([$u]) | not)) | [.url, $rep] | @tsv' <<<"$S")
-  jq -cn --argjson state "$state" '{state: $state}'
+  state_only "$state"
 }
 
 # stack_ready <n>: the first word of ready-pr's verdict on PR <n>: READY,
@@ -193,12 +198,12 @@ stack_ready() {
 # issue waits for a judgment. Takes each issue's stage, the threads' T3
 # statuses, and each Layer's PR.
 stack_built() {
-  jq -e --argjson st "$1" --argjson ts "$2" --argjson lp "$3" '. as $S
+  jq -e --argjson st "$1" --argjson ts "$2" --argjson lp "$3" "$rec_jq"'. as $S
     | [.stack.layers[].ref] as $L
     | all(.set[]; . as $r | $st[$r] == "epic" or $st[$r] == "done" or ($L | index([$r])) != null)
     and all(.stack.layers[]; $lp[.ref].state == "OPEN")
     and ((.stack.judging // {}) == {})
-    and all(.stack.layers[]; .ref as $r | ([$S.threads[] | select(.ref == $r)] | last) as $rec
+    and all(.stack.layers[]; .ref as $r | ($S | rec_of($r)) as $rec
       | $rec.status != "pending" and (if $rec.thread then ($ts[$rec.thread].status // "") != "running" else true end))' <<<"$S" >/dev/null
 }
 
@@ -216,7 +221,7 @@ stack_onto() {
 stack_on() {
   local n i branch onto tip path state="$S" branches=()
   n="$(jq '.stack.layers | length' <<<"$S")"
-  [ "$n" -gt 0 ] || { jq -cn --argjson state "$S" '{state: $state}'; return 0; }
+  [ "$n" -gt 0 ] || { state_only "$S"; return 0; }
   path="$(jq -r .path <<<"$S")"
   while IFS= read -r branch; do branches+=("$branch"); done < <(jq -r '.stack.layers[].branch' <<<"$S")
   stack_fetch "$path" "$(stack_default)" "${branches[@]}" || die "could not fetch the Layers: $(tail -1 "$errf")"
@@ -227,7 +232,7 @@ stack_on() {
     git -C "$path" merge-base --is-ancestor "$tip" "origin/$branch" || continue
     state="$(jq -c --argjson i "$i" --arg t "$tip" '.stack.layers[$i].on = $t' <<<"$state")"
   done
-  jq -cn --argjson state "$state" '{state: $state}'
+  state_only "$state"
 }
 
 # stack_pass <stages> <statuses> <layer prs> <sent>: the Catch-up pass, once
@@ -244,14 +249,14 @@ stack_on() {
 # catch_up, sends, sent}: the new S, the Layer due or null, and the sends it
 # adds. A send ends the pass, so one call sends at most once.
 stack_pass() {
-  local n at i ref branch onto pr head path state="$S" due=null one='{"sends":[],"sent":[]}'
+  local n at i ref branch onto pr head path state="$S" due=null one="$no_sends"
   n="$(jq '.stack.layers | length' <<<"$S")"
   if [ "$(jq '.stack.pass == null' <<<"$S")" = true ]; then
-    stack_built "$1" "$2" "$3" || { jq -cn --argjson state "$S" '{state: $state, catch_up: null, sends: [], sent: []}'; return 0; }
+    stack_built "$1" "$2" "$3" || { pass_out "$S" null "$no_sends"; return 0; }
     while IFS= read -r pr; do
-      [ "$(stack_ready "$pr")" = READY ] || { jq -cn --argjson state "$S" '{state: $state, catch_up: null, sends: [], sent: []}'; return 0; }
+      [ "$(stack_ready "$pr")" = READY ] || { pass_out "$S" null "$no_sends"; return 0; }
     done < <(jq -r --argjson lp "$3" '.stack.layers[] | $lp[.ref].number' <<<"$S")
-    state="$(jq -c '.stack.pass = {at: 0, moved: {}, clash: {}}' <<<"$state")"
+    state="$(jq -c '.stack.pass = {at: 0, clash: {}}' <<<"$state")"
   fi
   path="$(jq -r .path <<<"$S")"
   at="$(jq '.stack.pass.at' <<<"$state")"
@@ -289,8 +294,11 @@ stack_pass() {
     [ "$at" -lt "$n" ] || break
   done
   state="$(jq -c --argjson at "$at" '.stack.pass.at = $at' <<<"$state")"
-  jq -cn --argjson state "$state" --argjson due "$due" --argjson one "$one" '$one + {state: $state, catch_up: $due}'
+  pass_out "$state" "$due" "$one"
 }
+
+# pass_out <state> <layer due or null> <sends>: what stack_pass prints.
+pass_out() { jq -cn --argjson state "$1" --argjson due "$2" --argjson one "$3" '$one + {state: $state, catch_up: $due}'; }
 
 # stack_send <ref> <pr json> <head> <sent>: the /ready-pr send
 # for the Layer's thread, claimed once per head as a conflict send is, so a
@@ -299,14 +307,14 @@ stack_pass() {
 # it adds, or empty.
 stack_send() {
   local rec send claim
-  rec="$(jq -c --arg r "$1" '[.threads[] | select(.ref == $r)] | last' <<<"$S")"
-  [ "$(jq -r '.thread // ""' <<<"$rec")" != "" ] || { echo '{"sends":[],"sent":[]}'; return 0; }
+  rec="$(jq -c --arg r "$1" "$rec_jq"'rec_of($r)' <<<"$S")"
+  [ "$(jq -r '.thread // ""' <<<"$rec")" != "" ] || { echo "$no_sends"; return 0; }
   if jq -e --argjson p "$2" --arg h "$3" --argjson sent "$4" '((.conflicts // []) + $sent) | any(.pr == $p.number and .head == $h)' <<<"$S" >/dev/null; then
-    echo '{"sends":[],"sent":[]}'; return 0
+    echo "$no_sends"; return 0
   fi
   send="$(jq -cn --argjson rec "$rec" --argjson p "$2" --arg h "$3" --arg l "$(label_of "$1")" \
     '{ref: $rec.ref, label: $l, pr: $p.number, url: $p.url, head: $h, thread: $rec.thread, link: $rec.link}')"
-  claim="$(jq -cn --argjson rec "$rec" --argjson p "$2" --arg h "$3" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+  claim="$(jq -cn --argjson rec "$rec" --argjson p "$2" --arg h "$3" --arg at "$(now)" \
     '{ref: $rec.ref, pr: $p.number, head: $h, thread: $rec.thread, at: $at}')"
   jq -cn --argjson send "$send" --argjson claim "$claim" '{sends: [$send], sent: [$claim]}'
 }
@@ -319,24 +327,23 @@ stack_send() {
 # seven-character tips, as ship-stack posts it. Prints {state, line, code}:
 # the new S, the script's line, and its exit code, 1 when it did not move.
 stack_catch_up() {
-  local at ref branch on onto path head line url tips new base rc=0 state="$S"
-  [ "$(jq '.stack.pass != null' <<<"$S")" = true ] || die "no Layer is due to catch up"
+  local at ref branch on onto path head line url tips new base rc=0 state="$S" none="no Layer is due to catch up"
+  [ "$(jq '.stack.pass != null' <<<"$S")" = true ] || die "$none"
   at="$(jq '.stack.pass.at' <<<"$S")"
-  [ "$at" -lt "$(jq '.stack.layers | length' <<<"$S")" ] || die "no Layer is due to catch up"
+  [ "$at" -lt "$(jq '.stack.layers | length' <<<"$S")" ] || die "$none"
   IFS=$'\t' read -r ref branch on < <(jq -r --argjson i "$at" '.stack.layers[$i] | [.ref, .branch, .on] | @tsv' <<<"$S")
   onto="$(stack_onto "$at")"
   path="$(jq -r .path <<<"$S")"
   stack_fetch "$path" "$onto" "$branch" || die "could not fetch $branch: $(tail -1 "$errf")"
   head="$(git -C "$path" rev-parse "origin/$branch")"
-  ! git -C "$path" merge-base --is-ancestor "origin/$onto" "origin/$branch" || die "no Layer is due to catch up"
-  [ "$(jq -r --arg r "$ref" '.stack.pass.clash[$r] // ""' <<<"$S")" != "$head" ] || die "no Layer is due to catch up"
+  ! git -C "$path" merge-base --is-ancestor "origin/$onto" "origin/$branch" || die "$none"
+  [ "$(jq -r --arg r "$ref" '.stack.pass.clash[$r] // ""' <<<"$S")" != "$head" ] || die "$none"
   line="$(bash "$core/git/move-branch.sh" "$path" "$branch" "$onto" "$on" "$(jq -r --arg r "$ref" '.[$r].url' <<<"$1")")" || rc=$?
   case "$line" in
     MOVED*)
       read -r _ url tips _ base <<<"$line"
       new="${tips#*..}"
-      state="$(jq -c --arg r "$ref" --argjson i "$at" --arg new "$new" --arg on "$base" \
-        '.stack.pass.moved[$r] = $new | .stack.layers[$i].on = $on' <<<"$S")"
+      state="$(jq -c --argjson i "$at" --arg on "$base" '.stack.layers[$i].on = $on' <<<"$S")"
       line="MOVED $url ${tips:0:7}..${new:0:7}" ;;
     CLASH*) state="$(jq -c --arg r "$ref" --arg h "$head" '.stack.pass.clash[$r] = $h' <<<"$S")" ;;
   esac
@@ -351,10 +358,10 @@ stack_catch_up() {
 # threads' T3 statuses, and this check's sends.
 stack_board() {
   jq -c --argjson rows "$1" --argjson gone "$2" --argjson lp "$3" --argjson ts "$4" --argjson sends "$5" \
-    --arg h "$slug" "$label_jq"'. as $S | (($rows + $gone) | map({key: .ref, value: .}) | from_entries) as $by
+    --arg h "$slug" "$label_jq$rec_jq"'. as $S | (($rows + $gone) | map({key: .ref, value: .}) | from_entries) as $by
     | def url: "https://github.com/\(split("#")[0])/issues/\(split("#")[1])";
     {layers: [.stack.layers | to_entries[] | .key as $i | .value.ref as $r | $lp[$r] as $p
-       | ([$S.threads[] | select(.ref == $r)] | last) as $rec
+       | ($S | rec_of($r)) as $rec
        | {label: ($r | ref_label($h)), title: $by[$r].title, url: ($r | url),
           pr: (if $p then {number: $p.number, url: $p.url} else null end), repairs: ($S.stack.repairs[$r] // null),
           state: (if $p == null then "no PR yet"
