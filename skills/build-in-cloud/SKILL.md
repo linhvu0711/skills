@@ -21,7 +21,7 @@ No executor named: `bash scripts/handoff.sh route <issue-url>` picks it: `follow
 
 ## First prompt
 
-1. **Source.** A plan the user said `go` to in this chat: read its `.md` file, the path `/make-plan` gave in its summary (`$HOME/.agents/artifacts/plan/plan-<slug>.md`, per `../../core/plan/plan-page.md`). No plan: say `Run /make-plan first.` and stop. A plan with a `## Stack` block: say `<path> has a ## Stack block, a stack of PRs no skill builds now; plan the work again with /make-plan.` and stop. A `ready-to-build` issue or a plan of several tickets is no exception. No URL: the issue is the plan's, from its `# Plan: #<n>` title and its `Repo:` line. A chat plan, with no `#<n>` there, has no issue, and a cloud session is keyed to one: say `A chat plan has no issue. Run /file-issue, then /make-plan on it.` and stop. Then the executor, per § Arguments. Then `route <issue-url>` with no executor, even when one is named: `follow …` means the issue already has a session, of any executor, and a second one would build it twice. Show its link and ask one question, per `../../core/grill/grilling.md`: `A` send this plan to it as a follow-up (§ Follow-up, from step 2), the pick; `B` start a new session on the executor picked above. Wait.
+1. **Source.** A plan the user said `go` to in this chat: read its `.md` file, the path `/make-plan` gave in its summary (`$HOME/.agents/artifacts/plan/plan-<slug>.md`, per `../../core/plan/plan-page.md`). No plan: say `Run /make-plan first.` and stop. A `ready-to-build` issue or a plan of several tickets is no exception. No URL: the issue is the plan's, from its `# Plan: #<n>` title and its `Repo:` line. A chat plan, with no `#<n>` there, has no issue, and a cloud session is keyed to one: say `A chat plan has no issue. Run /file-issue, then /make-plan on it.` and stop. Then the executor, per § Arguments. Then `route <issue-url>` with no executor, even when one is named: `follow …` means the issue already has a session, of any executor, and a second one would build it twice. Show its link and ask one question, per `../../core/grill/grilling.md`: `A` send this plan to it as a follow-up (§ Follow-up, from step 2), the pick; `B` start a new session on the executor picked above. Wait.
 
 2. **Facts.** `gh repo view --json nameWithOwner,defaultBranchRef`. From the issue, and from each ticket on the plan's `Tickets:` line: number, title, and the `What to build`, `Done when`, and `Scope` sections verbatim. The issue's size letter, XS to XXL: its `size/<X>` in the Label store, `python3 ../../core/github/label_store.py show owner/repo <n>`; `none` when it has none. A plan with a `Tickets:` line: the letter of its `Size` line. Then the two title shapes, per `../../core/github/titles.md`: one for a `pr`, the prompt line `PR title: <shape>`, and one for an `issue` with the word `bug`, the line `Bug title: <shape>`, per `prompt.md` § Titles. Then the executor's facts: `bash scripts/handoff.sh facts <executor>`. Its `repo <url>` lines are the repos the executor can clone, and the repo must be one of them. Missing: say `Connect owner/name to Cursor first: cursor.com/dashboard, Integrations, GitHub.`, or for Devin `Connect owner/name to Devin first: Devin's settings, Integrations, GitHub.`, and stop. Its other lines are the executor's models, `model <id> <name>` (Cursor), or modes, `mode <name>` (Devin). Then § Cursor for Cursor.
 
@@ -95,7 +95,7 @@ No executor named: `bash scripts/handoff.sh route <issue-url>` picks it: `follow
 
 ## Examples
 
-**User:** `/build-in-cloud https://github.com/acme/shop/issues/42` after a `/make-plan` ended with `Ready for /build-in-cloud.`
+**User:** `/build-in-cloud https://github.com/acme/shop/issues/42` after a `/make-plan` ended with `Ready for /ship.`
 
 Plan read from `$HOME/.agents/artifacts/plan/plan-acme-shop-42.md`. `route` prints `start devin`: `Executor: devin (new issue)`. Prompt assembled and checked. A web app, so Linux. `start devin` with `--issue`, `Session started: <link> · devin · linux`, a watch on `watch`. Stop. Later the watch prints `pr <url>`, then `finished … :: <finish message>`; each becomes two lines to the user.
 
@@ -107,7 +107,7 @@ Plan read from `$HOME/.agents/artifacts/plan/plan-acme-shop-42.md`. `route` prin
 
 `Platform: macos (Package.swift with a macOS target)`. `start cursor` with `--repo acme/clock --base main --platform macos`; about 3 minutes later it prints the agent. Watch as above. On `finished` the watch gives the Mac back; the next `say` rents a new one.
 
-**User:** `/build-in-cloud` after a short-path `/make-plan` of #57 ended with `Ready for /build-in-cloud.`
+**User:** `/build-in-cloud` after a short-path `/make-plan` of #57 ended with `Ready for /ship.`
 
 No URL: the issue is the plan's, #57. No walks, no videos: the prompt drops those blocks. With no plan in this chat: `Run /make-plan first.`
 

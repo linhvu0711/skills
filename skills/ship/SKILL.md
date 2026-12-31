@@ -38,7 +38,7 @@ The arguments are `/make-plan`'s, every form of them, passed to it unchanged. An
 
 - `--review`, `--ready`, or `--merge`, among the first words after `/ship`: it sets the ship mode (step 2). One at most. With none, the agent picks.
 - `--here`, among the first words after `/ship`, with the mode in either order: the run builds in this thread on its model, and § Model does not run. A thread another skill starts gets it, and so does the line § Model queues in this chat.
-- `devin` or `cursor`, first or last of the rest: it names a cloud executor. It decides only where the build runs (step 3).
+- `devin` or `cursor`, first or last of the rest: it names a cloud executor. It decides only where the build runs (step 3). With an option: `/ship --merge devin <issue>`.
 - `--place '<command>'`, the last word of the line, quoted: a caller's place command (§ Place command). It turns on step 6.
 
 - `/ship <issue>`: one ticket, one PR.
@@ -46,17 +46,13 @@ The arguments are `/make-plan`'s, every form of them, passed to it unchanged. An
 - `/ship <issue> #14 #15`: a set of plain tickets, the first one first, one plan, one PR.
 - `/ship <epic>`: the whole epic, one plan, one PR.
 - `/ship <any of the above> on <pr>` or `on <branch>`: the PR opens on that PR's branch, or on that branch. With no `on`, it opens on the repo's base branch.
-- `/ship --merge <any of the above>`, `--ready`, or `--review`: the same, with the ship mode set.
-- `/ship --here <any of the above>`: the same, built in this thread on its model.
-- `/ship <any of the above> devin` or `… cursor`: the same, built in the cloud. With an option: `/ship --merge devin <issue>`.
-- `/ship <any of the above> --place '<command>'`: a caller's form (§ Place command).
 - `/ship`, no issue named, words after it or none: what this chat holds picks the start (§ No issue): a follow-up for the build this chat started, the plan this chat made, or a chat plan of the work this chat agreed on.
 
 The PR closes every issue the plan names: its head issue and each ticket on its `Tickets:` line.
 
 ## Model
 
-In T3, per `../../core/subagents/harness.md` § T3, run this before step 1, unless the line holds `--here`, another skill runs this one, or § No issue case 1 or 2 holds. Outside T3 it does not run. It finds the model and effort the Router gives the work, and moves the run there: in this chat when the work stays in your harness, in a new thread when it goes to another.
+In T3, per `../../core/subagents/harness.md` § T3, run this before step 1, unless the line holds `--here`, another skill runs this one, or § No issue case 1 or 2 holds. It finds the model and effort the Router gives the work, and moves the run there: in this chat when the work stays in your harness, in a new thread when it goes to another.
 
 1. **Size.** Issues: `bash ../run-in-t3/scripts/kickoff.sh route <owner/repo> --harness <harness> <n>...`, with the harness this chat runs in, `claude`, `codex`, or `antigravity`. A route line with no step that asks for a proposal: size it per `../../core/route/propose.md` § Size, rate it per `../../core/route/rate.md`, and write both with `kickoff.sh label <owner/repo> <n> ship --size <size>` and `kickoff.sh rate <owner/repo> <n> --unknowns <answer> "<why>" --stakes <answer> "<why>"`. A route line with `rate: true`: rate it and write the rating. Post each line they print, `not labeled #<n>: <why>` too, and go on. Work with no issue (§ No issue case 3): write the brief now, per `../make-plan/SKILL.md` step 2 § Chat plan, size and rate it the same way, and add `Size:` and `Difficulty:` lines to it.
 2. **Line.** Issues: `kickoff.sh thread <owner/repo> --harness <harness> [--mode <mode>] [--answer <n>=ship --size <n>=<size>]... [--difficulty <n>=<level>]... [--on <pr|branch>] ship <n>...`, with the size and level of each issue you sized or rated, so it routes when a label was not written. Work with no issue: `printf '{"number":0,"state":"OPEN"}' | bash ../../core/route/router.sh --harness <harness> --answer ship --size <size> --difficulty <level>`, with `path` the checkout's root and `thread_title` the brief's title. The `message` is this line as typed, with `$ship --here` in place of `/ship`; work with no issue adds a blank line and the brief.
@@ -81,10 +77,10 @@ Staying: a `stop:` from kickoff or launch-t3, an issue or code that cannot be re
    - Hold `<why>`: one short phrase for the pick, as `small fix, no schema or API, no risk in the plan`.
 
    The plan, by mode:
-   - `ready` or `merge`: post the approval comment of `../../core/adr/adrs.md` § Planning when the user overturned an ADR in the plan, remove the base copy (make-plan step 1), leave out `Ready for /build-in-cloud.`, and print the summary of `../../core/plan/plan-page.md` § Chat with no URL line and no `Say go` line. Go on at once to step 3: nothing waits.
+   - `ready` or `merge`: post the approval comment of `../../core/adr/adrs.md` § Planning when the user overturned an ADR in the plan, remove the base copy (make-plan step 1), leave out `Ready for /ship.`, and print the summary of `../../core/plan/plan-page.md` § Chat with no URL line and no `Say go` line. Go on at once to step 3: nothing waits.
    - `review`: serve the page and open it, or publish it on a headless host, per `../../core/plan/plan-page.md`. Print its § Chat summary with its URL, with one more line above the `Say go` line, `Ship mode: review · <why>`, or `Ship mode: review (set)` when the option set it. Nothing is built while it waits. The answer picks the next move:
      - An edit, a ref and what to change: change the `.md`, rebuild, bump `v`, show the summary again, and wait again.
-     - `go`: post that approval comment when it is due, remove the base copy, leave out `Ready for /build-in-cloud.`, and go on at once to step 3.
+     - `go`: post that approval comment when it is due, remove the base copy, leave out `Ready for /ship.`, and go on at once to step 3.
      - `stop`: remove the base copy, say `Stopped: nothing built. Plan:
        <path>`, and end the run.
      - Any other reply, a question too: answer it and wait again.
@@ -155,8 +151,6 @@ Staying: a `stop:` from kickoff or launch-t3, an issue or code that cannot be re
    - the `After merge: /clean-worktrees` line is the lines `prune-worktrees.sh` printed; when they keep `WT` because this session is in it, one more line follows: `Worktree stays: this thread is in it. The next /clean-worktrees from another chat removes it.`;
    - a PR that was not merged ends `NOT MERGED <url>: <why>`, or keeps its `READY` line when the re-check held it back. Nothing was merged: no prune lines.
 
-   Ship mode `review` or `ready`: the merge is the user's.
-
 ## Place command
 
 A caller that puts its PRs in a line names a command with `--place '<command>'`, the last word of the `/ship` line. Step 6 asks it where the PR goes. This is the contract; the caller builds the command to it.
@@ -165,8 +159,6 @@ A caller that puts its PRs in a line names a command with `--place '<command>'`,
 - **Call.** The command as given, from the session's folder, with two words added at its end: the worktree and the branch, as `<command> <WT> <branch>`.
 - **Answer.** The last line the command prints on stdout, with exit 0, is one of two: `BASE <branch>`, the PR's base is `<branch>`, so open the PR on it; `MOVE <branch>`, move the branch onto `<branch>` first, then ask again.
 - **Failure.** A non-zero exit, or a last line that is neither answer: the run stops. Say `Place failed: <command>`, then its stdout and stderr as they are. No PR opens.
-
-No `--place`: step 6 does not run.
 
 ## No issue
 
