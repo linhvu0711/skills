@@ -1,5 +1,5 @@
 ---
-status: amends ADR-0016
+status: amends ADR-0016; superseded by ADR-0102
 ---
 
 # A session finder has no command line of its own

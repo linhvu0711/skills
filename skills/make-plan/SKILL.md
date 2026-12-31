@@ -124,7 +124,7 @@ Name each issue or PR any way: a URL, `42`, `#42`, `issue 42`, `PR 80`, or words
 
 8. **Done rule.** Walk `plan.md` § Done, item by item. A miss sends you back to step 4, 5, or 6.
 
-9. **Check.** Write the plan to its `.md`, per `../../core/plan/plan-page.md` § Files. Then decide which second models check it, with fresh eyes, before the user sees it (ADR 0020, ADR 0021, ADR 0023, ADR 0025, ADR 0031, ADR 0042). Two checkers can run, side by side, each on its own signs: `plan-correctness-checker` looks for what would make the build fail or ship the wrong thing, and `plan-design-checker` looks for a code shape the plan should not build. Hold one `Plan check:` line for the summary.
+9. **Check.** Write the plan to its `.md`, per `../../core/plan/plan-page.md` § Files. Then decide which second models check it, with fresh eyes, before the user sees it (ADR 0100, ADR 0101). Two checkers can run, side by side, each on its own signs: `plan-correctness-checker` looks for what would make the build fail or ship the wrong thing, and `plan-design-checker` looks for a code shape the plan should not build. Hold one `Plan check:` line for the summary.
 
    - **Who gets them.** Size the plan on the line scale of `../../core/sizing/size.md`, as a ticket is sized: a guess of the lines its slices change. XS, S, or M: neither, and the line is `Plan check: skipped · size <size>`, as `Plan check: skipped · size M`. Else judge each checker by its own signs, never by a fixed list:
      - **Correctness**: run it when you can name what a wrong plan would break and that fix costs real work. Weigh the Risks marked `not proved`, and a table, an API, or a data migration in the Blast radius: a plan that adds a column to the orders table gets it.

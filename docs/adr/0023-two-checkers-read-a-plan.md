@@ -1,5 +1,5 @@
 ---
-status: amends ADR-0021; amended by ADR-0025; amended by ADR-0031; amended by ADR-0042
+status: amends ADR-0021; amended by ADR-0025; amended by ADR-0031; amended by ADR-0042; superseded by ADR-0100
 ---
 
 # Two checkers read a plan, each started by its own signs

@@ -1,5 +1,5 @@
 ---
-status: amended by ADR-0037; amended by ADR-0072; amended by ADR-0098
+status: amended by ADR-0037; amended by ADR-0072; amended by ADR-0098; superseded by ADR-0102
 ---
 
 # Retro finds harnesses through their adapters, not a fixed list

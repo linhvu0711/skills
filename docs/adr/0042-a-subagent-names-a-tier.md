@@ -1,5 +1,5 @@
 ---
-status: supersedes ADR-0025; supersedes ADR-0028; supersedes ADR-0030; amends ADR-0020; amends ADR-0023; amends ADR-0040; amended by ADR-0097; amended by ADR-0069; amended by ADR-0094
+status: supersedes ADR-0025; supersedes ADR-0028; supersedes ADR-0030; amends ADR-0020; amends ADR-0023; amends ADR-0040; amended by ADR-0097; amended by ADR-0069; amended by ADR-0094; superseded by ADR-0101
 ---
 
 # A subagent names a tier, and one table picks its models

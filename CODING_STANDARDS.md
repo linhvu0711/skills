@@ -42,7 +42,7 @@ This file is the Standard: the rules for how code is written in this repo. Read 
   Why: `docs/adr/0057-tests-outside-skills.md`.
 - A skill copied or adapted from another repo keeps its upstream's `LICENSE` in its folder, and each copied or adapted file has a row in `THIRD_PARTY_NOTICES.md`.
 - Each harness has one session adapter in `core/sessions/<harness>/` with `find`, `extract`, and `uses`, and `core/sessions/find_all.py` runs each installed adapter's `find`.
-  Why: `docs/adr/0016-retro-finds-harnesses-through-adapters.md`, as `docs/adr/0037-one-find-all-call-finds-every-harness.md`, `docs/adr/0072-a-session-finder-has-no-command-line-of-its-own.md`, and `docs/adr/0098-a-session-extractor-has-no-command-line-of-its-own.md` amend it.
+  Why: `docs/adr/0102-one-session-adapter-per-harness.md`.
 
 ## Errors
 
@@ -105,9 +105,9 @@ This file is the Standard: the rules for how code is written in this repo. Read 
 - A skill asks a helper for a job in plain words, with the job's rules pasted from `core/subagents/facts.md`.
   Why: `docs/adr/0017-skills-ask-for-helper-jobs-in-plain-words.md` and `docs/adr/0027-the-explorer-and-the-runner-ship-in-the-repo.md`.
 - A skill starts a subagent per `core/subagents/facts.md` § Skill agents, on the try order that `core/subagents/model-tiers.md` gives its tier and checker line.
-  Why: `docs/adr/0042-a-subagent-names-a-tier.md`.
+  Why: `docs/adr/0101-one-tier-table-picks-every-model.md`.
 - A new subagent's tier and checker line come from the user: ask with your pick and its reason, per `core/subagents/model-tiers.md` § How to pick.
-  Why: `docs/adr/0042-a-subagent-names-a-tier.md`.
+  Why: `docs/adr/0101-one-tier-table-picks-every-model.md`.
 - A skill description starts with a command verb, as "Find a past session…", and ends with a "Use when …" sentence (agentskills-descriptions).
 - `SKILL.md` says when to read each reference file, and a reference over 100 lines opens with a table of contents (anthropic-skill-best-practices).
 
