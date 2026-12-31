@@ -1,6 +1,6 @@
 # ADRs
 
-An ADR (architecture decision record) is a file in `docs/adr/` that records one decision in force and why. ADRs are living files: when a decision changes, edit its ADR in place; when it stops applying, delete the file. Git history keeps past versions. Every skill that decides, plans, reviews, or audits work reads ADRs by this file.
+An ADR (architecture decision record) is a file in `docs/adr/` that records one decision in force and why. ADRs are living files: when a decision changes, edit its ADR in place; when it stops applying, delete the file. Git history keeps past versions, so no `amends`, `replaces`, `superseded`, or `deprecated` file stays on disk; a repo that still has some is not pruned yet. Every skill that decides, plans, reviews, or audits work reads ADRs by this file.
 
 ## Defaults, not vetoes
 
@@ -80,10 +80,10 @@ For a grill and the tickets it files.
 For a plan.
 
 - Read the active ADRs apart from the repo rules, per § Reading the active ADRs, with the `## Docs to write` entries of other open issues in the area.
-- The plan follows each one. Work that goes against an active ADR the issue does not mention, in its text or its `## Docs to write`, is a big fork for the user: keep the ADR and plan around it, or overturn it, asked with the ADR, its decision, and its reason.
-- An overturn the issue names, or the user picks, is planned per § Overturning an ADR, as one `Docs` line: the edit in place, or the deletion.
+- The plan follows each one. Work that goes against an active ADR, with no overturn of it under the issue's `## Docs to write`, is a big fork for the user: keep the ADR and plan around it, or overturn it, asked with the ADR, its decision, and its reason.
+- An overturn under the issue's `## Docs to write`, or one the user picks, is planned per § Overturning an ADR, as one `Docs` line: the edit in place, or the deletion.
 
-**Approval comment.** When the user overturned an ADR in the plan, post one short comment on the linked issue once the plan is approved, so a review of the PR finds the approval in its task. An overturn the issue already named needs none. One line per approved overturn:
+**Approval comment.** When the user overturned an ADR in the plan, post one short comment on the linked issue once the plan is approved, so a review of the PR finds the approval in its task. An overturn already under the issue's `## Docs to write` needs none. One line per approved overturn:
 
 ```bash
 gh issue comment <n> --repo <owner/repo> --body "ADR reversals approved in the plan:
@@ -94,7 +94,7 @@ The comment fails, as on a network error or a missing permission: print its erro
 
 ### Reviewing
 
-For a review of a PR and a check of review findings. Read the active ADRs on `origin/<base>` per § Reading the active ADRs, with the PR's changed files as the work, so a PR that edits or deletes an ADR does not grade itself. The task is the linked issue with its comments and its epic, else the PR body. It asks for an overturn in the issue, as an entry under `## Docs to write`, in an approval comment (§ Planning), or, with no issue, in the PR body.
+For a review of a PR and a check of review findings. Read the active ADRs on `origin/<base>` per § Reading the active ADRs, with the PR's changed files as the work, so a PR that edits or deletes an ADR does not grade itself. The task is the linked issue with its comments and its epic, else the PR body. Only two things ask for an overturn: an entry under the linked issue's `## Docs to write`, or an approval comment (§ Planning). A PR body never does.
 
 - The task asks for the overturn, and the PR carries the edit or the deletion: allowed, no finding.
 - The task asks for it, and the PR lacks the edit or the deletion: a Missing finding on the Scope axis, naming the ADR and what the PR lacks.
