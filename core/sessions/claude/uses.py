@@ -6,13 +6,10 @@ and a Skill call or a typed slash command runs a skill.
 
 import os
 import re
-import sys
+
+import adapter_lib as lib
 
 here = os.path.dirname(os.path.abspath(__file__))
-# `python3 -I` leaves the script's folder off sys.path, so the sessions folder goes on it here.
-sys.path.insert(0, os.path.dirname(here))
-import adapter_lib as lib  # noqa: E402  # adapter_lib imports only after the sys.path line above
-
 chat_log = lib.load("chat_log", os.path.join(here, "..", "chat_log.py"))
 
 COMMAND = re.compile(r"<command-name>/?([^<\s]+)</command-name>")

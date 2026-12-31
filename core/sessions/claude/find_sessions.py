@@ -6,20 +6,16 @@ where <encoded-cwd> is the absolute working directory with every
 non-alphanumeric character replaced by '-'.
 
 find(scope, query) reads those transcripts, keeps the sessions in the scope,
-scores them against the query with ../rank.py, and returns rows in the shared
-shape. Read-only: never modifies any .jsonl. A transcript it cannot open is an
+and returns the rows that match the query in the shared shape. Read-only: never modifies any .jsonl. A transcript it cannot open is an
 unreadable row.
 """
 import glob
 import os
 import re
-import sys
+
+import adapter_lib
 
 here = os.path.dirname(os.path.abspath(__file__))
-# `python3 -I` leaves the script's folder off sys.path, so the sessions folder goes on it here.
-sys.path.insert(0, os.path.dirname(here))
-import adapter_lib  # noqa: E402  # adapter_lib imports only after the sys.path line above
-
 rank = adapter_lib.load("rank", os.path.join(here, "..", "rank.py"))
 chat_log = adapter_lib.load("chat_log", os.path.join(here, "..", "chat_log.py"))
 markers = adapter_lib.load("claude_markers", os.path.join(here, "markers.py"))
@@ -43,21 +39,22 @@ def encode_cwd(path):
     return re.sub(r"[^a-zA-Z0-9]", "-", path)
 
 
-def session_dirs(project_dirs, include_subdirs, all_projects):
-    """The project folders to read. With include_subdirs, also every folder whose
+def session_dirs(roots):
+    """The project folders to read: each root's own, and every folder whose
     encoded name extends a root's, such as <root>/.claude/worktrees/<name>; the
-    encoding is lossy, so each session's real cwd is checked after."""
+    encoding is lossy, so each session's real cwd is checked after. roots None:
+    every project folder."""
     root = os.path.join(os.path.expanduser("~"), ".claude", "projects")
     if not os.path.isdir(root):
         return []
     names = sorted(n for n in os.listdir(root) if os.path.isdir(os.path.join(root, n)))
-    if all_projects:
+    if roots is None:
         return [os.path.join(root, n) for n in names]
     out = []
-    for d in project_dirs:
+    for d in roots:
         enc = encode_cwd(os.path.abspath(d))
         for n in names:
-            if n == enc or (include_subdirs and n.startswith(enc + "-")):
+            if n == enc or n.startswith(enc + "-"):
                 path = os.path.join(root, n)
                 if path not in out:
                     out.append(path)
@@ -157,13 +154,13 @@ def parse_session(path):
         "subagents": sorted(glob.glob(os.path.join(os.path.dirname(path), sid, "subagents", "*.jsonl"))),
         "prompts": "\n".join(prompt_parts),
         "body": "\n".join(body_parts),
-        "bad_lines": log.bad,
+        "notes": chat_log.skipped_note(log.bad),
     }
 
 
 def find(scope, query):
     """The rows of the sessions in scope, scored against query."""
-    dirs = session_dirs(scope.roots or [], scope.subdirs, scope.roots is None)
+    dirs = session_dirs(scope.roots)
     if not dirs:
         return []
     files = [os.path.join(d, f) for d in dirs for f in os.listdir(d) if f.endswith(".jsonl")]
@@ -180,12 +177,5 @@ def find(scope, query):
             continue
         if scope.in_roots(s.get("cwd")) or (not s.get("cwd") and folder_is_root(s, scope.roots)):
             sessions.append(s)
-    ranked, _ = rank.pick(sessions, sessions, query, WEIGHTS)
-    current = os.environ.get("CLAUDE_CODE_SESSION_ID", "")
-    return [adapter_lib.session_row(NAME, id=s["id"], cwd=s["cwd"], title=s["title"],
-                                    first_prompt=s["first_prompt"], prompts=s["n_prompts"],
-                                    score=s["score"], path=s["path"], size=s["size"],
-                                    subagents=s["subagents"], active=s["modified"],
-                                    current=bool(current) and s["id"] == current,
-                                    notes=chat_log.skipped_note(s["bad_lines"]))
-            for s in ranked] + unreadable
+    return adapter_lib.find_rows(NAME, sessions, sessions, query, WEIGHTS, unreadable,
+                                 os.environ.get("CLAUDE_CODE_SESSION_ID", ""))

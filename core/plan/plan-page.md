@@ -23,19 +23,7 @@ Refs the page shows, and the user names in chat: `M1` map part 1, `P1` proved 1,
 
 ## Serve, open
 
-Serve with `../page/serve.sh`, the page server, which prints the page URL; the review path is that URL, not `file://`. `<here>` is the folder this file sits in, not the working directory.
-
-```sh
-URL=$("<here>/../page/serve.sh" "$DIR" "plan-<slug>.html")
-```
-
-It reuses a server only when that server gives back this exact file. A server on 8765 that holds another folder is left running, and the page gets the next free port. Never start `http.server` by hand: a port that is only in use is not a port that serves this folder, and the person gets a 404. Run the script again after every rebuild; the port can differ between plans, so use the URL it prints.
-
-**The review**, in the person's own browser: `open "<url>"` on macOS, `xdg-open "<url>"` on Linux, with `"$URL?v=<n>"`, after the build prints `page:`. This is the step the person sees. Run it on the first build and after every rebuild. Bump `v` on every rebuild, or the browser shows the old page. Leave the page open. Do not open the page with browser tools: `shell.html`, `layout.js`, and the theme in `../page/page-theme.css` are fixed, and a render bug in them gets fixed there, once, not worked around in the plan.
-
-## Headless host
-
-`command -v open xdg-open` finds neither: there is no browser to leave the page in. Build and serve as above, then publish the `.html` with the `to-artifact` skill. The first round is a first publish; every rebuild republishes to the same artifact, so the link never changes and an open view refreshes on its own. In chat the artifact link takes the place of the local URL. Publish fails: say why, give the `.html` path, stop.
+After each build that prints `page:`, the first and every rebuild, read `../page/open.md` and follow it with the folder and the `.html` of § Files. The user reviews the plan there. Do not open the page with browser tools: `shell.html`, `layout.js`, and the theme in `../page/page-theme.css` are fixed, and a render bug in them gets fixed there, once, not worked around in the plan.
 
 ## Chat
 

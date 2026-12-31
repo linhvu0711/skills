@@ -9,6 +9,7 @@ harness prints the same layout.
 from __future__ import annotations
 
 import sys
+from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -73,25 +74,9 @@ def _cut(text: str, limit: int) -> str:
     return text
 
 
-def _first_at(chat: Chat) -> int | None:
-    return next((i for i, m in enumerate(chat.messages) if m.kind == "user" and not m.command and m.text), None)
-
-
-def _count(chat: Chat, kind: str) -> int:
-    return sum(1 for m in chat.messages if m.kind == kind)
-
-
-def _compactions(n: int) -> str:
-    return f"{n} compaction summar{'y' if n == 1 else 'ies'}"
-
-
-def _blocks(chat: Chat, mode: str, after_compact: bool) -> list[Message]:
-    blocks = [m for m in chat.messages if m.kind in SHOWN[mode]]
-    if after_compact:
-        idxs = [i for i, m in enumerate(blocks) if m.kind == "compact"]
-        if idxs:
-            blocks = blocks[idxs[-1]:]
-    return blocks
+def clip(text: str, limit: int) -> str:
+    """text cut to limit characters, with an ellipsis when it was longer."""
+    return text[:limit] + ("…" if len(text) > limit else "")
 
 
 def _lines(chat: Chat, blocks: list[Message], max_result_chars: int) -> list[str]:
@@ -114,17 +99,19 @@ def _lines(chat: Chat, blocks: list[Message], max_result_chars: int) -> list[str
 
 def transcript(chat: Chat, mode: str, max_result_chars: int, after_compact: bool = False) -> str:
     """The chat as markdown: a header, then its blocks in this mode."""
-    at = _first_at(chat)
-    compacts = [i for i, m in enumerate(chat.messages) if m.kind == "compact"]
-    # --after-compact promises nothing from before the last compaction, the header too.
-    if after_compact and compacts and at is not None and at < compacts[-1]:
-        at = None
-    first = chat.messages[at].text if at is not None else None
+    counts = Counter(m.kind for m in chat.messages)
+    first = next((m for m in chat.messages if m.kind == "user" and not m.command and m.text), None)
+    shown = chat.messages
+    if after_compact and counts["compact"]:
+        shown = shown[max(i for i, m in enumerate(shown) if m.kind == "compact"):]
+        # --after-compact promises nothing from before the last compaction, the header too.
+        if not any(m is first for m in shown):
+            first = None
     out = [f"# {chat.words.transcript}"]
     if chat.title:
         out.append(f"**Title:** {chat.title}")
     elif first:
-        out.append(f"**First prompt:** {first.splitlines()[0][:80]}…")
+        out.append(f"**First prompt:** {first.text.splitlines()[0][:80]}…")
     out.append(f"**Session ID:** `{chat.session_id if chat.session_id is not None else '?'}`")
     if chat.cwd:
         out.append(f"**Project (cwd):** `{chat.cwd}`")
@@ -136,23 +123,25 @@ def transcript(chat: Chat, mode: str, max_result_chars: int, after_compact: bool
         out.append(f"**{chat.words.cli}:** {chat.cli}")
     if chat.span:
         out.append(f"**Span:** {_when(chat.span[0])} → {_when(chat.span[1])}")
-    activity = (f"**Activity:** {_count(chat, 'user')} user prompts · {_count(chat, 'assistant')} assistant replies"
-                f" · {_count(chat, 'call')} tool calls · ")
+    activity = (f"**Activity:** {counts['user']} user prompts · {counts['assistant']} assistant replies"
+                f" · {counts['call']} tool calls · ")
     if chat.reasoning is not None:
         activity += f"{chat.reasoning} reasoning blocks (encrypted)"
     else:
-        activity += f"{_count(chat, 'thinking')} thinking blocks"
-    if _count(chat, "compact"):
-        activity += f" · {_compactions(_count(chat, 'compact'))}"
+        activity += f"{counts['thinking']} thinking blocks"
+    if counts["compact"]:
+        activity += f" · {counts['compact']} compaction summar{'y' if counts['compact'] == 1 else 'ies'}"
     out.append(activity)
     out.append(f"**Render mode:** {mode}" + (" · after last compaction" if after_compact else ""))
     out.append("\n---\n")
-    out += _lines(chat, _blocks(chat, mode, after_compact), max_result_chars)
+    out += _lines(chat, [m for m in shown if m.kind in SHOWN[mode]], max_result_chars)
     return "\n".join(out)
 
 
-def only_match(matches: list[str], session_id: str) -> str | None:
-    """The one file an id names, None for none; several stop with one line that lists them."""
+def only_match(matches: list[str], session_id: str, none: str) -> str:
+    """The one file an id names. None stops with the line none, several with one line that lists them."""
+    if not matches:
+        sys.exit(none)
     if len(matches) > 1:
         sys.exit(f"stop: id {session_id!r} matches {len(matches)} sessions: {', '.join(matches)}; pass the full UUID")
-    return matches[0] if matches else None
+    return matches[0]

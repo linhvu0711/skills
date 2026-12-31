@@ -4,7 +4,7 @@ A harness folder with an ``adapter.py`` is one harness audit-agent-sessions can 
 adapter calls this module's ``main`` with its Harness, whose ``find(scope, query)``
 and ``extract(path, options)`` both run in this process, and gets the same two
 subcommands as every other adapter. ``find`` returns rows in the shared shape
-that ``session_row`` and ``unreadable_row`` build. ``extract`` returns the
+that ``find_rows`` and ``unreadable_row`` build. ``extract`` returns the
 transcript as text and takes an ``ExtractOptions``; a harness leaves out the
 options its log has no use for:
 
@@ -26,9 +26,10 @@ compaction summary in a harness that has one, and a harness with none renders
 the whole session. ``uses(path)`` gives the ``Uses`` of one session log: the
 files it read, the shell commands it ran, and the skills it ran. find_all.py,
 next to this file, runs every adapter's find in one call through ``find`` and
-``installed``, and read_count.py counts every adapter's uses. ``load`` loads a sibling
-module by its path, and ``injected`` says whether a user message starts with
-one of a harness's markers.
+``installed``, and skills/audit-agent-files/scripts/read_count.py counts every
+adapter's uses. ``load`` loads a sibling module by its path, ``late`` waits
+with that until the first call, and ``injected`` says whether a user message
+starts with one of a harness's markers.
 """
 
 from __future__ import annotations
@@ -82,12 +83,11 @@ class Harness:
 
 @dataclass
 class Scope:
-    """Which sessions a find keeps: those whose cwd is a root, or below one
-    with subdirs (roots None: every project), and whose last activity falls
-    from since to until, in local days, both ends kept."""
+    """Which sessions a find keeps: those whose cwd is a root or below one
+    (roots None: every project), and whose last activity falls from since to
+    until, in local days, both ends kept."""
 
     roots: tuple | None
-    subdirs: bool = False
     since: dt.date | None = None
     until: dt.date | None = None
 
@@ -101,17 +101,11 @@ class Scope:
         if not cwd:
             return False
         c = os.path.normpath(os.path.expanduser(cwd))
-        return any(c == r or (self.subdirs and c.startswith(r.rstrip(os.sep) + os.sep)) for r in self.roots)
+        return any(c == r or c.startswith(r.rstrip(os.sep) + os.sep) for r in self.roots)
 
     def in_window(self, when: float) -> bool:
         d = dt.date.fromtimestamp(when)
         return not (self.since and d < self.since) and not (self.until and d > self.until)
-
-
-def scope_of(args) -> Scope:
-    """A find's scope. Subfolders count, since every adapter asks its finder
-    for them."""
-    return Scope(None if args.all_projects else args.root, True, args.since, args.until)
 
 
 def age(mtime: float) -> str:
@@ -127,16 +121,19 @@ def age(mtime: float) -> str:
     return f"{int(days / 7)}w ago"
 
 
-def session_row(harness: str, *, id, cwd, first_prompt, prompts, score, path, size, subagents,
-                active: float, current: bool, title: str | None = None, notes=()) -> dict:
-    """One session's row in the shared shape. With no title of its own, a
-    session is titled by its first prompt."""
-    return {"harness": harness, "id": id, "modified": dt.date.fromtimestamp(active).isoformat(),
-            "cwd": cwd, "title": title or first_prompt or "", "size": size,
-            "path": path, "subagents": subagents or [],
-            "score": score, "current": current,
-            "prompts": prompts, "first_prompt": first_prompt,
-            "age": age(active), "active": float(active), "notes": list(notes)}
+def session_row(harness: str, s: dict, current: str) -> dict:
+    """The row of a session in the shared shape, from a finder's dict: "id",
+    "cwd", "first_prompt", "n_prompts", "score", "path", "size", "modified" in
+    epoch seconds, "notes", and, in a harness that has them, "title" and
+    "subagents". With no title of its own, a session is titled by its first
+    prompt. current is the id of the session the command runs in, or ""."""
+    active = s["modified"]
+    return {"harness": harness, "id": s["id"], "modified": dt.date.fromtimestamp(active).isoformat(),
+            "cwd": s["cwd"], "title": s.get("title") or s["first_prompt"] or "", "size": s["size"],
+            "path": s["path"], "subagents": s.get("subagents", []),
+            "score": s["score"], "current": bool(current) and s["id"] == current,
+            "prompts": s["n_prompts"], "first_prompt": s["first_prompt"],
+            "age": age(active), "active": float(active), "notes": s["notes"]}
 
 
 def unreadable_row(harness: str, path: str, active: float, why: str) -> dict:
@@ -146,6 +143,14 @@ def unreadable_row(harness: str, path: str, active: float, why: str) -> dict:
             "cwd": None, "title": None, "size": None, "path": path, "subagents": [], "score": None,
             "current": False, "prompts": None, "first_prompt": None, "age": None, "active": float(active),
             "unreadable": f"{why}, project unknown", "notes": []}
+
+
+def find_rows(harness: str, sessions: list[dict], docs: list[dict[str, str]], query: str,
+              weights: dict[str, float], unreadable: list[dict], current: str = "") -> list[dict]:
+    """A find's rows: the sessions rank.pick keeps for query, in its order,
+    then the unreadable rows. docs[i] is the text of sessions[i]."""
+    rank = load("rank", os.path.join(os.path.dirname(os.path.abspath(__file__)), "rank.py"))
+    return [session_row(harness, s, current) for s in rank.pick(sessions, docs, query, weights)] + unreadable
 
 
 # By real path: adapters and finders load the same helpers, and find-all runs
@@ -168,6 +173,16 @@ def load(name, path):
     return module
 
 
+def late(folder: str, file: str, name: str) -> Callable:
+    """The function name of file in a harness's folder, loaded at its first
+    call: a file that fails to load is then the error of the one command that
+    needs it, and every other harness and command still runs."""
+    def call(*args):
+        module = load(f"{os.path.basename(folder)}_{file.removesuffix('.py')}", os.path.join(folder, file))
+        return getattr(module, name)(*args)
+    return call
+
+
 def injected(text: str, markers: tuple[str, ...]) -> bool:
     """True when a user message starts with one of a harness's markers: text
     the harness put there, not a prompt."""
@@ -182,7 +197,8 @@ def _day(value: str) -> dt.date:
 
 
 def find_args(p: argparse.ArgumentParser) -> None:
-    """The arguments of a find: where, when, and what."""
+    """The arguments of a find: where, when, and what. --all-projects leaves
+    `root` None, which is every project to a Scope."""
     where = p.add_mutually_exclusive_group(required=True)
     where.add_argument("--root", action="append", help="a project folder; repeat for several, subfolders count")
     where.add_argument("--all-projects", action="store_true")
@@ -245,7 +261,7 @@ def main(h: Harness) -> int:
         print(h.extract(args.path, ExtractOptions(args.summary, args.after_compact, args.max_result_chars)))
         return 0
     try:
-        rows = find(h, scope_of(args), args.query, args.id) if installed(h) else []
+        rows = find(h, Scope(args.root, args.since, args.until), args.query, args.id) if installed(h) else []
     except Failed as e:
         sys.exit(f"stop: {e}")
     print_json(rows)

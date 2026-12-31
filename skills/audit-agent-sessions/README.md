@@ -24,7 +24,7 @@ If nothing is worth changing, or every card is already fixed, it says `Nothing w
 
 - `python3` (standard library only), `git`, and `gh` for the repo name, the PRs, and the issues. Without `gh` access it reads sessions only and says so. `gh` runs through the core's [gh.py](../../core/github/gh.py).
 - Session logs on this machine for at least one harness with an adapter in the core's [`sessions/`](../../core/sessions/): today Claude Code (`~/.claude/projects/`), Codex (`~/.codex/sessions/` and `~/.codex/archived_sessions/`, headless `codex exec` runs left out), and Antigravity (`~/.gemini/antigravity-cli/conversations/`, and `antigravity-acp/conversations/` in each T3 Antigravity folder under `~/.t3/userdata/providers/antigravity/`). Older Codex chats are compressed; reading them needs Python 3.14+ or the `zstd` command.
-- For `run <folder>`: T3 Code's provider logs under `~/.t3/userdata/logs/provider/`, read by [`sessions/t3/`](../../core/sessions/t3/).
+- For `run <folder>`: T3 Code's provider logs under `~/.t3/userdata/logs/provider/`, read by [`thread_session.py`](scripts/thread_session.py).
 - Sub-agents: the explorer, from the core's agents, one per session or PR, and the gap-checker, once, when two or more cards are left.
 - A browser and `open` or `xdg-open` for the report page, served by the core's `serve.sh`. Without them, the report comes as a list in chat, and you answer the same question.
 - [grill](../grill/), [file-issue](../file-issue/), and [file-epic](../file-epic/), for the cards that get filed, run by the core's [health-flow.md](../../core/clean-codebase/health-flow.md).

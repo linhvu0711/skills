@@ -17,6 +17,8 @@ The skill that reads this file gives four things:
 
 The skill has built its report, shown it, and given its link before step 1. No find and no doc change: the report says so, and the run ends there. It starts no grill, files nothing, and writes nothing.
 
+The user stops the run at any step before the go of step 3: say `Stopped: nothing filed or written.` and end the run.
+
 ## 1. Grill
 
 Sort the finds into decisions. A find that is not a choice gets no question: its advice is its answer. A known find gets no question. Finds that one answer settles, such as three `TODO` comments that wait on the same fix, are one decision. A big find, or a find alone, is one decision.
@@ -34,8 +36,6 @@ A skill with a Talk: each open decision also carries what the Talk asks for it, 
 `Close out: text.` keeps the grill from writing files: it hands back each doc entry it settled, with `already true` or `with code`.
 
 A find whose fix is still unclear is settled in the grill, or the user drops it. A dropped find gets one line in chat: `R4 dropped: run /triage to find its cause` for a bug whose cause is not known, else `R4 dropped.`
-
-The user stops the grill: say `Stopped: nothing filed or written.` and end the run.
 
 Done when every find has an answer: its advice, the user's pick, or dropped.
 
@@ -90,8 +90,6 @@ The `Tickets` line names how its repo files: `an epic` for two or more tickets, 
 
 Then `Say go, or name a line and what to change.` and wait. A change, as `split R7 out of Ticket 1` or `join Ticket 1 and Ticket 2`: make it, print the list again, and wait again.
 
-The user stops before the go: say `Stopped: nothing filed or written.` and end the run.
-
 The list holds a ticket or a comment, and GitHub cannot be reached (the skill's own check, or `gh repo view <repo>`, failed): print the list, then `GitHub cannot be reached: nothing filed or written.` with the error line, and end the run. A list with no ticket and no comment needs no GitHub.
 
 Done when the user said `go`.
@@ -100,8 +98,10 @@ Done when the user said `go`.
 
 After the go, file each repo in list order, so each `path:line` still matches the commit GitHub has. Each ticket goes to its skill as the chat's last words: its title and type, the checkout path, each find with its places and its fix, its doc entries under `## Docs to write`, and the tickets it blocks. A docs ticket's body holds each doc change with its file, its place, and its new text, and the rule its builder follows for each kind, as the skill's § Apply names it. The issue body names every find and its places, so a later run's search finds it by any find.
 
-- **Two or more tickets in a repo**: start the `file-epic` skill with all of them and the line `Small batch.`. Its cut and its chat review run as usual: show its breakdown, and wait for the user's `go` there. A split of one ticket into several issues keeps, for each find whose lint setting waits or whose doc line links its ticket, one issue that every other issue naming the find blocks, as a wide refactor's Contract; only that issue turns on the find's lint setting. Over 12 tickets: its Cap proposes a split by milestone, and the user picks. Its gate lists gaps in chat: ask each, one question per message, in the format of `../grill/grilling.md`, and drop the tickets the user names. Then file the tickets left in the repo by their count: two or more start the `file-epic` skill again with the answers and the line `Small batch.`; one starts the `file-issue` skill, per the next bullet; none files nothing in this repo.
-- **One ticket in a repo**: start the `file-issue` skill with it and the line `No capture.`. Its gate lists gaps in chat: ask each, one question per message, in the format of `../grill/grilling.md`, then start `file-issue` again with the answers, or drop the ticket when the user says so.
+When a filing skill's gate lists gaps in chat, ask each, one question per message, in the format of `../grill/grilling.md`, and drop each ticket the user names. Then start the filing skill again with the answers.
+
+- **Two or more tickets in a repo**: start the `file-epic` skill with all of them and the line `Small batch.`. Its cut and its chat review run as usual: show its breakdown, and wait for the user's `go` there. A split of one ticket into several issues keeps, for each find whose lint setting waits or whose doc line links its ticket, one issue that every other issue naming the find blocks, as a wide refactor's Contract; only that issue turns on the find's lint setting. Over 12 tickets: its Cap proposes a split by milestone, and the user picks. After its gate's gaps, the tickets left in the repo pick the skill by their count: two or more start `file-epic` again, with the line `Small batch.`; one starts `file-issue`, per the next bullet; none files nothing in this repo.
+- **One ticket in a repo**: start the `file-issue` skill with it and the line `No capture.`.
 - **A comment**: read the issue with `gh issue view <n> --repo <repo> --comments`, and post only what it does not hold yet, with `gh issue comment <n> --repo <repo> --body-file <file>`.
 
 A ticket dropped at a gate takes off every other ticket each doc line that links its finds. A `with code` entry it carried goes with it, since it becomes true only when that code lands. Every other doc change it carried moves to the docs ticket of its repo, which is filed even when it is the only ticket left.
@@ -117,6 +117,6 @@ Done when every ticket and comment of the list has its line.
 After every ticket of the list exists:
 
 - Each ticket that holds a doc line with a link, the docs ticket and any code ticket: put in each find's number, so `#<ticket of R4>` reads `#125`. Write the new body to a file and run `gh issue edit <n> --repo <repo> --body-file <file>`.
-- The skill's Run table line, per `run.md` § Run table, outside the repo.
+- The skill's Run table line, per `run.md` § Run table, outside the repo, only for a skill that reads its span from that table. `audit-ci` and `audit-agent-sessions` do not, so they add none.
 
-Done when no issue of the run holds `#<ticket of`, and the Run table has its line.
+Done when no issue of the run holds `#<ticket of`, and the Run table has its line when the skill adds one.

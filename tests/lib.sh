@@ -418,23 +418,51 @@ db.commit()
 PY
 }
 
+# days_ago <n>: the local date n days back, YYYY-MM-DD.
+days_ago() { python3 -c 'import datetime as d,sys; print(d.date.today()-d.timedelta(days=int(sys.argv[1])))' "$1"; }
+
+# aged <file> <days ago>: set the file's last change that many days back.
+aged() { python3 -c 'import os,sys,time; t=time.time()-int(sys.argv[2])*86400; os.utime(sys.argv[1],(t,t))' "$1" "$2"; }
+
+# claude_chat <file> <cwd> <prompt> [<days ago>]: a Claude Code session log
+# with one prompt, its id the file's stem, last changed <days ago> days back
+# (default 0).
+claude_chat() {
+  mkdir -p "$(dirname "$1")"
+  jq -nc --arg id "$(basename "$1" .jsonl)" --arg cwd "$2" --arg p "$3" '{type: "user", message: {role: "user", content: $p}, timestamp: "2026-10-01T10:00:00Z", cwd: $cwd, sessionId: $id}' > "$1"
+  aged "$1" "${4:-0}"
+}
+
+# codex_log <id> [<days ago>]: the path of a Codex rollout that started <days
+# ago> days back (default 0).
+codex_log() {
+  local day; day="$(days_ago "${2:-0}")"
+  printf '%s' "$HOME/.codex/sessions/${day//-//}/rollout-${day}T10-00-00-$1.jsonl"
+}
+
+# codex_chat <id> <cwd> <prompt> [<days ago>]: a Codex rollout at codex_log's
+# path with one prompt, last changed the day it started.
+codex_chat() {
+  local f; f="$(codex_log "$1" "${4:-0}")"; mkdir -p "$(dirname "$f")"
+  jq -nc --arg id "$1" --arg cwd "$2" '{type: "session_meta", payload: {id: $id, cwd: $cwd, timestamp: "2026-10-01T10:00:00Z", source: "cli"}}' > "$f"
+  jq -nc --arg p "$3" '{type: "response_item", payload: {type: "message", role: "user", content: [{type: "input_text", text: $p}]}}' >> "$f"
+  aged "$f" "${4:-0}"
+}
+
 # fa_home: a fresh HOME with one Claude session and one Codex rollout of
 # /p/app, both changed today, and no Antigravity folder. The find-all and
 # extract tests both build one.
 fa_home() {
   T="$(cd "$(mktemp -d)" && pwd -P)"; export HOME="$T/home"
-  mkdir -p "$HOME/.claude/projects/-p-app"
-  printf '{"type":"user","message":{"role":"user","content":"fix the export"},"timestamp":"2026-10-01T10:00:00Z","cwd":"/p/app","sessionId":"s1"}\n' > "$HOME/.claude/projects/-p-app/s1.jsonl"
-  local d="$HOME/.codex/sessions/$(date +%Y/%m/%d)"; mkdir -p "$d"
-  printf '{"type":"session_meta","payload":{"id":"c1","cwd":"/p/app","timestamp":"2026-10-01T10:00:00Z","source":"cli"}}\n' > "$d/rollout-2026-10-01T10-00-00-c1.jsonl"
-  printf '{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"add the flag"}]}}\n' >> "$d/rollout-2026-10-01T10-00-00-c1.jsonl"
+  claude_chat "$HOME/.claude/projects/-p-app/s1.jsonl" /p/app "fix the export"
+  codex_chat c1 /p/app "add the flag"
 }
 
-# fa_fake <find source>: a copy of the sessions folder at $T/sessions with one
-# more harness, `fake`, whose adapter defines `find(scope, query)` with this
-# source. The find-all and read-count tests both build one.
+# fa_fake <find source>: a copy of the sessions folder at $T/core/sessions with
+# one more harness, `fake`, whose adapter defines `find(scope, query)` with
+# this source. The find-all and read-count tests both build one.
 fa_fake() {
-  cp -R "$tests_dir/../core/sessions" "$T/sessions"; mkdir -p "$T/sessions/fake"
+  mkdir -p "$T/core"; cp -R "$tests_dir/../core/sessions" "$T/core/sessions"; mkdir -p "$T/core/sessions/fake"
   {
     cat <<'EOF'
 import os, sys, time
@@ -444,8 +472,5 @@ import adapter_lib as lib
 EOF
     printf '%s\n' "$1"
     printf '%s\n' 'HARNESS = lib.Harness(name="fake", label="Fake", data=[here], find=find, extract=lambda path, options: "", uses=lambda path: lib.Uses([], [], set()), skill_dirs=[])'
-  } > "$T/sessions/fake/adapter.py"
+  } > "$T/core/sessions/fake/adapter.py"
 }
-
-# days_ago <n>: the local date n days back, YYYY-MM-DD.
-days_ago() { python3 -c 'import datetime as d,sys; print(d.date.today()-d.timedelta(days=int(sys.argv[1])))' "$1"; }

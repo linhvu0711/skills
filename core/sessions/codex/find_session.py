@@ -11,8 +11,7 @@ session id, cwd, and start time. The user's own prompts and the assistant's repl
 
 find(scope, query) reads those rollouts, leaves out helper threads and
 headless `codex exec` runs, keeps the sessions in the scope by the rollout's
-mtime, scores them against the query with ../rank.py, and returns rows in the
-shared shape.
+mtime, and returns the rows that match the query in the shared shape.
 
 Speed: a rollout never changes once its day is over, so parsed content is kept
 in an index (``~/.cache/skills-sessions/codex-index.json``, or
@@ -35,11 +34,9 @@ import os
 import sys
 import tempfile
 
-here = os.path.dirname(os.path.abspath(__file__))
-# `python3 -I` leaves the script's folder off sys.path, so the sessions folder goes on it here.
-sys.path.insert(0, os.path.dirname(here))
-import adapter_lib  # noqa: E402  # adapter_lib imports only after the sys.path line above
+import adapter_lib
 
+here = os.path.dirname(os.path.abspath(__file__))
 rollout_io = adapter_lib.load("rollout_io", os.path.join(here, "rollout_io.py"))
 rank = adapter_lib.load("rank", os.path.join(here, "..", "rank.py"))
 chat_log = adapter_lib.load("chat_log", os.path.join(here, "..", "chat_log.py"))
@@ -60,7 +57,6 @@ BLOB_LEN = 20_000
 # still count, since a chat another skill started holds its topic only there.
 WEIGHTS = {"prompts": 2.0, "body": 1.0}
 NAME = os.path.basename(here)
-
 
 
 def is_blob(text: str) -> bool:
@@ -138,7 +134,6 @@ def parse_content(path: str) -> dict:
         "body": "\n".join(body),
         "bad_lines": log.bad,
     }
-
 
 
 def load_index() -> dict:
@@ -229,12 +224,9 @@ def collect(paths, scope, idx: dict) -> tuple[list[dict], list[dict]]:
         if not fresh:
             try:
                 meta = read_meta(p)
-            except OSError as e:
+            except (OSError, ValueError) as e:
                 # Its cwd is inside the file, so only the window can filter it.
-                unread(key, st, e.strerror or str(e))
-                continue
-            except ValueError as e:
-                unread(key, st, str(e))
+                unread(key, st, getattr(e, "strerror", None) or str(e))
                 continue
             if not meta:
                 continue
@@ -259,7 +251,7 @@ def collect(paths, scope, idx: dict) -> tuple[list[dict], list[dict]]:
                 unread(key, st, e.strerror or str(e))
                 continue
             dirty = True
-        out.append({"path": key, "modified": st.st_mtime, "size": st.st_size, **ent})
+        out.append({"path": key, "modified": st.st_mtime, **ent, "notes": chat_log.skipped_note(ent["bad_lines"])})
     if dirty:
         save_index(idx)
     for s in out:
@@ -278,7 +270,6 @@ def helper_paths(sid, helpers: dict, files: dict) -> list[str]:
                 seen.add(hid)
                 todo.append(hid)
     return sorted(found)
-
 
 
 def find(scope, query):
@@ -305,11 +296,5 @@ def find(scope, query):
 
     sessions, unreadable = collect(paths, scope, idx)
     docs = [{"prompts": "\n".join(s["prompts"]), "body": s["body"]} for s in sessions]
-    ranked, _ = rank.pick(sessions, docs, query, WEIGHTS)
-    current = os.environ.get("CODEX_THREAD_ID", "")
-    return [adapter_lib.session_row(NAME, id=s.get("id"), cwd=s.get("cwd"), first_prompt=s.get("first_prompt"),
-                                    prompts=s.get("n_prompts"), score=s.get("score"), path=s["path"],
-                                    size=s["size"], subagents=s["subagents"], active=s["modified"],
-                                    current=bool(current) and s.get("id") == current,
-                                    notes=chat_log.skipped_note(s["bad_lines"]))
-            for s in ranked] + unreadable
+    return adapter_lib.find_rows(NAME, sessions, docs, query, WEIGHTS, unreadable,
+                                 os.environ.get("CODEX_THREAD_ID", ""))
