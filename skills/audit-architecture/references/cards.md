@@ -4,13 +4,13 @@ How to fill each candidate's `card` in the rows file. The shared report page dra
 
 ## Candidate card
 
-The diagrams carry the weight. Prose is sparse and uses the glossary terms from `codebase-design.md` without ceremony.
+The diagrams carry the weight. Prose is sparse and uses the glossary terms of `../../core/design/codebase-design.md`.
 
 - **Title**, the row's `name`: short, names the change ("Collapse the Order intake pipeline", "Drop the retry queue").
 - **Badge**, `badge`: `Strong`, `Worth exploring`, or `Speculative`.
 - **Tag**, `tag`: for a deepening, the dependency category from `deepening.md` (`in-process`, `local-substitutable`, `ports & adapters`, `mock`). The page adds the kind's title beside it.
 - **Problem**, the row's `reason`: one sentence. What hurts.
-- **Solution**, `solution`: one sentence. What changes.
+- **Solution**, `solution`: one sentence. What changes. No interface yet.
 - **Before** and **After**, `before` and `after`: one Mermaid diagram each. Patterns below.
 - **Wins**, `wins`: bullets, six words or fewer each. "Tests hit one interface", "Pricing stops leaking", "Delete 4 shallow modules".
 - **ADR line**, `adr` (when it applies): "contradicts ADR-0007, but worth reopening because ...".
@@ -58,11 +58,7 @@ flowchart LR
 
 ## Tone
 
-Plain English, concise, with the architectural nouns and verbs straight from `codebase-design.md`.
-
-**Use exactly:** module, interface, implementation, depth, deep, shallow, seam, adapter, leverage, locality.
-
-**Never substitute:** component, service, unit (for module) · API, signature (for interface) · boundary (for seam) · layer, wrapper (for module, when you mean module).
+**Never substitute:** layer or wrapper for module, beside the words the glossary says to avoid.
 
 **Phrasings that fit:**
 
@@ -72,5 +68,3 @@ Plain English, concise, with the architectural nouns and verbs straight from `co
 - "Two adapters justify the seam: HTTP in prod, in-memory in tests."
 
 **Wins** name the gain in glossary terms: *"locality: bugs concentrate in one module"*, *"leverage: one interface, N call sites"*, *"interface shrinks; implementation absorbs the wrappers"*. "Easier to maintain" and "cleaner code" are not glossary terms and earn no place.
-
-If a sentence could be a bullet, make it a bullet. If a bullet could be cut, cut it. If a term is not in the glossary, reach for one that is before inventing a new one.

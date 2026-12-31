@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
-The user asked for a **retrospective**. You suggest changes to the repo's agent **environment** (checks, pointers, standards, skills, steering files, tools) so future runs go better for everyone on the team. You change no code: every finding comes from the record (session transcripts and GitHub), and the grill and the change list settle what becomes an issue. You change no file in the repo: an ADR the grill settled rides on a ticket of its home, or on a docs ticket there when no ticket carries it.
+The user asked for a **retrospective**. You suggest changes to the repo's agent **environment** (checks, pointers, standards, skills, steering files, tools) so future runs go better for everyone on the team. Every finding comes from the record (session transcripts and GitHub), and the grill and the change list settle what becomes an issue. You change no file in the repo, code included: an ADR the grill settled rides on a ticket of its home, or on a docs ticket there when no ticket carries it.
 
 Words from `CONTEXT.md` § Retro: **evidence list**, **pattern**, **one-time problem**, **repeated correction**, **repeated manual work**, **worth sharing**, **setup map**, **touched PR**, **session adapter**.
 
@@ -30,9 +30,9 @@ Words from `CONTEXT.md` § Retro: **evidence list**, **pattern**, **one-time pro
 
    It prints `harnesses`, `sessions`, and `unread`. Keep the `sessions` rows whose `harness` the sources keep.
 
-   A topic score counts words, not meaning, so read each row's title and first prompt, and drop a row that shares only passing words with the topic, as a row titled "fix the login page" for the topic "login rate limit". Leave out the session running this retro when its first prompt starts with `/audit-agent-sessions` or `$audit-agent-sessions`. A row with `unreadable` is listed as not read, with its reason. Each `unread` line goes to the report as it is. A `harnesses` entry the sources keep that has an `error` is a harness not read: its error goes to the report.
+   A topic score counts words, not meaning, so read each row's title and first prompt, and drop a row that shares only passing words with the topic, as a row titled "fix the login page" for the topic "login rate limit". Leave out the session running this retro when its first prompt starts with `/audit-agent-sessions` or `$audit-agent-sessions`. A row with `unreadable` is not read, with its reason.
 
-   Done when every row is kept or dropped with a reason, and every `unread` line and every `error` of a harness the sources keep is held for the report.
+   Done when every row is kept or dropped with a reason, and every `unread` line, as it is, and every `error` of a harness the sources keep is held for the report.
 
 3. **Render.** Make a scratch folder outside every page folder. For each kept session `n`, render its transcript and each helper log in its `subagents`:
 
@@ -106,7 +106,7 @@ Words from `CONTEXT.md` § Retro: **evidence list**, **pattern**, **one-time pro
     - **Leave out the project.** In a home that is not this project, each issue and comment follows `../../core/github/issue-rules.md` § Written for a stranger, Nothing of the source repo. Its words to leave out are this project's name, its `owner/name`, and each root from step 1. The words that start `file-epic` or `file-issue` there end with `File this in <home>. Leave out: <name>, <owner/name>, <each root>.`
     - **Filed since step 8.** `file-issue` stops on an open issue that is the same work, filed since step 8: that ticket becomes a comment on that issue, as a known card's does.
 
-    Retro makes no code change, runs no `git pull`, no install, and no build, and starts no other skill's build; the issues carry the work.
+    Retro runs no `git pull`, no install, and no build, and starts no other skill's build; the issues carry the work.
 
 ## Run scope
 
@@ -137,11 +137,11 @@ A large `AGENTS.md` or `CLAUDE.md`, or a steering line that changes nothing, is 
 
 ## Unhappy states
 
-- **Error.** An item that cannot render or be read is listed as not read, with the reason. A T3 thread with no log is a session not found. A `stop:` line from `scripts/github.py`: read sessions only, and the report says GitHub was skipped and why; the cards file's `escapes` is `{"lines": ["Escapes: not counted, <the stop line's error>"]}`. A home whose check fails: the card still shows, and `What was read` names the home and says its check was skipped.
-- **Empty.** Nothing in scope: say what you searched (window, topic, roots or all projects, sources) and stop. Nothing passes the bar, or every card is already fixed: `Nothing worth changing`, step 9.
+- **Error.** An item that cannot render or be read is listed as not read, with the reason. A T3 thread with no log is a session not found. A `stop:` line from `scripts/github.py`: read sessions only, and the report says GitHub was skipped and why; the cards file's `escapes` is `{"lines": ["Escapes: not counted, <the stop line's error>"]}`.
+- **Empty.** Nothing in scope: say what you searched (window, topic, roots or all projects, sources) and stop.
 - **Slow.** Many readers: after each batch of ten, one line, `read <k> of <n>`.
 - **Bad input.** A window you cannot turn into dates, a source that is no adapter folder and not `PRs` or `issues`, or a run folder with no `state.json`: say what you could not read, give one example of each form (`today`, `last 3 days`, `from 2026-10-01 to 2026-10-05`, `run <folder>`, a harness name), and stop.
-- **No permission.** `gh` not logged in or with no access to the repo: read sessions only, and the report gives `gh auth login`; the cards file's `escapes` is `{"lines": ["Escapes: not counted, <gh's error line>"]}`. A harness with data and no adapter: its `unread` line, `found <harness> sessions, cannot read them yet`.
+- **No permission.** `gh` not logged in or with no access to the repo: read sessions only, and the report gives `gh auth login`; the cards file's `escapes` is `{"lines": ["Escapes: not counted, <gh's error line>"]}`.
 
 ## Read line
 
