@@ -26,7 +26,7 @@ Then read `../../core/clean-codebase/run.md` and follow it whole. It scans and r
 
 ## Kinds
 
-One report kind: id `standards`, title `Standard`. Before you group the judges' places, run `checks.md` § Check the rules with the research's returns, then § Two ways with the way-judges' returns, and § Old API use. This section maps the checks to rows; the checks themselves live there. Kinds of row:
+One report kind: id `standards`, title `Standard`. Before you group the judges' places, run `checks.md` § Check the rules with the research's returns, then § Two ways with the way-judges' returns, § Old API use, and § Tests that caught a bug. This section maps the checks to rows; the checks themselves live there. Kinds of row:
 
 - **Old or wrong rule**: a rule that check calls Outdated or Behind current practice. One row per rule; its place is the rule's line.
   - Outdated, as `run flake8` when `ruff.toml` replaced it, or an `Old way: moment (#61)` mark once no file uses moment. Advice `fix`: update it to what the repo has now, or drop it, and an `Old way:` mark loses its `Old way:` part; the change list gives the new text. `choice` is false.
@@ -49,7 +49,7 @@ A stack part the user names as planned during the grill is researched per `resea
 
 `changes` adds `Sources table: <n> rows` when the research read any source, so a run with no row still files the dates it checked.
 
-`not_checked` names each case `checks.md` § Old API use did not check: `Old API use, no web access`, or `Old API use for <part>, not due for research`, one line per part.
+`not_checked` names each case `checks.md` § Old API use did not check: `Old API use, no web access`, or `Old API use for <part>, not due for research`, one line per part. It also names each lookup `checks.md` § Tests that caught a bug could not make: `Tests that caught a bug, <error line>`, or `Tests that caught a bug, <n> logs could not be read`.
 
 ## Apply
 

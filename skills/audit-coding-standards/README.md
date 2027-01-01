@@ -14,7 +14,7 @@ Each row is one of these kinds:
 
 - A rule that is old or wrong, such as "run flake8" when `ruff.toml` replaced flake8, or a rule the stack's own docs now say the opposite of.
 - A job with no rule, with the rule it proposes and where that rule came from. Errors with no rule, where most of your code throws `HttpError`, is one. In the Tests area, each of the shared test rules is a topic. A topic your rules lack, and no lint check covers in full, gets the shared rule with its why line, and next to it the tests that break it today, such as a `sleep(500)` in a test. Say no and both go. A repo with no tests gets the rules alone. A sleep, a polling loop, a retry, or a skip with no issue number in a test is found this way, with a lint setting proposed when the linter can catch it. These rules count as yours, so they need no other source.
-- Code that breaks a rule, with every place it does. Tests count: a test named against your Tests rule is a place like any other.
+- Code that breaks a rule, with every place it does. Tests count: a test named against your Tests rule is a place like any other. Before it advises deleting a test, it looks through the last 30 days of failed CI runs. A test that went red there, and green again once someone fixed the code, caught a real bug, so it stays. A test with no such record is judged by the rules alone.
 - A job done two ways, with a count for each way, such as dates parsed with `date-fns` in 40 places and `moment` in 12. Your own code that does what an installed package already does counts as a way. The row names the way it would keep and why. After your go the Standard gets a line such as `Dates: date-fns. Old way: moment (#61).`, where #61 is the ticket that moves the old uses. A later run takes the `Old way:` mark off once no code uses that way.
 - Old API use: code that calls an API the stack's own docs, read on this run, now call old or deprecated, with what replaces it. With no web access, the page says `Not checked: Old API use, no web access`.
 - The folders that break most: the folders that fix and revert commits touch most. The row says the span it counted, such as the last 6 months, picked from how often the repo gets commits. After your go, a folder can get a rule of its own under By folder.
@@ -33,7 +33,7 @@ When it finds nothing, the page says so and nothing is filed. When it found noth
 
 ## Needs
 
-- `gh`, signed in, for the tickets, the Known check, and open issues that name planned work.
+- `gh`, signed in, for the tickets, the Known check, open issues that name planned work, and failed CI runs.
 - `git`, for the author count and the age of the rules.
 - A browser (`open` on macOS, `xdg-open` on Linux), with `python3`, `curl`, and `lsof` for the local server. Without a browser, the `to-artifact` skill (not in this repo) publishes the page instead.
 - Web search or the context7 MCP server, for the research.
