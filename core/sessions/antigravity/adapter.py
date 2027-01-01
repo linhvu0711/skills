@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Antigravity's adapter: find, extract, and uses, per ../adapter_lib.py.
+"""Antigravity's adapter: find, extract, uses, and waits, per ../adapter_lib.py.
 
 Reads the chats in store.folders() through find_session.py and
 extract_session.py, next to this file.
@@ -16,15 +16,32 @@ import adapter_lib as lib  # noqa: E402  # adapter_lib imports only after the sy
 store = lib.load("store", os.path.join(here, "store.py"))
 
 
+def _shell(call, chat):
+    """The (command, folder) of a step that ran a shell command, or None."""
+    if call.name != "run_command" or not call.args.get("CommandLine"):
+        return None
+    return call.args["CommandLine"], call.folder or chat.cwd
+
+
 def uses(path):
     """The files a chat read and the commands it ran, from its type 132 steps."""
     out = lib.Uses([], [], set())
     chat = store.read(path)
-    for name, args in chat.calls if chat else []:
-        if name == "read_file" and args.get("Path"):
-            out.reads.append(args["Path"])
-        elif name == "run_command" and args.get("CommandLine"):
-            out.commands.append((args["CommandLine"], chat.cwd))
+    for call in chat.calls if chat else []:
+        if call.name == "read_file" and call.args.get("Path"):
+            out.reads.append(call.args["Path"])
+        elif ran := _shell(call, chat):
+            out.commands.append(ran)
+    return out
+
+
+def waits(path):
+    """The wait of each tool call of a chat that has its times."""
+    chat = store.read(path)
+    out = []
+    for call in chat.calls if chat else []:
+        if call.start and call.end:
+            out.append(lib.Wait(call.name, *(_shell(call, chat) or ("", "")), [(call.start, call.end)], call.error))
     return out
 
 
@@ -37,6 +54,7 @@ HARNESS = lib.Harness(
     find=lib.late(here, "find_session.py", "find"),
     extract=lib.late(here, "extract_session.py", "extract"),
     uses=uses,
+    waits=waits,
     skill_dirs=[os.path.expanduser("~/.gemini/config/skills")],
 )
 
