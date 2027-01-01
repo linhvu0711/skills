@@ -184,8 +184,8 @@ Doc text the chat agreed on, most often in a grill, that becomes true only when 
 - One `###` heading per file, the path in backticks. Under it the full text, as agreed, fenced with `~~~markdown` and `~~~`, so a code block inside the doc stays whole. Never a summary: the builder copies it and does not write it again.
 - A new ADR has no number yet: `docs/adr/<next>-<slug>.md`. The build takes the next free number on its base.
 - Text that is true already, like "we will not build X", rides on the first code ticket of the same work. With no code ticket at all, it is not here: the grill ships it in a docs PR.
-- A later decision that changes the text edits the entry. Text that never shipped needs no superseded ADR.
-- An overturned ADR is two entries, per `../adr/adrs.md` § Overturning an ADR: the new ADR's full text, and the old ADR's file with its new `status:` line alone.
+- A later decision that changes the text edits the entry.
+- An overturned ADR is one entry under its own path, per `../adr/adrs.md` § Overturning an ADR: the file's full new text, or `Delete this file.` when the decision stops applying.
 - A ticket closed with no PR takes its text with it.
 
 ### Task body

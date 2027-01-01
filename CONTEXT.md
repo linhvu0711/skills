@@ -342,7 +342,7 @@ A row whose ticket is closed and whose problem is in the code again.
 _Avoid_: regression, reopened
 
 **Keep and mark**:
-The answer for a row that stays on purpose. A comment at the place, or one rule in the Standard, says why and links a ticket or an ADR.
+The answer for a row or candidate that stays on purpose. A kept hack gets a short inline reason comment, plus a ticket link if it is temporary. A kept coding-standards rule goes in the Standard. A kept architecture choice gets an ADR only when it passes the ADR bar.
 _Avoid_: ignore, accepted debt, won't fix
 
 **Change list**:

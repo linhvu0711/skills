@@ -1,10 +1,10 @@
 # ADRs
 
-An ADR (architecture decision record) is a file in `docs/adr/` that records one decision, made at one time, and why. Every skill that decides, plans, reviews, or audits work reads ADRs by this file.
+An ADR (architecture decision record) is a file in `docs/adr/` that records one decision in force and why. ADRs are living files: when a decision changes, edit its ADR in place; when it stops applying, delete the file. Git history keeps past versions, so no `amends`, `replaces`, `superseded`, or `deprecated` file stays on disk; a repo that still has some is not pruned yet. Every skill that decides, plans, reviews, or audits work reads ADRs by this file.
 
 ## Defaults, not vetoes
 
-An active ADR is a default. Work follows it unless the user overturns it, so no decision drifts away unseen. It never binds later work forever: a step that meets an ADR in its way shows the user the ADR, its decision, and its old reason, and the user keeps it or overturns it. A skill never overturns an ADR on its own. An open issue's `## Docs to write` entry is a decision not built yet, and counts as an active ADR here.
+An active ADR is a default. Work follows it unless the user overturns it, so no decision drifts away unseen. It never binds later work forever: a step that meets an ADR in its way shows the user the ADR, its decision, and its reason, and the user keeps it or overturns it. A skill edits or deletes an ADR only when the user approved it in the task or the plan. An open issue's `## Docs to write` entry is a decision not built yet, and counts as an active ADR here.
 
 ## Template
 
@@ -13,67 +13,54 @@ ADRs live in `docs/adr/` and use sequential numbering: `0001-slug.md`, `0002-slu
 ```md
 # {Short title of the decision}
 
-{1-3 sentences: what's the context, what did we decide, and why.}
+{1-3 sentences: the context, the decision, and the non-obvious reason or hidden constraint behind it.}
 ```
 
-That's it. An ADR can be a single paragraph. The value is in recording *that* a decision was made and *why*, not in filling out sections.
+That's it. An ADR can be a single paragraph. It states only the non-obvious reason or constraint, and leaves out behavior that the code or another file already shows.
+
+A new or edited ADR has no `status:` frontmatter: a file in the folder is in force. An edit removes the line from an old one.
 
 Only include these when they add genuine value. Most ADRs won't need them.
 
-- A `status:` line in frontmatter, per § Status, when the ADR is not plain `accepted`.
 - **Considered Options**: only when the rejected alternatives are worth remembering
 - **Consequences**: only when non-obvious downstream effects need to be called out
 
 ## When to offer an ADR
 
-All three of these must be true:
+Run the **deletion test**. Offer or keep an ADR only when both hold:
 
-1. **Hard to reverse**: the cost of changing your mind later is meaningful
-2. **Surprising without context**: a future reader will look at the code and wonder "why on earth did they do it this way?"
-3. **The result of a real trade-off**: there were genuine alternatives and you picked one for specific reasons
-
-If a decision is easy to reverse, skip it: you'll just reverse it. If it's not surprising, nobody will wonder why. If there was no real alternative, there's nothing to record beyond "we did the obvious thing."
+1. **Its absence misleads.** Without it, a fresh agent would undo a deliberate choice, suggest a rejected option again, or break a hidden constraint.
+2. **Nothing else stops that mistake.** The code, a short comment, `CONTEXT.md`, and a one-line `Why:` in `CODING_STANDARDS.md` each leave it open.
 
 ### What qualifies
 
-- **Architectural shape.** "We're using a monorepo." "The write model is event-sourced, the read model is projected into Postgres."
-- **Integration patterns between contexts.** "Ordering and Billing communicate via domain events, not synchronous HTTP."
-- **Technology choices that carry lock-in.** Database, message bus, auth provider, deployment target. Not every library: just the ones that would take a quarter to swap out.
-- **Boundary and scope decisions.** "Customer data is owned by the Customer context; other contexts reference it by ID only." The explicit no-s are as valuable as the yes-s.
-- **Deliberate deviations from the obvious path.** "We're using manual SQL instead of an ORM because X." Anything where a reasonable reader would assume the opposite. These stop the next engineer from "fixing" something that was deliberate.
+Each of these still has to pass the deletion test:
+
 - **Constraints not visible in the code.** "We can't use AWS because of compliance requirements." "Response times must be under 200ms because of the partner API contract."
 - **Rejected alternatives when the rejection is non-obvious.** If you considered GraphQL and picked REST for subtle reasons, record it; otherwise someone will suggest GraphQL again in six months.
-
-## Status
-
-The `status:` line sits in the frontmatter at the top of the ADR. It holds one or more parts joined by `; `, as `amends ADR-0042; superseded by ADR-0069`. Each part starts with one of these words:
-
-- `proposed`: not decided yet. Not active.
-- `accepted`, or no `status:` line: decided. Active.
-- `deprecated`: it no longer holds, and nothing takes its place. Not active.
-- `superseded by ADR-NNNN`: a newer ADR replaces it whole. Not active. The newer one's line holds `supersedes ADR-MMMM`.
-- `amends ADR-NNNN` and `amended by ADR-NNNN`: the newer ADR changes part of the older one. Both stay active, and the older one is read with its amendments.
-- `replaces "<part>" in ADR-NNNN`: the newer ADR takes the place of the named part of the older one, whose other parts stay active.
-
-A part that starts with an unknown word counts as active, so nothing is skipped unseen.
+- **Deliberate deviations from the obvious path.** "We're using manual SQL instead of an ORM because X." Anything where a reasonable reader would assume the opposite and "fix" it.
+- **Boundary and scope decisions.** "Other contexts reference a customer by ID only, because Customer data falls under a deletion law." The explicit no-s are as valuable as the yes-s.
+- **A shape or technology whose reason the code cannot show.** "Ordering and Billing communicate via domain events, because Billing is offline for an hour each night." The code shows the events; the ADR holds the reason.
 
 ## Reading the active ADRs
 
 1. No `docs/adr/` folder, or no ADR in it: skip every ADR check and say nothing about it.
-2. Read each `docs/adr/*.md`. An ADR with a part that starts with `proposed`, `deprecated`, or `superseded` is not active; every other ADR is active.
+2. Read each `docs/adr/*.md`. Each file is active, except a legacy file whose `status:` line has a part, split at `; `, that starts with `proposed`, `deprecated`, or `superseded`: skip it.
 3. Keep each active ADR whose decision is about the work: it names a file the work touches, its folder, or the part the file belongs to.
-4. Join each kept ADR with the active ADRs that change part of it, read from both ends: an `amended by` on it, and an `amends` or `replaces` on another ADR that names it. Give the decision as the newest of them leaves it, with the clauses of the older one that still hold; an ADR folded into a kept ADR this way gets no line of its own. An ADR that `supersedes` another stands on its own line, since step 2 dropped the one it replaced.
+4. A legacy `amends`, `amended by`, or `replaces` line links two active ADRs: read the pair as one decision, the newer one winning where they differ, and give it one line.
 
 Done when each kept ADR has one line, `<path>[, <changing path>...] | <the decision in force, one sentence> | <its reason, one sentence>`.
 
 ## Overturning an ADR
 
-The user overturns an ADR; a skill only shows the choice. An overturn is two doc changes, shipped with the work that makes them true:
+The user overturns an ADR; a skill only shows the choice. An overturn is one doc change, shipped with the work that makes it true:
 
-- A new ADR, `docs/adr/<next>-<slug>.md`, whose `status:` line names the old one: `supersedes ADR-NNNN` when it replaces the whole decision, `amends ADR-NNNN` or `replaces "<part>" in ADR-NNNN` when it replaces part.
-- An edit to the old ADR's `status:` line alone: `superseded by ADR-<new>`, `amended by ADR-<new>`, or `deprecated` when no new decision takes its place, with no new ADR then.
+- **The decision changes**: edit the ADR in place, so it states the decision now in force and its reason. The file keeps its name, so links to it hold.
+- **The decision stops applying**: delete the file, and fix each link to it in the same change.
 
-The old ADR's body stays word for word: it is the record of what was decided then and why. An open issue's `## Docs to write` entry overturned before it ships is edited in the issue instead: text that never shipped needs no superseded ADR.
+An edit to a legacy ADR that others amend also takes in the parts of them still in force. What it took in leaves those files, and a file left with nothing is deleted. The task or the plan names each of those files too.
+
+An open issue's `## Docs to write` entry overturned before it ships is edited in the issue.
 
 ## Stages
 
@@ -84,8 +71,8 @@ Each stage reads its own part below, and § Reading the active ADRs with it.
 For a grill and the tickets it files.
 
 - Before the first question, read the active ADRs and the open issues' `## Docs to write` entries about the work, per § Reading the active ADRs.
-- A question whose answer would go against one says so: the ADR, its decision, and its old reason, and asks whether that reason still holds. Keeping it is one option, overturning it another.
-- Overturned: the new ADR's full text and the old ADR's `status:` edit join the settled list, then go under the ticket's `## Docs to write`, one `###` entry each. With no code to follow, they ship in a docs PR.
+- A question whose answer would go against one says so: the ADR, its decision, and its reason, and asks whether that reason still holds. Keeping it is one option, overturning it another.
+- Overturned: the ADR's full new text, or its deletion, joins the settled list, then goes under the ticket's `## Docs to write` as one `###` entry. With no code to follow, it ships in a docs PR that closes an issue holding that entry.
 - A ticket names each active ADR about its area under Context `ADRs:`.
 
 ### Planning
@@ -93,31 +80,30 @@ For a grill and the tickets it files.
 For a plan.
 
 - Read the active ADRs apart from the repo rules, per § Reading the active ADRs, with the `## Docs to write` entries of other open issues in the area.
-- The plan follows each one. Work that goes against an active ADR the issue does not mention, in its text or its `## Docs to write`, is a big fork for the user: keep the ADR and plan around it, or overturn it, asked with the ADR, its decision, and its old reason.
-- An overturn the issue names, or the user picks, is planned per § Overturning an ADR, as `Docs` lines: the new ADR, and the edit to the old ADR's `status:` line.
+- The plan follows each one. Work that goes against an active ADR, with no overturn of it under the issue's `## Docs to write`, is a big fork for the user: keep the ADR and plan around it, or overturn it, asked with the ADR, its decision, and its reason.
+- An overturn under the issue's `## Docs to write`, or one the user picks, is planned per § Overturning an ADR, as one `Docs` line: the edit in place, or the deletion.
 
-**Approval comment.** When the user overturned an ADR in the plan, post one short comment on the linked issue once the plan is approved, so a review of the PR finds the approval in its task. An overturn the issue already named needs none. One line per approved overturn:
+**Approval comment.** When the user overturned an ADR in the plan, post one short comment on the linked issue once the plan is approved, so a review of the PR finds the approval in its task. An overturn already under the issue's `## Docs to write` needs none. One line per approved overturn:
 
 ```bash
 gh issue comment <n> --repo <owner/repo> --body "ADR reversals approved in the plan:
-- ADR-NNNN <title>: <superseded by ADR-<new>, amended by ADR-<new>, or deprecated>; <the user's reason, one clause>"
+- ADR-NNNN <title>: <edited to <the new decision, one clause>, or deleted>; <the user's reason, one clause>"
 ```
 
 The comment fails, as on a network error or a missing permission: print its error line, then `PR review will not see the approval until this comment is posted.`, put the command on the clipboard with `../copy.sh`, the script in the folder above this file, called by its absolute path, and keep the approved plan.
 
 ### Reviewing
 
-For a review of a PR and a check of review findings. Read the active ADRs on `origin/<base>` per § Reading the active ADRs, with the PR's changed files as the work, so a PR that edits an ADR does not grade itself. The task is the linked issue with its comments and its epic, else the PR body. A PR that goes against an active ADR:
+For a review of a PR and a check of review findings. Read the active ADRs on `origin/<base>` per § Reading the active ADRs, with the PR's changed files as the work, so a PR that edits or deletes an ADR does not grade itself. The task is the linked issue with its comments and its epic, else the PR body. Only two things ask for an overturn: an entry under the linked issue's `## Docs to write`, or an approval comment (§ Planning). A PR body never does.
 
-- The task asks for the overturn, and the PR carries it per § Overturning an ADR: the old ADR's `status:` edit, plus the new ADR unless the old one is only `deprecated`. Allowed, no finding.
-- The task asks for it, and the PR lacks the `status:` edit, or the new ADR a new decision needs: a Missing finding on the Scope axis, naming the ADR and what the PR lacks.
-- The task does not ask for it: a Creep finding on the Scope axis, drift from the ADR, quoting its decision.
-
-An edit to an ADR the task did not ask for, and an edit to an old ADR beyond its `status:` line, is Creep too.
+- The task asks for the overturn, and the PR carries the edit or the deletion: allowed, no finding.
+- The task asks for it, and the PR lacks the edit or the deletion: a Missing finding on the Scope axis, naming the ADR and what the PR lacks.
+- The PR goes against an active ADR and the task does not ask for it: a Creep finding on the Scope axis, drift from the ADR, quoting its decision.
+- The PR edits or deletes an ADR and the task does not ask for it: a Creep finding on the Scope axis, naming the ADR.
 
 ### Auditing
 
 For a codebase audit and its helpers.
 
 - An ADR settles a find only while its reason still holds: check the reason against the code as it is now. It holds: no row. It stopped holding: the find is a row, and its reason names the ADR and why its reason no longer holds, so the user can overturn it.
-- An active ADR the code disagrees with is a row whose `choice` is true: fix the code that drifted, or supersede or deprecate the ADR per § Overturning an ADR. Its advice never rewrites the old ADR's body.
+- An active ADR the code disagrees with is a row whose `choice` is true: fix the code that drifted, or edit or delete the ADR per § Overturning an ADR.
