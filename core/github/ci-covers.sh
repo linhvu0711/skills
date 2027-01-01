@@ -19,9 +19,9 @@
 #     line, such as `pull_request: {branches: [main]}`, can skip the PR, so
 #     the Gate runs here.
 #   - the Gate is exactly a run command: the value of a one-line `run:`, or
-#     one line, trimmed, of a `run: |` block. A longer command, a comment, a
-#     line of a folded `run: >` block, or a run line with more on it is not
-#     the Gate.
+#     one line, trimmed, of a `run: |` block. A longer command, any other
+#     comment, a line of a folded `run: >` block, or a run line with more on
+#     it is not the Gate.
 #   - neither the job nor the step of that run line has an `if:` line, and
 #     no job the run's job waits on through `needs:`, at any depth, has one.
 #     A quoted key, as `"if":` or `'if':`, counts like a bare one, for
@@ -29,6 +29,13 @@
 #     Any `if:` counts, `if: always()` too: the script does not read what a
 #     condition means, and an `if:` can skip the run on the PR. A `needs:`
 #     name with no job in the file counts as one that can skip.
+# A job in such a pull_request workflow can also name a Gate it covers in a
+# standalone YAML comment line inside the job, as `# gate: pnpm test` (exact
+# command after `# gate:`, one Gate per line, several markers allowed). That
+# Gate counts whatever the job's or step's `if:`, its `needs:`, shards, or
+# extra flags, since the repo's owner vouches for it. Text in a block scalar
+# (`|` or `>`), outside a job, after other text on a line, or with no command
+# does not count.
 # When it is not sure, the Gate runs here: no workflows folder, a file it
 # cannot read, another CI, a wrapped script.
 #
@@ -75,15 +82,18 @@ function needs(j, v,   m, i, items) {
   m = split(substr(v, 2, length(v) - 2), items, ",")
   for (i = 1; i <= m; i++) need(j, items[i])
 }
-BEGIN { pr = 0; filt = 0; prk = 0; pind = -1; pk = ""; pkind = ""; n = 0; in_on = 0; child = -1; blk = -1; injobs = 0; jind = -1; jk = -1; job = 0
+BEGIN { pr = 0; filt = 0; prk = 0; pind = -1; pk = ""; pkind = ""; n = 0; nm = 0; in_on = 0; child = -1; blk = -1; blk_run = 0; injobs = 0; jind = -1; jk = -1; job = 0
   insteps = 0; sind = -1; step = 0; cur = 0; scol = -1 }
 {
   sub(/\r$/, "")
   line = $0
   if (blk >= 0) {
     if (line ~ /^[ \t]*$/) next
-    if (indent(line) > blk) { runs[++n] = trim(line); rj[n] = job; rs[n] = cur; next }
-    blk = -1
+    if (indent(line) > blk) {
+      if (blk_run) { runs[++n] = trim(line); rj[n] = job; rs[n] = cur }
+      next
+    }
+    blk = -1; blk_run = 0
   }
   if (in_on) {
     if (line ~ /^[ \t]*$/ || line ~ /^[ \t]*#/) next
@@ -119,6 +129,7 @@ BEGIN { pr = 0; filt = 0; prk = 0; pind = -1; pk = ""; pkind = ""; n = 0; in_on 
     in_on = 0
   }
   if (line ~ /^on:/) {
+    injobs = 0; jind = -1; cur = 0
     v = line; sub(/^on:/, "", v); v = trim(nocomment(v))
     if (v == "") { in_on = 1; child = -1 }
     else if (v ~ /^\[.*\]$/) {
@@ -127,7 +138,14 @@ BEGIN { pr = 0; filt = 0; prk = 0; pind = -1; pk = ""; pkind = ""; n = 0; in_on 
     } else if (v == "pull_request") pr = 1
     next
   }
-  if (line ~ /^[ \t]*#/ || line ~ /^[ \t]*$/) next
+  if (line ~ /^[ \t]*$/) next
+  if (line ~ /^[ \t]*#/) {
+    if (injobs && job > 0 && indent(line) > jind && line ~ /^[ \t]*#[ \t]*gate:([ \t]|$)/) {
+      g = line; sub(/^[ \t]*#[ \t]*gate:/, "", g); g = trim(g)
+      if (g != "") marked[++nm] = g
+    }
+    next
+  }
   match(line, /^ *(- +)?/); col = RLENGTH
   t = substr(line, col + 1)
   ind = indent(line); dash = (col > ind); bare = (line ~ /^ *-[ \t]*$/)
@@ -164,10 +182,16 @@ BEGIN { pr = 0; filt = 0; prk = 0; pind = -1; pk = ""; pkind = ""; n = 0; in_on 
       }
     }
   }
-  if (t !~ /^run:([ \t]|$)/) next
-  v = trim(substr(t, 5))
-  if (v ~ /^\|[-+]?$/) blk = col
-  else if (v != "" && v !~ /^>/) { runs[++n] = v; rj[n] = job; rs[n] = cur }
+  if (t ~ /^run:([ \t]|$)/) {
+    v = trim(substr(t, 5))
+    vn = trim(nocomment(v))
+    if (vn ~ /^[|>]([-+]?[1-9]?|[1-9]?[-+]?)$/) { blk = col; blk_run = (vn ~ /^\|/); next }
+    if (v != "" && v !~ /^>/) { runs[++n] = v; rj[n] = job; rs[n] = cur }
+    next
+  }
+  c = index(t, ":")
+  if (c && trim(nocomment(substr(t, c + 1))) ~ /^[|>]([-+]?[1-9]?|[1-9]?[-+]?)$/) { blk = col; blk_run = 0 }
+  else if (dash && trim(nocomment(t)) ~ /^[|>]([-+]?[1-9]?|[1-9]?[-+]?)$/) { blk = ind; blk_run = 0 }
 }
 END {
   if (pr && !filt) print (pkind != "" ? "PR " pkind : "PR")
@@ -186,6 +210,7 @@ END {
     }
   } while (changed)
   for (i = 1; i <= n; i++) if (!skip[rj[i]] && !sif[rs[i]]) print runs[i]
+  for (i = 1; i <= nm; i++) print marked[i]
 }'
 
 tmp="$(mktemp -d)"
