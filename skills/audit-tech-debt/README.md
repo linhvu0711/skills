@@ -6,6 +6,8 @@ Finds what teaches agents bad habits in a repo: bad comments, unused code, copie
 
 Agents in your repo keep copying hacks, calling dead code, and trusting stale comments. A `// temp fix, clean up later` tells the next agent that hacks are fine there, and an unused `formatV1` looks like the way to format a date. Type `/audit-tech-debt` (`$audit-tech-debt` in Codex) to read the whole repo, or add a folder to read less: `/audit-tech-debt src/billing`. It leaves out vendored, generated, and gitignored files.
 
+In T3 Code, typing it moves the chat to the model of this job's tier, [tier 4](../../core/subagents/model-tiers.md), and starts there with no word from you. The chat stays on that model when the job ends. Add `--here`, as in `/audit-tech-debt --here`, to keep the chat's model.
+
 ## What you get
 
 A report page in your browser. Its first line says what "new" means for this run, such as "since the last audit-tech-debt run, 2026-11-01". Then one sentence sums it up: "I found 7 things. I would fix 4. 2 need your choice. 1 is Known: an open ticket covers it."

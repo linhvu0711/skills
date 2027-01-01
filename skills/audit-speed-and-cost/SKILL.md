@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
+First, before you read anything else, follow `../../core/launch/move-chat.md` with the skill `audit-speed-and-cost`, which can move this chat to the job's model. `--here` right after the skill's name keeps the chat's model.
+
 Reading the code only names a **suspect**. A suspect becomes a **problem** when you have put a number on it. You audit the whole project, for the people who wait on it and the owner who pays for it. The output is a report, a grill, and the issues the health flow files.
 
 Words from `CONTEXT.md` § Speed and cost audit: **not measured**, **switch-off test**. ADRs under `docs/adr/`, and the `## Docs to write` text in open issues, are defaults, per `../../core/adr/adrs.md` § Auditing. Facts come from reading, per `../../core/subagents/facts.md`.

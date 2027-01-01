@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
+First, before you read anything else, follow `../../core/launch/move-chat.md` with the skill `audit-tech-debt`, which can move this chat to the job's model. `--here` right after the skill's name keeps the chat's model.
+
 Agents copy what the code shows them. A `// temp fix, clean up later` comment reads as "hacks are fine here", a stale comment reads as truth, an unused function reads as the way to do a job, and a copy or a hack invites one more. This skill finds those, and after the user's go it files a ticket for each fix, and a docs ticket with the comment edits and a rule where one stops the next. It changes no file in the repo: its docs ticket changes comment lines only, and a fix to code is a ticket.
 
 Read `../../core/subagents/facts.md` first: you are the brain, helpers retrieve, short lookups are yours.

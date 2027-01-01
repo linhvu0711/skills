@@ -6,6 +6,8 @@ Times a repo's GitHub Actions runs and reads its merged PRs and workflow files, 
 
 CI takes long enough that you wait on it, a check turns green after a re-run with no change, or you have never looked at what your workflows do. Type `/audit-ci` in the repo. It works on GitHub Actions only; on any other CI it says so and stops. On a repo with no CI yet, it proposes a first one.
 
+In T3 Code, typing it moves the chat to the model of this job's tier, [tier 4](../../core/subagents/model-tiers.md), and starts there with no word from you. The chat stays on that model when the job ends. Add `--here`, as in `/audit-ci --here`, to keep the chat's model.
+
 ## What you get
 
 An HTML report that opens in your browser as a local page. The top says how long a PR waits for its CI, up to the last check it needs to merge, or up to the last job when the repo requires none. It also sets an aim 4x shorter than that p50, shows three times (now, aim, and what the fixes together should reach), and explains what blocks the rest on any miss. A repo already under 1m or with no past PR runs has no aim, and the report says so. Cancelled runs, runs that have not ended or wait for approval, and re-runs stay out of that time. A required check that another app reports is named as not timed.

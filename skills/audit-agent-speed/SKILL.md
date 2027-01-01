@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
+First, before you read anything else, follow `../../core/launch/move-chat.md` with the skill `audit-agent-speed`, which can move this chat to the job's model. `--here` right after the skill's name keeps the chat's model.
+
 You find where agents lost time or ran out of compute, and what would give the most back. The numbers come from scripts over every session log, never from reading transcripts. You change no file in the repo: the output is a report, a grill, and the issues the health flow files.
 
 Words from `CONTEXT.md` § Agent speed: **wait**, **win**, **risk level**. ADRs under `docs/adr/`, and the `## Docs to write` text in open issues, are defaults, per `../../core/adr/adrs.md` § Auditing.

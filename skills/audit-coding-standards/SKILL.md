@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
+First, before you read anything else, follow `../../core/launch/move-chat.md` with the skill `audit-coding-standards`, which can move this chat to the job's model. `--here` right after the skill's name keeps the chat's model.
+
 Agents copy what the code and the rules show them. A rule that names a tool the repo dropped, a job the Standard says nothing about, and code that breaks a rule all teach the next agent the wrong way. This skill finds them, and after the user's go it files tickets, with the Standard in a docs ticket that comes first: `CODING_STANDARDS.md` at the root, with the topic files it links to, per `../../core/coding-standards/standard.md`. A repo with no Standard gets its first one: every check runs against an empty Standard, so every area is a job with no rule.
 
 Read `../../core/subagents/facts.md` first: you are the brain, helpers retrieve, short lookups are yours.

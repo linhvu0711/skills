@@ -6,6 +6,8 @@ Finds code that needs a new design: modules too thin, parts that leak their insi
 
 Agents in your repo copy the shape they see. Five modules that each pass an order on to the next one tell the next agent to add a sixth. Type `/audit-architecture` (`$audit-architecture` in Codex) to read the whole repo, or add a folder to read less: `/audit-architecture src/notify`. It leaves out vendored, generated, and gitignored files.
 
+In T3 Code, typing it moves the chat to the model of this job's tier, [tier 4](../../core/subagents/model-tiers.md), and starts there with no word from you. The chat stays on that model when the job ends. Add `--here`, as in `/audit-architecture --here`, to keep the chat's model.
+
 ## What you get
 
 A report page in your browser. Its first line says what "new" means for this run, such as "since the last audit-architecture run, 2026-11-01". Then one sentence sums it up: "I found 3 things. I would fix 1. 1 needs your choice. 1 is Known: an open ticket covers it."
