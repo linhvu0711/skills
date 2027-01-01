@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Speed and cost</title>
+<style>
+  /* THEME */
+  .wrap { max-width: 860px; margin: 0 auto; }
+  header { padding: 28px 0 4px; }
+  h1 { font-size: 24px; line-height: 1.3; letter-spacing: -.01em; margin: 0; }
+  .meta { color: var(--muted); font-size: 13.5px; margin: 4px 0 0; }
+  .warn { background: var(--warn-soft); color: var(--warn); border-radius: var(--radius); padding: 8px 14px; margin: 14px 0 0; }
+  .part { font-size: 15px; margin: 20px 0 8px; }
+  .lines { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .line, .problem, .box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .line { padding: 12px 16px; font-size: 13px; }
+  .line span { color: var(--muted); }
+  .line b { display: block; font-size: 16px; line-height: 1.35; font-weight: 600; margin: 2px 0 4px; }
+  .stop { margin: 14px 0 18px; }
+  .problem { padding: 16px 20px; margin: 0 0 14px; }
+  .head { display: flex; gap: 8px; align-items: baseline; }
+  .head h2 { font-size: 16.5px; line-height: 1.35; margin: 0; flex: 1; }
+  .head h2 span { color: var(--muted); font-weight: 500; margin-right: 8px; }
+  .chip { border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--soft); color: var(--accent); }
+  .chip.low { background: var(--ok-soft); color: var(--ok); }
+  .chip.medium { background: var(--warn-soft); color: var(--warn); }
+  .chip.high { background: var(--bad-soft); color: var(--bad); }
+  .numbers { background: var(--neutral-soft); border-radius: 6px; list-style: none; padding: 8px 12px; margin: 10px 0 12px; }
+  .numbers li { margin: 2px 0; }
+  .numbers small { display: block; color: var(--muted); font-size: 12.5px; }
+  dl { display: grid; grid-template-columns: 92px 1fr; gap: 5px 12px; margin: 0; font-size: 14px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  dd.places { font-family: var(--mono); font-size: 12.5px; line-height: 1.7; }
+  dd.choose { font-weight: 600; }
+  .box { padding: 12px 20px; margin: 0 0 14px; }
+  .box h2 { font-size: 15px; margin: 0 0 6px; }
+  .box ul { margin: 0; padding-left: 18px; font-size: 14px; }
+  .box li { margin: 3px 0; overflow-wrap: anywhere; }
+  @media (max-width: 620px) { .lines { grid-template-columns: 1fr; } .head { flex-wrap: wrap; } .head h2 { flex-basis: 100%; } dl { grid-template-columns: 1fr; gap: 1px; } dd { margin-bottom: 6px; } }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+const DATA = {};
+</script>
+
+<script>
+(function () {
+  'use strict';
+  const el = (tag, className, ...kids) => {
+    const e = document.createElement(tag);
+    if (className) e.className = className;
+    e.append(...kids.flat().filter((kid) => kid != null));
+    return e;
+  };
+  const count = (n) => n.toLocaleString('en-US');
+  const ms = (n) => count(n) + ' ms';
+  const money = (n) => count(n) + ' ' + DATA.currency;
+  const spread = (side) => count(side.low) + ' to ' + ms(side.high);
+
+  // One entry per number of a problem: [what it shows, the detail under it].
+  const numbers = (p) => [
+    ...(p.wait || []).map((t) => [
+      t.case + ': ' + ms(t.before.median) + ' → ' + ms(t.off.median) + ' with the slow part off',
+      'The most a fix can save. Spread ' + spread(t.before) + ', then ' + spread(t.off) + '. ' + count(t.uses_month) + ' uses a month.']),
+    ...(p.money ? [[money(p.money.before) + ' → ' + money(p.money.after) + ' a month', p.money.sum]] : []),
+    ...(p.limit ? [[p.limit.name + ': ' + p.limit.before + '% → ' + p.limit.after + '% of the limit', null]] : []),
+  ];
+  const row = (name, className, ...value) => [el('dt', '', name), el('dd', className, ...value)];
+  const card = (p) => el('article', 'problem',
+    el('div', 'head', el('h2', '', el('span', '', p.id), p.title),
+      el('span', 'chip', p.mark === 'both' ? 'wait and money' : p.mark), el('span', 'chip ' + p.risk, p.risk + ' risk')),
+    el('ul', 'numbers', numbers(p).map(([shown, detail]) => el('li', '', shown, detail && el('small', '', detail)))),
+    el('dl', '',
+      row('Where', 'places', p.places.map((place) => el('div', '', place))),
+      row('Cause', '', p.cause),
+      row('Fix', '', p.fix),
+      row('Target', '', p.target),
+      row('Measured', '', p.method),
+      p.verdict === 'known' ? row('Open issue', '', p.known) : [],
+      p.verdict === 'ticket' && p.ask ? row('You choose', 'choose', p.ask) : []));
+  const box = (title, lines) => lines.length ? el('section', 'box', el('h2', '', title), el('ul', '', lines.map((line) => el('li', '', line)))) : null;
+  const line = (question, value, why) => el('div', 'line', el('span', '', question), el('b', '', value), why);
+
+  const L = DATA.lines;
+  const big = DATA.problems.filter((p) => p.verdict !== 'small');
+  const small = DATA.problems.filter((p) => p.verdict === 'small');
+  const stop = {
+    dry: 'Round ' + DATA.rounds + ' found nothing new.',
+    cap: 'The search stopped at its cap of three rounds, and round three still found new problems.',
+  }[DATA.stopped];
+  const title = 'Speed and cost: ' + DATA.repo;
+  document.title = title;
+  document.getElementById('app').append(...[
+    el('header', '', el('h1', '', title), el('p', 'meta', DATA.kind + ' · ' + DATA.commit + ' · ' + DATA.date)),
+    DATA.local ? el('p', 'warn', 'The app did not start here, so every number comes from the providers. ' + DATA.local) : null,
+    el('h2', 'part', 'What counts here'),
+    el('div', 'lines',
+      line('Would the person waiting notice?', ms(L.wait.ms) + ' saved, ' + count(L.wait.uses_month) + ' times a month', L.wait.why),
+      line('Would the bill drop enough?', money(L.money.month) + ' a month', L.money.why),
+      line('Is a limit close?', L.limit.percent + '% used, and the fix takes off ' + L.limit.drop + ' points', L.limit.why)),
+    stop ? el('p', 'stop', stop) : null,
+    big.some((p) => p.verdict === 'ticket') ? null : el('p', 'stop', 'No problem is worth a ticket.'),
+    ...big.map(card),
+    box('Too small for a ticket', small.map((p) => p.id + ' ' + p.title + ' · ' + p.places[0] + ' · ' + numbers(p).map((n) => n[0]).join(' · '))),
+    box('Not measured', DATA.not_measured.map((s) => s.what + '. Needs ' + s.needs + '.')),
+    box('Providers', DATA.providers.map((p) => p.name + ': ' + p.read)),
+  ].filter(Boolean));
+})();
+</script>
+</body>
+</html>
