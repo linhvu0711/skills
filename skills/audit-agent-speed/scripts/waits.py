@@ -56,7 +56,7 @@ WINDOW_DAYS = 30
 LONG = 10  # seconds; a shorter command slows nobody down for long
 TOP_COMMANDS, TOP_REPEATS, EXAMPLES, COMMAND_CHARS = 40, 20, 3, 300
 LIMITS = {
-    "memory": re.compile(r"exit(?:ed)?(?: with)? code 137|OOMKilled|out of memory|cannot allocate memory", re.I),
+    "memory": re.compile(r"exit(?:ed)?(?: with)?[ _]code\"?:? ?137\b|OOMKilled|out of memory|cannot allocate memory", re.I),
     "disk": re.compile(r"ENOSPC|EDQUOT|no space left on device|disk quota exceeded", re.I),
     "processes": re.compile(r"EMFILE|too many open files|resource temporarily unavailable", re.I),
 }

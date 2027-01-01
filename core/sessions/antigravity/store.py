@@ -37,7 +37,7 @@ class Unreadable(Exception):
 class Call(NamedTuple):
     """One tool call: its name and args, when it ran in epoch seconds (0.0
     where the chat holds no time), and, for a shell command, the folder it ran
-    in and the output of one that failed."""
+    in and, of one that failed, the exit code and the output."""
 
     name: str
     args: dict
@@ -124,10 +124,11 @@ def _call(meta: dict[int, list], payload: dict[int, list]) -> Call | None:
     ran = payload
     for num in (140, 2, 3, 10, 3):
         ran = _message(_first(ran, num))
+    code = _first(ran, 3, 0)
     return Call(name=_first(call, 2).decode("utf-8", "replace"), args=_args(_first(call, 3)),
                 start=_seconds(_first(meta, 6)), end=_seconds(_first(meta, 8)),
                 folder=_first(ran, 2).decode("utf-8", "replace"),
-                error=_first(ran, 4).decode("utf-8", "replace") if _first(ran, 3, 0) else "")
+                error=f'exit code {code}\n{_first(ran, 4).decode("utf-8", "replace")}' if code else "")
 
 
 def _prompt(text: str) -> str:
