@@ -2,7 +2,7 @@
 
 Paths in this file are relative to its own folder, after links are followed. Before you run or read one, put that folder's absolute path in front of it.
 
-What a codebase-health skill does after its report, in five steps: grill, gap check, change list, file, links. A health run changes no file in the repo it reads: every change it settles goes into an issue, and `/ship` builds it. The six skills are `audit-architecture`, `audit-coding-standards`, `audit-tech-debt`, `audit-ci`, `audit-agent-sessions`, and `audit-agent-files`. Edits a run leaves in the checkout never reach a PR.
+What a codebase-health skill does after its report, in five steps: grill, gap check, change list, file, links. A health run changes no file in the repo it reads: every change it settles goes into an issue, and `/ship` builds it. The seven skills are `audit-architecture`, `audit-coding-standards`, `audit-tech-debt`, `audit-ci`, `audit-agent-sessions`, `audit-agent-files`, and `audit-agent-speed`. Edits a run leaves in the checkout never reach a PR.
 
 Every issue a health run files is clear enough to build: a find whose fix stays unclear is settled in the grill or dropped.
 
@@ -21,7 +21,7 @@ The user stops the run at any step before the go of step 3: say `Stopped: nothin
 
 ## 1. Grill
 
-Sort the finds into decisions. A find that is not a choice gets no question: its advice is its answer. A known find gets no question. Finds that one answer settles, such as three `TODO` comments that wait on the same fix, are one decision. A big find, or a find alone, is one decision.
+Sort the finds into decisions. A find that is not a choice gets no question: its advice is its answer. A known find gets no question, unless the skill marks it as always asked. Finds that one answer settles, such as three `TODO` comments that wait on the same fix, are one decision. A big find, or a find alone, is one decision.
 
 No decision is open: go to step 2.
 
@@ -116,6 +116,6 @@ Done when every ticket and comment of the list has its line.
 After every ticket of the list exists:
 
 - Each ticket that holds a doc line with a link, the docs ticket and any code ticket: put in each find's number, so `#<ticket of R4>` reads `#125`. Write the new body to a file and run `gh issue edit <n> --repo <repo> --body-file <file>`.
-- The skill's Run table line, per `run.md` § Run table, outside the repo, only for a skill that reads its span from that table. `audit-ci` and `audit-agent-sessions` do not, so they add none.
+- The skill's Run table line, per `run.md` § Run table, outside the repo, only for a skill that reads its span from that table. `audit-ci`, `audit-agent-sessions`, and `audit-agent-speed` do not, so they add none.
 
 Done when no issue of the run holds `#<ticket of`, and the Run table has its line when the skill adds one.

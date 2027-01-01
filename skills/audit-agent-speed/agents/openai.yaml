@@ -1,0 +1,6 @@
+interface:
+  display_name: "Audit Agent Speed"
+  short_description: "Time what past sessions waited on, measure the worst commands, report the biggest wins, grill, and file the fixes"
+  default_prompt: "$audit-agent-speed"
+policy:
+  allow_implicit_invocation: false

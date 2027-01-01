@@ -417,6 +417,20 @@ _Avoid_: regression, bug (too broad)
 The scripts in `core/sessions/<harness>/` that find, extract, and read the uses and the waits of one harness's sessions: the files a session read, the shell commands it ran, the skills it ran, and how long each tool call took. `core/sessions/find_all.py` runs every adapter's find in one call, and `skills/audit-agent-files/scripts/read_count.py` counts the uses, and `skills/audit-agent-speed/scripts/waits.py` adds up the waits.
 _Avoid_: translator, parser
 
+## Agent speed
+
+**Wait**:
+The time from a tool call to its result in a session log. It is an upper limit on how long the command ran, since a fast call can sit behind a slow one sent in the same message. audit-agent-speed picks commands by it, then runs them again to measure them.
+_Avoid_: duration, latency, run time
+
+**Win**:
+What a speed fix gives back: hours of wait over the days read, or GB of memory or disk.
+_Avoid_: saving, speedup, gain
+
+**Risk level**:
+What a speed fix could break. Low gives the same result, only faster. Medium changes how agents or tools work. High could let a bug through, such as running fewer tests, and the user is always asked.
+_Avoid_: severity, stakes (that rates a ticket)
+
 ## File sweep
 
 **File sweep**:

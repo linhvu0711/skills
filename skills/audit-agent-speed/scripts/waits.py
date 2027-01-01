@@ -16,11 +16,12 @@ its result in the log, the most its command can have run.
   by side in one log counted once, added up over the logs.
 - "tools": per tool, "count", "total_s", "median_s", and "slowest_s".
 - "commands": per program a shell command ran, as programs.py names it, the
-  same numbers with "sessions" and the three slowest as "examples". "alone",
-  "quiet", and "busy" are each a "count" and a "median_s": the calls that
-  overlapped no other call in their log, the calls with no long command of
-  another agent at the same time, and the calls with one over half their time.
-  The 40 with the most wait are here; "more_commands" counts the rest.
+  same numbers with "sessions" and the three slowest as "examples", each with
+  "at", its local start time. "alone", "quiet", and "busy" are each a "count"
+  and a "median_s": the calls that overlapped no other call in their log, the
+  calls with no long command of another agent at the same time, and the calls
+  with one over half their time. The 40 with the most wait are here;
+  "more_commands" counts the rest.
 - "repeats": the commands one session ran again in one folder, by "again_s",
   the wait of every run after a session's first. 20 at most.
 - "limits": per "kind", memory, disk, or processes, the failed calls whose
@@ -155,7 +156,8 @@ def part(seconds: list[float]) -> dict:
 
 
 def example(call: Call, log: str) -> dict:
-    return {"command": call.command[:COMMAND_CHARS], "folder": call.folder, "seconds": round(call.seconds, 1), "log": log}
+    return {"command": call.command[:COMMAND_CHARS], "folder": call.folder, "at": dt.datetime.fromtimestamp(call.start).isoformat(" ", "seconds"),
+            "seconds": round(call.seconds, 1), "log": log}
 
 
 def report(by_log: dict[str, list[Call]], session: dict[str, str], everyone: dict[str, list[Call]]) -> dict:
