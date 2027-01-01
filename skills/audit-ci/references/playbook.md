@@ -14,6 +14,8 @@ Every fix the report proposes keeps these three. A fix that breaks one is no fix
 
 A **run part** is a job's waiting, setup, or work time. A **target** is the time a run part, or the whole PR result, should reach after the fix. Propose it from the measured p50 and p95 and the stack, with the reason in one line, as `setup 1m50s → 20s: the packages come from a cache`. Pick what the stack can reach on this repo; a native build or a large test suite gets a target it can meet.
 
+The **aim** is a PR result 4x shorter than today's p50, as `6m16s → 1m34s`. It covers the whole PR result, never a single fix: each fix keeps its own measured target so its issue can close. The aim never bends the three rules above. There is no aim when the PR result p50 is already under 1m, or when the repo has no past PR runs to measure (the first-CI path too); the report says which.
+
 A **time limit** is the run time past which a job fails. Every job gets one, from its own runs: just above its slowest normal run, as `tests: p95 38s, slowest 44s, limit 1m`. It goes in the job as `timeout-minutes`, which takes whole minutes, so round up. The limit catches a real break, such as a lost cache, while a busy machine still passes.
 
 ## Find kinds

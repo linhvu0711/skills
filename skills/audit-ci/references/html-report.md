@@ -8,7 +8,7 @@ Follow `../../core/page/open.md`, with `<dir>` `$HOME/.agents/artifacts/ci` and 
 
 ## Header
 
-Repo name, the runs read (`112 runs of 3 workflows, at most 50 each`, `from` to `to`), the date, and the PR result at p50 and p95 with where it stops: `to the last required check: Check`, or `no required check: to the last job`. A line under it names each required check in `untimed` as not timed, and says when the stack tips were not checked on the web, when the rulesets or the classic branch rules were not read in full, or when there is no run history.
+Repo name, the runs read (`112 runs of 3 workflows, at most 50 each`, `from` to `to`), the date, and the PR result at p50 and p95 with where it stops: `to the last required check: Check`, or `no required check: to the last job`. The line under it shows three times: the PR result now, the aim, and what the fixes together should reach (as `Now 6m16s · Aim 1m34s · After fixes ~2m10s`); on any miss it says how far short and what blocks the rest, with proof. When there is no aim, that line says why (`already under 1m`, `no past PR runs`, or `first CI`). A note line under it names each required check in `untimed` as not timed, and says when the stack tips were not checked on the web, when the rulesets or the classic branch rules were not read in full, or when there is no run history.
 
 ## Timing table
 
