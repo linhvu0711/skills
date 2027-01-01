@@ -21,12 +21,12 @@ wa_claude() {
   done
 }
 
-# wa_codex_call <id> <call id> <start> <end> <js> <output>: one exec call of a
-# Codex rollout, and its output.
+# wa_codex_call <id> <call id> <start> <end> <tool> <input> <output>: one call
+# of a Codex rollout, and its output. Codex logs exec as a custom tool.
 wa_codex_call() {
   local f; f="$(codex_log "$1")"
-  jq -nc --arg id "$2" --arg at "$(wa_at "$3" iso)" --arg js "$5" '{type: "response_item", timestamp: $at, payload: {type: "custom_tool_call", name: "exec", call_id: $id, input: $js}}' >> "$f"
-  jq -nc --arg id "$2" --arg at "$(wa_at "$4" iso)" --arg o "$6" '{type: "response_item", timestamp: $at, payload: {type: "custom_tool_call_output", call_id: $id, output: $o}}' >> "$f"
+  jq -nc --arg id "$2" --arg at "$(wa_at "$3" iso)" --arg t "$5" --arg in "$6" '{type: "response_item", timestamp: $at, payload: ({name: $t, call_id: $id} + if $t == "exec" then {type: "custom_tool_call", input: $in} else {type: "function_call", arguments: $in} end)}' >> "$f"
+  jq -nc --arg id "$2" --arg at "$(wa_at "$4" iso)" --arg o "$7" '{type: "response_item", timestamp: $at, payload: {type: "custom_tool_call_output", call_id: $id, output: $o}}' >> "$f"
 }
 
 t_wa_each_harness() {
@@ -34,14 +34,17 @@ t_wa_each_harness() {
   temp_folder; export HOME="$T/home"
   wa_claude s1 "pnpm build" 30 1
   codex_chat c1 /p/app "build it"
-  wa_codex_call c1 k1 0 10 'const r = await tools.exec_command({cmd:"pnpm build",workdir:"/p/app"}); text(r);' '{"session_id":7,"output":"building"}'
-  wa_codex_call c1 k2 15 35 'const r = await tools.write_stdin({session_id:7,chars:"",yield_time_ms:20000}); text(r);' '{"exit_code":0,"output":"done"}'
+  wa_codex_call c1 k1 0 10 exec 'const r = await tools.exec_command({cmd:"pnpm build",workdir:"/p/app"}); text(r);' '{"session_id":7,"output":"building"}'
+  wa_codex_call c1 k2 15 35 exec 'const r = await tools.write_stdin({session_id:7,chars:"",yield_time_ms:20000}); text(r);' '{"exit_code":0,"output":"done"}'
+  codex_chat c2 /p/app "build it"
+  wa_codex_call c2 k1 0 10 exec 'const r = await tools.exec_command({cmd:"pnpm build",workdir:"/p/app"}); text(r);' $'Script running with cell ID 3\nWall time 10.0 seconds\nOutput:\n'
+  wa_codex_call c2 k2 15 35 wait '{"cell_id":"3","yield_time_ms":20000}' $'Script completed\nWall time 20.0 seconds\nOutput:\ndone'
   agy_chat "$HOME/.gemini/antigravity-cli/conversations/a1.db" /p/app "build it" "done"
   agy_call "$HOME/.gemini/antigravity-cli/conversations/a1.db" run_command '{"CommandLine":"pnpm build"}' "$(wa_at 0)" "$(wa_at 30)"
   # When
   run python3 "$WA" --root /p/app
   # Then
-  eq build "0 3 90 30 30" "$code $(jq -r '.commands[] | select(.command == "pnpm build") | [.count, .total_s, .median_s, .slowest_s] | map(round) | join(" ")' <<<"$out")"
+  eq build "0 4 120 30 30" "$code $(jq -r '.commands[] | select(.command == "pnpm build") | [.count, .total_s, .median_s, .slowest_s] | map(round) | join(" ")' <<<"$out")"
 }
 
 t_wa_side_by_side_once() {

@@ -82,13 +82,16 @@ def shell_command(call: Call, cwd: str) -> tuple[str, str] | None:
     return (command, args.get("workdir") or cwd) if isinstance(command, str) and command else None
 
 
-def polled_session(call: Call) -> str | None:
-    """The session_id of a write_stdin that types nothing: a look at a command
-    that still runs."""
-    if call.name != "write_stdin" or (call.args or {}).get("chars"):
-        return None
-    found = SESSION_ID.search(call.text or "")
-    return found and found[1]
+def looks_at(call: Call) -> str | None:
+    """What a call waits on, a command or an `exec` that still runs, as
+    `session <id>` for a write_stdin that types nothing and `cell <id>` for a
+    wait. None for any other call."""
+    args = call.args or {}
+    if call.name == "wait" and "cell_id" in args:
+        return f"cell {args['cell_id']}"
+    if call.name == "write_stdin" and not args.get("chars") and (found := SESSION_ID.search(call.text or "")):
+        return f"session {found[1]}"
+    return None
 
 
 def _js_object(text: str) -> dict:

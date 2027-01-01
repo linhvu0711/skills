@@ -8,9 +8,10 @@ that names `$<skill>` runs that skill.
 
 Each line has its time: a call line starts its calls, and the output line with
 its call_id ends them, so each call an `exec` wraps gets the whole span. Codex
-hands back a command that still runs with a session_id and no exit code, then
-looks at it again with write_stdin. Each look is one more span of the same
-Wait, when the command was alone in its call, so the session_id is its own.
+hands back what still runs, then looks at it again: a command by its
+session_id, with write_stdin, and a whole `exec` by its cell ID, with wait.
+Each look is one more span of the same Waits. A session_id counts only when the
+command was alone in its call, so it can be no other's.
 """
 
 import os
@@ -28,6 +29,7 @@ markers = lib.load("codex_markers", os.path.join(here, "markers.py"))
 
 SKILL = re.compile(r"(?<![\w$])\$([a-z0-9][a-z0-9-]*)")
 RUNNING = re.compile(r'"session_id":\s*(\d+)|session ID (\d+)')
+CELL = re.compile(r"Script running with cell ID (\S+)")
 EXIT = re.compile(r'"exit_code":\s*(-?\d+)|exited with code (-?\d+)')
 
 
@@ -65,12 +67,14 @@ def waits(path: str) -> list[lib.Wait]:
         at = lib.epoch(when)
         if calls := call_reader.calls(p):
             started[p.get("call_id")] = at, [
-                running.get(call_reader.polled_session(c)) or lib.Wait(c.name, *(call_reader.shell_command(c, cwd) or ("", "")), [])
-                for c in calls]
+                wait for c in calls
+                for wait in running.get(call_reader.looks_at(c)) or [lib.Wait(c.name, *(call_reader.shell_command(c, cwd) or ("", "")), [])]]
         elif p.get("type") in ("function_call_output", "custom_tool_call_output") and p.get("call_id") in started:
             start, ended = started.pop(p["call_id"])
             text, failed = extract_session.clean_output(p.get("output"))
             session, code = RUNNING.search(text), EXIT.search(text)
+            # clean_output takes off the head line that names the cell.
+            cell = CELL.match(chat_log.text_of(p.get("output")))
             for wait in ended:
                 if not wait.spans:
                     out.append(wait)
@@ -78,5 +82,7 @@ def waits(path: str) -> list[lib.Wait]:
                 if failed or code and (code[1] or code[2]) != "0":
                     wait.error = text
             if session and not code and len(ended) == 1 and ended[0].command:
-                running[session[1] or session[2]] = ended[0]
+                running[f"session {session[1] or session[2]}"] = ended
+            if cell:
+                running[f"cell {cell[1]}"] = ended
     return out

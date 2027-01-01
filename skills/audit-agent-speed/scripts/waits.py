@@ -3,7 +3,8 @@
 
 Every installed harness's sessions in the scope are read through its adapter's
 waits(path), with their helper agents' logs. A wait is the time from a call to
-its result in the log, the most its command can have run.
+its result in the log, the most its command can have run. A command
+run in the background counts only until the harness hands it back.
 
     waits.py --root R... | --all-projects  [--since D] [--until D]
 
