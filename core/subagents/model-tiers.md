@@ -1,6 +1,6 @@
 # Model tiers
 
-Each subagent's file names a tier, 1 to 4, and a checker line, yes or no. Each main job, `/grill`, `/triage`, `/ship`, `/ready-pr`, and `/complete-task`, has a tier too. The tables below give the model it runs on. `core/subagents/agents.sh` reads the fenced tables and the small-ship switch; change a model or an order here, in one cell.
+Each subagent's file names a tier, 1 to 4, and a checker line, yes or no. Each main job, `/grill`, `/triage`, `/ship`, `/ready-pr`, and `/complete-task`, and each audit skill, `/audit-<name>`, has a tier too. The tables below give the model it runs on. `core/subagents/agents.sh` reads the fenced tables and the small-ship switch; change a model or an order here, in one cell.
 
 ## Tiers
 
@@ -30,6 +30,7 @@ Example job: "Is this the right shape for code that does not exist yet?"
 - Go up one tier when a miss is silent (the report just looks clean) or costly (it ships a bug).
 - Go down one tier when a later step catches the mistake, or when the job runs many times per skill run.
 - Checker: yes when the subagent judges work the main agent's model family made: a plan, the grill's decisions, a PR. Checker: no when it judges outside things: the codebase, a log, CI output.
+- A skill gets a tier only when it is a long job that needs judgment and the user usually starts a new chat with it. Every other skill runs on the chat's model.
 - A new subagent: ask the user for its tier and checker line, with your pick and its reason.
 
 ## Tier models

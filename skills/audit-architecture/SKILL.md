@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
+First, before you read anything else, follow `../../core/launch/move-chat.md` with the skill `audit-architecture`, which can move this chat to the job's model. `--here` right after the skill's name keeps the chat's model.
+
 Agents copy the design they read. A module that only passes calls on reads as "add one more layer here", and a caller that reaches into another part's cache reads as "reach in". This skill finds the code that needs a new design, files a ticket for each redesign after the user's go, and files an ADR for each design that stays on purpose. It changes no file in the repo.
 
 Read `../../core/design/codebase-design.md` first. Use its terms exactly, in every brief, every card, and every sentence to the user. Domain nouns come from `CONTEXT.md`: "the Order intake module", never "the FooBarHandler" and never "the Order service".

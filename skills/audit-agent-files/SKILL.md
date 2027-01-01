@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
+First, before you read anything else, follow `../../core/launch/move-chat.md` with the skill `audit-agent-files`, which can move this chat to the job's model. `--here` right after the skill's name keeps the chat's model.
+
 Every line of an agent file costs attention on each run that loads it. A line that only repeats the code goes stale, a rule a program could check is a rule the agent can miss, and a file no session opens is read by no one. This skill sweeps the agent files of one repo, puts each line in one of three groups (it repeats the code, a program owns it, or it needs judgment), and shows each file no session opened. After the user's go it files a ticket for each fix. It changes no text: each fix is a ticket.
 
 Read `../../core/subagents/facts.md` first: you are the brain, helpers retrieve, short lookups are yours. Read `../../core/adr/adrs.md` § When to offer an ADR, § Reading the active ADRs, and § Auditing too: they give the bar an ADR has to pass, which ADRs are active, and how a row about one reads.

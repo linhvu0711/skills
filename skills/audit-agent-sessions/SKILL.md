@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
+First, before you read anything else, follow `../../core/launch/move-chat.md` with the skill `audit-agent-sessions`, which can move this chat to the job's model. `--here` right after the skill's name keeps the chat's model.
+
 The user asked for a **retrospective**. You suggest changes to the repo's agent **environment** (checks, pointers, standards, skills, steering files, tools) so future runs go better for everyone on the team. Every finding comes from the record (session transcripts and GitHub), and the grill and the change list settle what becomes an issue. You change no file in the repo, code included: an ADR the grill settled rides on a ticket of its home, or on a docs ticket there when no ticket carries it.
 
 Words from `CONTEXT.md` § Retro: **evidence list**, **pattern**, **one-time problem**, **repeated correction**, **repeated manual work**, **worth sharing**, **setup map**, **touched PR**, **session adapter**.

@@ -6,6 +6,8 @@ Times what your agents waited on in past sessions, runs the worst commands again
 
 Your agents feel slow, your machine runs hot with a few of them at work, or commands fail because a disk is full. Type `/audit-agent-speed` in the repo. It reads the last 30 days of that project's sessions in Claude Code, Codex, and Antigravity. Name another span, such as `last 2 weeks`, or add `all projects`.
 
+In T3 Code, typing it moves the chat to the model of this job's tier, [tier 4](../../core/subagents/model-tiers.md), and starts there with no word from you. The chat stays on that model when the job ends. Add `--here`, as in `/audit-agent-speed --here`, to keep the chat's model.
+
 ## What you get
 
 An HTML report that opens in your browser as a local page. The top says how many hours agents waited, how many things there are to fix, and whether the main problem is waiting or compute. Each find is a card with its win in hours or GB, its risk, the cause, the measured time, and the fix. The biggest win comes first.

@@ -6,6 +6,8 @@ Finds what makes your app's users wait and what your code makes you pay for. It 
 
 Your app feels slow, your hosting bill went up, or nobody has looked at either since launch. Type `/audit-speed-and-cost` in the repo. It takes no argument, since it audits the whole project.
 
+In T3 Code, typing it moves the chat to the model of this job's tier, [tier 4](../../core/subagents/model-tiers.md), and starts there with no word from you. The chat stays on that model when the job ends. Add `--here`, as in `/audit-speed-and-cost --here`, to keep the chat's model.
+
 ## What you get
 
 First it names the services your project runs on, such as Vercel or Neon, and says which ones it can read. For each login it lacks it gives you the command, and you log in or say skip. It only reads usage, limits, and bills there. It changes nothing on them, and it sends no test request to your live app.

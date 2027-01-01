@@ -6,6 +6,8 @@ Sweeps a repo's agent files line by line and shows which lines to cut, which a p
 
 Your `AGENTS.md`, rules, skills, and docs keep growing, and you want to know what to cut. Type `/audit-agent-files` (`$audit-agent-files` in Codex) in the repo. It counts reads over the last 30 days; name another window any way you like: `/audit-agent-files last 60 days`. Add `check globals too` and it also sweeps the repo your global skills and rules link to, with its own report and its own tickets there: `/audit-agent-files check globals too`.
 
+In T3 Code, typing it moves the chat to the model of this job's tier, [tier 4](../../core/subagents/model-tiers.md), and starts there with no word from you. The chat stays on that model when the job ends. Add `--here`, as in `/audit-agent-files --here`, to keep the chat's model.
+
 ## What you get
 
 A report page in your browser with four kinds of row:

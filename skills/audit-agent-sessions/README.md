@@ -8,6 +8,8 @@ A session felt harder than it should have, the same kind of trouble keeps coming
 
 To look back over a [ship-set](../ship-set/) run, type `/audit-agent-sessions run <run folder>`. Each run has its own folder under `~/.config/ship-runs/<owner>-<repo>/`, named by its start time. A run's issues can live in more than one repo; retro reads each issue from its own repo. It reads an issue by itself when no PR it could read closes it.
 
+In T3 Code, typing it moves the chat to the model of this job's tier, [tier 4](../../core/subagents/model-tiers.md), and starts there with no word from you. The chat stays on that model when the job ends. Add `--here`, as in `/audit-agent-sessions --here`, to keep the chat's model.
+
 ## What you get
 
 audit-agent-sessions first finds the sessions of every harness (the tools that run the agent: Claude Code, Codex, or Antigravity) for this repo, in one call to the core's `find_all.py`. Each harness it can read has an adapter in [`sessions/`](../../core/sessions/); a harness with data and no adapter is named in the report as `found <harness> sessions, cannot read them yet`, never skipped silently. It also lists the PRs and issues in the window that no session names. A PR a session worked on is left out, since the session already holds its reviews and fixes.
