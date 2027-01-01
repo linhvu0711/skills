@@ -4,6 +4,8 @@ What `audit-coding-standards` runs to learn how code is written in a repo: where
 
 The **Standard** is `CODING_STANDARDS.md` at the repo root, with the `docs/standards/<topic>.md` files it links to. **Scattered rules** are rules about code that live anywhere else.
 
+Contents: § Find the rules, § Size the repo, § Areas, § Check the rules, § Two ways, § Old API use, § Tests that caught a bug, § Folders that break most, § Secrets.
+
 ## Find the rules
 
 Search the repo for every file that carries code rules. Fixed list, always checked:
@@ -57,6 +59,35 @@ Done when every job in the returns is a row, or a job with one way and no own co
 Each `old` line of the research's returns is an API a source read on this run marks old. Only an API old from the installed version or before counts. Search the files in scope for its name with `rg -n -w`. A hit is a use when the line calls, imports, extends, or sets the API; a hit in a comment, a string, or a same-named thing of another package is not. An import that gives it another name, as `render as renderLegacy`, adds a search for that name in its file. Each API with a use is a row. Two cases leave it not checked: no web access, where the research read no source, and a stack part the research skipped as not due (`research.md` § Re-check).
 
 Done when every `old` line is searched, and each case not checked is named with why.
+
+## Tests that caught a bug
+
+For each place whose fix deletes a test, as one that breaks test rule 1, Worth a test, or repeats another test. No such place: skip this check, so it reads no CI log.
+
+A **catch** is a test that failed in the repo's CI and passed again once a commit fixed the code it runs. It shows that the break the test guards happens.
+
+1. **Failed runs.** List those of the last 30 days, and save each one's failed steps, four runs at a time:
+
+   ```bash
+   gh run list --status failure --created ">=<date>" -L 1000 --json databaseId,workflowDatabaseId,headBranch,headSha,createdAt,url
+   gh run view <databaseId> --log-failed > <tmp>/<databaseId>.log
+   ```
+
+2. **Hits.** Search the logs for each test's name. A hit is a line that says the test failed: a log also names the tests that passed.
+3. **The fix.** For each hit, find the next green run of the same workflow on the same branch, and compare the two commits:
+
+   ```bash
+   gh run list --workflow <workflowDatabaseId> --branch <headBranch> --status success --created ">=<createdAt>" -L 1000 --json headSha,createdAt --jq 'sort_by(.createdAt)[0].headSha'
+   gh api "repos/<owner/repo>/compare/<failed headSha>...<green headSha>" --jq '.status, (.files[] | .filename, .patch)'
+   ```
+
+   It is a catch when the status is `ahead`, the diff changes code the test runs in a way that fixes the failure, and the test's own lines stay as they were. Any other answer proves nothing, as no green run, `identical` for a flaky test, or `diverged` for a rebased branch, whose diff also holds the base's changes.
+
+A test with a catch is never advised for deletion. Its place leaves the row when the delete was its whole fix. A test that breaks another rule too, as with a sleep, keeps that place with a fix that keeps the test. Of two tests that check the same thing, the one with the catch stays. The row's reason names each test kept, as `kept: tests/coupon.test.ts:12 caught src/coupon.ts, <run url>`.
+
+No catch says nothing against a test: most good tests have none in 30 days. Its advice rests on the test rules alone, and the reason never cites the missing catch.
+
+Done when every place whose fix deletes a test has a catch, or has every hit in the logs ruled out. A lookup that failed, or a log GitHub no longer holds, is named with its error line.
 
 ## Folders that break most
 
