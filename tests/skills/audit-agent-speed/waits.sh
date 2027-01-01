@@ -57,7 +57,19 @@ t_wa_side_by_side_once() {
   eq waited "0 30" "$code $(jq -r '.waited_s | round' <<<"$out")"
 }
 
+t_wa_resumed_after_the_span() {
+  # Given
+  temp_folder; export HOME="$T/home"
+  wa_claude s1 "pnpm build" 30 1
+  claude_chat "$HOME/.claude/projects/-p-app/s2.jsonl" /p/app "a session of today"
+  # When
+  run python3 "$WA" --root /p/app --until "$(days_ago 1)"
+  # Then
+  eq counted "0 1 30" "$code $(jq -r '[.sessions, .waited_s] | map(round) | join(" ")' <<<"$out")"
+}
+
 cases=(
   "waits: each harness|t_wa_each_harness"
   "waits: side by side once|t_wa_side_by_side_once"
+  "waits: resumed after the span|t_wa_resumed_after_the_span"
 )

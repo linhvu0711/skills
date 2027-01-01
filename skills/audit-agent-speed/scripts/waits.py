@@ -11,8 +11,8 @@ run in the background counts only until the harness hands it back.
 --since defaults to 30 days before today. Prints one JSON object:
 
 - "since", "until", and, as find_all.py gives them, "harnesses" and "unread".
-- "sessions" and "logs": how many were read, a helper's log counting as a log.
-  "unreadable": [{"path", "why"}], the logs that could not be.
+- "sessions" and "logs": how many called a tool in the span, a helper's log
+  counting as a log. "unreadable": [{"path", "why"}], the logs that could not be.
 - "waited_s": the seconds an agent stood still for a shell command, calls side
   by side in one log counted once, added up over the logs.
 - "tools": per tool, "count", "total_s", "median_s", and "slowest_s".
@@ -213,15 +213,15 @@ def main():
     lib.scope_args(ap)
     args = ap.parse_args()
     since = args.since or dt.date.today() - dt.timedelta(days=WINDOW_DAYS)
-    scope = lib.Scope(args.root, since, args.until)
-    found = find_all.collect(scope, "", [])
-    machine = found if args.all_projects else find_all.collect(lib.Scope(None, since, args.until), "", [])
+    # A find goes by last activity, so it gets no last day: a session resumed later holds calls of the span.
+    found = find_all.collect(lib.Scope(args.root, since), "", [])
+    machine = found if args.all_projects else find_all.collect(lib.Scope(None, since), "", [])
 
     mine = logs_of(found["sessions"])
     read = read_logs(sorted({**logs_of(machine["sessions"]), **mine}))
-    # A session counts by its last activity, so a long one holds calls from before the first day.
-    everyone = {path: [c for c in calls if scope.in_window(c.start)] for path, (calls, _) in read.items()}
-    session = {path: owner for (_, path), owner in mine.items() if not read[path][1]}
+    span = lib.Scope(None, since, args.until)
+    everyone = {path: [c for c in calls if span.in_window(c.start)] for path, (calls, _) in read.items()}
+    session = {path: owner for (_, path), owner in mine.items() if everyone[path]}
 
     lib.print_json({
         "since": since.isoformat(),
