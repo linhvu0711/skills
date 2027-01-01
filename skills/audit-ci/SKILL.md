@@ -18,7 +18,7 @@ Read `../../core/subagents/facts.md` first: you are the brain, explorers retriev
 
 ## Steps
 
-1. **Preflight.** Hold `REPO`, `isInOrganization`, `visibility`, and the default branch `BRANCH` from `gh repo view --json nameWithOwner,isInOrganization,visibility,defaultBranchRef`: the playbook's full-suite rule reads the first three.
+1. **Preflight.** Hold `REPO`, `isInOrganization`, `visibility`, and the default branch `BRANCH` from `gh repo view --json nameWithOwner,isInOrganization,visibility,defaultBranchRef`: the playbook's full-suite rule and Machine check read the first three.
    - `gh auth status` fails: say `gh is not logged in. Run: gh auth login` and stop.
    - The repo has a `.github/workflows/*.yml` or `.github/workflows/*.yaml` file: GitHub Actions, go on.
    - None, but another CI file (`.gitlab-ci.yml`, `.circleci/config.yml`, `Jenkinsfile`, `azure-pipelines.yml`, `bitbucket-pipelines.yml`, `.travis.yml`): say `audit-ci reads GitHub Actions only; this repo uses <that CI>.` and stop.
@@ -64,12 +64,12 @@ Read `../../core/subagents/facts.md` first: you are the brain, explorers retriev
 
    Then start explorers per `facts.md`, one per concern, in one message. Each brief names the repo's checkout, the playbook's find kinds for its concern pasted in, and the files it reads:
 
-   - **Workflows**: every workflow file, the repo's hook files and hook tool config, `AGENTS.md`, and `rules.jsonl` and `protection.json` for the checks a rule requires. Ask for each job that is a matrix or has an `if:`, which files each job reads, the checks the slowest job runs one after another and the files each writes, and each honesty, security, and other find, with `path:line`.
+   - **Workflows**: every workflow file, the repo's hook files and hook tool config, `AGENTS.md`, and `rules.jsonl` and `protection.json` for the checks a rule requires. Ask for each job's `runs-on`, each job that is a matrix or has an `if:`, which files each job reads, the checks the slowest job runs one after another and the files each writes, and each honesty, security, and other find, with `path:line`.
    - **History**: `prs.json` and the re-runs from step 2. Ask for the share of PRs that changed only files no check reads, with the checks that read each such file, and, in a repo with several parts, the share of PRs that touched no file each job reads. `gh` lists at most 100 files per PR: a PR whose `changedFiles` is more than its `files` holds counts as one that changed code. Ask also for the tests whose fixes changed only the test file; and each re-run's failed job.
    - **Caches**, when a workflow uses one: `caches.tsv` and the `cache-<run>.log` files. Ask for each cache's hits and misses, with the restore, install, and save seconds of each, the total size, and the size saved on PR branches (`refs/pull/…`).
    - **Stack**: the lockfiles, manifests, and tool configs. Ask for the languages, package manager, test runner, linter, formatter, and typechecker, each with its file.
 
-   When the stack has a file under `references/stacks/`, read it (TS/JS: `references/stacks/ts-js.md`); a stack with no file gets the playbook alone. Then one explorer whose brief asks for the web checks each tip against current docs: is the tool still the fastest choice, is the named version current, did a newer tool replace it. A tip the web shows stale is dropped or replaced, with the source. The web check fails or returns nothing: use the file as it is, and the report says the tips were not checked.
+   When the stack has a file under `references/stacks/`, read it (TS/JS: `references/stacks/ts-js.md`); a stack with no file gets the playbook alone. Then one explorer whose brief asks for the web checks each tip against current docs (is the tool still the fastest choice, is the named version current, did a newer tool replace it) and checks the slowest job's `runs-on` cores plus which faster runners this repo's owner can use and their current prices. A tip the web shows stale is dropped or replaced, with the source. The web check fails or returns nothing: use the stack file as it is, give no runner cost, and the report says what was not checked.
 
    Every find gets its numbers from step 2, its proof with an evidence label, a goal, and a size. A big find also gets its proposed target and time limit, per the playbook. Keep working through every kind of speed fix until the fixes together reach the aim or no kind is left; on any miss, record how far short they fall and what blocks the rest, with proof. Done when every find kind in the playbook was looked for, and each one found or ruled out.
 
