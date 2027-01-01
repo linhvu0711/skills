@@ -11,7 +11,10 @@ format by hand and knows the field paths:
 - 132 is a tool call: the tool's name at payload field 5, then 4, then 2, and
   its JSON args at 5, then 4, then 3, as `read_file` with `{"Path": ...}` or
   `run_command` with `{"CommandLine": ...}`. Other types are skipped.
+  What a `run_command` did is a message at 140, then 2, 3, 10, and 3: its
+  folder at field 2, its exit code at 3, and its output at 4.
 - `steps.metadata` fields 1, 6, 7, 8, 32 are Timestamps {1: seconds, 2: nanos}.
+  In a tool call, 6 is its start and 8 its end.
 
 `read`, `roots`, `folders`, and `locate` are the whole interface; the adapter,
 the finder, and the extractor next to this file use it.
@@ -24,10 +27,24 @@ import json
 import os
 import sqlite3
 import urllib.parse
+from typing import NamedTuple
 
 
 class Unreadable(Exception):
     """A file in a chats folder that is not an Antigravity chat."""
+
+
+class Call(NamedTuple):
+    """One tool call: its name and args, when it ran in epoch seconds (0.0
+    where the chat holds no time), and, for a shell command, the folder it ran
+    in and, of one that failed, the exit code and the output."""
+
+    name: str
+    args: dict
+    start: float
+    end: float
+    folder: str
+    error: str
 
 
 @dataclasses.dataclass
@@ -37,7 +54,7 @@ class Chat:
     cwd: str
     title: str
     turns: list[tuple[str, str]]  # (role, text), role "user" or "assistant", in step order
-    calls: list[tuple[str, dict]]  # (tool name, its args), in step order; args that are not JSON give {}
+    calls: list[Call]  # in step order; args that are not JSON give {}
     first: float  # epoch seconds of the first and last activity
     last: float
     size: int
@@ -99,6 +116,21 @@ def _args(raw: bytes) -> dict:
     return args if isinstance(args, dict) else {}
 
 
+def _call(meta: dict[int, list], payload: dict[int, list]) -> Call | None:
+    """The tool call of a type 132 step, or None for a step that names no tool."""
+    call = _message(_first(_message(_first(payload, 5)), 4))
+    if not _first(call, 2):
+        return None
+    ran = payload
+    for num in (140, 2, 3, 10, 3):
+        ran = _message(_first(ran, num))
+    code = _first(ran, 3, 0)
+    return Call(name=_first(call, 2).decode("utf-8", "replace"), args=_args(_first(call, 3)),
+                start=_seconds(_first(meta, 6)), end=_seconds(_first(meta, 8)),
+                folder=_first(ran, 2).decode("utf-8", "replace"),
+                error=f'exit code {code}\n{_first(ran, 4).decode("utf-8", "replace")}' if code else "")
+
+
 def _prompt(text: str) -> str:
     """The user's own words: T3 wraps a chat's first prompt in its instructions."""
     start, end = "<user_request>\n", "\n</user_request>"
@@ -156,10 +188,9 @@ def read(path: str) -> Chat | None:
                 if text:
                     turns.append(("assistant", text.decode("utf-8", "replace")))
             elif kind == 132:
-                call = _message(_first(_message(_first(p, 5)), 4))
-                name = _first(call, 2)
-                if name:
-                    calls.append((name.decode("utf-8", "replace"), _args(_first(call, 3))))
+                call = _call(m, p)
+                if call:
+                    calls.append(call)
     except (ValueError, AttributeError, TypeError):
         raise Unreadable("not an Antigravity chat")
     first = min(starts or times or [os.path.getmtime(path)])

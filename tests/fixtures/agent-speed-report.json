@@ -1,0 +1,97 @@
+{
+  "repo": "acme/shop",
+  "since": "2026-12-01",
+  "until": "2026-12-31",
+  "sessions": 214,
+  "waited_h": 41,
+  "main": "waiting",
+  "main_why": "Agents waited far more than the machine worked. Compute was fine: the CPU was near its limit in 3 of 4,320 samples.",
+  "finds": [
+    {
+      "title": "Temp files fill the memory",
+      "kind": "full",
+      "win": {"value": 4, "unit": "GB"},
+      "risk": "low",
+      "why": "/tmp is in memory here, and old session folders took 4 GB of it. 15 commands failed with no space left.",
+      "measured": "",
+      "fix": "Keep temp files on the disk.",
+      "home": "machine",
+      "command": "mkdir -p ~/.cache/tmp && echo 'export TMPDIR=$HOME/.cache/tmp' >> ~/.profile",
+      "known": ""
+    },
+    {
+      "title": "Agents sleep while they wait",
+      "kind": "wait",
+      "win": {"value": 12, "unit": "h"},
+      "risk": "medium",
+      "why": "The release skill checks a deploy with sleep 60 in a loop, 620 times in 88 sessions.",
+      "measured": "",
+      "fix": "Wait for the deploy's own signal in place of the loop.",
+      "home": "acme/agent-skills",
+      "command": "",
+      "known": ""
+    },
+    {
+      "title": "The type check starts from zero each time",
+      "kind": "slow",
+      "win": {"value": 7.5, "unit": "h"},
+      "risk": "low",
+      "why": "pnpm typecheck ran 410 times and kept no cache between runs.",
+      "measured": "68 s, median of 5, spread 66 to 71 s. 1.0 of 4 cores, 1,900 MB. With a cache: 6 s, median of 5, spread 6 to 7 s.",
+      "fix": "Turn on incremental builds in tsconfig.json.",
+      "home": "acme/shop",
+      "command": "",
+      "known": "#31"
+    },
+    {
+      "title": "Every small change runs the whole test suite",
+      "kind": "slow",
+      "win": {"value": 6, "unit": "h"},
+      "risk": "high",
+      "why": "AGENTS.md asks for pnpm test before each commit, and CI runs the same suite again.",
+      "measured": "142 s, median of 5, spread 139 to 150 s. 3.6 of 4 cores, 5,200 MB.",
+      "fix": "Run only the tests of the changed files, and leave the whole suite to CI.",
+      "home": "acme/shop",
+      "command": "",
+      "known": ""
+    },
+    {
+      "title": "Agents run the heavy tests at the same time",
+      "kind": "clash",
+      "win": {"value": 3, "unit": "h"},
+      "risk": "medium",
+      "why": "pnpm test took 142 s alone and 390 s beside another agent's run.",
+      "measured": "",
+      "fix": "Let one run at a time hold a lock.",
+      "home": "acme/shop",
+      "command": "",
+      "known": ""
+    },
+    {
+      "title": "Each review installs the packages again",
+      "kind": "twice",
+      "win": {"value": 1.5, "unit": "h"},
+      "risk": "low",
+      "why": "The review skill runs pnpm install in every step, 3 times in one session.",
+      "measured": "24 s, median of 5, spread 23 to 27 s. 1.8 of 4 cores, 800 MB.",
+      "fix": "Install once, before the first step.",
+      "home": "acme/agent-skills",
+      "command": "",
+      "known": ""
+    }
+  ],
+  "machine": [
+    "4 cores and 16 GB of memory.",
+    "The CPU was near its limit in 3 of 4,320 samples, and the memory in none."
+  ],
+  "notes": [
+    "Agents waited 5 h on CI. /audit-ci makes CI faster."
+  ],
+  "not_measured": [
+    {"what": "pnpm deploy:staging", "why": "it deploys, so it was never run again"},
+    {"what": "pnpm test:e2e", "why": "run 1 exited 1: no browser is installed"}
+  ],
+  "not_read": [
+    {"what": "~/.codex/sessions/2026/12/09/rollout-1.jsonl", "why": "the file is cut off"}
+  ]
+}

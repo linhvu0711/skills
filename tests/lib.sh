@@ -400,17 +400,19 @@ hook_check() {
   [ -z "${5:-}" ] || has stdout "$5" "$out"
 }
 
-# agy_call <db> <tool> <json args>: one more step in an agy_chat chat, of type
-# 132, a tool call: the tool name at payload field 5, then 4, then 2, and its
-# JSON args at 5, then 4, then 3, as agy 1.5.12 stores them.
+# agy_call <db> <tool> <json args> [<start> <end>]: one more step in an
+# agy_chat chat, of type 132, a tool call: the tool name at payload field 5,
+# then 4, then 2, and its JSON args at 5, then 4, then 3, as agy 1.5.12 stores
+# them. A start and an end, in epoch seconds, go in metadata fields 6 and 8.
 agy_call() {
   agy_python "$@" <<'PY'
 import sqlite3, sys
 
 path, tool, args = sys.argv[1:4]
+when = b"".join(field(num, field(1, int(at))) for num, at in zip((6, 8), sys.argv[4:]))
 db = sqlite3.connect(path)
 idx = db.execute("select coalesce(max(idx), -1) + 1 from steps").fetchone()[0]
-db.execute("insert into steps values (?, 132, ?, ?)", (idx, b"", field(5, field(4, field(2, tool) + field(3, args)))))
+db.execute("insert into steps values (?, 132, ?, ?)", (idx, when, field(5, field(4, field(2, tool) + field(3, args)))))
 db.commit()
 PY
 }
@@ -468,6 +470,6 @@ sys.path.insert(0, os.path.dirname(here))
 import adapter_lib as lib
 EOF
     printf '%s\n' "$1"
-    printf '%s\n' 'HARNESS = lib.Harness(name="fake", label="Fake", data=[here], find=find, extract=lambda path, options: "", uses=lambda path: lib.Uses([], [], set()), skill_dirs=[])'
+    printf '%s\n' 'HARNESS = lib.Harness(name="fake", label="Fake", data=[here], find=find, extract=lambda path, options: "", uses=lambda path: lib.Uses([], [], set()), waits=lambda path: [], skill_dirs=[])'
   } > "$T/core/sessions/fake/adapter.py"
 }

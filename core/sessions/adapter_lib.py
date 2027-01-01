@@ -24,10 +24,12 @@ last activity in epoch seconds, for sorting. ``extract --summary`` renders
 only the prompts and the replies; ``--after-compact`` starts at the last
 compaction summary in a harness that has one, and a harness with none renders
 the whole session. ``uses(path)`` gives the ``Uses`` of one session log: the
-files it read, the shell commands it ran, and the skills it ran. find_all.py,
-next to this file, runs every adapter's find in one call through ``find`` and
-``installed``, and skills/audit-agent-files/scripts/read_count.py counts every
-adapter's uses. ``load`` loads a sibling module by its path, ``late`` waits
+files it read, the shell commands it ran, and the skills it ran. ``waits(path)``
+gives the ``Wait`` of each tool call of one session log: how long the agent
+waited for it, and the command when it ran one. find_all.py, next to this file,
+runs every adapter's find in one call through ``find`` and ``installed``,
+skills/audit-agent-files/scripts/read_count.py counts every adapter's uses, and
+skills/audit-agent-speed/scripts/waits.py adds up the waits. ``load`` loads a sibling module by its path, ``late`` waits
 with that until the first call, and ``injected`` says whether a user message
 starts with one of a harness's markers.
 """
@@ -57,6 +59,25 @@ class Uses:
     skills: set[str]
 
 
+@dataclass
+class Wait:
+    """How long an agent waited for one tool call: the tool, the shell command
+    with the folder it ran in (both empty for any other tool), and each span
+    of waiting, as start and end in epoch seconds. A harness that looks again
+    at a command still running gives one span per look. error is the text of a
+    failed result, or empty."""
+
+    tool: str
+    command: str
+    folder: str
+    spans: list[tuple[float, float]]
+    error: str = ""
+
+    @property
+    def seconds(self) -> float:
+        return sum(end - start for start, end in self.spans)
+
+
 @dataclass(frozen=True)
 class ExtractOptions:
     """What an extract prints: only the prompts and the replies (summary),
@@ -72,12 +93,14 @@ class Harness:
     """One harness: its name and its name for people, the folders it keeps
     sessions in, its find(scope, query), its extract(path, options), the
     transcript of one session, its uses(path), the Uses of one session log,
-    and the folders it loads skills from in every project."""
+    its waits(path), the Wait of each tool call in one, and the folders it
+    loads skills from in every project."""
 
     def __init__(self, name: str, label: str, data: list, find: Callable[["Scope", str], list[dict]],
-                 extract: Callable[[str, ExtractOptions], str], uses: Callable[[str], Uses], skill_dirs: list[str]):
+                 extract: Callable[[str, ExtractOptions], str], uses: Callable[[str], Uses],
+                 waits: Callable[[str], list[Wait]], skill_dirs: list[str]):
         self.name, self.label, self.data, self.find = name, label, data, find
-        self.extract, self.uses = extract, uses
+        self.extract, self.uses, self.waits = extract, uses, waits
         self.skill_dirs = skill_dirs
 
 
@@ -196,14 +219,24 @@ def _day(value: str) -> dt.date:
         raise argparse.ArgumentTypeError(f"not a YYYY-MM-DD date: {value}")
 
 
-def find_args(p: argparse.ArgumentParser) -> None:
-    """The arguments of a find: where, when, and what. --all-projects leaves
-    `root` None, which is every project to a Scope."""
+def epoch(stamp: str) -> float:
+    """A log line's ISO time in epoch seconds."""
+    return dt.datetime.fromisoformat(stamp.replace("Z", "+00:00")).timestamp()
+
+
+def scope_args(p: argparse.ArgumentParser) -> None:
+    """The arguments of a Scope: where and when. --all-projects leaves `root`
+    None, which is every project."""
     where = p.add_mutually_exclusive_group(required=True)
     where.add_argument("--root", action="append", help="a project folder; repeat for several, subfolders count")
     where.add_argument("--all-projects", action="store_true")
     p.add_argument("--since", type=_day, help="first day of last activity, YYYY-MM-DD")
     p.add_argument("--until", type=_day, help="last day of last activity, YYYY-MM-DD")
+
+
+def find_args(p: argparse.ArgumentParser) -> None:
+    """The arguments of a find: its scope, and what it looks for."""
+    scope_args(p)
     p.add_argument("--query", default="", help="keywords the finder scores")
     p.add_argument("--id", action="append", default=[], help="keep sessions whose id starts with this")
 

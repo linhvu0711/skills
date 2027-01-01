@@ -10,7 +10,6 @@ only untouched PRs). A PR is touched when a transcript holds its
     github.py list <owner/repo> --transcripts DIR (--since D [--until D] | --issues N...)
     github.py pr <owner/repo> <n>
     github.py issues <owner/repo> <n>...
-    github.py home <path>...
     github.py latest <owner/repo> <file>
     github.py landed <owner/repo> <file> --text <line>
 
@@ -22,9 +21,6 @@ more of than the limit.
 `pr` and `issues` print one markdown bundle for a reader. A PR bundle whose
 lists GitHub cut has a `Cut:` line after its `Branch:` line, and `pr` prints
 `warn: PR #<n> is cut: <lists>` on stderr.
-`home` prints [{"path", "home", "file"}] per path, the GitHub repo that holds
-the path's real file (by the shared checkout resolver) and the file's path in
-it, or {"path", "unknown"} with "in no git repo" or "no GitHub remote".
 `latest` prints {"file", "text"}, the file on the repo's default branch, or
 {"file", "missing": true} when it is not there.
 `landed` prints {"file", "date", "sha"}, the oldest commit of the latest
@@ -42,10 +38,8 @@ import importlib.util
 import json
 import os
 import re
-import subprocess
 import sys
 
-CHECKOUT = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "core", "git", "checkout.sh")
 LOG_TAIL = 80  # the failing assert sits at the end of a failed log
 LIST_LIMIT = 200
 # Loaded by path: `python3 -I` leaves the script's folder off sys.path.
@@ -246,27 +240,6 @@ def cmd_pr(args):
     print("\n".join(out))
 
 
-def cmd_home(args):
-    rows = []
-    for path in args.paths:
-        real = os.path.realpath(path)
-        d = real if os.path.isdir(real) else os.path.dirname(real)
-        # A file the fix will add is placed by the nearest folder that exists.
-        while not os.path.isdir(d):
-            d = os.path.dirname(d)
-        top = subprocess.run(["git", "-C", d, "rev-parse", "--show-toplevel"], capture_output=True, text=True)
-        if top.returncode != 0:
-            rows.append({"path": path, "unknown": "in no git repo"})
-            continue
-        top = os.path.realpath(top.stdout.strip())
-        slug = subprocess.run(["bash", CHECKOUT, "slug", top], capture_output=True, text=True)
-        if slug.returncode != 0:
-            rows.append({"path": path, "unknown": "no GitHub remote"})
-            continue
-        rows.append({"path": path, "home": slug.stdout.strip(), "file": os.path.relpath(real, top)})
-    print(json.dumps(rows))
-
-
 def cmd_latest(args):
     try:
         text = GH.run("api", f"repos/{args.home}/contents/{args.file}", "-H", "Accept: application/vnd.github.raw")
@@ -353,8 +326,6 @@ def main():
     p = sub.add_parser("issues")
     p.add_argument("repo")
     p.add_argument("numbers", nargs="+", type=int)
-    p = sub.add_parser("home")
-    p.add_argument("paths", nargs="+")
     p = sub.add_parser("latest")
     p.add_argument("home")
     p.add_argument("file")
@@ -363,7 +334,7 @@ def main():
     p.add_argument("file")
     p.add_argument("--text", required=True)
     args = ap.parse_args()
-    {"list": cmd_list, "pr": cmd_pr, "issues": cmd_issues, "home": cmd_home, "latest": cmd_latest,
+    {"list": cmd_list, "pr": cmd_pr, "issues": cmd_issues, "latest": cmd_latest,
      "landed": cmd_landed}[args.cmd](args)
 
 

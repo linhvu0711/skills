@@ -19,6 +19,7 @@ TOOL_CALL = re.compile(r"tools\.(\w+)\(")
 JS_PAIR = re.compile(
     r'[{,]\s*["\']?(\w+)["\']?\s*:\s*("(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'|`[^`]*`)'
 )
+SESSION_ID = re.compile(r"""\bsession_id["']?\s*:\s*(\d+)""")
 
 
 class Call(NamedTuple):
@@ -56,6 +57,41 @@ def arguments(value):
     except ValueError:
         return _js_object(value) or None
     return parsed if isinstance(parsed, dict) else None
+
+
+def calls(payload: dict) -> list[Call]:
+    """The tool calls a response_item starts: its own, or each one its `exec`
+    input wraps. Nothing for an item that starts none."""
+    own = payload.get("name") or ""
+    if payload.get("type") == "function_call":
+        text = payload.get("arguments")
+        return [Call(own, 0, text if isinstance(text, str) else None, arguments(text))]
+    if payload.get("type") != "custom_tool_call":
+        return []
+    wrapped = list(wrapped_calls(payload.get("input"))) if own == "exec" else []
+    return wrapped or [Call(own, 0, None, None)]
+
+
+def shell_command(call: Call, cwd: str) -> tuple[str, str] | None:
+    """The (command, folder) a call ran, or None when it ran no shell. The
+    folder is the call's workdir, else cwd."""
+    args = call.args or {}
+    command = args.get("cmd", args.get("command"))
+    if isinstance(command, list):
+        command = " ".join(map(str, command))
+    return (command, args.get("workdir") or cwd) if isinstance(command, str) and command else None
+
+
+def looks_at(call: Call) -> str | None:
+    """What a call waits on, a command or an `exec` that still runs, as
+    `session <id>` for a write_stdin that types nothing and `cell <id>` for a
+    wait. None for any other call."""
+    args = call.args or {}
+    if call.name == "wait" and "cell_id" in args:
+        return f"cell {args['cell_id']}"
+    if call.name == "write_stdin" and not args.get("chars") and (found := SESSION_ID.search(call.text or "")):
+        return f"session {found[1]}"
+    return None
 
 
 def _js_object(text: str) -> dict:
