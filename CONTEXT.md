@@ -262,6 +262,9 @@ _Avoid_: bucket, phase
 The time a run part, or a whole PR result, should reach after a fix. audit-ci proposes it from measured runs and the repo's stack, and the user settles it in the grill. An issue's Done when names it.
 _Avoid_: budget, goal
 
+**Aim**:
+The PR wait audit-ci tries to reach with all its fixes together, 4x shorter than today's. It drives the search; no issue has to meet it.
+
 **Time limit**:
 The run time past which a CI job fails, set per job from that job's own past runs, just above its slowest normal run.
 _Avoid_: timeout, budget
