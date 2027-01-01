@@ -318,7 +318,7 @@ load_users() {
     users=()
     while IFS= read -r l; do [ -z "$l" ] || users+=("$l"); done <<<"$cwds"
   else
-    # The check could not run: warn and go on, see docs/adr/0054-a-failed-in-use-check-warns-and-goes-on.md
+    # The check could not run: warn and go on, since a clean, merged worktree has nothing to lose.
     in_use_note="$cwds"
   fi
 }

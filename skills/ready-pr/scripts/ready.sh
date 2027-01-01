@@ -191,8 +191,8 @@ pr_facts() {
   prot="$out"
   # A private repo on a free plan can have no rulesets: GitHub answers 403
   # "Upgrade to GitHub <plan> or make this repository public to enable this
-  # feature." there, not []. The plan name differs for a user and an org,
-  # see docs/adr/0067-a-403-on-rulesets-means-no-rulesets.md
+  # feature." there, not []. The plan name differs for a user and an org, and
+  # GitHub gives no error code for it, so the text is matched.
   if gh_out api "repos/$repo/rules/branches/$base" -q '[.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context]'; then
     rules="$out"
   elif [[ "$err" == *"make this repository public to enable this feature"* ]]; then
@@ -365,7 +365,7 @@ if [ -n "$watch_sha" ]; then
   start="$(awk '$1 == "clock" && $2 == "start" {s = $3} END {print s}' <<<"$seen")"
   window="$(awk '$1 == "clock" {w = $3} END {print w}' <<<"$seen")"
   deadline=$((window + timeout))
-  # Wait for the checks to start, see docs/adr/0068-ready-pr-waits-before-it-reads-checks.md
+  # Wait for the checks to start: one not posted yet cannot be seen, so an early read calls the PR ready too soon.
   settle_left=$((start + settle - $(now)))
   sleep "$((settle_left > 0 ? settle_left : 0))"
   while :; do

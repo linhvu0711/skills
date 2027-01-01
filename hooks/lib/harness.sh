@@ -3,7 +3,7 @@
 # The harnesses differ in hook input, tool names, where a session's own log
 # lives, how a Codex chat shows that T3 opened it, and answer shape.
 # FAIL OPEN: a helper that cannot parse returns empty or false. Never use set -e,
-# see docs/adr/0066-hooks-fail-open.md
+# see docs/adr/0008-hooks-fail-open.md
 
 HARNESS=${1:-claude}
 INPUT=""
@@ -59,7 +59,7 @@ in_t3() {
   [ -n "${T3CODE_THREAD_ID:-}" ] && return 0
   [ "$HARNESS" = codex ] || return 1
   log=$(session_log)
-  # T3 starts Codex with no thread id, so the log's first originator names T3, see docs/adr/0065-workarounds-for-outside-tools-stay-until-fixed-or-broken.md
+  # T3 starts Codex with no thread id, so the log's first originator names T3. It stays until T3 gives hooks the id.
   [ -n "$log" ] && \
     [ "$(head -1 "$log" | jq -r '.payload.originator // ""' 2>/dev/null)" = "T3 Code" ]
 }

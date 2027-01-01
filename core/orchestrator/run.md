@@ -8,7 +8,7 @@ This thread is the orchestrator. A script, `orchestrate.sh`, owns the run's stat
 
 These hold for every set skill; each adds its own.
 
-- Each thread the orchestrator starts is the user's from its first turn: leave it to them, but for a finished one § Settle settles (ADR 0013, ADR 0024). It gets one kind of message, the `$ready-pr --here` line the skill's § Never names, which the watcher sends. A thread with a fallback whose first turn fails at once is archived and started once more on that fallback, per `../launch/launch-t3.md` step 4. One that failed later, or ended with no new stage, waits for the user's `restart #n`.
+- Each thread the orchestrator starts is the user's from its first turn: leave it to them, but for a finished one § Settle settles (`../../docs/adr/0003-the-orchestrator-only-starts-threads.md`). It gets one kind of message, the `$ready-pr --here` line the skill's § Never names, which the watcher sends. A thread with a fallback whose first turn fails at once is archived and started once more on that fallback, per `../launch/launch-t3.md` step 4. One that failed later, or ended with no new stage, waits for the user's `restart #n`.
 - The orchestrator builds nothing and merges nothing. Its own GitHub writes are the labels of § Rate and § Commands, and the epic close of § Close.
 
 ## Start
@@ -143,7 +143,7 @@ A live run takes these, said in this thread. Each runs one `orchestrate.sh` call
 
 The end of a run whose work is merged; the skill says when.
 
-1. **Epics.** `orchestrate.sh close-epics <owner/repo> --thread <lead>`, and post its lines as they are, one per epic of the run that was still open. It closes each on GitHub as completed, since every sub-issue is closed (ADR 0039). A `not closed` line leaves that epic open; go on.
+1. **Epics.** `orchestrate.sh close-epics <owner/repo> --thread <lead>`, and post its lines as they are, one per epic of the run that was still open. It closes each on GitHub as completed, since every sub-issue is closed. A `not closed` line leaves that epic open; go on.
 2. **Main checkouts.** `orchestrate.sh sync <owner/repo> --thread <lead>`, and post its lines as they are, one per repo the run worked in. It fast-forwards the default branch of each main checkout to origin's, so step 3 judges by the merged work. A `not updated` line leaves the branch as it was; go on.
 3. **Worktrees.** From each folder in the last check line's `paths` (the main checkouts), run `bash ../../skills/clean-worktrees/scripts/prune-worktrees.sh` and post its lines as they are.
 

@@ -12,7 +12,7 @@ The steps every clean-codebase skill runs on a repo: scan and report, here, then
 
 Words such as **Row**, **Known**, **Came back**, **Keep and mark**, **Change list**, and **Run table** mean what `../../CONTEXT.md` § Clean codebase says.
 
-The run reads the whole repo and has no time limit. A big repo takes long, so print one line as each step starts, with what it holds, as `Scan: 1,240 files, 38 helpers.` or `Grill: 4 decisions.`
+The run reads the whole repo, not only what changed, since a find that one run missed would never be read again. It has no time limit. A big repo takes long, so print one line as each step starts, with what it holds, as `Scan: 1,240 files, 38 helpers.` or `Grill: 4 decisions.`
 
 The run makes no commit, no branch, and no pull request, and changes no file in the repo it reads. Until the user's go, it files nothing.
 

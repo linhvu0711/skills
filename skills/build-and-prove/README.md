@@ -65,7 +65,8 @@ A Build that CI runs leaves no build output in the Sandbox, so a plan's `Run` li
 
 - Builds the plan [make-plan](../make-plan/) writes, with the rules [build-in-cloud](../build-in-cloud/) renders for a local builder.
 - Called by [ship](../ship/), which then runs [make-pr](../make-pr/) with the proof folder and [ready-pr](../ready-pr/).
-- Why Coding runs on the local machine and the Gates CI does not run in the Sandbox, and why the walker never reads code: ADRs 0011, 0038, and 0010 in this repo. Why a plan with no UI starts a Sandbox only for the Gates CI does not run: ADRs 0019 and 0079.
+- The walker never reads code, since a walker that does tests what the code says, not what a user sees.
+- [ADR 0002](../../docs/adr/0002-coding-runs-local-and-no-gate-does.md) says why Coding runs on the local machine and the Gates do not.
 
 ## Credits
 

@@ -330,7 +330,7 @@ chip() {
 # shellcheck disable=SC2016 # the $ names are jq variables
 ship_mode_jq='def ship_mode($n): .ship[$n] // .ship.default // "";'
 
-# Failed Checks in a row before the user must act (ADR 0018).
+# Failed Checks in a row before the user must act.
 fail_limit=3
 
 # A check that read the run ends the failure streak and keeps its time.
@@ -362,8 +362,9 @@ route_for() {
   run_prs "$2" "$answer" | bash "$core/route/router.sh" "${flags[@]}"
 }
 
-# run_prs <issue json> [<answer>]: the issue with the PRs the Router counts,
-# see docs/adr/0055-a-pr-counts-as-the-runs-by-its-createdat.md
+# run_prs <issue json> [<answer>]: the issue with the PRs the Router counts.
+# GitHub links no PR to the thread that opened it, so a PR made after the run
+# started counts as the run's own.
 run_prs() {
   jq -c --arg t "$(jq -r .started_at <<<"$S")" --arg a "${2:-}" '
     if $a == "ready-pr" or any(.closedByPullRequestsReferences.nodes[]; .state == "OPEN" and .createdAt < $t) then .
@@ -418,7 +419,7 @@ thread_link() { printf '[🧭 %s](t3-thread://v1/%s)' "$1" "$2"; }
 
 # The task turn: one task issue with a thread per machine. This part alone
 # writes .task_turn and reads it from another run.
-# Why: see docs/adr/0064-one-task-thread-per-machine-at-a-time.md
+# Why: two at once fight over the browser and over the user.
 # shellcheck disable=SC2016 # the $ names are jq variables
 turn_jq='def take_turn($holders): .task_turn = $holders; def free_turn($r): .task_turn = ((.task_turn // []) - [$r]);'
 
@@ -498,7 +499,8 @@ next_jq="$rec_jq"'
   def held($a): {mark: "blocked", action: $a};
   # quiet: the thread had no update for 10 minutes before this check, or T3
   # gave no time. T3 writes milliseconds, which fromdateiso8601 refuses.
-  # Why 10 minutes: see docs/adr/0048-a-thread-quiet-for-10-minutes-reads-as-stopped.md
+  # Why wait: T3 shows a thread that paused between turns as completed, the
+  # same as one that stopped. The 10 minutes is a guess.
   def quiet($t): $t.updatedAt == null
     or (($S.timer.checked_at | fromdateiso8601) - ($t.updatedAt | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601) >= 600);
   # The first rule that holds names who has the ball and the one action.
@@ -799,7 +801,7 @@ observe() {
     fi
     # A conflict goes back to the thread that works on the issue, and only
     # once that thread finished its turn: a running thread is mid-turn, and a
-    # waiting one waits on the user (ADR 0013, ADR 0015). An issue that starts
+    # waiting one waits on the user. An issue that starts
     # a thread now leaves the conflict to it. One PR per thread per check.
     if [ "$gone" = false ] && [ -z "$line" ] && [ "$(jq -r .status <<<"$S")" = running ] \
        && [ "$(jq -r '.status // ""' <<<"$rec")" = started ] \

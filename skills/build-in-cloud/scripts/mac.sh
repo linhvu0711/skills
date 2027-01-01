@@ -43,7 +43,8 @@
 # A Mac that fails to come up is destroyed before mac.sh exits. The rows,
 # agent, worker, worker ID, repo, base, and Mac (`-` when none), sit in
 # ~/.config/build-in-cloud/cursor-macs.tsv; only mac.sh writes them.
-# Why: see docs/adr/0063-a-rented-mac-takes-the-old-cursor-workers-id.md
+# Why the same worker ID: Cursor sends an agent's later runs to the worker ID it
+# first ran on, not to the worker's name.
 # A wrong command line: `stop: <why>` when there is one, then this header on
 # stderr, exit 64. The command's own exit code passes through.
 set -euo pipefail
@@ -142,8 +143,8 @@ cmd_up() {
 # worker_state MAC -> "alive" or "dead"; stops when the check cannot run.
 # nsc's own failure exits 1 as a failed remote command can, so the remote
 # check prints a word, and only that word counts. A Mac Namespace no longer
-# holds is dead: nsc prints "Failed: <id>: does not exist.", see
-# docs/adr/0065-workarounds-for-outside-tools-stay-until-fixed-or-broken.md
+# holds is dead: nsc prints "Failed: <id>: does not exist.", and gives no
+# machine-readable answer for it.
 worker_state() {
   local id="$1" out last
   if [[ "$id" == "-" ]]; then echo dead; return 0; fi
@@ -167,8 +168,7 @@ cmd_down() {
     echo "destroyed $id"; return 0
   fi
   # Proven 2026-11-12: nsc destroy of an ID Namespace does not hold exits 1
-  # with "Failed: <id>: does not exist.", so that Mac costs nothing, see
-  # docs/adr/0065-workarounds-for-outside-tools-stay-until-fixed-or-broken.md
+  # with "Failed: <id>: does not exist.", so that Mac costs nothing.
   if grep -q 'does not exist\.' "$log"; then
     echo "already gone $id"; return 0
   fi

@@ -2,7 +2,8 @@
 # router.sh: the Router. It reads one issue and gives the step its next thread
 # runs, on which model and effort, or no step and the reason. run-in-t3 and
 # the orchestrator ask it; it never calls GitHub, so a caller that holds many
-# issues reads them once and asks for each.
+# issues reads them once and asks for each. One issue at a time, never a group:
+# one answer for a group is wrong when one of its issues is a bug.
 #
 # Usage: router.sh [--harness claude|codex|antigravity] [--pick <step>] [--answer <word>] [--size XS|S|M|L|XL|XXL] [--total XS|S|M|L|XL|XXL|none] [--difficulty easy|medium|hard] [--model M] [--effort E] < <issue json>
 #

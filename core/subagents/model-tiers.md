@@ -77,4 +77,4 @@ antigravity	yes
 
 Antigravity can run as the main agent in T3, but a tier-1 subagent then has no Antigravity model to fall back on: it runs only when Claude is on. When Gemini has a tier-1 model, fill that cell and end the Antigravity tier-1 rows on `antigravity`.
 
-Devin had a tier-2 model until the owner stopped paying for Devin. [ADR 0101](../../docs/adr/0101-one-tier-table-picks-every-model.md) says how to add it back.
+Devin had a tier-2 model until the owner stopped paying for Devin. [ADR 0013](../../docs/adr/0013-one-tier-table-picks-every-model.md) says how to add it back.

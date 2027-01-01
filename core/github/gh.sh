@@ -11,7 +11,7 @@
 # error body gh api prints, or is empty. status needs jq: a caller that reads it
 # checks jq first.
 gh_out() {
-  # No EXIT trap, since this file is sourced, see docs/adr/0051-a-sourced-helper-sets-no-trap.md
+  # No EXIT trap: this file is sourced, and a trap here would replace its caller's.
   local f rc=0
   status=""
   f="$(mktemp)"

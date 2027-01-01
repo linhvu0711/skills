@@ -31,7 +31,7 @@
 # any state whose head is `<type>/<n>-…`, <n> the issue's number, and
 # reports those.
 # --platform macos runs the agent on a rented Mac with a Cursor worker on it.
-# Why: see docs/adr/0047-cursor-macos-runs-use-a-rented-mac.md
+# Why: Cursor's own machines run Ubuntu only.
 # Key: CURSOR_API_KEY from the env, read at each call. A key added to
 # ~/.zshrc reaches the script only after a new shell or an app restart.
 # Never printed.
@@ -92,7 +92,7 @@ fetch() {
 # create_on_mac BODY WORKER -> the create response. The create call to a
 # machine agent blocks until its run ends (proven 2026-11-02), so it gets a
 # short timeout, and on that timeout the agent is found by its worker's
-# name, which no other agent has, see docs/adr/0052-cursor-create-stops-at-20s-and-polls.md
+# name, which no other agent has.
 create_on_mac() {
   local body="$1" worker="$2" out code rc=0 i found
   out=$(mktemp "$scratch/out.XXXXXX")
