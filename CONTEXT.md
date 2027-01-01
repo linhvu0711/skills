@@ -285,6 +285,16 @@ _Avoid_: brittle test
 A CI run that failed and then passed on the same commit, with no code change between.
 _Avoid_: flake, intermittent failure
 
+## Speed and cost audit
+
+**Not measured**:
+A suspect that audit-speed-and-cost could not put a number on. The report lists it with what it needs, such as a login, and it gets no ticket.
+_Avoid_: unverified, possible issue, guess
+
+**Switch-off test**:
+Timing a path with its slow part switched off in a throwaway copy of the code. The gap between the two times is the most a fix can save.
+_Avoid_: ablation, stub test, trial fix
+
 ## Coding standards
 
 **Level 1 source**:

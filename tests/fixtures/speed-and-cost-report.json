@@ -1,0 +1,110 @@
+{
+  "repo": "acme/shop",
+  "commit": "4f2a1b0",
+  "date": "2027-01-01",
+  "kind": "web app",
+  "currency": "USD",
+  "local": "",
+  "providers": [
+    {"name": "Vercel", "read": "vercel billing usage and vercel metrics, last 30 days"},
+    {"name": "Neon", "read": "not read: you skipped the login"}
+  ],
+  "rounds": 3,
+  "stopped": "dry",
+  "lines": {
+    "wait": {"ms": 100, "uses_month": 500, "why": "People feel a tenth of a second. 500 uses is about one in a hundred page views here."},
+    "money": {"month": 5, "why": "The bill is 120 USD a month, so 5 is 4% of it."},
+    "limit": {"percent": 80, "drop": 10, "why": "Storage grows about 5 points a month, so 80% leaves four months."}
+  },
+  "problems": [
+    {
+      "title": "The orders page asks the database once per order",
+      "round": 1, "area": "database", "mark": "both",
+      "places": ["src/orders/list.ts:42", "src/orders/export.ts:18"],
+      "cause": "Each order loads its customer in a query of its own.",
+      "fix": "Load the customers of all orders in one query.",
+      "risk": "low", "ask": "", "known": "",
+      "target": "GET /orders with 5,000 orders: median of 5 under 300 ms",
+      "method": "curl, median of 5 in turns, production build, limit: trips to the database",
+      "wait": [
+        {"case": "a new account", "before": {"median": 140, "low": 132, "high": 155}, "off": {"median": 118, "low": 110, "high": 126}, "uses_month": 9000},
+        {"case": "an account with 5,000 orders", "before": {"median": 1240, "low": 1190, "high": 1330}, "off": {"median": 180, "low": 170, "high": 200}, "uses_month": 12000}
+      ],
+      "money": {"before": 14, "after": 6, "sum": "1,900,000 queries less a month at the plan's compute price"}
+    },
+    {
+      "title": "Every request writes its whole body to the log",
+      "round": 1, "area": "bills", "mark": "money",
+      "places": ["src/server/log.ts:9"],
+      "cause": "The logger prints the request body at info level.",
+      "fix": "Log the route, the status, and the time.",
+      "risk": "medium", "ask": "Without bodies in the log, a bug report has less to go on. Keep them for failed requests?", "known": "",
+      "target": "log volume under 10 GB a month, 80 GB now",
+      "method": "80 GB of logs in the last 30 days, read from the provider",
+      "money": {"before": 46, "after": 6, "sum": "80 GB at 0.50 USD a GB, plus 6 for the rest"}
+    },
+    {
+      "title": "Old sessions are never deleted",
+      "round": 2, "area": "database", "mark": "money",
+      "places": ["src/auth/session.ts:77"],
+      "cause": "A session row stays after it ends.",
+      "fix": "Delete ended sessions once a day.",
+      "risk": "high", "ask": "", "known": "",
+      "target": "database storage under 70% of the plan",
+      "method": "row counts and table sizes on the seeded copy, scaled to the provider's storage number",
+      "limit": {"name": "database storage", "before": 92, "after": 64}
+    },
+    {
+      "title": "The yearly tax page loads every invoice",
+      "round": 3, "area": "screen", "mark": "wait",
+      "places": ["src/tax/page.tsx:30"],
+      "cause": "The page loads all invoices and shows one year.",
+      "fix": "Load the year on screen.",
+      "risk": "low", "ask": "", "known": "",
+      "target": "tax page with 5,000 invoices: median of 5 under 400 ms",
+      "method": "browser timing, median of 5 in turns, limit: network",
+      "wait": [
+        {"case": "an account with 5,000 invoices", "before": {"median": 1900, "low": 1820, "high": 2010}, "off": {"median": 320, "low": 300, "high": 350}, "uses_month": 40}
+      ]
+    },
+    {
+      "title": "The cart adds up its total twice",
+      "round": 2, "area": "screen", "mark": "wait",
+      "places": ["src/cart/total.ts:12"],
+      "cause": "Two parts of the page work out the same sum.",
+      "fix": "Work it out once and pass it on.",
+      "risk": "low", "ask": "", "known": "",
+      "target": "cart page: median of 5 under 380 ms",
+      "method": "browser timing on a slow phone, median of 5 in turns, limit: CPU",
+      "wait": [
+        {"case": "a slow phone", "before": {"median": 520, "low": 400, "high": 690}, "off": {"median": 390, "low": 330, "high": 560}, "uses_month": 20000}
+      ]
+    },
+    {
+      "title": "The health check runs every ten seconds",
+      "round": 3, "area": "background jobs", "mark": "money",
+      "places": ["vercel.json:8"],
+      "cause": "The schedule is tighter than anyone reads.",
+      "fix": "Run it once a minute.",
+      "risk": "low", "ask": "", "known": "",
+      "target": "43,200 runs a month, 259,200 now",
+      "method": "259,200 runs in the last 30 days, read from the provider",
+      "money": {"before": 1.4, "after": 0.2, "sum": "216,000 runs at 5.60 USD a million"}
+    },
+    {
+      "title": "Product pictures are sent at full size",
+      "round": 1, "area": "network", "mark": "money",
+      "places": ["src/product/picture.tsx:21"],
+      "cause": "The page shows a 4,000 px picture in a 400 px box.",
+      "fix": "Send the size the box needs.",
+      "risk": "low", "ask": "", "known": "#31",
+      "target": "a product page under 500 KB, 6 MB now",
+      "method": "200 GB sent in the last 30 days, read from the provider",
+      "money": {"before": 30, "after": 5, "sum": "200 GB at 0.15 USD a GB, a sixth of it left"}
+    }
+  ],
+  "not_measured": [
+    {"what": "The search query has no index on its text", "needs": "a Neon login, which you skipped"},
+    {"what": "Stripe is asked for the same customer twice", "needs": "a Stripe test key for the local copy"}
+  ]
+}

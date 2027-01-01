@@ -89,6 +89,7 @@ flowchart LR
     a5[audit-agent-sessions]
     a6[audit-agent-files]
     a7[audit-agent-speed]
+    a8[audit-speed-and-cost]
   end
   audits -.->|open choice| grill
   audits -.->|2 or more tickets| toepic[file-epic]
@@ -102,8 +103,8 @@ flowchart LR
 
 Solid line: starts the next skill by itself. Long dashes: you run the next skill. Dots: calls a skill, then goes on. A round box says where the work goes next.
 
-- Each audit skill scans the repo and shows its findings on a report page: [audit-architecture](skills/audit-architecture/) the design, [audit-ci](skills/audit-ci/) the CI runs, [audit-coding-standards](skills/audit-coding-standards/) the coding rules, [audit-tech-debt](skills/audit-tech-debt/) the code that teaches agents bad habits, [audit-agent-sessions](skills/audit-agent-sessions/) the past agent sessions, [audit-agent-files](skills/audit-agent-files/) the agent files, and [audit-agent-speed](skills/audit-agent-speed/) what your agents waited on.
-- After the report all seven run the same steps: grill on each open choice, a gap check by a second model when two or more finds are left, a change list, your `go`, then the tickets. Two or more tickets in one repo go into an epic with file-epic; one goes to file-issue. A find you drop that is a bug with no known cause points you to triage.
+- Each audit skill scans the repo and shows its findings on a report page: [audit-architecture](skills/audit-architecture/) the design, [audit-ci](skills/audit-ci/) the CI runs, [audit-coding-standards](skills/audit-coding-standards/) the coding rules, [audit-tech-debt](skills/audit-tech-debt/) the code that teaches agents bad habits, [audit-agent-sessions](skills/audit-agent-sessions/) the past agent sessions, [audit-agent-files](skills/audit-agent-files/) the agent files, [audit-agent-speed](skills/audit-agent-speed/) what your agents waited on, and [audit-speed-and-cost](skills/audit-speed-and-cost/) what makes your app's users wait or costs you money.
+- After the report they all run the same steps: grill on each open choice, a gap check by a second model when two or more finds are left, a change list, your `go`, then the tickets. Two or more tickets in one repo go into an epic with file-epic; one goes to file-issue. A find you drop that is a bug with no known cause points you to triage.
 
 ## Skills
 
@@ -149,6 +150,7 @@ Solid line: starts the next skill by itself. Long dashes: you run the next skill
 | [audit-agent-sessions](skills/audit-agent-sessions/) | Reads sessions from every harness it has an adapter for, and PRs no session touched; finds where the agent struggled and what worked, and turns what repeats into shared fixes: checks, pointers, standards, skills. |
 | [audit-agent-files](skills/audit-agent-files/) | Sweeps the agent files line by line: what repeats the code, what a program owns, what needs judgment, and which files no agent opened in 30 days. Files a ticket for each after your go, with no text edited. |
 | [audit-agent-speed](skills/audit-agent-speed/) | Times what your agents waited on in past sessions, runs the worst commands again to measure their CPU and memory, and shows the biggest wins first. Files the fixes after your go. |
+| [audit-speed-and-cost](skills/audit-speed-and-cost/) | Finds what makes your app's users wait or costs you money, measures each problem, and shows the biggest savings first. Files the fixes after your go. |
 
 ### Any time
 

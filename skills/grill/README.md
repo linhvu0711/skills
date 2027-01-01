@@ -43,7 +43,7 @@ When the caller files the work itself ([triage](../triage/) and the audit skills
 - Calls [unslop](../unslop/), then [file-issue](../file-issue/) or [file-epic](../file-epic/), or [make-pr](../make-pr/) when no work follows.
 - Suggests [create-prototype](../create-prototype/) before it files work that changes a screen.
 - Sends a bug to [triage](../triage/) first.
-- Called with a seed by [triage](../triage/) and by the seven audit skills, such as [audit-architecture](../audit-architecture/).
+- Called with a seed by [triage](../triage/) and by the audit skills, such as [audit-architecture](../audit-architecture/).
 - Named as the next step when a gate fails in [file-issue](../file-issue/), [file-epic](../file-epic/), [make-plan](../make-plan/), and [create-prototype](../create-prototype/).
 
 ## Credits
