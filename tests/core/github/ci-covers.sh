@@ -347,6 +347,75 @@ t_cc_paths_none() {
   eq stdout "here · pnpm test" "$out"
 }
 
+t_cc_marker_covers_job() {
+  # Given
+  pr_yml '  prep:' '    if: false' '    steps:' '      - run: echo ok' \
+    '  test:' '    # gate: pnpm test' '    # gate: pnpm lint' \
+    "    if: needs.changes.outputs.check == 'true'" '    needs: prep' \
+    '    steps:' '      - if: always()' '        run: pnpm test --shard=1/2' \
+    '  build:' '    if: false' '    steps:' '      - run: pnpm build'
+  # When
+  covers 'pnpm test' 'pnpm lint' 'pnpm test:e2e' 'pnpm build'
+  # Then
+  eq exit 0 "$code"
+  eq stdout "ci ci.yml · pnpm test
+ci ci.yml · pnpm lint
+here · pnpm test:e2e
+here · pnpm build" "$out"
+}
+
+t_cc_marker_workflow_filters() {
+  # Given: push-only workflow with a marker
+  wf ci.yml 'on: push' 'jobs:' '  test:' '    # gate: pnpm test' '    steps:' '      - run: pnpm test'
+  # When
+  covers 'pnpm test'
+  # Then
+  eq exit 0 "$code"
+  eq stdout "here · pnpm test" "$out"
+
+  # Given: paths-filtered workflow with a marker, branch touches only docs
+  repo
+  mkdir -p .github/workflows
+  printf '%s\n' 'on:' '  pull_request:' "    paths: ['src/**']" 'jobs:' '  t:' \
+    '    # gate: pnpm test' '    steps:' '      - run: pnpm test' > .github/workflows/ci.yml
+  git add .github; git commit -qm ci; base="$(git rev-parse HEAD)"
+  mkdir -p docs; echo x > docs/a.md; git add docs/a.md; git commit -qm change
+  # When
+  covers_branch 'pnpm test'
+  # Then
+  eq exit 0 "$code"
+  eq stdout "here · pnpm test" "$out"
+}
+
+t_cc_marker_in_block_scalar() {
+  # Given
+  pr_yml '  test:' '    steps:' \
+    '      - run: |' '          # gate: pnpm test' '          echo ok' \
+    '      - run: >' '          # gate: pnpm test' '          echo ok' \
+    '      - uses: actions/github-script@v7' '        with:' '          script: |' \
+    '            # gate: pnpm test' '            console.log(1)'
+  # When
+  covers 'pnpm test'
+  # Then
+  eq exit 0 "$code"
+  eq stdout "here · pnpm test" "$out"
+}
+
+t_cc_marker_outside_or_inline() {
+  # Given
+  wf ci.yml 'on: pull_request' '# gate: pnpm test' 'jobs:' '  # gate: pnpm test' \
+    '  prep:' '    runs-on: ubuntu-latest # gate: pnpm test' \
+    '    # gate:' '    # gate:   ' '    steps:' '      - run: echo ok' \
+    '  # gate: pnpm test' \
+    '  test:' '    steps:' '      - run: echo ok' \
+    '# gate: pnpm test'
+  # When
+  covers 'pnpm test'
+  # Then
+  eq exit 0 "$code"
+  eq stdout "here · pnpm test" "$out"
+}
+
 cases=(
   "names the workflow that runs a Gate, in the Gates' order|t_cc_names_the_workflow"
   "a longer command is not the Gate|t_cc_longer_command"
@@ -372,4 +441,8 @@ cases=(
   "a pattern form it cannot read sends the Gate here|t_cc_pattern_unknown"
   "a paths filter leaves the Gate to CI when the branch changes a file it names|t_cc_paths_named"
   "a paths filter sends the Gate here when the branch changes none of its files|t_cc_paths_none"
+  "a job marker covers exact Gates despite if, needs, and shards|t_cc_marker_covers_job"
+  "a marker still respects workflow pull_request trigger and paths filters|t_cc_marker_workflow_filters"
+  "a marker inside a block scalar is not read as a comment|t_cc_marker_in_block_scalar"
+  "a marker outside a job, inline after text, or empty covers nothing|t_cc_marker_outside_or_inline"
 )
