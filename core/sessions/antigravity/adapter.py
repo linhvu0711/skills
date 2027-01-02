@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Antigravity's adapter: find, extract, uses, and waits, per ../adapter_lib.py.
+"""Antigravity's adapter: every function of ../adapter_lib.py's Harness.
 
 Reads the chats in store.folders() through find_session.py and
 extract_session.py, next to this file.
@@ -55,6 +55,7 @@ HARNESS = lib.Harness(
     extract=lib.late(here, "extract_session.py", "extract"),
     uses=uses,
     waits=waits,
+    spend=lib.late(here, "spend.py", "spend"),
     skill_dirs=[os.path.expanduser("~/.gemini/config/skills")],
 )
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Claude Code's adapter: find, extract, uses, and waits, per ../adapter_lib.py.
+"""Claude Code's adapter: every function of ../adapter_lib.py's Harness.
 
 Reads ~/.claude/projects/ through find_sessions.py and extract_session.py,
 next to this file.
@@ -22,6 +22,7 @@ HARNESS = lib.Harness(
     extract=lib.late(here, "extract_session.py", "extract"),
     uses=lib.late(here, "uses.py", "uses"),
     waits=lib.late(here, "uses.py", "waits"),
+    spend=lib.late(here, "spend.py", "spend"),
     skill_dirs=[os.path.expanduser("~/.claude/skills")],
 )
 

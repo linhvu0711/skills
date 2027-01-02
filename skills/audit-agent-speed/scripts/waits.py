@@ -36,7 +36,6 @@ import argparse
 import bisect
 import datetime as dt
 import itertools
-import multiprocessing
 import os
 import re
 import statistics
@@ -48,6 +47,7 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 SESSIONS = os.path.join(HERE, "..", "..", "..", "core", "sessions")
 sys.path[:0] = [HERE, SESSIONS]
 import adapter_lib as lib  # noqa: E402  # adapter_lib imports only after the sys.path line above
+import read_logs  # noqa: E402  # as above
 from programs import WAIT_LOOP, program  # noqa: E402  # as above: `python3 -I` leaves this folder off
 
 find_all = lib.load("find_all", os.path.join(SESSIONS, "find_all.py"))
@@ -85,28 +85,10 @@ class Call(NamedTuple):
         return sum(end - start for start, end in self.spans)
 
 
-def read_log(log: tuple[str, str]) -> tuple[str, list[Call], str]:
-    """The calls of one (harness, path), or why it could not be read."""
-    harness, path = log
-    try:
-        waits = next(h for h in find_all.adapters() if h.name == harness).waits(path)
-    except Exception as e:
-        # One log a harness cannot read must not lose the others.
-        return path, [], f"{type(e).__name__}: {e}"
-    return path, [Call(w.tool, program(w.command) if w.command else "", w.command, w.folder, w.spans,
-                       [kind for kind, sign in LIMITS.items() if sign.search(w.error)]) for w in waits], ""
-
-
-def logs_of(rows: list[dict]) -> dict[tuple[str, str], str]:
-    """Each log of the sessions that could be read, with its session's path."""
-    return {(r["harness"], log): r["path"] for r in rows if not r.get("unreadable") for log in [r["path"], *r["subagents"]]}
-
-
-def read_logs(logs: list[tuple[str, str]]) -> dict[str, tuple[list[Call], str]]:
-    # One core stays free for the agents at work, and more than four wait on the disk.
-    workers = max(1, min(4, (os.cpu_count() or 1) - 1))
-    with multiprocessing.Pool(workers) as pool:
-        return {path: (calls, why) for path, calls, why in pool.imap_unordered(read_log, logs, chunksize=8)}
+def calls_of(harness: lib.Harness, path: str) -> list[Call]:
+    """The finished tool calls of one log."""
+    return [Call(w.tool, program(w.command) if w.command else "", w.command, w.folder, w.spans,
+                 [kind for kind, sign in LIMITS.items() if sign.search(w.error)]) for w in harness.waits(path)]
 
 
 def joined(spans: list) -> float:
@@ -217,11 +199,13 @@ def main():
     found = find_all.collect(lib.Scope(args.root, since), "", [])
     machine = found if args.all_projects else find_all.collect(lib.Scope(None, since), "", [])
 
-    mine = logs_of(found["sessions"])
-    read = read_logs(sorted({**logs_of(machine["sessions"]), **mine}))
+    # The sessions in scope come last, so a log of two sessions goes to the one in scope.
+    logs = read_logs.read_all([*machine["sessions"], *found["sessions"]], calls_of)
+    in_scope = {r["path"] for r in found["sessions"]}
+    mine = [log for log in logs if log.session in in_scope]
     span = lib.Scope(None, since, args.until)
-    everyone = {path: [c for c in calls if span.in_window(c.start)] for path, (calls, _) in read.items()}
-    session = {path: owner for (_, path), owner in mine.items() if everyone[path]}
+    everyone = {log.path: [c for c in log.value if span.in_window(c.start)] for log in logs if not log.why}
+    session = {log.path: log.session for log in mine if everyone.get(log.path)}
 
     lib.print_json({
         "since": since.isoformat(),
@@ -230,8 +214,7 @@ def main():
         "unread": found["unread"],
         "sessions": len(set(session.values())),
         "logs": len(session),
-        "unreadable": [{"path": r["path"], "why": r["unreadable"]} for r in found["sessions"] if r.get("unreadable")]
-        + [{"path": path, "why": read[path][1]} for _, path in mine if read[path][1]],
+        "unreadable": read_logs.unreadable(mine),
         **report({path: everyone[path] for path in session}, session, everyone),
     })
 

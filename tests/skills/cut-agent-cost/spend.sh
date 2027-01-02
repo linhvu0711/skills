@@ -1,0 +1,89 @@
+# spend.sh: the cases for cut-agent-cost's spend.py.
+# tests/run.sh sources this file after lib.sh and runs its cases.
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+SP="$here/../../../skills/cut-agent-cost/scripts/spend.py"
+DAY=(--since 2026-10-01 --until 2026-10-01)
+
+# sp_home <price file>: a fresh home T, in UTC, whose price list is that JSON.
+sp_home() {
+  temp_folder; export HOME="$T/home" TZ=UTC
+  fake_curl
+  printf '%s\n' "$1" > "$FAKE_CURL/GET_BerriAI_litellm_main_model_prices_and_context_window.json.json"
+}
+
+# sp_prices: the price list most cases use, a round price per kind of token.
+sp_prices() {
+  jq -nc '{input_cost_per_token: 0.001, cache_read_input_token_cost: 0.0001, output_cost_per_token: 0.01} as $p
+    | {"model-a": ($p + {cache_creation_input_token_cost: 0.002, cache_creation_input_token_cost_above_1hr: 0.004}), "model-b": $p, "gemini/model-c": $p}'
+}
+
+# sp_reply <file> <id> <time> <model> <usage> [<content>]: one row of a Claude
+# reply in a T3 Code chat.
+sp_reply() {
+  jq -nc --arg id "$2" --arg at "2026-10-01T$3Z" --arg m "$4" --argjson u "$5" --argjson c "${6:-[]}" \
+    '{type: "assistant", timestamp: $at, entrypoint: "t3-code", effort: "high", message: {id: $id, role: "assistant", model: $m, content: $c, usage: $u}}' >> "$1"
+}
+
+# sp_claude <file> <cwd> <prompt> <id> <time> <model>: a Claude chat with one
+# reply that the log holds on two rows. At model-a's price it costs $5.2.
+sp_claude() {
+  local usage='{"input_tokens": 100, "cache_creation_input_tokens": 1000, "cache_creation": {"ephemeral_1h_input_tokens": 1000, "ephemeral_5m_input_tokens": 0}, "cache_read_input_tokens": 10000, "output_tokens": 1}'
+  claude_chat "$1" "$2" "$3"
+  sp_reply "$1" "$4" "$5" "$6" "$usage"
+  sp_reply "$1" "$4" "$5" "$6" "$(jq -c '.output_tokens = 10' <<<"$usage")"
+}
+
+# sp_codex_count <file> <time> <total>: one token_count line of a Codex rollout.
+sp_codex_count() {
+  jq -nc --arg at "$2" --argjson t "$3" '{type: "event_msg", timestamp: $at, payload: {type: "token_count", info: {total_token_usage: {total_tokens: $t}, last_token_usage: {input_tokens: 11000, cached_input_tokens: 10000, output_tokens: 10}}}}' >> "$1"
+}
+
+# sp_agy_request <db>: the chat's one model request, and the step that holds
+# its time.
+sp_agy_request() {
+  agy_python "$1" <<'PY'
+import sqlite3, sys
+
+usage = field(2, 100) + field(3, 10) + field(4, 1000) + field(5, 10000) + field(11, "r1")
+db = sqlite3.connect(sys.argv[1])
+db.execute("create table gen_metadata (idx integer, data blob)")
+db.execute("insert into gen_metadata values (0, ?)", (field(1, field(4, usage) + field(19, "model-c") + field(21, "Model C (Medium)")),))
+db.execute("insert into steps values (2, 15, ?, ?)", (field(1, field(1, 1790848800)) + field(20, field(3, 0)), field(1, 15)))
+db.commit()
+PY
+}
+
+t_sp_each_harness() {
+  # Given
+  sp_home "$(sp_prices)"
+  sp_claude "$HOME/.claude/projects/-p-app/s1.jsonl" /p/app "fix it" m1 10:00:00 model-a
+  codex_chat c1 /p/app "fix it"
+  local f; f="$(codex_log c1)"
+  jq -nc '{type: "turn_context", payload: {model: "model-b", effort: "high"}}' >> "$f"
+  sp_codex_count "$f" 2026-10-01T10:00:00Z 11010
+  sp_codex_count "$f" 2026-10-01T10:00:01Z 11010
+  sp_codex_count "$f" 2026-10-02T10:00:00Z 22020
+  agy_chat "$HOME/.gemini/antigravity-cli/conversations/a1.db" /p/app "fix it" "done"
+  sp_agy_request "$HOME/.gemini/antigravity-cli/conversations/a1.db"
+  # When
+  run python3 "$SP" --all-projects "${DAY[@]}"
+  # Then
+  eq spend '0 {"antigravity":2.2,"claude":5.2,"codex":2.1,"T3 Code":5.2,"outside T3 Code":4.3}' "$code $(jq -c '[(.harnesses[] | {(.harness): .usd}), (.places[] | {(.name): .usd})] | add' <<<"$out")"
+}
+
+t_sp_no_price() {
+  # Given
+  sp_home "$(sp_prices)"
+  sp_claude "$HOME/.claude/projects/-p-app/s1.jsonl" /p/app "fix it" m1 10:00:00 model-new
+  agy_chat "$HOME/.gemini/antigravity-cli/conversations/a1.db" /p/app "fix it" "done"
+  # When
+  run python3 "$SP" --all-projects "${DAY[@]}"
+  # Then
+  eq missing '0 {"claude":null,"antigravity":null} ["Antigravity","model-new"]' "$code $(jq -c '[.harnesses[] | {(.harness): .usd}] | add | {claude, antigravity}' <<<"$out") $(jq -c '[.not_measured[].what | select(. == "Antigravity" or . == "model-new")] | sort' <<<"$out")"
+}
+
+cases=(
+  "spend: each harness|t_sp_each_harness"
+  "spend: a model with no price|t_sp_no_price"
+)

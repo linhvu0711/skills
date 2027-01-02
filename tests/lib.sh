@@ -10,10 +10,10 @@ while IFS= read -r v; do unset "$v"; done < <(git rev-parse --local-env-vars)
 # harness path follow, so a commit or checkout with the hooks on writes there
 # and never into the real home. The runner calls it for each case, since cases
 # run at the same time. The one T3 folder keeps link.sh's no-folder line quiet.
-# T3CODE_HOME, set inside T3 Code, would name the real T3 folder.
+# T3CODE_HOME and T3CODE_CLI_PATH, set inside T3 Code, would name the real T3.
 fake_home() {
   HOME="$(mktemp -d)"; mkdir -p "$HOME/.t3/userdata/providers/antigravity/p1"; export HOME
-  unset T3CODE_HOME
+  unset T3CODE_HOME T3CODE_CLI_PATH
 }
 
 # The repo's scripts/ folder, which repo copies into each case's repo. A
@@ -457,11 +457,11 @@ fa_home() {
   codex_chat c1 /p/app "add the flag"
 }
 
-# fa_fake <find source>: a copy of the sessions folder at $T/core/sessions with
-# one more harness, `fake`, whose adapter defines `find(scope, query)` with
+# fa_fake <find source>: a copy of the sessions folder at $T/core/sessions,
+# beside the shared git files the scripts that read it also use, with one more harness, `fake`, whose adapter defines `find(scope, query)` with
 # this source. The find-all and read-count tests both build one.
 fa_fake() {
-  mkdir -p "$T/core"; cp -R "$tests_dir/../core/sessions" "$T/core/sessions"; mkdir -p "$T/core/sessions/fake"
+  mkdir -p "$T/core"; cp -R "$tests_dir/../core/sessions" "$tests_dir/../core/git" "$tests_dir/../core/die.sh" "$T/core/"; mkdir -p "$T/core/sessions/fake"
   {
     cat <<'EOF'
 import os, sys, time
@@ -470,6 +470,6 @@ sys.path.insert(0, os.path.dirname(here))
 import adapter_lib as lib
 EOF
     printf '%s\n' "$1"
-    printf '%s\n' 'HARNESS = lib.Harness(name="fake", label="Fake", data=[here], find=find, extract=lambda path, options: "", uses=lambda path: lib.Uses([], [], set()), waits=lambda path: [], skill_dirs=[])'
+    printf '%s\n' 'HARNESS = lib.Harness(name="fake", label="Fake", data=[here], find=find, extract=lambda path, options: "", uses=lambda path: lib.Uses([], [], set()), waits=lambda path: [], spend=lambda path: None, skill_dirs=[])'
   } > "$T/core/sessions/fake/adapter.py"
 }
