@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Render a shared handoff template for one executor.
 #
-#   render.sh <devin|cursor|local> <rules|prompt>
+#   render.sh <devin|cursor|local> <rules|pr-rules|prompt>
 #
-# The templates in this directory are shared by /build-in-cloud and /build-and-prove. A
+# The templates in this directory are shared by /build-in-cloud and /build-and-prove.
+# `pr-rules` is the part of the rules about the PR, for a cloud executor; for
+# local it prints nothing, since /make-pr opens that PR. A
 # block between `<!-- devin -->` and `<!-- /devin -->` (or `cursor`, or
 # `local`) is kept only for that executor; a block between
 # `<!-- cloud -->` and `<!-- /cloud -->` is kept for devin and cursor and
@@ -23,9 +25,9 @@ ex=${1:-}; f=${2:-}
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 skills=$(cd "$dir/../../skills" && pwd -P)
 . "$dir/../die.sh"
-usage="usage: render.sh <devin|cursor|local> <rules|prompt>"
+usage="usage: render.sh <devin|cursor|local> <rules|pr-rules|prompt>"
 case "$ex" in devin|cursor|local) ;; *) die_usage "$usage" ;; esac
-case "$f" in rules|prompt) ;; *) die_usage "$usage" ;; esac
+case "$f" in rules|pr-rules|prompt) ;; *) die_usage "$usage" ;; esac
 
 case "$ex" in
   devin)  app=Devin;       session=session; here="in the session";      caller=/build-in-cloud ;;

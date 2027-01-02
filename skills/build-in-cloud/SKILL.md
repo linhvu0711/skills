@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 Paths in this skill are relative to its real folder: the one that holds this `SKILL.md`, after links are followed, as `realpath` prints it. Before you run or read one of them, put that real folder's absolute path in front of it.
 
-The prompt skeleton and the rules block live in `../../core/handoff/` as templates, shared with `/build-and-prove`. Read the prompt rules first, rendered for the executor: `bash ../../core/handoff/render.sh <executor> prompt` (the prompt skeleton, where each block comes from, and the follow-up shape). The rules block is `bash ../../core/handoff/render.sh <executor> rules`, pasted verbatim into every first prompt. Never paste the raw templates: their marker lines and `{{words}}` are for the renderer. An edit to a rule goes into the template, so every executor gets it. This file is the order of operations: the flow once, then a section per executor for its own steps.
+The prompt skeleton and the rules block live in `../../core/handoff/` as templates, shared with `/build-and-prove`. Read the prompt rules first, rendered for the executor: `bash ../../core/handoff/render.sh <executor> prompt` (the prompt skeleton, where each block comes from, and the follow-up shape). The rules block is the output of each `render.sh` command the skeleton names under `# Rules`, in its order, pasted verbatim into every first prompt. Never paste the raw templates: their marker lines and `{{words}}` are for the renderer. An edit to a rule goes into the template, so every executor gets it. This file is the order of operations: the flow once, then a section per executor for its own steps.
 
 `scripts/handoff.sh` is the only thing the flow runs to reach an executor: `route`, `start`, `status`, `say`, `watch`, `facts`, `release`. Run it with no arguments for the usage. It keeps the handoff ledger, `~/.config/build-in-cloud/handoff.tsv`, a row per session with its executor and issue; status, say, and watch read a session's executor and issue from it, so each takes only the session. Its adapters read their own keys. Nothing is posted on GitHub. Sessions are never archived: an archived session stops answering PR comments, and that kills the review loop.
 
@@ -27,7 +27,7 @@ No executor named: `bash scripts/handoff.sh route <issue-url>` picks it: `follow
 
 3. **Size workflow.** Read `../../core/sizing/pr-size-label.md`. A size workflow: the prompt line is `Size workflow: XS <name> · … · XXL <name>`, with its names; one with fewer bands lists the bands it has. No size workflow: `Size workflow: none`. Nothing is created, and no label goes on the PR.
 
-4. **Assemble** per the prompt rules; a plan of several tickets per their § Several tickets. The rules block is the output of `render.sh <executor> rules`, pasted whole, unchanged, once.
+4. **Assemble** per the prompt rules; a plan of several tickets per their § Several tickets. The rules block is every part the skeleton names under `# Rules`, each pasted whole, unchanged, once.
 
 5. **Check.** Every Proof row of the plan is in the prompt. Every video of the plan is in the prompt, and every `video n @ step m` in a Proof row names a video that is. Every `file:line` of the plan is in the prompt. The `Size workflow` line names the workflow's labels, or `none`; the `PR title` and `Bug title` lines each hold a shape; the issue line has the plan's `Type`, and a size letter or `none`. Every line of the prompt traces to the plan, the issue, the repo's size workflow, its title shapes, or the rules. Placeholders left: zero.
 

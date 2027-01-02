@@ -1,4 +1,4 @@
-<!-- template: the verdict on each finding of a PR review, one source. render.sh pastes it into the handoff rules under ## After the PR opens. Keep it free of executor blocks and of links to other files: the include pastes it raw. Edit here only. -->
+<!-- template: the verdict on each finding of a PR review, one source. render.sh pastes it into the handoff PR rules under ## After the PR opens. Keep it free of executor blocks and of links to other files: the include pastes it raw. Edit here only. -->
 | True | Ours | Worth | Verdict |
 |---|---|---|---|
 | no | any | any | `push back` |

@@ -1,4 +1,4 @@
-<!-- template: the PR shape, one source. make-pr, ready-pr, and build-and-prove read it, grill through make-pr; render.sh pastes it into the handoff rules under ## The pull request. Keep it free of executor blocks and of links to other files: the include pastes it raw. Edit here only. -->
+<!-- template: the PR shape, one source. make-pr, ready-pr, and build-and-prove read it, grill through make-pr; render.sh pastes it into the handoff PR rules under ## The pull request. Keep it free of executor blocks and of links to other files: the include pastes it raw. Edit here only. -->
 Every pull request has this shape: a branch, a title, and a body.
 
 ### Branch
