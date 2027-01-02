@@ -93,7 +93,7 @@ An issue's labels live in the Label store on this computer, never on GitHub. Wri
 - **The store write fails after the issue exists**: create nothing again; print the issue URL and the store command as you ran it, so the user can run it.
 - **Size and Difficulty**: one `size/<size>` and one `difficulty/<level>`, on every code ticket.
 - **Priority**: `p0`, `p1`, `p2`, or `p3`, only when the user named one in this request. Words map as in the table below. Never ask for one, never infer one.
-- **Ready to build**: `ready-to-build`, on every ticket that carries Steps (see Size). It says the Steps are final. `make-plan` reads it as "trust the Steps" and takes its short path (`../plan/plan.md` § Ready-to-build); the ticket still gets a plan before it goes to an executor. Never on a `task`, even though a task always carries Steps: the label means code steps a plan can be built from.
+- **Ready to build**: `ready-to-build`, on every ticket that carries Steps (see Size). It says the Steps are final. `make-plan` reads it as "trust the Steps" and takes its short path (`../plan/ready-to-build.md`); the ticket still gets a plan before it goes to an executor. Never on a `task`, even though a task always carries Steps: the label means code steps a plan can be built from.
 - **Manual**: `manual`, on every `task` and on nothing else. It is the one label a task carries: no size, no `ready-to-build`. `make-plan` skips tickets that carry it, and lists them before planning an epic or a run.
 - **Type**: one, `type/<type>`, on every code ticket, since a repo's title shape may have no place for a type. Never on a `task` or an epic parent. When the repo (an org repo) has issue types matching ours, pass `--type <Name>` to `gh issue create`.
 
@@ -229,7 +229,7 @@ Steps are always written. They come from the platform's docs, fetched in the one
 
 ### Done when and tests
 
-The list holds every case, happy and unhappy, and says nothing about tests: no line asks for one, and no line is marked as needing one. The plan picks the new tests for the whole PR once it has read the code, per `../plan/plan.md` § New tests, and proves every other line with an existing test or a one-time check. The one exception is a `test` ticket, whose outcome is the tests.
+The list holds every case, happy and unhappy, and says nothing about tests: no line asks for one, and no line is marked as needing one. The plan picks the new tests for the whole PR once it has read the code, per `../plan/slices.md` § New tests, and proves every other line with an existing test or a one-time check. The one exception is a `test` ticket, whose outcome is the tests.
 
 ### Unhappy paths (feat and fix)
 
