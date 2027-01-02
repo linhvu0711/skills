@@ -164,10 +164,42 @@ t_build_page_refuses_tests_mismatch() {
   eq page no "$([ -e "$T/plan-acme-shop-42.html" ] && echo yes || echo no)"
 }
 
+t_plan_md_gives_limits() {
+  # Given: every limit the check holds, as the text plan.md must have for it
+  temp_folder
+  # When
+  run env PYTHONDONTWRITEBYTECODE=1 python3 - "$here/../../.." <<'EOF'
+import sys
+root = sys.argv[1]
+sys.path.insert(0, f"{root}/skills/make-plan/scripts")
+import plan_reader as r
+with open(f"{root}/core/plan/plan.md", encoding="utf-8") as f:
+    doc = f.read()
+linux, mac = (f"{w}x{h}" for w, h, _ in (r.PAGE_MAX["linux"], r.PAGE_MAX["macos-outpost"]))
+texts = {
+    "LINES_MAX": f"| Review `Change`, `Approach`, `In`, `Out` | {r.LINES_MAX} lines each |",
+    "DECIDED_MAX": f"| Review `Choices` | {r.DECIDED_MAX} `D<n>` lines, ",
+    "RISKS_MAX": f"| Review `Risks` | {r.RISKS_MAX} lines |",
+    "SUMMARY_MAX": f"| Summary | {r.SUMMARY_MAX} lines |",
+    "MAPS_MAX": f"| Change map | {r.MAPS_MAX} maps, ",
+    "PARTS_MAX": f" maps, {r.PARTS_MAX} parts each |",
+    "NAME_MAX": f"| Map `Part` | {r.NAME_MAX} characters |",
+    "JOB_MAX": f"| Map `Job` | {r.JOB_MAX} characters |",
+    "LABEL_MAX": f"| Map flow label | {r.LABEL_MAX} characters |",
+    "PAGE_MAX": f"over {linux} on linux, and over {mac} for",
+}
+limits = [name for name in vars(r) if name.endswith("_MAX")]
+print(" ".join(name for name in limits if name not in texts or texts[name] not in doc) or "none")
+EOF
+  # Then
+  eq 'limits not found' none "$out$err"
+}
+
 cases=(
   "build_page refuses a plan with no Gates|t_build_page_refuses_no_gates"
   "a perf plan with no type word in its title needs a Perf block|t_build_page_perf_needs_block"
   "build_page builds a whole plan|t_build_page_builds_whole_plan"
   "build_page names a bad Proof row, Proved line, and grid|t_build_page_names_bad_records"
   "build_page refuses a New tests list its slices do not match|t_build_page_refuses_tests_mismatch"
+  "plan.md gives the limits the check holds|t_plan_md_gives_limits"
 )

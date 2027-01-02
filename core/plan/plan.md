@@ -240,7 +240,18 @@ The repo rules come before every rule in this file, per `../coding-standards/rep
 
 Write plain marks: no long dash and no curly quote outside backticks. `../../skills/make-plan/scripts/build_page.py` refuses each one and names its line.
 
-Each Review part, map name, job, flow label, and count has a limit, and `../../skills/make-plan/scripts/build_page.py` names any line over its limit.
+`../../skills/make-plan/scripts/build_page.py` refuses a part over its limit:
+
+| Part | Limit |
+|---|---|
+| Review `Change`, `Approach`, `In`, `Out` | 4 lines each |
+| Review `Choices` | 3 `D<n>` lines, the ones marked `(hard to undo)` not counted |
+| Review `Risks` | 3 lines |
+| Summary | 3 lines |
+| Change map | 2 maps, 12 parts each |
+| Map `Part` | 20 characters |
+| Map `Job` | 30 characters |
+| Map flow label | 20 characters |
 
 ### Summary
 
@@ -252,7 +263,7 @@ Written last, from the blocks under it, and placed first. It is for a person who
 - `Change` says what a user or a caller sees before and after, not which files move.
 - `Approach` names the way the plan builds it and the way it does not, with the reason in one clause.
 - `Blast radius` has all six lines. `none` is a finding: it tells the reader the plan checked. `Dependency` names every package the plan adds or bumps, with its `Decided` ref.
-- `Choices` lists every big fork, marked `(user)`, then every `Decided` line marked `(hard to undo)`, its `Choices` line ending `(hard to undo)` too, so `/ship` sees it; then the other `Decided` lines whose wrong pick costs the most, three at most; the marked lines do not count toward the three. Nothing was forked or decided: one line, `- none`.
+- `Choices` lists every big fork, marked `(user)`, then every `Decided` line marked `(hard to undo)`, its `Choices` line ending `(hard to undo)` too, so `/ship` sees it; then the other `Decided` lines whose wrong pick costs the most, up to the limit. Nothing was forked or decided: one line, `- none`.
 - `Risks` holds the beliefs the plan rests on with the worst failure, each with what breaks if it is wrong and the `P` line that proves it, or `not proved`. No belief carries a risk: `- none`.
 - `Works when` has one line per Proof row, in order, the Done-when line in plain words.
 - `New tests` has one line per new test in the slices: its file and its case as the slice has them, then how the break happens next to the harm when it breaks unseen, as in `` `orders.test.ts` "charges once": a double click on Pay charges the buyer twice ``. No new test: one line, `- none`. `../../skills/make-plan/scripts/build_page.py` refuses a plan whose list and slices do not match.
