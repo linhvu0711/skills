@@ -56,7 +56,7 @@
 #   checkout.sh main <owner/repo>
 #
 # Finds only the main checkout, by the order above, with no gh call. Exit 0:
-# one line, `FROM=<map|cwd|search> MAIN=<dir>`, the path last.
+# the folder alone, on one line.
 #
 #   checkout.sh slug <dir>
 #
@@ -234,16 +234,16 @@ origin_is() {
 }
 is_main_checkout() { [ -d "$1/.git" ]; }  # a .git file is a worktree
 
-# find_main <owner/repo>: sets main and main_from (map, cwd, or search) by the
-# order in the header, and writes a find to the map. Stops on none or several.
+# find_main <owner/repo>: sets main by the order in the header, and writes a
+# find to the map. Stops on none or several.
 find_main() {
   local slug="$1" cand tmp gitdir d matches
-  main=""; main_from=""
+  main=""
   if [ -f "$map" ]; then
     cand="$(awk -F'\t' -v s="$slug" '$1==s {print $2; exit}' "$map")"
     if [ -n "$cand" ]; then
       if is_main_checkout "$cand" && origin_is "$cand" "$slug"; then
-        main="$cand"; main_from="map"
+        main="$cand"; return 0
       else
         printf 'map entry for %s is stale (%s), dropping it\n' "$slug" "$cand" >&2
         tmp="$(mktemp "$(dirname "$map")/.$(basename "$map").XXXXXX")"; tmps+=("$tmp")
@@ -252,7 +252,7 @@ find_main() {
     fi
   fi
   if [ -z "$main" ] && is_main_checkout "$PWD" && origin_is "$PWD" "$slug"; then
-    main="$PWD"; main_from="cwd"
+    main="$PWD"
   fi
   if [ -z "$main" ]; then
     matches=()
@@ -262,14 +262,12 @@ find_main() {
     done < <(find "$dev_root" -maxdepth 6 -type d -name .git -not -path '*/node_modules/*' 2>/dev/null | sort)
     case "${#matches[@]}" in
       0) printf 'stop: no checkout of %s under %s. Clone it, or add a line to %s: %s<TAB>/path\n' "$slug" "$dev_root" "$map" "$slug" >&2; exit 3 ;;
-      1) main="${matches[0]}"; main_from="search" ;;
+      1) main="${matches[0]}" ;;
       *) die "several checkouts of $slug: ${matches[*]}. Add the right one to $map: $slug<TAB>/path" ;;
     esac
   fi
-  if [ "$main_from" != "map" ]; then
-    mkdir -p "$(dirname "$map")"
-    printf '%s\t%s\n' "$slug" "$main" >>"$map"
-  fi
+  mkdir -p "$(dirname "$map")"
+  printf '%s\t%s\n' "$slug" "$main" >>"$map"
 }
 
 # default_branch <owner/repo> <main>: sets default to GitHub's default branch;
@@ -323,7 +321,7 @@ case "${1:-}" in
     form "<owner/repo>" "$@"
     [[ "$2" =~ ^[^/]+/[^/]+$ ]] || die_usage "usage: checkout.sh main <owner/repo>"
     find_main "$2"
-    printf 'FROM=%s MAIN=%s\n' "$main_from" "$main"; exit 0 ;;
+    printf '%s\n' "$main"; exit 0 ;;
 esac
 
 usage="usage: checkout.sh <owner/repo> <branch> [--base <ref>] [--in <worktree>]"

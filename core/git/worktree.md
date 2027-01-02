@@ -13,7 +13,7 @@ Outside T3, per `../subagents/harness.md` § T3: § Plain.
 In T3, hold three things:
 
 - what `t3_worktree_status` gives: `attached`, `worktreePath`, `branch`, and `projectWorkspaceRoot`
-- `MAIN`: the path after `MAIN=` in the line `bash checkout.sh main <owner/repo>` prints
+- `MAIN`: the folder `bash checkout.sh main <owner/repo>` prints
 - `HELD`: what `bash checkout.sh holder <MAIN> <branch>` prints, the folder that has the branch checked out, or nothing
 
 Take the first case that holds:

@@ -105,8 +105,7 @@ done
 [ -z "$on_num_rest" ] || [ "${#tickets[@]}" -eq 0 ] || die_usage "$usage" "on takes one issue"
 
 # The checkout resolver finds the main checkout; its stop line is ours.
-found="$(bash "$here/../git/checkout.sh" main "$slug")" || exit
-path="${found#* MAIN=}"
+path="$(bash "$here/../git/checkout.sh" main "$slug")" || exit
 
 # pr_worktree: the folder of the worktree that holds the PR's branch. Nothing
 # when only the main checkout holds it, when gh cannot read the PR, and for a

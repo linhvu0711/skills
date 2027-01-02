@@ -103,7 +103,7 @@ BRANCH=feat/1-a LOCKED=0 PRUNABLE=0 WORKTREE=$T/w/feat-1-a" "$out"
 t_ck_main_by_search() {
   ck_setup; ck acme/app "$T/dev/app"
   resolve main acme/app
-  eq stdout "FROM=search MAIN=$T/dev/app" "$out"
+  eq stdout "$T/dev/app" "$out"
 }
 
 t_ck_folders_each_root() {
@@ -122,7 +122,7 @@ t_ck_main_from_map() {
   ck_setup; ck acme/app "$T/dev/app"
   resolve main acme/app
   resolve main acme/app
-  eq stdout "FROM=map MAIN=$T/dev/app" "$out"
+  eq stdout "$T/dev/app" "$out"
 }
 
 # ck_listed <dir> <ignore> <list>: commit a .gitignore holding <ignore> and a

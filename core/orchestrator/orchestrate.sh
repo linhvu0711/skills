@@ -618,12 +618,11 @@ cmd_start() {
   known_harness "$harness"
   in_t3
   lead_free ""
-  local found path got
+  local path got
   got="$(read_issues "${refs[@]}")" || die "gh could not read the set: $(tail -1 "$errf")"
   [ "$(jq '[.[] | select(.state == "OPEN" or any(.subIssues.nodes[]; .state == "OPEN"))] | length' <<<"$got")" -gt 0 ] \
     || die "$name has no open issue"
-  found="$(bash "$core/git/checkout.sh" main "$slug")" || exit 1
-  path="${found#* MAIN=}"
+  path="$(bash "$core/git/checkout.sh" main "$slug")" || exit 1
   run="$runs/$(date -u +%Y%m%dT%H%M%SZ)"
   mkdir -p "$runs"; mkdir "$run" || die "a run of $slug started this second; try again"
   S="$(jq -n --arg repo "$slug" --arg skill "$skill" --arg name "$name" --arg env "$env" --arg harness "$harness" --arg thread "$thread" --arg link "$(thread_link "$name" "$thread")" --arg path "$path" \
