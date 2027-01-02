@@ -43,7 +43,8 @@
 # run uploads the worktree's changed files, runs the command in the Sandbox,
 # and exits with its code. --from uploads that folder instead, such as a copy
 # of the base for before shots; the next run without it puts the worktree
-# back. A Sandbox that is gone (idle, or past its max life) at the upload or
+# back. proofbox uploads only a git folder, so a <folder> in no git repo gets a
+# .git for the upload and loses it right after. A Sandbox that is gone (idle, or past its max life) at the upload or
 # the exec is made again once, from the same setup, and the command runs
 # again; BOX_REMADE counts these. Each upload notes its tree in BOX_TREE.
 #
@@ -154,7 +155,8 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 . "$here/../../../core/die.sh"
 
-scratch="$(mktemp -d)"; tmps=(); trap 'rm -rf "$scratch" ${tmps[@]+"${tmps[@]}"}' EXIT
+scratch="$(mktemp -d)"; tmps=(); made=""
+trap 'rm -rf "$scratch" ${made:+"$made"} ${tmps[@]+"${tmps[@]}"}' EXIT
 
 # beside <file>: set `t` to a temp file next to <file>, to write whole and then
 # move into place.
@@ -250,6 +252,18 @@ pb() {
   if [ -n "${BOX_ID:-}" ] && [ "$rc" -eq 125 ] && grep -q "Sandbox $BOX_ID is gone" "$src"; then gone="$why"; fi
 }
 
+# git_folder <folder>: give a folder in no git repo a .git, and set `made` to
+# it. mkdir fails on a .git someone else made first, so `made` is always ours to
+# remove.
+git_folder() {
+  [ ! -e "$1/.git" ] || return 0
+  command -v git >/dev/null || die "git is not installed"
+  ! git -C "$1" rev-parse --git-dir >/dev/null 2>&1 || return 0
+  mkdir "$1/.git" || die "could not make $1 a git folder for the upload"
+  made="$1/.git"
+  git init -q "$1" || die "could not make $1 a git folder for the upload"
+}
+
 # attempt <from> <log> <command>...: upload <from>, or the worktree when it is
 # empty, then exec. Sets `gone` when the Sandbox is gone at either step;
 # otherwise sets `rc` to the command's code. With <log> empty, the command's
@@ -257,7 +271,9 @@ pb() {
 attempt() {
   local from="$1" log="$2"
   shift 2
+  [ -z "$from" ] || git_folder "$from"
   pb null keep upload "$BOX_ID" "${from:-$BOX_WORK}"
+  if [ -n "$made" ]; then rm -rf "$made"; made=""; fi
   [ -z "$gone" ] || return 0
   if [ "$rc" -ne 0 ]; then
     [ -z "$said" ] || printf '%s\n' "$said" >&2

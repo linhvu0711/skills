@@ -83,7 +83,7 @@ Each fact it states carries an evidence label (Seen, Inferred, Guess, or Unknown
 
 ## Fits with
 
-- Calls [make-plan](../make-plan/), then [build-and-prove](../build-and-prove/) and [make-pr](../make-pr/), or [build-in-cloud](../build-in-cloud/) when you name the cloud, then [ready-pr](../ready-pr/), which runs [review-pr](../review-pr/) when the PR has no review tool and is L or bigger or makes a risky change.
+- Calls [make-plan](../make-plan/), then [build-and-prove](../build-and-prove/) and [make-pr](../make-pr/), or [build-in-cloud](../build-in-cloud/) when you name the cloud, then [ready-pr](../ready-pr/), which runs [review-pr](../review-pr/) when no review tool reviewed the last push and the PR is L or bigger or makes a risky change.
 - A failed readiness gate sends you to [grill](../grill/) first.
 - Runs [clean-worktrees](../clean-worktrees/) at the end of a merge.
 - [run-in-t3](../run-in-t3/) starts it in a new thread, and [ship-set](../ship-set/) starts it for each ticket it runs; else you run it.

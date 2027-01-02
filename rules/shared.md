@@ -13,6 +13,14 @@ When you ask the user to run a shell command themselves (a permission prompt blo
 - No `pbcopy`: show the command and state briefly that clipboard copy was skipped.
 - Say in one short phrase that it is on the clipboard, then move on.
 
+## Shell commands
+
+Put every pattern that holds `*`, `?`, or `[` in single quotes when a tool should read it, as in `grep -rn 'x' --include='*.rs' .`: zsh stops the whole command when a bare pattern matches no file.
+
+## Waiting
+
+Never wait without a limit. Before you wait, say how long it should take. Check at least every 5 minutes that it still moves: new output, a new step, a changed status. If nothing moved since the last check, find out why before you wait more. When the expected time is up, stop waiting and look, even if it still moves: carry on only with a reason and a new limit.
+
 ## Subagents
 
 Spawn a subagent only when it earns its startup cost: the work is bulky enough that its raw tool output would crowd the main context, it can run alongside other independent work, or it needs a clean context of its own (a fresh review, a long repro loop). The main agent keeps work it can finish in a few tool calls (read a file, one search, one command). When you already know the file, symbol, or value, look it up directly.

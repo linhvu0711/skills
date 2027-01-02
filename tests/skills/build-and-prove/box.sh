@@ -13,7 +13,8 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 # in exec.<n>.code or exec.code, or 0. An exec.<n>.run file makes call n of
 # `exec` run its command on this machine instead, each argument that starts
 # with /tmp/ moved to $FAKE_PB/tmp/, as a Sandbox has its own /tmp, and exit
-# with the command's code. A fake `sleep` on PATH logs its argument to
+# with the command's code. `upload` fails on a folder in no git repo, as
+# proofbox does. A fake `sleep` on PATH logs its argument to
 # $FAKE_PB/sleep.log and returns at once, so a wait runs to its limit fast.
 fake_proofbox() {
   repo
@@ -27,6 +28,9 @@ printf '%s\n' "$*" >> "$FAKE_PB/log"
 for f in "$FAKE_PB/$verb.$n.fail" "$FAKE_PB/$verb.fail"; do
   if [ -f "$f" ]; then cat "$f" >&2; exit 125; fi
 done
+if [ "$verb" = upload ] && ! git -C "$3" rev-parse --git-dir >/dev/null 2>&1; then
+  echo "Upload needs a git folder" >&2; exit 125
+fi
 if [ "$verb" = exec ] && [ -f "$FAKE_PB/exec.$n.run" ]; then
   shift 3
   mkdir -p "$FAKE_PB/tmp"
@@ -224,11 +228,12 @@ t_box_up_size() {
 
 t_box_run_from() {
   up_box
-  mkdir -p "$T/base"
+  mkdir -p "$T/base"; : > "$T/base/a"
   box run "$P" --from "$T/base" -- sh -c 'npm start &'
   eq exit 0 "$code"
   eq log "upload ns:us:abc $T/base
 exec ns:us:abc -- sh -c npm start &" "$(cat "$FAKE_PB/log")"
+  eq 'the folder after' a "$(ls -A "$T/base")"
 }
 
 t_box_state_not_run() {

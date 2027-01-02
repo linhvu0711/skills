@@ -240,7 +240,18 @@ The repo rules come before every rule in this file, per `../coding-standards/rep
 
 Write plain marks: no long dash and no curly quote outside backticks. `../../skills/make-plan/scripts/build_page.py` refuses each one and names its line.
 
-Each Review part, map name, job, flow label, and count has a limit, and `../../skills/make-plan/scripts/build_page.py` names any line over its limit.
+`../../skills/make-plan/scripts/build_page.py` refuses a part over its limit:
+
+| Part | Limit |
+|---|---|
+| Review `Change`, `Approach`, `In`, `Out` | 4 lines each |
+| Review `Choices` | 3 `D<n>` lines, the ones marked `(hard to undo)` not counted |
+| Review `Risks` | 3 lines |
+| Summary | 3 lines |
+| Change map | 2 maps, 12 parts each |
+| Map `Part` | 20 characters |
+| Map `Job` | 30 characters |
+| Map flow label | 20 characters |
 
 ### Summary
 
@@ -252,7 +263,7 @@ Written last, from the blocks under it, and placed first. It is for a person who
 - `Change` says what a user or a caller sees before and after, not which files move.
 - `Approach` names the way the plan builds it and the way it does not, with the reason in one clause.
 - `Blast radius` has all six lines. `none` is a finding: it tells the reader the plan checked. `Dependency` names every package the plan adds or bumps, with its `Decided` ref.
-- `Choices` lists every big fork, marked `(user)`, then every `Decided` line marked `(hard to undo)`, its `Choices` line ending `(hard to undo)` too, so `/ship` sees it; then the other `Decided` lines whose wrong pick costs the most, three at most; the marked lines do not count toward the three. Nothing was forked or decided: one line, `- none`.
+- `Choices` lists every big fork, marked `(user)`, then every `Decided` line marked `(hard to undo)`, its `Choices` line ending `(hard to undo)` too, so `/ship` sees it; then the other `Decided` lines whose wrong pick costs the most, up to the limit. Nothing was forked or decided: one line, `- none`.
 - `Risks` holds the beliefs the plan rests on with the worst failure, each with what breaks if it is wrong and the `P` line that proves it, or `not proved`. No belief carries a risk: `- none`.
 - `Works when` has one line per Proof row, in order, the Done-when line in plain words.
 - `New tests` has one line per new test in the slices: its file and its case as the slice has them, then how the break happens next to the harm when it breaks unseen, as in `` `orders.test.ts` "charges once": a double click on Pay charges the buyer twice ``. No new test: one line, `- none`. `../../skills/make-plan/scripts/build_page.py` refuses a plan whose list and slices do not match.
@@ -370,7 +381,7 @@ The executor has no taste, so the plan holds every look decision. A slice on a s
 ### UI walks
 
 Every step names an exact label, route, key, or element. `Setup` is the commands that put the app in the state the line assumes, each in backticks, run in order, or `none`. Saved data comes from the repo's seed or e2e helper, which the walker runs in the Sandbox through `proofbox exec`. No such helper: the app's own HTTP API, called with `curl` the way its page calls it. Neither: the first slice that needs the data adds a seed command beside the repo's e2e helpers. A login is a saved session the starter loads with `--storage
-<file>`, made by a Setup command, or the login written as `Steps`. A
+<file>`, made by a Setup command, or the login written as `Steps`. A walk that needs a clean start moves the old data aside in `Setup`, `[ ! -e <path> ] || mv <path> "$(mktemp -d)"`, which passes when there is none; never `rm`, which the walker's host may refuse. A
 walk that opens its own page puts the `walk-browser` command last. `../../skills/make-plan/scripts/build_page.py` refuses a `Setup` with no backtick command that is not `none`. Each `See` item is visible at the walk's `Screen` size in the state its `Setup` makes: a row the seed or fixture holds, on the screen the steps reach, with no scroll or filter the steps do not take. A `See` names no value that follows the real clock, such as a date the sample data moves to today or a time like `2 days ago`; it names a value the `Setup` fixes, or the clock is set as below. A walk whose `See` depends on the date or the time of day sets the clock in `Setup`, to a named time: in a web walk the starter's `--clock <time>`, else the hook the repo's tests use (a fake timer, a seed date), so the walk shows the same at any hour and never waits for the real clock. No such hook in the repo: a big fork, ask. A `See` state that lasts under about 1 s, such as a loading spinner, a flash, or a toast that fades, names in its walk's `Setup` a fake, a test scenario, or a delay hook the repo has that keeps it on screen, so the walk can stop on it. With no such hook, that line is proved by a test or a one-time check, as § New tests picks, not by a walk. `Must not` is the negative check. In a web walk it is often what the screenshot cannot show: `no console error` and `no failed request`, which the walker reads from the browser log each video saves. In a terminal walk it is text the screen shows or must not show, as in `no line starting Error:`, never `stderr` or `stdout`, which a terminal shows mixed; `../../skills/make-plan/scripts/build_page.py` refuses those words there. One walk per row on a screen, happy and unhappy. No two walks end in the same picture: the screenshot is the proof, so a walk whose `See` matches another walk's proves nothing on its own. Change the steps until each walk ends in its own state; a `Cancel` walk first types a new value, then cancels, and `See` names the old value.
 
 A step is one action: one click, one key, or one command typed and sent with `Return`. Text to type, a command or a value, sits in backticks right after the word `type`. A command stands alone: never two joined with `;` or `&&`, never two in one step, and never `clear` first, since a viewer of the video must see each command and its result. `../../skills/make-plan/scripts/build_page.py` refuses a step that breaks this, naming the walk or video and the step. In a terminal:
