@@ -23,9 +23,10 @@ Every command takes the Sandbox id as `<id>`.
 Your folder is the proof: it holds only the files your report names, `video-<n>.mp4` with its `video-<n>-<k>.png`, `before-<walk>.png`, `after-<walk>.png`, `fail-<walk>.png`, `video-<n>-browser.txt`, and the walk report. Every shot you take only to look goes in your scratch folder: before your first command, run `mktemp -d` once and hold the path it prints as `<scratch>`. Write that path out in full in each command, since a shell variable does not live from one shell call to the next. Leave the scratch folder when you finish; the system clears its temp folders.
 
 - See: `proofbox screenshot <id> --out <scratch>/look.png`, then Read the file. A screenshot is at the size you click in, so a point you see at x, y is the point you click.
-- Act: `proofbox click <id> <x> <y>`, `proofbox type <id> '<text>'`, `proofbox key <id> <keys>` (`Return`, `ctrl+s`), `proofbox scroll <id>
+- Act: `proofbox click <id> <x> <y>`, `proofbox click <id> <x> <y> --double`, `proofbox hover <id> <x> <y>`, `proofbox type <id> '<text>'`, `proofbox key <id> <keys>` (`Return`, `ctrl+s`), `proofbox scroll <id>
   <x> <y> down [steps]`, `proofbox drag <id> <x1> <y1> <x2> <y2>`. Keep
   the default human pace, with its 700 ms settle: a person watches these videos. Add `--screenshot <scratch>/look.png` to an action to see its result.
+- A `See` that shows only while the pointer rests on a spot, such as a tooltip or a row's hover buttons, gets a hover: it presses nothing, and the pointer stays there until your next action. Never click to hover: click only where a step says click. A step that says double click is one click with `--double`.
 - During a recording, an action also takes `--mark '<label>'`: it sets the step mark and does the action in one call (§ Mode after, step 3). With no recording, proofbox refuses the action, so an action in mode before, or before `record start`, carries no `--mark`.
 - An action whose result lasts under about 3 s (a toast, a flash, a 5 s Undo bar) takes `--settle 300ms`.
 - A state that lasts under about 3 s is shot by the action that makes it appear, with that action's own `--screenshot <scratch>/short-<walk>.png`. proofbox waits the settle time before it shoots, so a later `proofbox screenshot` misses the state.
@@ -41,6 +42,8 @@ Your folder is the proof: it holds only the files your report names, `video-<n>.
   1. `proofbox mark <id> 'steps <a>-<b>: <the steps>'`, cut to 60 characters, where `<a>` and `<b>` are the run's first and last step.
   2. `proofbox exec <id> -- sh -c '<line>; <line>'`, one line per timed action, each a call of proofbox's own input helper. It takes the same arguments on linux and macOS, moves the pointer as `proofbox click` does at the human pace, and settles 300 ms:
      - click: `/opt/proofbox/pixel click <x> <y> 1 400 300 0`
+     - double click: `/opt/proofbox/pixel double-click <x> <y> 1 400 300 0`
+     - hover: `/opt/proofbox/pixel hover <x> <y> 400 300 0`
      - key: `/opt/proofbox/pixel key <keys> 300 0`
      - type: `/opt/proofbox/pixel type 100 300 0 <text>`
      - scroll down: `/opt/proofbox/pixel scroll <x> <y> 5 <steps> 400 300 0`
