@@ -7,10 +7,15 @@ API would charge for it. A plan costs less.
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
 from typing import NamedTuple
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "core", "sessions"))
+import adapter_lib as lib  # noqa: E402  # adapter_lib imports only after the sys.path line above
+from read_logs import Log  # noqa: E402  # as above
 
 URL = "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json"
 TIME_LIMIT = 30  # seconds
@@ -29,6 +34,16 @@ class Rates(NamedTuple):
     write_1h: float
     read: float
     output: float
+
+
+class Paid(NamedTuple):
+    """One request of a span of days, with its log, its place in it, and its
+    dollars, or None for a model with no price."""
+
+    log: Log
+    index: int
+    request: lib.Request
+    usd: float | None
 
 
 class Prices:
@@ -60,7 +75,7 @@ class Prices:
             self.tiers[model] = tiers if INPUT in tiers else None
         return self.tiers[model]
 
-    def rates(self, request) -> Rates | None:
+    def rates(self, request: lib.Request) -> Rates | None:
         """What a request paid per token, or None for a model with no price."""
         tiers = self._tiers(request.model)
         if tiers is None:
@@ -74,7 +89,23 @@ class Prices:
         write = rate(WRITE, fresh)
         return Rates(fresh, write, rate(WRITE_1H, write), rate(READ, fresh), rate(OUTPUT, 0.0))
 
-    def cost(self, request) -> float | None:
+    def span(self, request: lib.Request, low: float, high: float) -> float:
+        """The dollars of the tokens from low to high of what the chat held, 0
+        for a model with no price. What came from the cache lies first, at the
+        read price, and the rest paid the average of what this request paid."""
+        rates = self.rates(request)
+        if rates is None:
+            return 0.0
+        cached = max(0.0, min(high, request.read) - low)
+        return cached * rates.read + max(0.0, high - max(low, request.read)) * self.paid_rate(request, rates)
+
+    @staticmethod
+    def paid_rate(request: lib.Request, rates: Rates) -> float:
+        """The average dollars per token a request paid for what it did not read from the cache."""
+        tokens = request.held - request.read
+        return tokens and (request.fresh * rates.fresh + request.write * rates.write + request.write_1h * rates.write_1h) / tokens
+
+    def cost(self, request: lib.Request) -> float | None:
         """The dollars of a request, or None for a model with no price."""
         rates = self.rates(request)
         return rates and (request.fresh * rates.fresh + request.write * rates.write + request.write_1h * rates.write_1h

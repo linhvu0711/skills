@@ -18,6 +18,7 @@ Prints one JSON object. A "usd" is null where nothing could be counted or priced
 - "projects", "skills", and "helpers": "name" and "usd", the biggest first. A
   worktree counts for its main checkout, and a helper agent for the skill that
   started it; "helpers" holds only what helper agents spent.
+- "causes": what made the chats costly, as causes.py's docstring says.
 - "not_measured": "what" and "why": a model with no price, a log that could
   not be read, a harness that failed or has no reader, and what a harness's logs
   do not say.
@@ -31,28 +32,21 @@ import os
 import sys
 from collections import Counter
 from collections.abc import Iterable, Iterator
-from typing import NamedTuple
 
 HERE = os.path.dirname(os.path.realpath(__file__))
-SESSIONS = os.path.join(HERE, "..", "..", "..", "core", "sessions")
-sys.path[:0] = [HERE, SESSIONS]
+CORE = os.path.join(HERE, "..", "..", "..", "core")
+SESSIONS = os.path.join(CORE, "sessions")
+sys.path[:0] = [HERE, SESSIONS, os.path.join(CORE, "subagents")]
 import adapter_lib as lib  # noqa: E402  # adapter_lib imports only after the sys.path line above
 import read_logs  # noqa: E402  # as above
-from chats import Chats  # noqa: E402  # as above: `python3 -I` leaves this folder off
-from prices import Prices  # noqa: E402  # as above
+import causes  # noqa: E402  # as above: `python3 -I` leaves this folder off
+from chats import Chats  # noqa: E402  # as above
+from prices import Paid, Prices  # noqa: E402  # as above
+from scores import Unread, read_scores  # noqa: E402  # as above
 
 find_all = lib.load("find_all", os.path.join(SESSIONS, "find_all.py"))
 
 WINDOW_DAYS = 30
-
-
-class Paid(NamedTuple):
-    """One request of the span, with its log, its place in it, and its dollars, or None for a model with no price."""
-
-    log: read_logs.Log
-    index: int
-    request: lib.Request
-    usd: float | None
 
 
 def spend_of(harness: lib.Harness, path: str) -> lib.Spend:
@@ -125,6 +119,13 @@ def main():
     installed = {h["harness"] for h in found["harnesses"] if h["installed"]}
     chats = Chats(found["sessions"], every, [h for h in find_all.adapters() if h.name in installed])
 
+    unmeasured = not_measured(found, logs, rows)
+    try:
+        scores = read_scores()
+    except Unread as e:
+        scores = []
+        unmeasured.append({"what": "cheaper models", "why": str(e)})
+
     silent = {log.harness: None for log in logs if log.why or log.value.notes}
     harnesses = {**silent, **add_up((row.log.harness, row.usd) for row in rows)}
     requests = Counter((row.log.harness, row.request.model) for row in rows)
@@ -137,11 +138,11 @@ def main():
         "models": [{"harness": harness, "model": model, "usd": usd, "requests": requests[harness, model]}
                    for (harness, model), usd in biggest(add_up(((row.log.harness, row.request.model), row.usd) for row in rows))],
         "places": named(("T3 Code" if row.log.value.in_t3 else "outside T3 Code", row.usd) for row in rows),
-        "projects": [{"name": os.path.basename(p["name"]) or "no project", "usd": p["usd"]}
-                     for p in named((chats.project(row.log), row.usd) for row in rows)],
+        "projects": named((chats.project(row.log), row.usd) for row in rows),
         "skills": named((chats.skill(row.log, row.index), row.usd) for row in rows),
         "helpers": named((name, row.usd) for row in rows if (name := chats.helper(row.log))),
-        "not_measured": not_measured(found, logs, rows),
+        "causes": causes.report(rows, chats, prices, scores),
+        "not_measured": unmeasured,
     })
 
 

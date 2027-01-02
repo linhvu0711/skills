@@ -33,12 +33,12 @@ class Chats:
         self.sessions = {row["path"]: row for row in sessions}
         self.spends = {log.path: log.value for log in logs if not log.why}
         self.everywhere = {name for h in harnesses for folder in h.skill_dirs for name in folder_names(folder)}
-        self.projects = self._projects({row["cwd"] or "" for row in sessions})
-        self.skills = {project: self.everywhere.union(*(folder_names(os.path.join(project, d, "skills")) for d in (".claude", ".agents")))
-                       for project in self.projects.values()}
+        self.mains = self._mains({row["cwd"] or "" for row in sessions})
+        self.skills = {main: self.everywhere.union(*(folder_names(os.path.join(main, d, "skills")) for d in (".claude", ".agents")))
+                       for main in self.mains.values()}
 
     @staticmethod
-    def _projects(folders: set[str]) -> dict[str, str]:
+    def _mains(folders: set[str]) -> dict[str, str]:
         """The main checkout of each folder, a gone worktree's too, or the folder itself when it is in no known repo."""
         checkouts = {folder: Checkout(folder) for folder in folders if os.path.isdir(folder)}
         known = [c for c in checkouts.values() if c.main]
@@ -48,9 +48,12 @@ class Chats:
             out[folder] = next((c.main for c in mine if c.main), folder)
         return out
 
-    def project(self, log: Log) -> str:
-        return self.projects[self.sessions[log.session]["cwd"] or ""]
+    def _main(self, log: Log) -> str:
+        return self.mains[self.sessions[log.session]["cwd"] or ""]
 
+    def project(self, log: Log) -> str:
+        """The name of the folder the chat's project is in."""
+        return os.path.basename(self._main(log)) or "no project"
     def skill(self, log: Log, index: int) -> str:
         """The skill a request ran under. A helper's requests all take the one
         its parent was in when the helper started."""
@@ -58,7 +61,7 @@ class Chats:
         if log.path != log.session and log.session in self.spends:
             path, started = log.session, log.value.requests[0].at
             index = bisect.bisect_right([r.at for r in self.spends[path].requests], started) - 1
-        names = self.skills[self.project(log)]
+        names = self.skills[self._main(log)]
         return next((name for start, name in reversed(self.spends[path].skills) if start <= index and name in names), NO_SKILL)
 
     def helper(self, log: Log) -> str:

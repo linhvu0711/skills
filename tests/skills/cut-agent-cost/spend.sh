@@ -98,8 +98,28 @@ t_sp_helper_counts_for_skill() {
   eq spend '0 {"total_usd":10.4,"projects":[{"name":"app","usd":10.4}],"skills":[{"name":"ship","usd":10.4}],"helpers":[{"name":"walker","usd":5.2}]}' "$code $(jq -c '{total_usd, projects, skills, helpers}' <<<"$out")"
 }
 
+t_sp_each_cause() {
+  # Given
+  sp_home '{"claude-a": {"input_cost_per_token": 0.00001, "cache_creation_input_token_cost": 0.00002, "cache_read_input_token_cost": 0.000001, "output_cost_per_token": 0}}'
+  printf '%s\n' '{"scores": [{"name": "A", "model": "claude-a", "effort": "high", "score": 50, "costUsd": 2}, {"name": "B", "model": "claude-b", "effort": "medium", "score": 48, "costUsd": 1}]}' \
+    > "$FAKE_CURL/GET_api_v1_benchmarks_aa-frontiercode-2-0.json"
+  local f="$HOME/.claude/projects/-p-app/s1.jsonl"
+  claude_chat "$f" /p/app "fix it"
+  sp_reply "$f" m1 10:00:00 claude-a '{"input_tokens": 0, "cache_creation_input_tokens": 100000, "cache_read_input_tokens": 0, "output_tokens": 0}' \
+    '[{"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": "git diff"}}]'
+  jq -nc '{type: "user", timestamp: "2026-10-01T10:00:30Z", message: {role: "user", content: [{type: "tool_result", tool_use_id: "t1", content: ("x" * 40000)}]}}' >> "$f"
+  sp_reply "$f" m2 10:01:00 claude-a '{"input_tokens": 0, "cache_creation_input_tokens": 200000, "cache_read_input_tokens": 100000, "output_tokens": 0}'
+  sp_reply "$f" m3 12:01:00 claude-a '{"input_tokens": 0, "cache_creation_input_tokens": 300000, "cache_read_input_tokens": 0, "output_tokens": 0}'
+  # When
+  run python3 "$SP" --all-projects "${DAY[@]}"
+  # Then
+  # jq 1.7 prints a 2.0 as it read it; the sum makes it 2, as in jq 1.6.
+  eq spend '0 {"total":12.1,"long":2,"resumed":5.7,"start":4.1,"output":0.4,"cheaper":[{"model":"claude-b","effort":"medium","saving_usd":6.05}]}' "$code $(jq -c '{total: .total_usd, long: (.causes.long.usd + 0), resumed: .causes.resumed.usd, start: .causes.start.usd, output: .causes.output.usd, cheaper: [.causes.model.groups[0].cheaper[] | {model, effort, saving_usd}]}' <<<"$out")"
+}
+
 cases=(
   "spend: each harness|t_sp_each_harness"
   "spend: a model with no price|t_sp_no_price"
   "spend: a helper counts for its skill|t_sp_helper_counts_for_skill"
+  "spend: each cause|t_sp_each_cause"
 )

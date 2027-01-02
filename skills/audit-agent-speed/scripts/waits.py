@@ -16,7 +16,7 @@ run in the background counts only until the harness hands it back.
 - "waited_s": the seconds an agent stood still for a shell command, calls side
   by side in one log counted once, added up over the logs.
 - "tools": per tool, "count", "total_s", "median_s", and "slowest_s".
-- "commands": per program a shell command ran, as programs.py names it, the
+- "commands": per program a shell command ran, as core/sessions/programs.py names it, the
   same numbers with "sessions" and the three slowest as "examples", each with
   "at", its local start time. "alone", "quiet", and "busy" are each a "count"
   and a "median_s": the calls that overlapped no other call in their log, the
@@ -45,10 +45,10 @@ from typing import NamedTuple
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 SESSIONS = os.path.join(HERE, "..", "..", "..", "core", "sessions")
-sys.path[:0] = [HERE, SESSIONS]
+sys.path.insert(0, SESSIONS)
 import adapter_lib as lib  # noqa: E402  # adapter_lib imports only after the sys.path line above
 import read_logs  # noqa: E402  # as above
-from programs import WAIT_LOOP, program  # noqa: E402  # as above: `python3 -I` leaves this folder off
+from programs import WAIT_LOOP, program  # noqa: E402  # as above
 
 find_all = lib.load("find_all", os.path.join(SESSIONS, "find_all.py"))
 
