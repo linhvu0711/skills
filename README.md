@@ -90,6 +90,7 @@ flowchart LR
     a6[audit-agent-files]
     a7[audit-agent-speed]
     a8[audit-speed-and-cost]
+    a9[cut-agent-cost]
   end
   audits -.->|open choice| grill
   audits -.->|2 or more tickets| toepic[file-epic]
@@ -103,7 +104,7 @@ flowchart LR
 
 Solid line: starts the next skill by itself. Long dashes: you run the next skill. Dots: calls a skill, then goes on. A round box says where the work goes next.
 
-- Each audit skill scans the repo and shows its findings on a report page: [audit-architecture](skills/audit-architecture/) the design, [audit-ci](skills/audit-ci/) the CI runs, [audit-coding-standards](skills/audit-coding-standards/) the coding rules, [audit-tech-debt](skills/audit-tech-debt/) the code that teaches agents bad habits, [audit-agent-sessions](skills/audit-agent-sessions/) the past agent sessions, [audit-agent-files](skills/audit-agent-files/) the agent files, [audit-agent-speed](skills/audit-agent-speed/) what your agents waited on, and [audit-speed-and-cost](skills/audit-speed-and-cost/) what makes your app's users wait or costs you money.
+- Each of these skills looks at one thing and shows its findings on a report page: [audit-architecture](skills/audit-architecture/) the design, [audit-ci](skills/audit-ci/) the CI runs, [audit-coding-standards](skills/audit-coding-standards/) the coding rules, [audit-tech-debt](skills/audit-tech-debt/) the code that teaches agents bad habits, [audit-agent-sessions](skills/audit-agent-sessions/) the past agent sessions, [audit-agent-files](skills/audit-agent-files/) the agent files, [audit-agent-speed](skills/audit-agent-speed/) what your agents waited on, [audit-speed-and-cost](skills/audit-speed-and-cost/) what makes your app's users wait or costs you money, and [cut-agent-cost](skills/cut-agent-cost/) what your agents cost.
 - After the report they all run the same steps: grill on each open choice, a gap check by a second model when two or more finds are left, a change list, your `go`, then the tickets. Two or more tickets in one repo go into an epic with file-epic; one goes to file-issue. A find you drop that is a bug with no known cause points you to triage.
 
 ## Skills
@@ -151,6 +152,7 @@ Solid line: starts the next skill by itself. Long dashes: you run the next skill
 | [audit-agent-files](skills/audit-agent-files/) | Sweeps the agent files line by line: what repeats the code, what a program owns, what needs judgment, and which files no agent opened in 30 days. Files a ticket for each after your go, with no text edited. |
 | [audit-agent-speed](skills/audit-agent-speed/) | Times what your agents waited on in past sessions, runs the worst commands again to measure their CPU and memory, and shows the biggest wins first. Files the fixes after your go. |
 | [audit-speed-and-cost](skills/audit-speed-and-cost/) | Finds what makes your app's users wait or costs you money, measures each problem, and shows the biggest savings first. Files the fixes after your go. |
+| [cut-agent-cost](skills/cut-agent-cost/) | Shows what your agents cost and why, across your machines, with the biggest savings first. Files the fixes after your go. |
 
 ### Any time
 
@@ -179,17 +181,17 @@ bash scripts/link.sh
 
 ## Helper models
 
-Each helper a skill starts, a skill agent or the explorer or the runner, names a tier, 1 to 4, and whether it is a checker. [core/subagents/model-tiers.md](core/subagents/model-tiers.md) turns those two into a try list for each main harness: the models a helper tries, in order. In T3 a helper takes its tries in turn. The main agent's own tool starts a try on its own harness; T3 starts the rest. Under a Claude main agent, for example, the logic reviewer of [review-pr](skills/review-pr/), a tier-3 checker, runs on GPT 6.3 Astra in Codex, then on Gemini 4 Neon in Antigravity, then on Claude Opus. Outside T3, a Claude Code or Codex helper runs on its last try, its own harness's model. So does one whose earlier tries all fail: a company is off in T3, T3 refuses the model, the try fails within a minute of its start, as it does when the company's quota is out, or the try is in Antigravity and the main agent does not run in full access (there, a helper asks you before each command). Each time a helper does not run on its first try, the skill's report gets one line that names where it ran and why each earlier try failed. A model swap or a new try order is one cell of that file. The five main jobs, `/grill`, `/triage`, `/ship`, `/ready-pr`, and `/complete-task`, name a tier too, as do the eight audit skills, and take their model from the same table. [core/subagents/harness.md](core/subagents/harness.md) names the tool each harness uses for each step.
+Each helper a skill starts, a skill agent or the explorer or the runner, names a tier, 1 to 4, and whether it is a checker. [core/subagents/model-tiers.md](core/subagents/model-tiers.md) turns those two into a try list for each main harness: the models a helper tries, in order. In T3 a helper takes its tries in turn. The main agent's own tool starts a try on its own harness; T3 starts the rest. Under a Claude main agent, for example, the logic reviewer of [review-pr](skills/review-pr/), a tier-3 checker, runs on GPT 6.3 Astra in Codex, then on Gemini 4 Neon in Antigravity, then on Claude Opus. Outside T3, a Claude Code or Codex helper runs on its last try, its own harness's model. So does one whose earlier tries all fail: a company is off in T3, T3 refuses the model, the try fails within a minute of its start, as it does when the company's quota is out, or the try is in Antigravity and the main agent does not run in full access (there, a helper asks you before each command). Each time a helper does not run on its first try, the skill's report gets one line that names where it ran and why each earlier try failed. A model swap or a new try order is one cell of that file. The five main jobs, `/grill`, `/triage`, `/ship`, `/ready-pr`, and `/complete-task`, name a tier too, as do the eight audit skills and cut-agent-cost, and take their model from the same table. [core/subagents/harness.md](core/subagents/harness.md) names the tool each harness uses for each step.
 
 ## Needs
 
 - `gh`, signed in, for every skill that reads or writes GitHub issues and pull requests.
-- `jq`, for the skills whose scripts read JSON: [ship](skills/ship/), [ship-set](skills/ship-set/), [ship-stack](skills/ship-stack/), [run-in-t3](skills/run-in-t3/), [build-and-prove](skills/build-and-prove/) when it starts a Sandbox, [build-in-cloud](skills/build-in-cloud/), [ready-pr](skills/ready-pr/), [embed-source](skills/embed-source/), and [sync-harnesses](skills/sync-harnesses/). In T3 Code, [grill](skills/grill/), [triage](skills/triage/), [complete-task](skills/complete-task/), and the eight audit skills need it too, to pick their model. So do `scripts/link.sh` and the [hooks](hooks/).
+- `jq`, for the skills whose scripts read JSON: [ship](skills/ship/), [ship-set](skills/ship-set/), [ship-stack](skills/ship-stack/), [run-in-t3](skills/run-in-t3/), [build-and-prove](skills/build-and-prove/) when it starts a Sandbox, [build-in-cloud](skills/build-in-cloud/), [ready-pr](skills/ready-pr/), [embed-source](skills/embed-source/), and [sync-harnesses](skills/sync-harnesses/). In T3 Code, [grill](skills/grill/), [triage](skills/triage/), [complete-task](skills/complete-task/), the eight audit skills, and [cut-agent-cost](skills/cut-agent-cost/) need it too, to pick their model. So do `scripts/link.sh` and the [hooks](hooks/).
 - `python3`, for the skills that ship a script or build an HTML page.
 
 Optional, only for the skills that name them:
 
-- T3 Code and its `t3` command: [run-in-t3](skills/run-in-t3/), [ship-set](skills/ship-set/), [ship-stack](skills/ship-stack/).
+- T3 Code and its `t3` command: [run-in-t3](skills/run-in-t3/), [ship-set](skills/ship-set/), [ship-stack](skills/ship-stack/), and [cut-agent-cost](skills/cut-agent-cost/), which reads T3's own cost count and your linked machines when it is there.
 - proofbox: [build-and-prove](skills/build-and-prove/), and [ship](skills/ship/) on its local route, for a plan with UI walks, or with a Gate your CI does not run.
 - Devin: [build-in-cloud](skills/build-in-cloud/), and [ship](skills/ship/) when you name it, and Devin Review, or another review tool, for [ready-pr](skills/ready-pr/).
 - Cursor: [build-in-cloud](skills/build-in-cloud/).

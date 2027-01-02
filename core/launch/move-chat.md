@@ -1,6 +1,6 @@
 # Move this chat to the job's model
 
-Shared by the skills whose job has a tier: grill, triage, ship, ready-pr, complete-task, and each audit skill. A skill the user types in a chat on another model moves the chat to the job's model and goes on there. The new model reads the whole conversation, and the chat stays on it when the job ends.
+Shared by the skills whose job has a tier: grill, triage, ship, ready-pr, complete-task, and each audit skill and cut-agent-cost. A skill the user types in a chat on another model moves the chat to the job's model and goes on there. The new model reads the whole conversation, and the chat stays on it when the job ends.
 
 It runs only when all three hold. Otherwise go on to the skill's next step, and print nothing:
 

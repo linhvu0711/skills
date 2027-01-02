@@ -1,0 +1,6 @@
+interface:
+  display_name: "Cut Agent Cost"
+  short_description: "Add up what past chats cost, find why, report the biggest savings, grill, and file the fixes"
+  default_prompt: "$cut-agent-cost"
+policy:
+  allow_implicit_invocation: false

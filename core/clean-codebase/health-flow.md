@@ -2,7 +2,7 @@
 
 Paths in this file are relative to its own folder, after links are followed. Before you run or read one, put that folder's absolute path in front of it.
 
-What a codebase-health skill does after its report, in five steps: grill, gap check, change list, file, links. A health run changes no file in the repo it reads: every change it settles goes into an issue, and `/ship` builds it. The skills are `audit-architecture`, `audit-coding-standards`, `audit-tech-debt`, `audit-ci`, `audit-agent-sessions`, `audit-agent-files`, `audit-agent-speed`, and `audit-speed-and-cost`. Edits a run leaves in the checkout never reach a PR.
+What a codebase-health skill does after its report, in five steps: grill, gap check, change list, file, links. A health run changes no file in the repo it reads: every change it settles goes into an issue, and `/ship` builds it. The skills are `audit-architecture`, `audit-coding-standards`, `audit-tech-debt`, `audit-ci`, `audit-agent-sessions`, `audit-agent-files`, `audit-agent-speed`, `audit-speed-and-cost`, and `cut-agent-cost`. Edits a run leaves in the checkout never reach a PR.
 
 Every issue a health run files is clear enough to build: a find whose fix stays unclear is settled in the grill or dropped.
 

@@ -4,12 +4,12 @@
 # ../launch/move-chat.md for a skill typed in a chat, and the orchestrator
 # whether it knows a harness.
 #
-# Usage: job-model.sh <harness> <step>|audit-<name> [--size XS|S|M|L|XL|XXL] [--difficulty easy|medium|hard]
+# Usage: job-model.sh <harness> <step>|audit-<name>|cut-agent-cost [--size XS|S|M|L|XL|XXL] [--difficulty easy|medium|hard]
 #
 # <harness> is the one the asking chat runs in: claude, codex, or
 # antigravity. The job runs there, on the model of its tier in
 # ../subagents/model-tiers.md, read through ../subagents/agents.sh:
-#   grill, and each audit skill              tier 4
+#   grill, each audit skill, cut-agent-cost  tier 4
 #   ship of a hard ticket                    tier 4
 #   any other ship, triage, ready-pr, complete-task   tier 3
 #
@@ -29,14 +29,14 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 # shellcheck source=labels.sh
 . "$here/labels.sh"
 . "$here/../die.sh"
-usage="usage: job-model.sh <harness> $step_list|audit-<name> [--size $size_list] [--difficulty $difficulty_list]"
+usage="usage: job-model.sh <harness> $step_list|audit-<name>|cut-agent-cost [--size $size_list] [--difficulty $difficulty_list]"
 small_sizes='XS|S|M'
 
 command -v jq >/dev/null || die "jq is not installed"
 
 [ $# -ge 2 ] || die_usage "$usage"
 harness="$1"; step="$2"; shift 2
-one_of "$step_list|audit-.+" "$step" || die_usage "$usage" "step must be $(spelled "$step_list|audit-<name>"), got: ${step:-nothing}"
+one_of "$step_list|audit-.+|cut-agent-cost" "$step" || die_usage "$usage" "step must be $(spelled "$step_list|audit-<name>|cut-agent-cost"), got: ${step:-nothing}"
 size=""; level=""
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -55,7 +55,7 @@ tier_file() {
 }
 
 tier=3
-if one_of "grill|audit-.+" "$step" || { [ "$step" = ship ] && [ "$level" = hard ]; }; then tier=4; fi
+if one_of "grill|audit-.+|cut-agent-cost" "$step" || { [ "$step" = ship ] && [ "$level" = hard ]; }; then tier=4; fi
 got="$(tier_file model "$harness" "$tier")" || exit
 read -r model effort <<<"$got"
 

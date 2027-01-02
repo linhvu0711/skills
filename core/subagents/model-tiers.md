@@ -1,6 +1,6 @@
 # Model tiers
 
-Each subagent's file names a tier, 1 to 4, and a checker line, yes or no. Each main job, `/grill`, `/triage`, `/ship`, `/ready-pr`, and `/complete-task`, and each audit skill, `/audit-<name>`, has a tier too. The tables below give the model it runs on. `core/subagents/agents.sh` reads the fenced tables and the small-ship switch; change a model or an order here, in one cell.
+Each subagent's file names a tier, 1 to 4, and a checker line, yes or no. Each main job, `/grill`, `/triage`, `/ship`, `/ready-pr`, and `/complete-task`, and each audit skill, `/audit-<name>`, and `/cut-agent-cost`, has a tier too. The tables below give the model it runs on. `core/subagents/agents.sh` reads the fenced tables and the small-ship switch; change a model or an order here, in one cell.
 
 ## Tiers
 

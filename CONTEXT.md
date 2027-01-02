@@ -444,6 +444,16 @@ _Avoid_: saving, speedup, gain
 What a speed fix could break. Low gives the same result, only faster. Medium changes how agents or tools work. High could let a bug through, such as running fewer tests, and the user is always asked.
 _Avoid_: severity, stakes (that rates a ticket)
 
+## Agent cost
+
+**Starting load**:
+The tokens a chat holds at its first request: instructions, tool lists, and the first prompt. Each later request sends them again.
+_Avoid_: overhead, system prompt (only one part of it)
+
+**Saving**:
+The dollars at API prices a fix would have taken off the days read. Two savings can cover the same tokens, so they are never added up.
+_Avoid_: win (that is time, memory, or disk)
+
 ## File sweep
 
 **File sweep**:

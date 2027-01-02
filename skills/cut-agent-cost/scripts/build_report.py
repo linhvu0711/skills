@@ -26,7 +26,7 @@ _spec = importlib.util.spec_from_file_location("page", os.path.join(HERE, "..", 
 page = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(page)
 
-KINDS = {"model": "Too strong a model", "long": "Long chat", "resumed": "Chat resumed after the cache was gone",
+KINDS = {"model": "Model too strong for the job", "long": "Long chat", "resumed": "Chat resumed after the cache was gone",
          "start": "Starting load", "output": "Large output"}
 TOTALS = ("total_usd", "harnesses", "models", "places", "not_measured")
 SPEND = (*TOTALS, "since", "until", "projects", "skills", "helpers", "limits")
