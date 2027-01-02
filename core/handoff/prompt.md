@@ -78,6 +78,9 @@ Issue: #42 <title> (<url>) · type feat · size M
 
 # Rules
 <the rules block, `render.sh {{me}} rules`, pasted whole>
+<!-- cloud -->
+<then its second part, `render.sh {{me}} pr-rules`, pasted whole>
+<!-- /cloud -->
 ```
 
 The headings are fixed. The rules block refers to them by name.

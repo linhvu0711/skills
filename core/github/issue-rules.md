@@ -93,7 +93,7 @@ An issue's labels live in the Label store on this computer, never on GitHub. Wri
 - **The store write fails after the issue exists**: create nothing again; print the issue URL and the store command as you ran it, so the user can run it.
 - **Size and Difficulty**: one `size/<size>` and one `difficulty/<level>`, on every code ticket.
 - **Priority**: `p0`, `p1`, `p2`, or `p3`, only when the user named one in this request. Words map as in the table below. Never ask for one, never infer one.
-- **Ready to build**: `ready-to-build`, on every ticket that carries Steps (see Size). It says the Steps are final. `make-plan` reads it as "trust the Steps" and takes its short path (`../plan/plan.md` § Ready-to-build); the ticket still gets a plan before it goes to an executor. Never on a `task`, even though a task always carries Steps: the label means code steps a plan can be built from.
+- **Ready to build**: `ready-to-build`, on every ticket that carries Steps (see Size). It says the Steps are final. `make-plan` reads it as "trust the Steps" and takes its short path (`../plan/ready-to-build.md`); the ticket still gets a plan before it goes to an executor. Never on a `task`, even though a task always carries Steps: the label means code steps a plan can be built from.
 - **Manual**: `manual`, on every `task` and on nothing else. It is the one label a task carries: no size, no `ready-to-build`. `make-plan` skips tickets that carry it, and lists them before planning an epic or a run.
 - **Type**: one, `type/<type>`, on every code ticket, since a repo's title shape may have no place for a type. Never on a `task` or an epic parent. When the repo (an org repo) has issue types matching ours, pass `--type <Name>` to `gh issue create`.
 
@@ -229,7 +229,7 @@ Steps are always written. They come from the platform's docs, fetched in the one
 
 ### Done when and tests
 
-The list holds every case, happy and unhappy, and says nothing about tests: no line asks for one, and no line is marked as needing one. The plan picks the new tests for the whole PR once it has read the code, per `../plan/plan.md` § New tests, and proves every other line with an existing test or a one-time check. The one exception is a `test` ticket, whose outcome is the tests.
+The list holds every case, happy and unhappy, and says nothing about tests: no line asks for one, and no line is marked as needing one. The plan picks the new tests for the whole PR once it has read the code, per `../plan/slices.md` § New tests, and proves every other line with an existing test or a one-time check. The one exception is a `test` ticket, whose outcome is the tests.
 
 ### Unhappy paths (feat and fix)
 
@@ -305,10 +305,6 @@ Reach for the code only when the chat leaves a size fact or a Context fact unkno
 ## Repo convention
 
 `owner/repo` in this file is the repo the gate's Where line found. Every `gh` command here names it with `--repo`, so a run in one checkout files into another.
-
-**PR size label.** No skill puts a size label on a PR or makes one. make-pr, ready-pr, and build-in-cloud first look for a size workflow on the PR's base branch, whatever the checkout is on: `git fetch --quiet origin <base>`, then `git grep -il size origin/<base> -- .github/workflows`, and read each hit with `git show <hit>`; a hit already reads `origin/<base>:<path>`. A workflow that puts size labels on PRs (`pr-size-labeler`, `size-label`, a `labeler` with size rules, or its own script) is a size workflow. With none, the PR's size is `size.py`'s count. Its label names come from its config, mapped onto XS to XXL by name, matched case folded: `size/S`, `Size: Small`, `effort-large`, or a bare `S`; one with fewer bands has only those.
-
-With a size workflow, the PR's size is the size label the workflow put on, mapped to its letter, read once the workflow's run on the PR's head is done; `size.py`'s count is not used. Find the run with `gh run list --repo owner/repo --workflow <its file name> --commit <head SHA> --json databaseId,status,conclusion`, which finds a `pull_request_target` run too; wait for one not done with `gh run watch <id> --repo owner/repo --exit-status`, which exits non-zero when the run fails; then read the labels with `gh pr view <n> --repo owner/repo --json labels -q '.labels[].name'`. Each size the skill reports is that letter, a forecast line such as `Issue said S; the PR is M` too. No run on the head a minute after the push, a run whose conclusion is not `success`, or no size label once it is done: the size is not read, and the report says why, since the label left on the PR may be the last head's.
 
 ## Duplicates and seeds
 

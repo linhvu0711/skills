@@ -41,7 +41,10 @@
 # its folder, and a `description` that is not empty. Each SKILL.md also stays in
 # Anthropic's limits: a body under 500 lines, a `description` of at most 1024
 # characters, and a `name` of at most 64. The top AGENTS.md stays under 200
-# lines, Anthropic's limit for a CLAUDE.md. rules/shared.md must be in the
+# lines, Anthropic's limit for a CLAUDE.md. An agent file, a `.md` under
+# skills/, core/, agents/, hooks/, or rules/ other than a README.md, or the top
+# AGENTS.md, CLAUDE.md, or CONTEXT.md, has at most 30,000 characters, what one
+# command shows an agent before it cuts the text. rules/shared.md must be in the
 # index and hold text. A tracked file that starts with `#!` has the run bit,
 # mode 100755 in the index. No file sits in a `tests/` folder inside a skill
 # folder, core/, agents/, or hooks/: tests live in the top-level tests/
@@ -143,6 +146,12 @@ skill_dirs() { git ls-files -- 'skills/*/SKILL.md' '.agents/skills/*/SKILL.md' |
 agent_files() {
   git ls-files -- 'skills/*/agents/*.md' '.agents/skills/*/agents/*.md' 'agents/*.md' |
     grep -E '^(((\.agents/)?skills/[^/]+/)?agents/[^/]+)$' || true
+}
+
+# instruction_files: each file an agent reads as instructions, in the index.
+instruction_files() {
+  git -c core.quotePath=false ls-files -- '.agents/skills/*.md' 'skills/*.md' 'core/*.md' 'agents/*.md' 'hooks/*.md' 'rules/*.md' AGENTS.md CLAUDE.md CONTEXT.md |
+    grep -vE '(^|/)README\.md$' || true
 }
 
 # hook_files: each hook, a top-level `hooks/*.sh`, in the index.
@@ -461,6 +470,13 @@ if [ ${#paths[@]} -eq 0 ]; then
     n="$(git show :AGENTS.md | wc -l | tr -d ' ')"
     if [ "$n" -ge 200 ]; then problems+=("AGENTS.md: too long: $n lines (limit: under 200)"); fi
   fi
+
+  # One command shows an agent about 30,000 characters and cuts the rest.
+  # \001 is in no .md file, so awk reads the file as one record.
+  while IFS= read -r f; do
+    n="$(git show ":$f" | LC_ALL=C awk -v RS='\001' "$chars_awk"' { n += chars($0) } END { print n + 0 }')"
+    if [ "$n" -gt 30000 ]; then problems+=("$f: too long: $n characters (limit: 30000)"); fi
+  done < <(instruction_files)
 
   # A file that starts with #! is meant to run by path, which needs the run bit.
   # git grep picks the few files with a #! line, so the hook reads few blobs.

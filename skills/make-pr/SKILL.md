@@ -64,7 +64,7 @@ A **proof folder** is what `/build-and-prove` leaves: `demo.md`, the finished `#
 
    Done when `gh pr view -R <repo> <n> --json title,body` shows what you wrote.
 
-10. **Size.** Read `../../core/github/issue-rules.md` § Repo convention, PR size label. A size workflow: read the PR's size from its label as that section says. Else run `python3 ../../core/sizing/size.py origin/<base>` in the checkout. Put no label on the PR, per `../../core/github/pr-shape.md` § Size. Done when the report holds the size, or says why it was not read.
+10. **Size.** Read `../../core/sizing/pr-size-label.md`. A size workflow: read the PR's size from its label as that file says. Else run `python3 ../../core/sizing/size.py origin/<base>` in the checkout. Put no label on the PR, per `../../core/github/pr-shape.md` § Size. Done when the report holds the size, or says why it was not read.
 
 11. **Report.** Chat gets this and nothing more:
 

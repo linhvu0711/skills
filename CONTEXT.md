@@ -73,7 +73,7 @@ The PR part right after Summary that shows the change: before and after screensh
 _Avoid_: media section
 
 **Close-out**:
-The grill's last step after `Grill done.`. It places the doc text the grill kept. When code follows, it files the issue or epic with the text under Docs to write; when that code changes a screen, it first suggests a prototype and waits for go. When no code follows, the docs are true now: it writes them and opens one docs PR. A caller can take the text back instead.
+The grill's last step after `Grill done.`. It places the doc text the grill kept. When code follows, it goes under Docs to write on the issue or epic the grill files; when none does, in a docs PR the grill opens.
 _Avoid_: wrap-up, finish
 
 **Gap check**:
@@ -103,11 +103,11 @@ _Avoid_: refactor (too broad), restructure
 ## Plans
 
 **Review view**:
-The first view of the plan page, made for a person who approves the plan: the change, the approach, the blast radius, the choices, the risks, how we know it works, the new tests with the harm each guards against, and the scope. The slices, tests, and walks under it are for the executor.
+The first view of the plan page, made for the person who approves the plan. What is under it is for the executor.
 _Avoid_: summary, overview
 
 **Change map**:
-The one diagram kind in the Review view. A box is a part with a job, named in the project's own words; an arrow is what moves between parts, or who asks whom; a gray area is the app or package the parts live in. A store box lists the tables, columns, or keys that change. Files are details of a box, never boxes.
+The one diagram kind in the Review view. A box is a part with a job, named in the project's own words; an arrow is what moves between parts, or who asks whom; a gray area is the app or package the parts live in.
 _Avoid_: architecture diagram, component diagram, dependency graph
 
 **File changes**:
@@ -123,7 +123,7 @@ make-plan's look for code the repo already has, before it writes the slices. A r
 _Avoid_: duplicate check, prior art
 
 **Plan check**:
-A second model's read of a finished plan, with only the issue, the plan, and the code, before the user sees it. It has two parts that run side by side: a correctness check and a design check. make-plan starts each part on a plan of size L or more when the plan shows that part's signs. The findings sit at the end of the plan file.
+A second model's read of a finished plan, with only the issue, the plan, and the code, before the user sees it. It has two parts that run side by side: a correctness check and a design check.
 _Avoid_: plan review, critic, second opinion
 
 **Not proved**:
@@ -167,7 +167,7 @@ The plan's `Build:` line, such as `pnpm build`, which turns the code into what t
 _Avoid_: the build (that word also names Coding)
 
 **Gates**:
-The checks a run proves on its head commit: the full suite, typecheck, lint, the Build command, and every command the repo's `AGENTS.md` or `CLAUDE.md` names as a check. After Coding, each Gate that the PR's CI does not run runs once, in the run's Sandbox, in a plan with UI walks and in a plan with no UI. The local machine runs none, except a Gate the Sandbox cannot run. The PR's CI runs the rest. Each line in `checks.txt` says where it ran, or that CI runs it.
+The checks a run proves on its head commit: the full suite, typecheck, lint, the Build command, and every command the repo's `AGENTS.md` or `CLAUDE.md` names as a check. The PR's CI runs those it holds; the run's Sandbox runs the rest, once, after Coding.
 _Avoid_: CI, final checks
 
 **Builder**:
@@ -187,13 +187,13 @@ What `/build-and-prove` leaves for `/make-pr`: the videos, the screenshots, `dem
 _Avoid_: artifacts dir, media folder
 
 **Follow-up**:
-More work on a ticket after its first build: a change the user asks for, or a review fix after the PR is open. It redoes only what the change touches. `/build-and-prove` runs a local one; a rerun after a stop is a follow-up with no change. `/build-in-cloud` sends a cloud one to the executor that started the issue.
+More work on a ticket after its first build: a change the user asks for, or a review fix after the PR is open. It redoes only what the change touches.
 _Avoid_: rework, second pass, iteration
 
 ## PRs
 
 **Size**:
-How many lines a change adds and removes, leaving out tests (unless it changes only tests), whitespace-only and blank-line changes, lockfiles, and `linguist-generated` files. XS is 0–9 lines, S 10–29, M 30–99, L 100–499, XL 500–999, XXL 1,000 or more. A script counts a PR's Size. A ticket's Size is a guess on the same scale, and a ticket may be any Size.
+How many lines a change adds and removes, from XS to XXL. `core/sizing/size.md` holds the bands and what does not count. A script counts a PR's Size; a ticket's is a guess on the same scale.
 _Avoid_: scope, effort, weight
 
 **Difficulty**:
@@ -373,11 +373,11 @@ _Avoid_: workaround, tech debt, smell
 ## Worktrees
 
 **Safe to prune**:
-A worktree that is clean, whose PR is merged on GitHub (or whose branch is in the default branch), whose branch tip is the PR's last commit, and that no live process has as its working folder. `clean-worktrees` removes it and its branch without asking. Any other worktree waits for the user.
+A worktree that is clean, whose PR is merged on GitHub (or whose branch is in the default branch), whose branch tip is the PR's last commit, and that no live process has as its working folder.
 _Avoid_: stale, old, abandoned
 
 **Checkout resolver**:
-The core module that finds, for an `owner/repo` and a branch, the main checkout, the worktree, and the default branch. It can also switch a worktree it is given to the branch. It also finds the main checkout alone, lists a repo's worktrees and the folders that hold them, T3 Code's too, and names the GitHub repo of a checkout.
+The core module that finds, for an `owner/repo` and a branch, the main checkout, the worktree, and the default branch.
 _Avoid_: repo finder, repo lookup
 
 ## Retro
@@ -395,11 +395,11 @@ A moment from one session that is part of no pattern and cost a lot: lost work, 
 _Avoid_: outlier
 
 **Repeated correction**:
-The same thing a user or reviewer told the agent in two or more sessions or PRs. Its first fix is to delete the old code or the old way the agent keeps copying; then a check, a skill fix, and a steering line in `CLAUDE.md` or `AGENTS.md` last.
+The same thing a user or reviewer told the agent in two or more sessions or PRs.
 _Avoid_: feedback, nag
 
 **Repeated manual work**:
-The same steps the user did by hand, or spelled out one by one, in two or more sessions. Its fix is a new skill that runs those steps.
+The same steps the user did by hand, or spelled out one by one, in two or more sessions.
 _Avoid_: chore, toil
 
 **Worth sharing**:
@@ -427,7 +427,7 @@ A merged PR whose lines a later fix or revert commit changed. `git blame` on the
 _Avoid_: regression, bug (too broad)
 
 **Session adapter**:
-The scripts in `core/sessions/<harness>/` that find, extract, and read the uses, the waits, and the spend of one harness's sessions: the files a session read, the shell commands it ran, the skills it ran, how long each tool call took, and what each model request cost in tokens. `core/sessions/find_all.py` runs every adapter's find in one call, and `skills/audit-agent-files/scripts/read_count.py` counts the uses, `skills/audit-agent-speed/scripts/waits.py` adds up the waits, and `skills/cut-agent-cost/scripts/spend.py` prices the spend.
+The scripts in `core/sessions/<harness>/` that find, extract, and read the uses, the waits, and the spend of one harness's sessions: the files a session read, the shell commands it ran, the skills it ran, how long each tool call took, and what each model request cost in tokens.
 _Avoid_: translator, parser
 
 ## Agent speed
@@ -461,11 +461,11 @@ A run of audit-agent-files on one repo. It reads every agent file there and puts
 _Avoid_: text audit, doc lint
 
 **Read count**:
-How many sessions opened a file in a window, across all three harnesses. The window is 30 days unless the user names another. A file that loads in every project counts sessions from every project. A file that only one repo loads counts that repo's sessions.
+How many sessions opened a file in a window, across all three harnesses.
 _Avoid_: usage, hits
 
 **Never opened**:
-A file whose read count is zero. It becomes a card, and the user decides whether the file stays. No rule deletes it. A file that loads without a read, such as AGENTS.md, CLAUDE.md, a rule, a hook, or an agent file, never gets this card.
+A file whose read count is zero. It becomes a card, and the user decides whether the file stays. No rule deletes it.
 _Avoid_: dead file, unused doc
 
 ## Ship
@@ -487,7 +487,7 @@ _Avoid_: draft thread, idle thread
 ## Orchestrator
 
 **Orchestrator**:
-A skill, and its T3 thread, that runs a Set from one lead thread. There are two, `ship-set` and `ship-stack`. It starts one thread for each issue in the Set when the issue is free to start and reaches a new Stage, and it never builds or merges. In the threads it starts it only sends `$ready-pr` to a thread whose PR has conflicts and settles a finished /grill or /triage thread whose issue moved on. In a `ship-stack` Run it also judges each new issue and runs the Catch-up pass. The user handles each thread.
+A skill, and its T3 thread, that runs a Set from one lead thread. There are two, `ship-set` and `ship-stack`. It starts one thread for each issue in the Set when the issue is free to start and reaches a new Stage, and it never builds or merges. The user handles each thread.
 _Avoid_: factory, autopilot, scheduler
 
 **Run**:
@@ -527,7 +527,7 @@ One pass of the orchestrator's script. It reads the state file, GitHub, and T3, 
 _Avoid_: tick, poll, cycle
 
 **Watcher**:
-The background process of a Run that runs a Check every few minutes with no chat turn. It claims nothing, sends `$ready-pr` on a conflict, and wakes the orchestrator thread only when the agent must act: a thread to start, a proposal to make, a thread to settle, the Run done, or three failed Checks in a row.
+The background process of a Run that runs a Check every few minutes with no chat turn. It claims nothing, and wakes the orchestrator thread only when the agent must act.
 _Avoid_: daemon, poller, timer
 
 **Board**:
