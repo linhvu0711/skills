@@ -219,7 +219,7 @@ _Avoid_: PR status, ready state
 ## Review
 
 **Review tool**:
-An app that reviews a PR and leaves findings, apart from CI and people. It shows its state on the PR in its own way: a check, a comment it edits, or an emoji.
+An app that reviews a PR and leaves findings, apart from CI and people. It shows its state on the PR in its own way: a check, a comment it edits, a review, or an emoji. A check that ended does not say that the tool reviewed.
 _Avoid_: review bot, reviewer
 
 **Risky finding**:

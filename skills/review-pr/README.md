@@ -25,7 +25,7 @@ The logic check also flags a test that would still pass if every function it imp
 ## Fits with
 
 - Reads the Standard that [audit-coding-standards](../audit-coding-standards/) writes. With no Standard, the report suggests running it.
-- Called by [ready-pr](../ready-pr/) on a PR with no review tool that is L or bigger, or smaller with a risky change.
+- Called by [ready-pr](../ready-pr/) when no review tool reviewed the last push, on a PR that is L or bigger, or smaller with a risky change.
 
 ## Credits
 

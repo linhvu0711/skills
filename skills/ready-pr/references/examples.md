@@ -30,11 +30,15 @@ Rebase on `origin/main`, then force push, then `restack.sh`: it lists 44 on 43's
 
 **Codex and Cursor Bugbot** both review the repo.
 
-Step 3's watch waits for Bugbot's check with CI; Bugbot ends grey (neutral) when it leaves findings, and grey counts as done. Codex posts no check: a `SIGN comment chatgpt-codex-connector[bot] · new · …` line says `Running`. The watch ends with every check done, and § Review tools finds Codex still running on `SHA`, so the watch runs again with `--until-sign`. It ends at `SIGN comment chatgpt-codex-connector[bot] · edited · … :: Codex Review Summary: ✅ Completed`, and the whole comment names `SHA`. `TOOLS` is Codex, Cursor Bugbot. A thread from either gets its early judge as it comes. Step 4.
+Step 3's watch waits for Bugbot's check with CI; it ends grey, and its text says `Bugbot completed review`, so Bugbot reviewed `SHA`. Codex posts no check: a `SIGN comment chatgpt-codex-connector[bot] · new · …` line says `Running`. The watch ends with every check done, and § Review tools finds Codex still running on `SHA`, so the watch runs again with `--until-sign`. It ends at `SIGN comment chatgpt-codex-connector[bot] · edited · … :: Codex Review Summary: ✅ Completed`, and the whole comment names `SHA`, so Codex reviewed it too. `TOOLS` is Codex, Cursor Bugbot. A thread from either gets its early judge as it comes. Step 4 runs no local review.
+
+**Neither tool reviews an XL PR.**
+
+Bugbot's check ends grey, and its text says `Bugbot skipped this commit`. Codex's comment says the account is out of quota. Both did not review `SHA`, so step 4 takes the size: XL, review-pr runs. The report's third line is `Review tools: Codex (did not review: usage limit), Cursor Bugbot (did not review: skipped this commit) · review-pr: comment`. Had Bugbot said `completed review`, no local review runs, and the line names only Codex's reason.
 
 **A new repo**, on its first PR, with a tool just turned on.
 
-No list and no old PRs are read: the tool's check or comment is on the head within the minute step 3 waits first, so it is watched like the rest. A tool set to skip a push shows nothing, and nothing waits for it.
+No list and no old PRs are read: the tool's check or comment is on the head within the minute step 3 waits first, so it is watched like the rest. A tool set to skip a push shows nothing, nothing waits for it, and it did not review.
 
 **No review tool** reviews the PR.
 
