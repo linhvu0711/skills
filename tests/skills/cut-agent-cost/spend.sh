@@ -113,6 +113,37 @@ t_sp_no_folder() {
   eq spend '0 {"repo":5.2,"no project":5.2,"ship":5.2,"no skill":5.2}' "$code $(jq -c '[(.projects + .skills)[] | {(.name): .usd}] | add | {repo, "no project", ship, "no skill"}' <<<"$out")"
 }
 
+t_sp_agy_output() {
+  # Given
+  sp_home "$(sp_prices)"
+  local db="$HOME/.gemini/antigravity-cli/conversations/a1.db"
+  agy_chat "$db" /p/app "fix it" "done"
+  # An edit whose record holds the whole file, and a read that gave the model 40,000 characters.
+  agy_python "$db" <<'PY'
+import sqlite3, sys
+
+def call(tool, record, given):
+    return field(5, field(4, field(2, tool) + field(3, "{}"))) + field(140, field(1, record) + field(2, field(1, given)))
+
+def reply(n, usage):
+    return field(1, field(4, usage + field(11, f"r{n}")) + field(19, "model-c"))
+
+db = sqlite3.connect(sys.argv[1])
+db.execute("create table gen_metadata (idx integer, data blob)")
+db.executemany("insert into gen_metadata values (?, ?)", [(0, reply(0, field(2, 1000))), (1, reply(1, field(5, 100000)))])
+when = field(1, field(1, 1790848800))
+db.executemany("insert into steps values (?, 132, ?, ?)", [
+    (2, when + field(20, field(3, 0)), call("edit_file", "x" * 40000, "ok")),
+    (3, when + field(20, field(3, 0)), call("read_file", "", "x" * 40000))])
+db.execute("insert into steps values (4, 15, ?, ?)", (when + field(20, field(3, 1)), field(1, 15)))
+db.commit()
+PY
+  # When
+  run python3 "$SP" --all-projects "${DAY[@]}"
+  # Then
+  eq outputs '0 {"count":1,"usd":1}' "$code $(jq -c '.causes.output | {count, usd: (.usd + 0)}' <<<"$out")"
+}
+
 t_sp_each_cause() {
   # Given
   sp_home '{"claude-a": {"input_cost_per_token": 0.00001, "cache_creation_input_token_cost": 0.00002, "cache_read_input_token_cost": 0.000001, "output_cost_per_token": 0}}'
@@ -137,5 +168,6 @@ cases=(
   "spend: a model with no price|t_sp_no_price"
   "spend: a helper counts for its skill|t_sp_helper_counts_for_skill"
   "spend: a chat with no folder|t_sp_no_folder"
+  "spend: an Antigravity output is what the model got|t_sp_agy_output"
   "spend: each cause|t_sp_each_cause"
 )

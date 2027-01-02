@@ -12,7 +12,9 @@ format by hand and knows the field paths:
   its JSON args at 5, then 4, then 3, as `read_file` with `{"Path": ...}` or
   `run_command` with `{"CommandLine": ...}`. Other types are skipped.
   What a `run_command` did is a message at 140, then 2, 3, 10, and 3: its
-  folder at field 2, its exit code at 3, and its output at 4.
+  folder at field 2, its exit code at 3, and its output at 4. The text a call
+  gave the model is at 140, then 2, then 1; the rest of the record, such as the
+  whole of an edited file, never reached the model.
 - `steps.metadata` fields 1, 6, 7, 8, 32 are Timestamps {1: seconds, 2: nanos}.
   In a tool call, 6 is its start and 8 its end. Field 20 then 3 is the idx of
   the model request the step came from, absent for 0.
@@ -152,6 +154,12 @@ def _call(meta: dict[int, list], payload: dict[int, list]) -> Call | None:
                 error=f'exit code {code}\n{_first(ran, 4).decode("utf-8", "replace")}' if code else "")
 
 
+def _given(payload: dict[int, list]) -> int:
+    """The characters a type 132 step gave the model."""
+    texts = _message(_first(_message(_first(payload, 140)), 2)).get(1, [])
+    return sum(len(text.decode("utf-8", "replace")) for text in texts)
+
+
 def _prompt(text: str) -> str:
     """The user's own words: T3 wraps a chat's first prompt in its instructions."""
     start, end = "<user_request>\n", "\n</user_request>"
@@ -223,8 +231,8 @@ def read(path: str) -> Chat | None:
 
 def requests(path: str) -> tuple[list[Reply], list[tuple[int, Call, int]]]:
     """The model requests of one chat, in order, and each tool call, with the
-    index of the first request that carries its output and that output's size in
-    bytes."""
+    index of the first request that carries its output and the characters of
+    that output."""
     try:
         db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
         steps = db.execute("select step_type, metadata, step_payload from steps order by idx").fetchall()
@@ -238,9 +246,10 @@ def requests(path: str) -> tuple[list[Reply], list[tuple[int, Call, int]]]:
             idx = _first(_message(source), 3, 0) if source else None
             if source and (at := _seconds(_first(m, 1))):
                 times.setdefault(idx, at)
-            call = _call(m, _message(payload)) if kind == 132 else None
+            p = _message(payload) if kind == 132 else {}
+            call = _call(m, p) if p else None
             if call:
-                calls.append((place.get(idx, -1) + 1, call, len(payload)))
+                calls.append((place.get(idx, -1) + 1, call, _given(p)))
         replies, at = [], min(times.values(), default=0.0)
         for idx, data in rows:
             reply = _message(_first(_message(data), 1))
