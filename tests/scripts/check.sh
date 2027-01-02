@@ -512,6 +512,16 @@ t_flags_long_agents_md() {
   flagged "AGENTS.md: too long: 200 lines (limit: under 200)"
 }
 
+t_flags_long_agent_file() {
+  # Given: a clean repo with a core file of 30,001 characters, each 2 bytes
+  repo; skill demo
+  times 30001 é > core/guide.md; git add -f core/guide.md
+  # When
+  check_all
+  # Then
+  eq exit 1 "$code"; has file "core/guide.md" "$err"; has count 30001 "$err"; has limit 30000 "$err"
+}
+
 # hook_file <line>...: hooks/demo.sh with `#!/usr/bin/env bash`, the lines,
 # and `exit 0`, run bit set, committed.
 hook_file() {
@@ -705,6 +715,7 @@ cases=(
   "counts the nested indent of a block description|t_counts_block_nested_indent"
   "flags a name over 64 characters|t_flags_long_name"
   "flags an AGENTS.md of 200 lines|t_flags_long_agents_md"
+  "flags an agent file over 30,000 characters|t_flags_long_agent_file"
   "flags a hook with no hook line|t_flags_hook_without_hook_line"
   "flags a hook line with an unknown harness|t_flags_hook_unknown_harness"
   "flags a hook line with an unknown event|t_flags_hook_unknown_event"
