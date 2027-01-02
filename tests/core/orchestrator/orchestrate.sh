@@ -664,6 +664,22 @@ t_fs_other_repo_part_starts() {
     "$(fs_board '.issues[] | select(.ref == "acme/lib#5") | {label, url}')"
 }
 
+t_fs_long_issues_start() {
+  # Given: an epic whose two closed parts hold more text than one argument can, and whose part acme/lib#5 is an S ticket
+  local long; long="$(head -c 80000 /dev/zero | tr '\0' x)"
+  fs_lib_epic
+  fs_issue 71 CLOSED '[]' '[]' '[]' '[]' "First part" "$long"
+  fs_issue 72 CLOSED '[]' '[]' '[]' '[]' "Second part" "$long"
+  fs_go change acme/app add 71 72
+  eq "add exit" 0 "$code"
+  # When
+  fs_go check acme/app
+  # Then
+  eq exit 0 "$code"
+  eq ref acme/lib#5 "$(jq -r '.starts[0].ref' <<<"$out")"
+  eq stages '["done","done"]' "$(jq -c '[.issues[] | select(.number == 71 or .number == 72) | .stage]' <<<"$out")"
+}
+
 t_fs_other_repo_adds_project() {
   # Given: epic acme/app#70, whose part acme/lib#5 is an S ticket, in a folder that is no T3 project yet
   fs_lib_epic; echo "$T/dev/lib" > "$T/no-project"
@@ -2514,6 +2530,7 @@ cases=(
   "an epic in the set brings its open sub-issues|t_fs_epic_brings_subs"
   "a follow-up in a PR body joins|t_fs_followup_joins"
   "an epic part in another repo starts there|t_fs_other_repo_part_starts"
+  "issues longer than one argument are read|t_fs_long_issues_start"
   "a repo folder with no T3 project is added|t_fs_other_repo_adds_project"
   "a part with no checkout here asks the user|t_fs_no_checkout_asks"
   "an issue another live run owns waits with its link|t_fs_owned_by_other_run"

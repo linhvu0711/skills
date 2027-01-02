@@ -272,21 +272,22 @@ fields='number title state body createdAt subIssues(first:100){nodes{number stat
 # read_issues <ref>...: one read_repo per repo, the run repo first, printed
 # as one object keyed by ref. The run repo's read failing fails it, with the
 # last error line in errf. Another repo's read failing gives each of its refs
-# {error: <that line>}, so the rest of the run goes on.
+# {error: <that line>}, so the rest of the run goes on. The issues' data goes
+# to jq on stdin, here and below, since Linux stops one argument at 128 KB.
 read_issues() {
   local all="{}" rr r nums out err
   while IFS= read -r rr; do
     nums=()
     for r in "$@"; do [ "${r%#*}" = "$rr" ] || continue; nums+=("${r##*#}"); done
     if read_repo "$rr" "$fields" "${nums[@]}"; then
-      all="$(jq -c --arg rr "$rr" --argjson all "$all" --args '. as $d
-        | $all + ([$ARGS.positional[] | select(startswith($rr + "#")) | {key: ., value: $d[split("#")[1]]}] | from_entries)' "$@" <<<"$out")"
+      all="$(jq -cs --arg rr "$rr" --args '.[1] as $d
+        | .[0] + ([$ARGS.positional[] | select(startswith($rr + "#")) | {key: ., value: $d[split("#")[1]]}] | from_entries)' "$@" <<<"$all"$'\n'"$out")"
     elif [ "$rr" = "$slug" ]; then
       printf '%s\n' "$err" >"$errf"
       return 1
     else
-      all="$(jq -c --arg rr "$rr" --arg e "$err" --argjson all "$all" --args '
-        $all + ([$ARGS.positional[] | select(startswith($rr + "#")) | {key: ., value: {error: $e}}] | from_entries)' "$@" <<<"null")"
+      all="$(jq -c --arg rr "$rr" --arg e "$err" --args '
+        . + ([$ARGS.positional[] | select(startswith($rr + "#")) | {key: ., value: {error: $e}}] | from_entries)' "$@" <<<"$all")"
     fi
   done < <(printf '%s\n' "$@" | sed 's/#.*//' | awk -v h="$slug" '!s[$0]++ { if ($0 == h) print; else o = o $0 "\n" } END { printf "%s", o }')
   printf '%s\n' "$all"
@@ -675,7 +676,7 @@ observe() {
   while [ "$todo" != "[]" ]; do
     # shellcheck disable=SC2046 # one word per number
     got="$(read_issues $(jq -r '.[]' <<<"$todo"))" || die "$(tail -1 "$errf")"
-    issues="$(jq -c --argjson g "$got" '. + $g' <<<"$issues")"
+    issues="$(jq -cs '.[0] + .[1]' <<<"$issues"$'\n'"$got")"
     new="$(jq -c --argjson S "$S" "$joins" <<<"$got")"
     if [ "$stack" = true ]; then
       run_step step stack_judge "$(jq -c --argjson S "$S" --argjson f "$followups" "$uniq_jq"'. + $f
@@ -693,7 +694,7 @@ observe() {
   if [ "$(jq '.removed | length' <<<"$S")" -gt 0 ]; then
     # shellcheck disable=SC2046 # one word per number
     got="$(read_issues $(jq -r '.removed[]' <<<"$S"))" || got="{}"
-    issues="$(jq -c --argjson g "$got" '. + ($g | with_entries(select(.value != null and .value.error == null)))' <<<"$issues")"
+    issues="$(jq -cs '.[0] + (.[1] | with_entries(select(.value != null and .value.error == null)))' <<<"$issues"$'\n'"$got")"
   fi
   local p one
   t3list="[]"
@@ -847,13 +848,13 @@ observe() {
   # that closes one still open. An open sub-issue that is an epic of the run
   # counts once its own sub-issues are, since nothing but close-epics closes
   # it. close-epics closes such an epic once the run is done.
-  done="$(jq --argjson rows "$rows" --argjson is "$issues" '
-    [$rows[] | select(.stage == "epic") | .ref] as $epics
+  done="$(jq --argjson rows "$rows" '. as $is
+    | [$rows[] | select(.stage == "epic") | .ref] as $epics
     | def ready($r): all($is[$r].subIssues.nodes[];
         .state == "CLOSED" or ("\(.repository.nameWithOwner)#\(.number)" as $c | ($epics | index([$c])) != null and ready($c)));
     $rows != [] and all($rows[];
       (.stage == "done" or (.stage == "epic" and ready(.ref)))
-      and all(.prs[]; .state != "OPEN"))' <<<"null")"
+      and all(.prs[]; .state != "OPEN"))' <<<"$issues")"
   # propose: the unlabeled issues with no proposal yet.
   propose="$(jq -c --argjson rows "$rows" '. as $S | [$rows[] | select(.stage == "unlabeled"
     and ($S.proposals // {})[.ref] == null) | .ref]' <<<"$S")"

@@ -88,9 +88,9 @@ stack_facts() {
   local lines blame='{"in_diff":null,"layer_pr":null}'
   lines="$(jq -c "$uniq_jq"'[.body // "" | scan("[A-Za-z0-9_./-]+\\.[A-Za-z0-9]+:[0-9]+")] | uniq' <<<"$2")"
   if [ "$lines" != "[]" ] && [ "$(jq '.stack.layers | length' <<<"$S")" -gt 0 ]; then blame="$(stack_blame "$lines" "$4")"; fi
-  jq -c --arg r "$1" --arg label "$(label_of "$1")" --argjson S "$S" --argjson is "$3" --argjson lines "$lines" --argjson b "$blame" \
+  jq -c --arg r "$1" --arg label "$(label_of "$1")" --argjson S "$S" --slurpfile is <(printf '%s\n' "$3") --argjson lines "$lines" --argjson b "$blame" \
     '{label: $label, title, lines: $lines,
-      sub_of: ([$S.set[] as $s | select(($is[$s].subIssues.nodes // []) | any("\(.repository.nameWithOwner)#\(.number)" == $r)) | $s] | first)}
+      sub_of: ([$S.set[] as $s | select(($is[0][$s].subIssues.nodes // []) | any("\(.repository.nameWithOwner)#\(.number)" == $r)) | $s] | first)}
      + $b' <<<"$2"
 }
 
