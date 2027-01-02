@@ -30,7 +30,7 @@ It changes no file. The 3 points and the 25% are named values at the top of `scr
 
 - `python3`, `bash`, and `curl`.
 - The network, for one request to Priors. It needs no key or account.
-- From the core: [agents.sh](../../../core/subagents/agents.sh), which reads the tier table.
+- From the core: [agents.sh](../../../core/subagents/agents.sh), which reads the tier table, and [scores.py](../../../core/subagents/scores.py), which reads the scores.
 
 ## Fits with
 

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Agent cost</title>
+<style>
+  /* THEME */
+  .wrap { max-width: 860px; margin: 0 auto; }
+  header { padding: 28px 0 4px; }
+  h1 { font-size: 24px; line-height: 1.3; letter-spacing: -.01em; margin: 0; }
+  .meta { color: var(--muted); font-size: 13.5px; margin: 4px 0 0; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 18px 0 10px; }
+  .tile, .find, .box, .nothing, .table { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .tile { padding: 12px 16px; }
+  .tile b { display: block; font-size: 22px; line-height: 1.3; font-weight: 600; }
+  .tile span { color: var(--muted); font-size: 13px; }
+  .caution { color: var(--muted); font-size: 13.5px; margin: 0 0 22px; }
+  .nothing { padding: 16px 20px; margin: 0 0 14px; font-size: 16.5px; }
+  .find { padding: 16px 20px; margin: 0 0 14px; }
+  .head { display: flex; gap: 12px; align-items: baseline; }
+  .head h2 { font-size: 16.5px; line-height: 1.35; margin: 0; flex: 1; }
+  .win { font-size: 17px; white-space: nowrap; }
+  .bar { height: 6px; border-radius: 3px; background: var(--neutral-soft); margin: 10px 0 12px; overflow: hidden; }
+  .bar i { display: block; height: 100%; min-width: 4px; border-radius: 3px; background: var(--accent); }
+  dl { display: grid; grid-template-columns: 92px 1fr; gap: 5px 12px; margin: 0; font-size: 14px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  code { display: block; font-family: var(--mono); font-size: 12.5px; background: var(--neutral-soft); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; margin-top: 4px; white-space: pre-wrap; }
+  .box { padding: 12px 20px; margin: 0 0 14px; }
+  .box h2 { font-size: 15px; margin: 0 0 6px; }
+  .box ul { margin: 0; padding-left: 18px; font-size: 14px; }
+  .box li { margin: 3px 0; overflow-wrap: anywhere; }
+  .where { font-size: 18px; margin: 26px 0 12px; }
+  .tables { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 0 0 14px; align-items: start; }
+  .table { padding: 12px 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { font-size: 13px; font-weight: 600; text-align: left; padding: 0 0 6px; }
+  th + th { color: var(--muted); font-weight: 400; }
+  th + th, td + td { text-align: right; padding-left: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td { border-top: 1px solid var(--line); padding: 5px 0; overflow-wrap: anywhere; }
+  .more { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+  @media (max-width: 620px) { .tables { grid-template-columns: 1fr; } .tiles { grid-template-columns: 1fr; } .head { flex-wrap: wrap; } .head h2 { flex-basis: 100%; } dl { grid-template-columns: 1fr; gap: 1px; } dd { margin-bottom: 6px; } }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+const DATA = {};
+</script>
+
+<script>
+(function () {
+  'use strict';
+  const el = (tag, className, ...kids) => {
+    const e = document.createElement(tag);
+    if (className) e.className = className;
+    e.append(...kids.flat().filter((kid) => kid != null));
+    return e;
+  };
+  const tile = (value, label) => el('div', 'tile', el('b', '', value), el('span', '', label));
+  const row = (name, className, ...value) => [el('dt', '', name), el('dd', className, ...value)];
+  const goesTo = (f) => {
+    if (f.home === 'machine') return ['You run this', el('code', '', f.command)];
+    return [f.known ? 'The open issue ' + f.known + ' in ' + f.home : 'An issue in ' + f.home];
+  };
+  const card = (f, i) => {
+    const bar = el('i');
+    bar.style.width = f.share + '%';
+    return el('article', 'find',
+      el('div', 'head', el('h2', '', (i + 1) + '. ' + f.title), el('b', 'win', f.saving + ' · ' + f.percent + ' of spend')),
+      el('div', 'bar', bar),
+      el('dl', '',
+        row('Kind', '', f.kind),
+        row('Why', '', f.why),
+        row('Fix', '', f.fix),
+        f.trial ? row('Try first', '', f.trial) : [],
+        row('Goes to', '', ...goesTo(f))));
+  };
+  const table = (t) => el('section', 'table',
+    el('table', '',
+      el('tr', '', [t.name, ...t.columns].map((head) => el('th', '', head))),
+      t.rows.map((cells) => el('tr', '', cells.map((cell) => el('td', '', cell))))),
+    t.more ? el('p', 'more', t.more + ' more') : null);
+  const box = (title, lines) => lines.length ? el('section', 'box', el('h2', '', title), el('ul', '', lines.map((line) => el('li', '', line)))) : null;
+
+  const title = 'Agent cost: ' + DATA.scope;
+  document.title = title;
+  document.getElementById('app').append(...[
+    el('header', '', el('h1', '', title), el('p', 'meta', DATA.since + ' to ' + DATA.until)),
+    el('div', 'tiles',
+      tile(DATA.total, 'at API prices'),
+      tile(String(DATA.finds.length), DATA.finds.length === 1 ? 'thing to fix' : 'things to fix'),
+      tile(DATA.biggest, 'the biggest saving')),
+    el('p', 'caution', 'Savings overlap, so do not add them up. A plan costs less than API prices.'),
+    DATA.nothing ? el('p', 'nothing', DATA.nothing) : null,
+    ...DATA.finds.map(card),
+    el('h2', 'where', 'Where the money went'),
+    el('div', 'tables', DATA.tables.map(table)),
+    box('Also seen', DATA.notes),
+    box('Plan limits', DATA.limits),
+    box('Not measured', DATA.not_measured),
+  ].filter(Boolean));
+})();
+</script>
+</body>
+</html>

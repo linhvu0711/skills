@@ -6,7 +6,8 @@
 Prints [{"path", "home", "file"}], one per path: the `owner/name` of the repo
 that holds the path's real file, by checkout.sh next to this file, and the
 file's path in it, or {"path", "unknown"} with "in no git repo" or "no GitHub
-remote". Shared by the skills audit-agent-sessions and audit-agent-speed.
+remote". Shared by the skills audit-agent-sessions, audit-agent-speed,
+and cut-agent-cost.
 """
 
 import argparse

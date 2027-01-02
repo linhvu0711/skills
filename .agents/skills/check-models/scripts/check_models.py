@@ -11,44 +11,22 @@ with nothing on stdout.
 """
 
 import argparse
-import json
 import os
-import shutil
-import subprocess
 import sys
 from decimal import Decimal
+
+SUBAGENTS = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "..", "core", "subagents")
+sys.path.insert(0, SUBAGENTS)
+from scores import CREDIT, Unread, key, read_scores, run  # noqa: E402  # core/subagents goes on sys.path above
 
 # A rival scores within NEAR_POINTS of the best pick and costs at least CHEAPER
 # less, or scores at least NEAR_POINTS more and costs the same or less. Decimal,
 # as floats would drop a rival that sits exactly on a limit.
 NEAR_POINTS = 3
 CHEAPER = Decimal("0.25")
-FAMILIES = ("claude", "gpt", "gemini", "grok", "muse")
 
 HARNESSES = ("claude", "codex", "antigravity")
-SCORES_URL = "https://mypriors.com/api/v1/benchmarks/aa-frontiercode-2-0"
-TIME_LIMIT = 30
-CREDIT = (
-    "Scores: [Priors](https://mypriors.com/benchmarks/aa-frontiercode-2-0), from "
-    "[Artificial Analysis](https://artificialanalysis.ai/evaluations/frontiercode-2-0). "
-    "A score is out of 100, and a cost is dollars per task."
-)
-AGENTS = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "..", "core", "subagents", "agents.sh")
-
-
-def key(model):
-    # Priors writes claude-opus-5.6 and aa-muse-wonder; the tier table writes claude-opus-5-6.
-    return model.removeprefix("aa-").replace(".", "-")
-
-
-def run(what, *args):
-    if not shutil.which(args[0]):
-        sys.exit(f"stop: could not {what}: {args[0]} is not installed; install it and run again")
-    done = subprocess.run(args, capture_output=True, text=True)
-    if done.returncode != 0:
-        lines = done.stderr.strip().splitlines()
-        sys.exit(f"stop: could not {what}: {lines[-1] if lines else f'exit {done.returncode}'}")
-    return done.stdout
+AGENTS = os.path.join(SUBAGENTS, "agents.sh")
 
 
 def read_picks():
@@ -61,27 +39,6 @@ def read_picks():
             if (model, effort) not in picks:
                 picks.append((model, effort))
     return tiers
-
-
-def is_number(value):
-    return isinstance(value, (int, Decimal)) and not isinstance(value, bool)
-
-
-def read_scores():
-    """The rows of our families: name, model, effort, score, and cost, with
-    effort "" and cost None when Priors lists none."""
-    try:
-        text = run("reach Priors", "curl", "-fsS", "--max-time", str(TIME_LIMIT), SCORES_URL)
-        rows = [
-            {"name": r["name"], "model": key(r["model"]), "effort": r.get("effort") or "", "score": r["score"], "cost": r.get("costUsd")}
-            for r in json.loads(text, parse_float=Decimal)["scores"]
-        ]
-        readable = bool(rows) and all(is_number(r["score"]) and (r["cost"] is None or is_number(r["cost"])) for r in rows)
-    except (ValueError, KeyError, TypeError, AttributeError):
-        readable = False
-    if not readable:
-        sys.exit(f"stop: could not read the answer of Priors: expected scores with a name, a model, and a score at {SCORES_URL}")
-    return [r for r in rows if r["model"].split("-")[0] in FAMILIES]
 
 
 def rule_met(row, best):
@@ -114,8 +71,11 @@ def rivals_cell(picks, best, scores):
 
 def main():
     argparse.ArgumentParser(description="Print the models that rival our best pick in each tier.").parse_args()
-    tiers = read_picks()
-    scores = read_scores()
+    try:
+        tiers = read_picks()
+        scores = read_scores()
+    except Unread as e:
+        sys.exit(f"stop: {e}")
     by_pick = {(r["model"], r["effort"]): r for r in scores}
     lines = ["| Tier | Best pick | Rivals |", "|---|---|---|"]
     missing = []

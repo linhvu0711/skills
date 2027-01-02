@@ -1,8 +1,8 @@
-# programs.sh: the case for audit-agent-speed's programs.py.
+# programs.sh: the case for core/sessions/programs.py.
 # tests/run.sh sources this file after lib.sh and runs its cases.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-PR="$here/../../../skills/audit-agent-speed/scripts"
+PR="$here/../../../core/sessions"
 
 t_pr_names_the_program() {
   # Given

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Codex CLI's adapter: find, extract, uses, and waits, per ../adapter_lib.py.
+"""Codex CLI's adapter: every function of ../adapter_lib.py's Harness.
 
 Reads ~/.codex/sessions/ and ~/.codex/archived_sessions/ through
 find_session.py and extract_session.py, next to this file. Headless
@@ -26,6 +26,7 @@ HARNESS = lib.Harness(
     extract=lib.late(here, "extract_session.py", "extract"),
     uses=lib.late(here, "uses.py", "uses"),
     waits=lib.late(here, "uses.py", "waits"),
+    spend=lib.late(here, "spend.py", "spend"),
     skill_dirs=[os.path.expanduser("~/.agents/skills")],
 )
 

@@ -10,8 +10,9 @@ session id, cwd, and start time. The user's own prompts and the assistant's repl
 ``response_item`` records.
 
 find(scope, query) reads those rollouts, leaves out helper threads and
-headless `codex exec` runs, keeps the sessions in the scope by the rollout's
-mtime, and returns the rows that match the query in the shared shape.
+headless `codex exec` runs unless the scope asks for them, keeps the sessions
+in the scope by the rollout's mtime, and returns the rows that match the query
+in the shared shape.
 
 Speed: a rollout never changes once its day is over, so parsed content is kept
 in an index (``~/.cache/skills-sessions/codex-index.json``, or
@@ -198,8 +199,10 @@ def collect(paths, scope, idx: dict) -> tuple[list[dict], list[dict]]:
 
     Subagent threads (spawned by another session) are skipped: the user never
     typed into them, so they only add noise. Headless `codex exec` runs are
-    skipped too. Every path still feeds the helper map, since a helper can sit
-    in another day folder than its parent or be older than a resumed parent.
+    skipped too. With scope.headless those runs stay, and so does a helper no
+    kept session lists. Every path still feeds the helper map, since a helper
+    can sit in another day folder than its parent or be older than a resumed
+    parent.
     Each session row lists the rollouts of its helper threads, and of their
     helpers, in "subagents"."""
     files = idx["files"]
@@ -209,9 +212,22 @@ def collect(paths, scope, idx: dict) -> tuple[list[dict], list[dict]]:
         if scope.in_window(st.st_mtime):
             unreadable.append(adapter_lib.unreadable_row(NAME, key, st.st_mtime, why))
 
-    out = []
+    out, lone = [], []
     helpers = {}
     dirty = False
+
+    def keep(key, st, ent):
+        nonlocal dirty
+        if "prompts" not in ent:
+            try:
+                ent.update(parse_content(key))
+            except OSError as e:
+                # Not cached, so the next run reads it again.
+                unread(key, st, e.strerror or str(e))
+                return
+            dirty = True
+        out.append({"path": key, "modified": st.st_mtime, **ent, "notes": chat_log.skipped_note(ent["bad_lines"])})
+
     for p in paths:
         key = str(p)
         try:
@@ -240,18 +256,17 @@ def collect(paths, scope, idx: dict) -> tuple[list[dict], list[dict]]:
         if not scope.in_roots(ent.get("cwd")):
             continue
         if ent.get("subagent"):
+            lone.append((key, st, ent))
             continue
-        if ent.get("source") == "exec":
+        if ent.get("source") == "exec" and not scope.headless:
             continue
-        if "prompts" not in ent:
-            try:
-                ent.update(parse_content(p))
-            except OSError as e:
-                # Not cached, so the next run reads it again.
-                unread(key, st, e.strerror or str(e))
-                continue
-            dirty = True
-        out.append({"path": key, "modified": st.st_mtime, **ent, "notes": chat_log.skipped_note(ent["bad_lines"])})
+        keep(key, st, ent)
+    if scope.headless:
+        ids = [s["id"] for s in out] + [ent["id"] for _, _, ent in lone]
+        listed = {key for sid in ids for key in helper_paths(sid, helpers, files)}
+        for key, st, ent in lone:
+            if key not in listed:
+                keep(key, st, ent)
     if dirty:
         save_index(idx)
     for s in out:

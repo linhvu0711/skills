@@ -40,7 +40,7 @@ This file is the Standard: the rules for how code is written in this repo. Read 
   Why: some harnesses give a skill's folder as a link, and `../../core` joined to a link points to nothing.
 - A skill folder holds `SKILL.md` and, when it needs them, `scripts/`, `references/`, `assets/`, and `agents/`; references sit one level deep (agentskills-spec). Its tests live in the top-level `tests/` folder, in `tests/skills/<name>/`, since `scripts/link.sh` links the whole skill folder into every harness.
 - A skill copied or adapted from another repo keeps its upstream's `LICENSE` in its folder, and each copied or adapted file has a row in `THIRD_PARTY_NOTICES.md`.
-- Each harness has one session adapter in `core/sessions/<harness>/` with `find`, `extract`, `uses`, and `waits`, and `core/sessions/find_all.py` runs each installed adapter's `find`.
+- Each harness has one session adapter in `core/sessions/<harness>/` with `find`, `extract`, `uses`, `waits`, and `spend`, and `core/sessions/find_all.py` runs each installed adapter's `find`.
   Why: an agent that works out a log format at run time is slow, and wrong in new ways each run.
 
 ## Errors

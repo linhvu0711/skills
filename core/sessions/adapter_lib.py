@@ -26,10 +26,13 @@ compaction summary in a harness that has one, and a harness with none renders
 the whole session. ``uses(path)`` gives the ``Uses`` of one session log: the
 files it read, the shell commands it ran, and the skills it ran. ``waits(path)``
 gives the ``Wait`` of each tool call of one session log: how long the agent
-waited for it, and the command when it ran one. find_all.py, next to this file,
-runs every adapter's find in one call through ``find`` and ``installed``,
-skills/audit-agent-files/scripts/read_count.py counts every adapter's uses, and
-skills/audit-agent-speed/scripts/waits.py adds up the waits. ``load`` loads a sibling module by its path, ``late`` waits
+waited for it, and the command when it ran one. ``spend(path)`` gives the
+``Spend`` of one session log: the tokens of each model request. find_all.py, next
+to this file, runs every adapter's find in one call through ``find`` and
+``installed``, and read_logs.py reads many logs at once.
+skills/audit-agent-files/scripts/read_count.py counts every adapter's uses,
+skills/audit-agent-speed/scripts/waits.py adds up the waits, and
+skills/cut-agent-cost/scripts/spend.py prices the requests. ``load`` loads a sibling module by its path, ``late`` waits
 with that until the first call, and ``injected`` says whether a user message
 starts with one of a harness's markers.
 """
@@ -78,6 +81,58 @@ class Wait:
         return sum(end - start for start, end in self.spans)
 
 
+@dataclass
+class Request:
+    """One request to the model: its id, which a copy in another log keeps, when
+    it ran in epoch seconds, the model and its effort, and its tokens: fresh is
+    input paid in full, write and write_1h went in the cache for 5 minutes and
+    for an hour, read came from the cache."""
+
+    id: str
+    at: float
+    model: str
+    effort: str
+    fresh: int
+    write: int
+    write_1h: int
+    read: int
+    output: int
+
+    @property
+    def held(self) -> int:
+        """The tokens the chat held when it sent this request."""
+        return self.fresh + self.write + self.write_1h + self.read
+
+
+@dataclass
+class Output:
+    """What one tool call gave back: the index of the first request that
+    carries it, the tool, its shell command or empty, and its characters."""
+
+    before: int
+    tool: str
+    command: str
+    chars: int
+
+
+@dataclass
+class Spend:
+    """What one session log shows it spent: its requests in time order, the
+    output of each tool call, each skill it started with the index of the next
+    request, the helper's name when the log is a helper agent's, whether it ran
+    in T3 Code, and notes on what could not be counted."""
+
+    requests: list[Request]
+    outputs: list[Output]
+    skills: list[tuple[int, str]]
+    helper: str
+    in_t3: bool
+    notes: list[str]
+
+
+NO_COUNTS = "no token counts"  # the note of a log whose model replied and no request has any
+
+
 @dataclass(frozen=True)
 class ExtractOptions:
     """What an extract prints: only the prompts and the replies (summary),
@@ -93,14 +148,14 @@ class Harness:
     """One harness: its name and its name for people, the folders it keeps
     sessions in, its find(scope, query), its extract(path, options), the
     transcript of one session, its uses(path), the Uses of one session log,
-    its waits(path), the Wait of each tool call in one, and the folders it
-    loads skills from in every project."""
+    its waits(path), the Wait of each tool call in one, its spend(path), the
+    Spend of one, and the folders it loads skills from in every project."""
 
     def __init__(self, name: str, label: str, data: list, find: Callable[["Scope", str], list[dict]],
                  extract: Callable[[str, ExtractOptions], str], uses: Callable[[str], Uses],
-                 waits: Callable[[str], list[Wait]], skill_dirs: list[str]):
+                 waits: Callable[[str], list[Wait]], spend: Callable[[str], Spend], skill_dirs: list[str]):
         self.name, self.label, self.data, self.find = name, label, data, find
-        self.extract, self.uses, self.waits = extract, uses, waits
+        self.extract, self.uses, self.waits, self.spend = extract, uses, waits, spend
         self.skill_dirs = skill_dirs
 
 
@@ -108,11 +163,13 @@ class Harness:
 class Scope:
     """Which sessions a find keeps: those whose cwd is a root or below one
     (roots None: every project), and whose last activity falls from since to
-    until, in local days, both ends kept."""
+    until, in local days, both ends kept. headless keeps also the runs nobody
+    typed in: headless runs, and helpers whose parent is not in the answer."""
 
     roots: tuple | None
     since: dt.date | None = None
     until: dt.date | None = None
+    headless: bool = False
 
     def __post_init__(self):
         if self.roots is not None:

@@ -33,28 +33,40 @@ CELL = re.compile(r"Script running with cell ID (\S+)")
 EXIT = re.compile(r'"exit_code":\s*(-?\d+)|exited with code (-?\d+)')
 
 
-def _items(path: str) -> Iterator[tuple[dict, str, str]]:
-    """Each response_item's payload, with its time as written and the folder
-    the session was in."""
+def records(path: str, notes: list[str] | None = None) -> Iterator[tuple[str, dict, str, str]]:
+    """Each record's type and payload, with its time as written and the folder
+    the session was in. notes gets the note on skipped lines at the end."""
     cwd = ""
     with rollout_io.open_rollout(path) as h:
-        for o in chat_log.Rows(h):
+        log = chat_log.Rows(h)
+        for o in log:
             if not isinstance(o, dict):
                 continue
             p = o.get("payload") or {}
             if o.get("type") == "session_meta":
                 cwd = p.get("cwd") or cwd
-            elif o.get("type") == "response_item":
-                yield p, o.get("timestamp") or "", cwd
+            yield o.get("type") or "", p, o.get("timestamp") or "", cwd
+    if notes is not None:
+        notes += chat_log.skipped_note(log.bad)
+
+
+def _items(path: str) -> Iterator[tuple[dict, str, str]]:
+    """Each response_item's payload, with its time and its folder."""
+    return ((p, when, cwd) for kind, p, when, cwd in records(path) if kind == "response_item")
+
+
+def skill_starts(item: dict) -> list[str]:
+    """The skills a response_item starts, in order: those a user message names."""
+    if item.get("type") != "message" or item.get("role") != "user":
+        return []
+    text = chat_log.text_of(item.get("content"))
+    return [] if lib.injected(text, markers.INJECTED) else SKILL.findall(text)
 
 
 def uses(path: str) -> lib.Uses:
     out = lib.Uses([], [], set())
     for p, _, cwd in _items(path):
-        if p.get("type") == "message" and p.get("role") == "user":
-            text = chat_log.text_of(p.get("content"))
-            if not lib.injected(text, markers.INJECTED):
-                out.skills |= set(SKILL.findall(text))
+        out.skills |= set(skill_starts(p))
         out.commands += [ran for c in call_reader.calls(p) if (ran := call_reader.shell_command(c, cwd))]
     return out
 

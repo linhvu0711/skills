@@ -1,0 +1,51 @@
+{
+  "since": "2026-12-01",
+  "until": "2026-12-30",
+  "total_usd": 100,
+  "harnesses": [
+    {"harness": "claude", "label": "Claude Code", "usd": 80, "t3_usd": 84},
+    {"harness": "codex", "label": "Codex", "usd": 20, "t3_usd": 20},
+    {"harness": "cursor", "label": "Grok Build", "usd": null, "t3_usd": null}
+  ],
+  "models": [
+    {"harness": "claude", "model": "claude-opus-5-6", "usd": 62, "requests": 4100},
+    {"harness": "codex", "model": "gpt-6.3-astra", "usd": 20, "requests": 900},
+    {"harness": "claude", "model": "claude-sonnet-5-6", "usd": 18, "requests": 2300},
+    {"harness": "claude", "model": "claude-next", "usd": null, "requests": 12}
+  ],
+  "places": [
+    {"name": "T3 Code", "usd": 70},
+    {"name": "outside T3 Code", "usd": 30}
+  ],
+  "projects": [
+    {"name": "shop", "usd": 48},
+    {"name": "blog", "usd": 21},
+    {"name": "api", "usd": 11},
+    {"name": "docs", "usd": 7},
+    {"name": "infra", "usd": 5},
+    {"name": "tools", "usd": 3},
+    {"name": "site", "usd": 2},
+    {"name": "notes", "usd": 1.5},
+    {"name": "demo", "usd": 1},
+    {"name": "lab", "usd": 0.5}
+  ],
+  "skills": [
+    {"name": "ship", "usd": 55},
+    {"name": "no skill", "usd": 27},
+    {"name": "grill", "usd": 18}
+  ],
+  "helpers": [
+    {"name": "explorer", "usd": 30},
+    {"name": "walker", "usd": 8}
+  ],
+  "causes": {},
+  "limits": [
+    {"harness": "claude", "label": "Claude", "window": "Weekly", "used_percent": 61},
+    {"harness": "codex", "label": "Codex", "window": "Weekly", "used_percent": 38},
+    {"harness": "cursor", "label": "Grok Build", "window": "Overall", "used_percent": 29}
+  ],
+  "not_measured": [
+    {"what": "Grok Build", "why": "its plan shows use, but no cost was found"},
+    {"what": "claude-next", "why": "no price for 12 requests"}
+  ]
+}
