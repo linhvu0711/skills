@@ -1,0 +1,66 @@
+{
+  "spend": "spend.json",
+  "scope": "all projects",
+  "machines": [
+    {"name": "laptop", "totals": "laptop.json"},
+    {"name": "desktop", "why": "it is off"}
+  ],
+  "notes": ["The explorer helper also reads the same three docs in most chats, but that costs little."],
+  "finds": [
+    {
+      "title": "Every chat starts with unused tool lists",
+      "kind": "start",
+      "saving_usd": 12,
+      "why": "A chat holds 52,000 tokens before its first answer. 30,000 of them are tool lists no chat used in the 30 days.",
+      "fix": "Turn off the two tool servers nobody used.",
+      "trial": "",
+      "home": "machine",
+      "command": "claude mcp remove unused-tools",
+      "known": ""
+    },
+    {
+      "title": "The explorer runs on a stronger model than it needs",
+      "kind": "model",
+      "saving_usd": 30,
+      "why": "186 explorer chats ran on Opus at high and cost $48. They only look up facts, which tier 1 covers.",
+      "fix": "Move the explorer to Sonnet at medium in the tier table.",
+      "trial": "Run 5 past explorer jobs on Sonnet at medium and compare the facts they find. Switch only if none is lost.",
+      "home": "acme/skills",
+      "command": "",
+      "known": ""
+    },
+    {
+      "title": "Large test output stays in the chat",
+      "kind": "output",
+      "saving_usd": 3,
+      "why": "The test command printed over 20,000 characters 41 times, and each later request sent them again.",
+      "fix": "Print only the failed tests.",
+      "trial": "",
+      "home": "acme/shop",
+      "command": "",
+      "known": ""
+    },
+    {
+      "title": "Ship chats run past 200,000 tokens",
+      "kind": "long",
+      "saving_usd": 22,
+      "why": "14 ship chats kept building, proving, and reviewing in one chat, and sent up to 610,000 tokens per request.",
+      "fix": "Start a fresh chat for the review step.",
+      "trial": "",
+      "home": "acme/skills",
+      "command": "",
+      "known": "#31"
+    },
+    {
+      "title": "Chats go on after the cache is gone",
+      "kind": "resumed",
+      "saving_usd": 9,
+      "why": "63 times a chat of over 100,000 tokens went on after a long break, and paid for all of it again.",
+      "fix": "After a break, start a new chat with a short summary.",
+      "trial": "",
+      "home": "acme/skills",
+      "command": "",
+      "known": ""
+    }
+  ]
+}
