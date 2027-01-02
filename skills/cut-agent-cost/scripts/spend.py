@@ -15,6 +15,9 @@ Prints one JSON object. A "usd" is null where nothing could be counted or priced
 - "harnesses": "harness", "label", and "usd", each with a log in the span.
 - "models": "harness", "model", "usd", and "requests".
 - "places": "name", `T3 Code` or `outside T3 Code`, and "usd".
+- "projects", "skills", and "helpers": "name" and "usd", the biggest first. A
+  worktree counts for its main checkout, and a helper agent for the skill that
+  started it; "helpers" holds only what helper agents spent.
 - "not_measured": "what" and "why": a model with no price, a log that could
   not be read, a harness that failed or has no reader, and what a harness's logs
   do not say.
@@ -35,7 +38,8 @@ SESSIONS = os.path.join(HERE, "..", "..", "..", "core", "sessions")
 sys.path[:0] = [HERE, SESSIONS]
 import adapter_lib as lib  # noqa: E402  # adapter_lib imports only after the sys.path line above
 import read_logs  # noqa: E402  # as above
-from prices import Prices  # noqa: E402  # as above: `python3 -I` leaves this folder off
+from chats import Chats  # noqa: E402  # as above: `python3 -I` leaves this folder off
+from prices import Prices  # noqa: E402  # as above
 
 find_all = lib.load("find_all", os.path.join(SESSIONS, "find_all.py"))
 
@@ -43,9 +47,10 @@ WINDOW_DAYS = 30
 
 
 class Paid(NamedTuple):
-    """One request of the span, with its log and its dollars, or None for a model with no price."""
+    """One request of the span, with its log, its place in it, and its dollars, or None for a model with no price."""
 
     log: read_logs.Log
+    index: int
     request: lib.Request
     usd: float | None
 
@@ -59,9 +64,9 @@ def paid(logs: list[read_logs.Log], span: lib.Scope, prices: Prices) -> Iterator
     copies, so the log that ended first keeps the requests both hold."""
     seen = set()
     for log in sorted((log for log in logs if log.value.requests), key=lambda log: log.value.requests[-1].at):
-        for request in log.value.requests:
+        for index, request in enumerate(log.value.requests):
             if request.id not in seen and span.in_window(request.at):
-                yield Paid(log, request, prices.cost(request))
+                yield Paid(log, index, request, prices.cost(request))
             seen.add(request.id)
 
 
@@ -79,6 +84,10 @@ def dollars(usd: float | None) -> float | None:
 
 def biggest(sums: dict) -> list[tuple]:
     return sorted(((name, dollars(usd)) for name, usd in sums.items()), key=lambda row: -(row[1] or 0))
+
+
+def named(parts: Iterable[tuple]) -> list[dict]:
+    return [{"name": name, "usd": usd} for name, usd in biggest(add_up(parts))]
 
 
 def count(n: int, word: str) -> str:
@@ -109,9 +118,12 @@ def main():
     found = find_all.collect(lib.Scope(args.root, since, headless=True), "", [])
     span = lib.Scope(None, since, until)
     # A log with requests but none in the span has nothing to say about it.
-    logs = [log for log in read_logs.read_all(found["sessions"], spend_of)
-            if log.why or not log.value.requests or any(span.in_window(r.at) for r in log.value.requests)]
+    every = read_logs.read_all(found["sessions"], spend_of)
+    logs = [log for log in every if log.why or not log.value.requests or any(span.in_window(r.at) for r in log.value.requests)]
     rows = list(paid([log for log in logs if not log.why], span, prices))
+
+    installed = {h["harness"] for h in found["harnesses"] if h["installed"]}
+    chats = Chats(found["sessions"], every, [h for h in find_all.adapters() if h.name in installed])
 
     silent = {log.harness: None for log in logs if log.why or log.value.notes}
     harnesses = {**silent, **add_up((row.log.harness, row.usd) for row in rows)}
@@ -124,8 +136,11 @@ def main():
                       for h in found["harnesses"] if h["harness"] in harnesses],
         "models": [{"harness": harness, "model": model, "usd": usd, "requests": requests[harness, model]}
                    for (harness, model), usd in biggest(add_up(((row.log.harness, row.request.model), row.usd) for row in rows))],
-        "places": [{"name": name, "usd": usd} for name, usd in
-                   biggest(add_up(("T3 Code" if row.log.value.in_t3 else "outside T3 Code", row.usd) for row in rows))],
+        "places": named(("T3 Code" if row.log.value.in_t3 else "outside T3 Code", row.usd) for row in rows),
+        "projects": [{"name": os.path.basename(p["name"]) or "no project", "usd": p["usd"]}
+                     for p in named((chats.project(row.log), row.usd) for row in rows)],
+        "skills": named((chats.skill(row.log, row.index), row.usd) for row in rows),
+        "helpers": named((name, row.usd) for row in rows if (name := chats.helper(row.log))),
         "not_measured": not_measured(found, logs, rows),
     })
 

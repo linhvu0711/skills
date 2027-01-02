@@ -83,7 +83,23 @@ t_sp_no_price() {
   eq missing '0 {"claude":null,"antigravity":null} ["Antigravity","model-new"]' "$code $(jq -c '[.harnesses[] | {(.harness): .usd}] | add | {claude, antigravity}' <<<"$out") $(jq -c '[.not_measured[].what | select(. == "Antigravity" or . == "model-new")] | sort' <<<"$out")"
 }
 
+t_sp_helper_counts_for_skill() {
+  # Given
+  sp_home "$(sp_prices)"
+  local chats="$HOME/.claude/projects/-p-app"
+  mkdir -p "$HOME/.claude/skills/ship"
+  sp_claude "$chats/s1.jsonl" /p/app "<command-name>/ship</command-name>" m1 10:00:00 model-a
+  sp_claude "$chats/s1/subagents/agent-1.jsonl" /p/app "walk it" m2 10:01:00 model-a
+  printf '{"agentType": "walker"}\n' > "$chats/s1/subagents/agent-1.meta.json"
+  sp_claude "$HOME/.claude/projects/-p-other/s2.jsonl" /p/other "fix it" m3 10:00:00 model-a
+  # When
+  run python3 "$SP" --root /p/app "${DAY[@]}"
+  # Then
+  eq spend '0 {"total_usd":10.4,"projects":[{"name":"app","usd":10.4}],"skills":[{"name":"ship","usd":10.4}],"helpers":[{"name":"walker","usd":5.2}]}' "$code $(jq -c '{total_usd, projects, skills, helpers}' <<<"$out")"
+}
+
 cases=(
   "spend: each harness|t_sp_each_harness"
   "spend: a model with no price|t_sp_no_price"
+  "spend: a helper counts for its skill|t_sp_helper_counts_for_skill"
 )

@@ -40,11 +40,11 @@ import sys
 
 CORE = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "core")
 SESSIONS = os.path.join(CORE, "sessions")
-sys.path.insert(0, SESSIONS)
+sys.path[:0] = [SESSIONS, os.path.join(CORE, "git")]
 import adapter_lib as lib  # noqa: E402  # adapter_lib imports only after the sys.path line above
+from checkouts import Checkout  # noqa: E402  # as above
 
 find_all = lib.load("find_all", os.path.join(SESSIONS, "find_all.py"))
-CHECKOUT = os.path.join(CORE, "git", "checkout.sh")
 
 WINDOW_DAYS = 30
 SPLIT = ("\n", "&&", "||", ";", "|")
@@ -99,39 +99,16 @@ def shell_reads(command: str, folder: str) -> list[str]:
     return out
 
 
-def checkout(*args: str) -> str | None:
-    """checkout.sh's output, or None when it stops, as on a repo with no GitHub origin."""
-    done = subprocess.run(["bash", CHECKOUT, *args], capture_output=True, text=True)
-    return done.stdout if done.returncode == 0 else None
-
-
 class Repo:
     """The tracked files of one repo, and the map from a path on disk to one."""
 
     def __init__(self, root: str):
         self.root = os.path.realpath(root)
         self.files = set(git(self.root, "ls-files", "-z").split("\0")) - {""}
-        listed = checkout("worktrees", self.root) or ""
-        self.trees = [os.path.realpath(line.split("WORKTREE=", 1)[1]) for line in listed.splitlines() if "WORKTREE=" in line]
-        self.held = [os.path.realpath(f) for f in (checkout("folders", self.root) or "").splitlines()]
-
-    def place(self, path: str) -> str | None:
-        """The path from the repo root of a folder or file at path, in the
-        repo or one of its worktrees, or None when it is in none of them."""
-        real = os.path.realpath(os.path.expanduser(path))
-        for top in [self.root, *self.trees]:
-            if real == top:
-                return ""
-            if real.startswith(top + os.sep):
-                return real[len(top) + 1:]
-        for held in self.held:
-            if real.startswith(held + os.sep):
-                branch, _, rest = real[len(held) + 1:].partition(os.sep)
-                return rest if branch else None
-        return None
+        self.checkout = Checkout(self.root)
 
     def file(self, path: str) -> str | None:
-        rel = self.place(path)
+        rel = self.checkout.place(path)
         return rel if rel in self.files else None
 
     def everywhere(self, places: list[str]) -> set[str]:
@@ -219,7 +196,7 @@ def main():
         if row.get("unreadable") or not row.get("path"):
             unreadable.append(row.get("path"))
             continue
-        mine = repo.place(row.get("cwd") or "") is not None
+        mine = repo.checkout.place(row.get("cwd") or "") is not None
         if not mine and not everywhere:
             continue
         try:

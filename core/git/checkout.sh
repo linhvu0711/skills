@@ -18,7 +18,7 @@
 # ${WORKTREES_ROOT:-$HOME/development/worktrees}/<owner>/<repo>/<branch>, with
 # every `/` in the branch written as `-`. Shared by /build-and-prove, /grill,
 # and /ready-pr through worktree.md, launch-t3.md, line.sh, move-branch.sh,
-# orchestrate.sh, home.py, the read count, and the skills clean-worktrees and
+# orchestrate.sh, home.py, checkouts.py, and the skills clean-worktrees and
 # explain-why.
 #
 # - A worktree of the repo is on the branch, clean, in any folder: reused.
