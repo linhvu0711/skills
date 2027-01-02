@@ -39,13 +39,14 @@ sp_codex_count() {
   jq -nc --arg at "$2" --argjson t "$3" '{type: "event_msg", timestamp: $at, payload: {type: "token_count", info: {total_token_usage: {total_tokens: $t}, last_token_usage: {input_tokens: 11000, cached_input_tokens: 10000, output_tokens: 10}}}}' >> "$1"
 }
 
-# sp_agy_request <db>: the chat's one model request, and the step that holds
-# its time.
+# sp_agy_request <db> [<input> <output> <write> <read>]: the chat's one model
+# request with those tokens, and the step that holds its time.
 sp_agy_request() {
-  agy_python "$1" <<'PY'
+  agy_python "$@" <<'PY'
 import sqlite3, sys
 
-usage = field(2, 100) + field(3, 10) + field(4, 1000) + field(5, 10000) + field(11, "r1")
+tokens = [int(n) for n in sys.argv[2:]] or [100, 10, 1000, 10000]
+usage = b"".join(field(num, n) for num, n in enumerate(tokens, 2)) + field(11, "r1")
 db = sqlite3.connect(sys.argv[1])
 db.execute("create table gen_metadata (idx integer, data blob)")
 db.execute("insert into gen_metadata values (0, ?)", (field(1, field(4, usage) + field(19, "model-c") + field(21, "Model C (Medium)")),))
@@ -77,6 +78,8 @@ t_sp_no_price() {
   sp_home "$(sp_prices)"
   sp_claude "$HOME/.claude/projects/-p-app/s1.jsonl" /p/app "fix it" m1 10:00:00 model-new
   agy_chat "$HOME/.gemini/antigravity-cli/conversations/a1.db" /p/app "fix it" "done"
+  agy_chat "$HOME/.gemini/antigravity-cli/conversations/a2.db" /p/app "fix it" "done"
+  sp_agy_request "$HOME/.gemini/antigravity-cli/conversations/a2.db" 0 0 0 0
   # When
   run python3 "$SP" --all-projects "${DAY[@]}"
   # Then
@@ -96,6 +99,18 @@ t_sp_helper_counts_for_skill() {
   run python3 "$SP" --root /p/app "${DAY[@]}"
   # Then
   eq spend '0 {"total_usd":10.4,"projects":[{"name":"app","usd":10.4}],"skills":[{"name":"ship","usd":10.4}],"helpers":[{"name":"walker","usd":5.2}]}' "$code $(jq -c '{total_usd, projects, skills, helpers}' <<<"$out")"
+}
+
+t_sp_no_folder() {
+  # Given
+  sp_home "$(sp_prices)"; repo
+  mkdir -p "$R/.claude/skills/ship"
+  sp_claude "$HOME/.claude/projects/-p-app/s1.jsonl" "$R" "<command-name>/ship</command-name>" m1 10:00:00 model-a
+  sp_claude "$HOME/.claude/projects/-p-none/s2.jsonl" "" "<command-name>/ship</command-name>" m2 10:00:00 model-a
+  # When
+  run python3 "$SP" --all-projects "${DAY[@]}"
+  # Then
+  eq spend '0 {"repo":5.2,"no project":5.2,"ship":5.2,"no skill":5.2}' "$code $(jq -c '[(.projects + .skills)[] | {(.name): .usd}] | add | {repo, "no project", ship, "no skill"}' <<<"$out")"
 }
 
 t_sp_each_cause() {
@@ -121,5 +136,6 @@ cases=(
   "spend: each harness|t_sp_each_harness"
   "spend: a model with no price|t_sp_no_price"
   "spend: a helper counts for its skill|t_sp_helper_counts_for_skill"
+  "spend: a chat with no folder|t_sp_no_folder"
   "spend: each cause|t_sp_each_cause"
 )

@@ -34,7 +34,7 @@ class Chats:
         self.spends = {log.path: log.value for log in logs if not log.why}
         self.everywhere = {name for h in harnesses for folder in h.skill_dirs for name in folder_names(folder)}
         self.mains = self._mains({row["cwd"] or "" for row in sessions})
-        self.skills = {main: self.everywhere.union(*(folder_names(os.path.join(main, d, "skills")) for d in (".claude", ".agents")))
+        self.skills = {main: self.everywhere.union(*(folder_names(os.path.join(main, d, "skills")) for d in (".claude", ".agents") if main))
                        for main in self.mains.values()}
 
     @staticmethod
@@ -42,8 +42,8 @@ class Chats:
         """The main checkout of each folder, a gone worktree's too, or the folder itself when it is in no known repo."""
         checkouts = {folder: Checkout(folder) for folder in folders if os.path.isdir(folder)}
         known = [c for c in checkouts.values() if c.main]
-        out = {}
-        for folder in folders:
+        out = {"": ""}  # a chat that names no folder is in no repo
+        for folder in folders - {""}:
             mine = [checkouts[folder]] if folder in checkouts else [c for c in known if c.place(folder) is not None]
             out[folder] = next((c.main for c in mine if c.main), folder)
         return out
@@ -54,6 +54,7 @@ class Chats:
     def project(self, log: Log) -> str:
         """The name of the folder the chat's project is in."""
         return os.path.basename(self._main(log)) or "no project"
+
     def skill(self, log: Log, index: int) -> str:
         """The skill a request ran under. A helper's requests all take the one
         its parent was in when the helper started."""

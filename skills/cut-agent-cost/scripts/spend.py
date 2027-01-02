@@ -63,12 +63,13 @@ def spend_of(harness: lib.Harness, path: str) -> lib.Spend:
 
 
 def paid(logs: list[read_logs.Log], span: lib.Scope, prices: Prices) -> Iterator[Paid]:
-    """Each request of the span, once. A copied chat goes on after the one it
-    copies, so the log that ended first keeps the requests both hold."""
+    """Each request of the span that used tokens, once. A copied chat goes on
+    after the one it copies, so the log that ended first keeps the requests both
+    hold."""
     seen = set()
     for log in sorted((log for log in logs if log.value.requests), key=lambda log: log.value.requests[-1].at):
         for index, request in enumerate(log.value.requests):
-            if request.id not in seen and span.in_window(request.at):
+            if request.id not in seen and span.in_window(request.at) and (request.held or request.output):
                 yield Paid(log, index, request, prices.cost(request))
             seen.add(request.id)
 
