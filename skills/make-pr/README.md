@@ -24,7 +24,7 @@ A `perf` PR proves its speed line with one Proof row: the metric and unit, `befo
 
 - `gh`, signed in, and `git`. With a proof folder, `gh` 2.99 or newer, and `ffmpeg`, to read a video's frames for the leak check.
 - [unslop](../unslop/), for the prose of the title and body.
-- From the core: [pr-shape.md](../../core/github/pr-shape.md), [repo-rules.md](../../core/coding-standards/repo-rules.md) for the repo rules that come before it, [test-rules.md](../../core/coding-standards/test-rules.md) for the new tests of any work, [size.md](../../core/sizing/size.md) and its count script [size.py](../../core/sizing/size.py), and [issue-rules.md](../../core/github/issue-rules.md) for a repo's own size workflow.
+- From the core: [pr-shape.md](../../core/github/pr-shape.md), [repo-rules.md](../../core/coding-standards/repo-rules.md) for the repo rules that come before it, [test-rules.md](../../core/coding-standards/test-rules.md) for the new tests of any work, [size.md](../../core/sizing/size.md) and its count script [size.py](../../core/sizing/size.py), and [pr-size-label.md](../../core/sizing/pr-size-label.md) for a repo's own size workflow.
 - `python3`, for the count script.
 
 ## Fits with
