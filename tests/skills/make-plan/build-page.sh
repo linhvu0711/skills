@@ -121,7 +121,8 @@ t_build_page_builds_whole_plan() {
 }
 
 t_build_page_names_bad_records() {
-  # Given: a whole plan with a map part whose grid is empty, a Proof row of 3 cells, and a Proved line with no date
+  # Given: a whole plan with a map part whose grid is empty, a Proof row of 3 cells, a Proved line with no date,
+  # and a file row that names three slices the plan does not have
   whole_plan
   python3 - "$T/plan-acme-shop-42.md" <<'EOF'
 import sys
@@ -133,6 +134,7 @@ text = text.replace("None: no part or flow changes.",
                     "| M1 | export | writes csv | changed | part | `src/export.ts` | |")
 text = text.replace('| 1 | the export writes CSV | `export.test.ts` "writes csv" | none | none | test |',
                     "| 1 | the export writes CSV | none |")
+text = text.replace("| edited | S1 |", "| edited | S1, S7, S8, S9 |")
 text = text.replace("## Seams", "## Proved\n- P1 the csv lib quotes newlines\n\n## Seams")
 with open(path, "w", encoding="utf-8") as f:
     f.write(text)
@@ -144,6 +146,7 @@ EOF
   has stderr 'M1 grid' "$err"
   has stderr 'proof: row 1 has 3 cells, needs 6' "$err"
   has stderr 'proved: P1 needs' "$err"
+  eq 'missing slices' 'S7 S8 S9' "$(printf '%s\n' "$err" | sed -n 's/.*names \(S[0-9]*\); the plan has no slice.*/\1/p' | xargs)"
   lacks stderr Traceback "$err"
   eq page no "$([ -e "$T/plan-acme-shop-42.html" ] && echo yes || echo no)"
 }

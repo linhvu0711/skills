@@ -458,10 +458,10 @@ def file_problems(plan):
     for f in plan["files"]:
         path, where = f["path"], f"file changes: `{f['path']}`"
         named = [p.rsplit("/", 1)[-1] for p in (path, f["from"]) if p]
-        missing = next((k for k in f["slices"] if k not in slices), None)
-        silent = next((k for k in f["slices"] if k in slices and not any(
+        missing = [k for k in f["slices"] if check_slices and k not in slices]
+        silent = [k for k in f["slices"] if check_slices and not f["generated"] and k in slices and not any(
             name in " ".join(slices[k]["change"] + slices[k]["docs"] + [t["file"] for t in slices[k]["tests"]])
-            for name in named)), None)
+            for name in named)]
         if f["change"] not in FILE_CHANGES:
             yield f"{where} change `{f['change']}` is not new, edited, deleted, or moved"
         elif f["change"] == "moved" and not f["from"]:
@@ -470,10 +470,9 @@ def file_problems(plan):
             yield f"{where} has `→`, and only a moved row has it"
         elif not f["slices"]:
             yield f"{where} names no slice"
-        elif check_slices and missing is not None:
-            yield f"{where} names S{missing}; the plan has no slice {missing}"
-        elif check_slices and not f["generated"] and silent is not None:
-            yield f"{where} names S{silent}, and slice {silent} does not name it"
+        elif missing or silent:
+            yield from (f"{where} names S{k}; the plan has no slice {k}" for k in missing)
+            yield from (f"{where} names S{k}, and slice {k} does not name it" for k in silent)
         elif path in seen:
             yield f"{where} is listed twice"
         seen.add(path)
